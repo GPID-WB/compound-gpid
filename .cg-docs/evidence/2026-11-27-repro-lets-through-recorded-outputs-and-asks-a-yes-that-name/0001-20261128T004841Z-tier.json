@@ -1,0 +1,36 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name.md",
+  "kind": "tier",
+  "slice": null,
+  "tier": "elevated",
+  "reasons": [
+    "irreversible: it deletes or overwrites data, or does something that cannot be undone",
+    "interface: it adds or upgrades a dependency, or alters something other code or other people rely on",
+    "size: the change touches 6 files, more than 5"
+  ],
+  "stop": [
+    "irreversible: it deletes or overwrites data, or does something that cannot be undone",
+    "interface: it adds or upgrades a dependency, or alters something other code or other people rely on",
+    "size: the change touches 6 files, more than 5"
+  ],
+  "files": [
+    "docs/adr/0009-determinism.md",
+    "docs/v2/HANDOFF.md",
+    "evals/planted/run_planted.py",
+    "packs/core/cg/playbooks/work.md",
+    "packs/core/cg/scripts/cg.py",
+    "tests/core/test_determinism.py"
+  ],
+  "facts": {
+    "number": "no",
+    "personal": "no",
+    "irreversible": "yes",
+    "interface": "yes",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "d4cd0f2c37e12a25176219c81845253a59b9bdc0",
+  "before": {},
+  "data": [],
+  "time": "2026-11-28T00:48:41Z"
+}

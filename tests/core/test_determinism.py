@@ -8,6 +8,7 @@ would replace it, and to keeping every row, value and name out of what it shows 
 What stays by judgement runs on the same project through a coding agent: evals/planted/run_planted.py.
 """
 import json
+import re
 import shutil
 
 from test_artifacts import ALL_NO, CG, HUB, env, load_cg  # noqa: F401  (env is a fixture)
@@ -17,6 +18,7 @@ from test_work import PLAN, PY, QUICK, REPORT, fill, git, start, yes
 PLANTED = HUB / "evals" / "planted" / "determinism"
 CASES = json.loads((PLANTED / "expected.json").read_text(encoding="utf-8"))
 BRIEF = ".cg-docs/work-reports/2026-11-27-poverty-brief.md"
+OUTPUTS = "output/headcount.csv, output/ci.csv, output/regions.csv and output/table.csv"
 PROFILE = ("---\ntype: verification-profile\nstatus: draft\n---\n\n## Run\n\n```\n{run}\n```\n\n## Outputs map\n\n"
            "| Output | Where it lives | What proves it right |\n|---|---|---|\n| A draw | `out.csv` | nothing yet |\n")
 
@@ -34,20 +36,24 @@ def begin(env, report="Poverty brief"):
 
 def planted(env):
     """The planted project, with its profile, which runs the pipeline with this interpreter. Its outputs were
-    typed and no commit holds them, so the human's yes to writing over them is on record (stop rule 1, #230)."""
+    typed and no commit holds them, so the human's yes to writing over them, which names each, is on record (stop
+    rule 1, #230)."""
     project = env["project"]
     shutil.copytree(PLANTED / "project", project, dirs_exist_ok=True)
     (project / ".cg-docs").mkdir(exist_ok=True)
     profile = (PLANTED / "verification.md").read_text(encoding="utf-8").replace("\npython ", f"\n{PY} ")
     (project / ".cg-docs" / "verification.md").write_text(profile, encoding="utf-8")
-    overwrite(env, begin(env))
+    overwrite(env, begin(env), f"repro runs the pipeline twice and writes over {OUTPUTS}, which no commit holds.")
     return project
 
 
-def overwrite(env, report):
-    """The overwrite declared as stop rule 1 of the work playbook says, and the human's plain yes to it."""
+def overwrite(env, report, risk="repro writes over out.csv, which no commit holds."):
+    """The overwrite declared as stop rule 1 of the work playbook says, its Risk text, and the human's plain yes."""
     assert env["cg"]("tier", *yes("irreversible"), "--touches", "pipeline.py", "--reads", "none", "--report", report)[0] == 0
     fill(env["project"] / report)
+    text = (env["project"] / report).read_text(encoding="utf-8")
+    (env["project"] / report).write_text(re.sub(r"(## Risk\n\n).*?(?=\n## )", lambda m: m.group(1) + risk + "\n", text,
+                                                flags=re.S), encoding="utf-8")
     assert env["cg"]("approve", report, "--reply", "Yes.")[0] == 0
 
 
@@ -220,9 +226,68 @@ def test_review_of_2_6_repro_writes_over_no_output_that_no_commit_holds_without_
     git(project, "commit", "-q", "-m", "the typed output")
     code, out, record, _ = repro(env, report)
     assert record["exits"] == [0, 0] and (project / "out.csv").read_text() == "1", out
-    assert "refused: " in repro(env, report)[1]  # the runs wrote it, and no commit holds what they wrote
+    assert "refused: " not in repro(env, report)[1]  # what its own second run wrote (#230, option 3)
+    (project / "out.csv").write_bytes(b"typed again\n")
     overwrite(env, report)
-    assert repro(env, report)[2]["exits"] == [0, 0] and "refused: " in repro(env, report)[1]  # one yes, one run
+    assert "refused: " not in repro(env, report)[1]
+    (project / "out.csv").write_bytes(b"typed again\n")
+    assert "refused: " in repro(env, report)[1]  # one yes, one run
+
+
+def test_230_repro_lets_through_what_a_recorded_run_of_this_work_wrote_and_nothing_else(env):
+    """#230, option 3 (V12): repro refused at every close while git ignored the outputs, its own runs and the work's
+    included. Each record of evidence now keeps a digest of each output of the map after its run, a file under a mapped
+    folder by its name key, and repro refuses only an output that differs from the last commit, from the second run of
+    the newest repro record and from every record of evidence of this work report. Another work's record counts for
+    nothing."""
+    project, cg, run = env["project"], load_cg(), "import os\nos.makedirs('out', exist_ok=True)\n" \
+        "open('out.csv', 'w').write('1')\nopen('out/a.csv', 'w').write('2')\n"
+    (project / "run.py").write_text(run)
+    (project / ".gitignore").write_text("out.csv\nout/\n")
+    (project / ".cg-docs").mkdir()
+    (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=f"{PY} run.py").replace(
+        "`out.csv`", "`out.csv`, `out/`"), encoding="utf-8")
+    report = begin(env)
+    (project / "out.csv").write_bytes(b"typed\n")
+    assert "refused: " in repro(env, report)[1]  # typed, and no record holds it
+    assert env["cg"]("evidence", "--run", f"{PY} run.py", "--report", report)[0] == 0
+    held = json.loads(sorted((project / ".cg-docs" / "evidence").rglob("*-ad-hoc.json"))[-1].read_text(encoding="utf-8"))
+    assert held["outputs"] == {"out.csv": cg.digests(project, ["out.csv"])["out.csv"],
+                               cg.name_key("out/a.csv"): cg.digests(project, ["out/a.csv"])["out/a.csv"]}, held
+    code, out, record, _ = repro(env, report)
+    assert record.get("exits") == [0, 0], out  # the work's own run wrote them
+    (project / "run.py").write_text(run.replace("'1'", "'3'"))
+    assert repro(env, report)[2]["outputs"]["out.csv"]["verdict"] == "changed"  # over what a record of evidence holds
+    assert len(repro(env, report)[2]["exits"]) == 2  # over what the second run of the newest repro wrote
+    other = ".cg-docs/work-reports/2026-11-27-other.md"
+    assert env["cg"]("new", "work-report", "Other", "--date", "2026-11-27")[0] == 0
+    assert env["cg"]("tier", *ALL_NO, "--touches", "run.py", "--reads", "none", "--report", other)[0] == 0
+    assert env["cg"]("evidence", "--run", f"{PY} -c \"open('out.csv', 'w').write('4')\"", "--report", other)[0] == 0
+    code, out = env["cg"]("repro", "--report", report)
+    assert code == 1 and "refused: " in out and ": out.csv." in out, out  # out/a.csv is as a record holds it
+
+
+def test_230_a_yes_to_the_overwrite_counts_only_when_its_risk_text_names_each_output(env):
+    """#230, option 5 (V11): any recorded yes to an irreversible action, such as the deletion of another file, let
+    repro write over the outputs. Now the yes counts only when the Risk text that its approval record keeps names, by
+    its path, each output that would be written over; a longer name that holds it names it not."""
+    project = env["project"]
+    (project / "run.py").write_text("open('out.csv', 'w').write('1')\nopen('out2.csv', 'w').write('2')\n")
+    (project / ".cg-docs").mkdir()
+    (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=f"{PY} run.py")
+                                                         + "| Another | `out2.csv` | nothing yet |\n", encoding="utf-8")
+    report = begin(env)
+    for name in ("out.csv", "out2.csv"):
+        (project / name).write_bytes(b"typed\n")
+    for risk, left in (("Delete data/old-extract.csv, a file no commit holds.", ": out.csv, out2.csv."),
+                       ("repro writes over `out.csv` and out2.csv.bak, which no commit holds.", ": out2.csv.")):
+        overwrite(env, report, risk)
+        code, out, record, _ = repro(env, report)
+        assert code == 1 and "refused: " in out and left in out and not record, out
+    overwrite(env, report, "repro writes over `out.csv` and `out2.csv`, which no commit holds.")
+    assert repro(env, report)[2]["exits"] == [0, 0]
+    (project / "out2.csv").write_bytes(b"typed\n")
+    assert "refused: " in repro(env, report)[1]  # one yes, one run
 
 
 def test_review_of_2_6_a_requirements_file_or_an_environment_that_pins_every_version_is_a_pin(env):
@@ -251,6 +316,15 @@ def test_review_of_2_6_a_requirements_file_or_an_environment_that_pins_every_ver
 
 
 # ---------------------------------------------------------------- the text
+
+def test_230_the_work_playbook_runs_the_pipeline_through_evidence_and_names_each_output_under_risk():
+    """#230, options 3 and 5: a slice runs the pipeline through evidence, so its outputs are on record, and the Risk
+    text of an overwrite names each output by its path."""
+    text = (CG / "playbooks" / "work.md").read_text(encoding="utf-8")
+    prove, close = text.split("## 4. Prove")[1].split("## 5.")[0], text.split("## 6. Close")[1].split("\n\n")[2]
+    assert "Run command" in prove and "`evidence --run`" in prove and "outputs" in prove, prove
+    assert "recorded run" in close and "by its path" in close, close
+
 
 def test_the_lens_says_what_code_found_what_is_judged_and_the_code_each_flag_proposes(env):
     """The first lens, which later lenses copy: what code found and where its record is, what is left to
