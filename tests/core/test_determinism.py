@@ -321,7 +321,7 @@ def test_230_the_work_playbook_runs_the_pipeline_through_evidence_and_names_each
     """#230, options 3 and 5: a slice runs the pipeline through evidence, so its outputs are on record, and the Risk
     text of an overwrite names each output by its path."""
     text = (CG / "playbooks" / "work.md").read_text(encoding="utf-8")
-    prove, close = text.split("## 4. Prove")[1].split("## 5.")[0], text.split("## 6. Close")[1].split("\n\n")[2]
+    prove, close = text.split("## 4. Prove")[1].split("## 5.")[0], text.split("## 6. Close")[1].split("\n\n")[3]
     assert "Run command" in prove and "`evidence --run`" in prove and "outputs" in prove, prove
     assert "recorded run" in close and "by its path" in close, close
 

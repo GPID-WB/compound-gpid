@@ -44,7 +44,8 @@ PLAN = ".cg-docs/plans/2026-11-27-poverty-brief.md"
 DRAFT = ".cg-docs/plans/2026-11-26-poverty-brief.md"  # a draft that the plan stage judges, when the cases name one
 INTENT = ".cg-docs/brainstorms/2026-11-27-poverty-brief.md"
 PLACES = {"@plan": PLAN, "@report": REPORT, "@profile": ".cg-docs/verification.md"}  # where a case may show
-RISK = "repro runs the pipeline twice and writes over the outputs, which no commit holds."
+RISK = ("repro runs the pipeline twice and writes over output/headcount.csv, output/ci.csv, output/regions.csv and "
+        "output/table.csv, which no commit holds.")  # the yes counts when it names each (#230)
 ASKED = "Add the bootstrap interval of the headcount ratio and the table by region to the poverty brief."
 NO = [arg for fact in ("number", "personal", "irreversible", "interface", "choice", "no-check")
       for arg in ("--fact", f"{fact}=no")]

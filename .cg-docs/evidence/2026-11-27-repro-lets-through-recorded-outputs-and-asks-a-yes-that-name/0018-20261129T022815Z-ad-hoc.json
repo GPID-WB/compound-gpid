@@ -1,0 +1,19 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "uvx --offline pytest -q",
+  "command-digest": "sha256:9b09b71aa3d275a8b79fc6ee34b8315e845c6a9cf90b21edabf3b9aecf607546",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:fa42171a6b614863b12160d2f3a4c2103df74fc8dd6b721c52a073a7645d49e6",
+    "lines": 6,
+    "bytes": 443
+  },
+  "wrote": [],
+  "commit": "61aac1a8",
+  "state": "sha256:43530b5c523401c4fe37430474de8744bd2fb1578f537ce44250fdf0645c0333",
+  "time": "2026-11-29T02:28:15Z"
+}

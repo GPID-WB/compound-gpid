@@ -3,7 +3,7 @@ type: work-report
 schema: 2
 title: "repro lets through recorded outputs and asks a yes that names them"
 date: 2026-11-27
-status: in-progress
+status: completed
 size: quick
 plan: 
 ---
@@ -33,39 +33,56 @@ Facts answered no: `number`, the change is tooling and computes no estimate or c
   - C2, the six checks of `CONTRIBUTING.md`, with pytest as `uvx --offline pytest -q`. Fails on any exit code other than 0, including a budget over its limit (`cg.py` 4,000 lines, a playbook 120, the tests 1.5 times the code).
   - `guard` on the work report, which fails on a removed or skipped test or a file outside these four.
 
+**Added to the contract after the full run of the tests (second stop).** The full run failed in one test, `test_evidence_stores_a_bounded_digest_and_never_what_a_check_printed` in `tests/core/test_work.py`: it holds the exact set of keys an `evidence` record may have (P12), and goal (1) adds the key `outputs` to it. The change: `"outputs"` is added to that set, in one line, and nothing else of the test changes. The slice now touches five files, this one among them. The goal, what is out of scope, the push and the checks are as above.
+
 ## Changed
 
 | File | What changed and why |
 |---|---|
-| <a file the change created, changed or deleted> | <what changed in it, and why> |
+| `packs/core/cg/scripts/cg.py` | `cmd_evidence` keeps `outputs`, a digest of each output of the map after the run (option 3). `cmd_repro` lets through an output whose digest the second run of its newest record or any `evidence` record of this work report holds, and takes the yes only when the Risk text of its approval record names each output still refused (option 5). New helper `output_key`, used by both, for how a record names an output. 3,192 to 3,211 of 4,000 lines. |
+| `tests/core/test_determinism.py` | Three tests of #230, failing first (`.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0003-20261128T010940Z-ad-hoc.json`). The earlier test of the refusal: after `repro`'s own run the next one now runs (V12), and the output is retyped with other bytes twice so that the one-run limit still bites; the old retype wrote the bytes the commit held, so it tested nothing. `overwrite()` takes a Risk text, and `planted()` names the four planted outputs. |
+| `tests/core/test_work.py` | `"outputs"` added to the set of keys an `evidence` record may hold (second stop). |
+| `packs/core/cg/playbooks/work.md` | Section 4: a slice runs the pipeline through `evidence --run`. Section 6: `repro` refuses only an output that neither the last commit nor a recorded run of this work holds, and the Risk text names each by its path. 112 to 113 of 120 lines. |
+| `evals/planted/run_planted.py` | `RISK` names the four planted outputs, so the runner's `repro` still runs under option 5. |
 
 ## Checks
 
 | Check | What a failure of it would show, and what it does not look at |
 |---|---|
-| <its ID in the plan, or its command> | <what it catches, and what it would miss> |
+| C1 `uvx --offline pytest -q tests/core/test_determinism.py` | A record with no digest of the outputs, or a mapped folder's file by its name; `repro` refusing what a recorded run of this work wrote, or running over a typed output, or counting another work report's record; a yes whose Risk text misses an output, or names a longer name that holds it; `work.md` without the two sentences. It does not run a coding agent. |
+| C2 the six checks of `CONTRIBUTING.md`, pytest as `uvx --offline pytest -q` | Any test of the suite, the glossary, the versions, the skills, the packs and the budgets. It runs on macOS alone; CI runs Linux and Windows. |
+| `guard` | A removed or skipped test, a silenced checker, a file outside the five. |
 
 ## Evidence
 
 Code records each run of a check: its command, its exit code, its verdict, a digest of what it printed and the commit. `cg.py evidence` with this file as `--report` lists the records. They hold digests and counts and never data, and this file holds no data either.
 
-- Digest of each output file the change produced or moved: <the path and its digest from `git hash-object`, before and after where there was a baseline; or "no output moved">
-- Validation, for a number: <what it was compared with, and the two values; or "no number changed">
+- C1 failed before the change (4 failed, 10 passed: `.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0003-20261128T010940Z-ad-hoc.json`) and passes after it (`.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0012-20261129T022249Z-ad-hoc.json`).
+- The first full run failed in `test_work.py` alone (`.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0010-20261128T021305Z-ad-hoc.json`), which led to the second stop; after its one-line change C2 is verified, 326 passed and 1 skipped (`.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0018-20261129T022815Z-ad-hoc.json`), and the five other checks in `.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0013-20261129T022250Z-ad-hoc.json` to `.cg-docs/evidence/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name/0017-20261129T022252Z-ad-hoc.json`.
+- `guard: clean`.
+- The planted runner, run by hand with `--dry-run` and this checkout's `cg.py`: its `repro` wrote a record, so it ran and did not refuse.
+- Digest of each output file the change produced or moved: no output moved; this repository has no Run command.
+- Validation, for a number: no number changed.
 
 ## Self-review
 
 | Principle | Verdict | Finding, with file and line |
 |---|---|---|
-| P3 Deterministic by default | <PASS, FLAG or NOT APPLICABLE> | <the finding with file and line, or "none"> |
-| P4 Prove it works | <PASS, FLAG or NOT APPLICABLE> | <the finding with file and line, or "none"> |
-| P6 Smallest change | <PASS, FLAG or NOT APPLICABLE> | <the finding with file and line, or "none"> |
+| P3 Deterministic by default | PASS | none: the change computes digests and compares them; no seed, clock, path or manual step |
+| P4 Prove it works | PASS | none: each rule has a test that failed on the code before the change; the two earlier tests changed only where the decision changes what they hold, and none was loosened |
+| P6 Smallest change | PASS | none: `output_key` has two callers and replaces the line `repro` had; no file outside the five |
 
 review-mode: self-review
 
 ## Not checked
 
-<what you did not check, and why>
+- No coding agent ran `repro` or read the new sentences of `work.md`; the gate and `run_planted.py` with an agent did not run.
+- Windows and Linux: only through CI, after the push.
+- The installed core (`~/.agents/skills/cg`, from the home clone) is behind this change until `install.py --update`. The records of this work were written by it, so they hold no `outputs` key.
+- ADR 0009 and the handoff: the next piece of work, as the contract says.
 
 ## Noticed but not touching
 
-<unrelated things you saw and left alone, or "nothing">
+- This repository's outputs map names code folders (`packs/`, `tools/`), so each `evidence` record here now holds 98 digests, about 4 KB.
+- R8 of the review of task 2.9 showed here: a second `tier` with the same facts made a second stop that asked for a new yes.
+- No test covers the planted runner's `repro` step; it was checked by hand.

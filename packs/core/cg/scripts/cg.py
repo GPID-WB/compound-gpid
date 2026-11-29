@@ -1883,13 +1883,15 @@ def cmd_evidence(args) -> int:
     sys.stdout.buffer.write(printed + b"\n" * (printed[-1:] not in (b"", b"\n")))
     sys.stdout.buffer.flush()
     verdict = (args.verdict or ("verified" if done.returncode == 0 else "not verified")).replace("-", " ")
-    sha = "sha256:" + hashlib.sha256(printed).hexdigest()
+    sha, mapped = "sha256:" + hashlib.sha256(printed).hexdigest(), profile(project)[1]
     record = {"kind": "check", "check": args.check or "ad hoc", "label": "declared" if args.check else "ad hoc",
               **({"plan": plan["path"], "plan-hash": text_hash(plan["body"])} if args.check else {}),
               "command": command[:300], "command-digest": sha_of(command),
               "exit": done.returncode, "verdict": verdict,
               "output": {"digest": sha, "lines": printed.count(b"\n"), "bytes": len(printed)},
               "wrote": [name_key(name) for name in sorted((new_files(project) or set()) - made)],
+              # each output of the map as the run left it, so that repro need not guard what a run wrote (#230)
+              "outputs": {output_key(name, mapped): held[1] for name, held in snapshot(project, mapped).items() if held},
               "commit": git(project, "rev-parse", "--short", "HEAD") or "none",
               "state": work_state(project, tier_of(project, report)[1].get("files") or [], base_of(project, report))}
     print(f"check: {record['check']} ({record['label']})\nexit: {done.returncode}\nverdict: {verdict}\n"
@@ -2107,6 +2109,12 @@ def snapshot(project: Path, mapped) -> dict:
     return found
 
 
+def output_key(name: str, mapped) -> str:
+    """How a record keeps an output: by its path when the map names it, else by a digest of its name, since a file
+    found under a folder or by a pattern of the map can be named after a person (P12, review of #229)."""
+    return name if name in mapped else name_key(name)
+
+
 def scan(project: Path, names):
     """What code finds of P3 in the files of a change (DETERMINISM), each as its rule, where it shows and the
     code that would replace it; lines in a row are one. No file that a data rule names is read. In a report a
@@ -2156,12 +2164,25 @@ def cmd_repro(args) -> int:
               if held & set(kinds) and not any(pins(project / lock) for lock in locks)]
     exits, outputs, wrote, unmapped = [], {}, [], []
     kinds = [r.get("kind") for _, r in records(project, report, "any")]
-    loose = unheld(project, mapped, [name for name, held in snapshot(project, mapped).items() if held]) if command else []
-    if loose and not (tier_of(project, report)[1].get("facts", {}).get("irreversible") == "yes"  # stop rule 1, its yes
-                      and "repro" not in kinds[len(kinds) - kinds[::-1].index("tier"):]):  # for one run (#230)
-        return say([f"the runs would write over outputs that no commit holds as they now are: {', '.join(loose)}. That "
-                    f"is section 5, rule 1 of the work playbook: commit them if the human asks for it, or declare the "
-                    f"overwrite with tier and irreversible=yes, ask, and run repro again after their recorded yes"])
+    now = {name: held[1] for name, held in snapshot(project, mapped).items() if held}
+    recorded = {}  # what a recorded run of this work wrote: the second run of the newest repro, and each evidence (#230)
+    for key, digest in [(k, o["runs"][1]) for _, r in records(project, report, "repro")[-1:] for k, o in
+                        r["outputs"].items()] + [i for _, r in records(project, report, "check") for i in
+                                                 (r.get("outputs") or {}).items()]:
+        recorded.setdefault(key, set()).add(digest)
+    loose = [name for name in unheld(project, mapped, list(now) * bool(command))
+             if now[name] not in recorded.get(output_key(name, mapped), ())]
+    tier = tier_of(project, report)
+    asked = " ".join(a.get("text", "") for a in approvals(project, report) if a.get("hash") == tier[2]
+                     and a.get("tier") == tier[0].relative_to(project).as_posix())  # what the yes was given to
+    unnamed = [name for name in loose if not re.search(rf"(?<![\w./-]){re.escape(name)}(?![\w/-]|\.\w)", asked)]
+    if unnamed or loose and not (tier[1].get("facts", {}).get("irreversible") == "yes"  # stop rule 1, its yes for
+                                 and "repro" not in kinds[len(kinds) - kinds[::-1].index("tier"):]):  # one run (#230)
+        return say([f"the runs would write over outputs that no commit holds as they now are and that no recorded run "
+                    f"of this work wrote: {', '.join(unnamed or loose)}. That is section 5, rule 1 of the work "
+                    f"playbook: commit them if the human asks for it, or declare the overwrite with tier and "
+                    f"irreversible=yes, name each of them by its path under '## Risk', ask, and run repro again after "
+                    f"their recorded yes"])
     if command is None:
         found.append({"rule": "no-run", "where": ".cg-docs/verification.md", "fix": RUN_FIXES["no-run"]})
     else:
@@ -2186,9 +2207,7 @@ def cmd_repro(args) -> int:
     compared = [o["verdict"] for o in outputs.values() if o["verdict"] in ("same", "differs", "changed")]
     verdict = "inconclusive" if command is None else "not verified" if any(exits) or "differs" in compared else \
         "verified" if compared else "inconclusive"
-    # A file found under a folder or by a pattern of the map is kept by a digest of its name, as one the map does
-    # not name is: its name can be a person's (P12, review of #229). The screen shows the names.
-    kept = {name: name if name in mapped else name_key(name) for name in outputs}
+    kept = {name: output_key(name, mapped) for name in outputs}  # the screen shows the names
     record = {"kind": "repro", "check": "repro", "command": (command or "")[:300], "command-digest": sha_of(command or ""),
               "exits": exits, "verdict": verdict, "outputs": {kept[name]: o for name, o in outputs.items()},
               "findings": [{**f, "where": kept.get(f["where"], f["where"])} for f in found],

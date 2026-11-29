@@ -1,0 +1,19 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/check_budgets.py",
+  "command-digest": "sha256:4685b74b787ec09e7411af2416af606c56b82c1c766cd79220fcbda5ccaf3645",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:f2fdfd45eb60f7552d779e26cfa36a604844d8d7c4db012680a0500a91987a68",
+    "lines": 5,
+    "bytes": 248
+  },
+  "wrote": [],
+  "commit": "61aac1a8",
+  "state": "sha256:7699b908a9df8619c2b1b4da9e40ce0639eaf58fbc43ac4897d10f6914f70641",
+  "time": "2026-11-28T01:13:07Z"
+}

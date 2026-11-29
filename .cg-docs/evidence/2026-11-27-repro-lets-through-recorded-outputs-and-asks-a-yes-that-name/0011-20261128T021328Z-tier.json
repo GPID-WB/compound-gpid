@@ -1,0 +1,38 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-27-repro-lets-through-recorded-outputs-and-asks-a-yes-that-name.md",
+  "kind": "tier",
+  "slice": null,
+  "tier": "elevated",
+  "reasons": [
+    "irreversible: it deletes or overwrites data, or does something that cannot be undone",
+    "interface: it adds or upgrades a dependency, or alters something other code or other people rely on"
+  ],
+  "stop": [
+    "irreversible: it deletes or overwrites data, or does something that cannot be undone",
+    "interface: it adds or upgrades a dependency, or alters something other code or other people rely on"
+  ],
+  "files": [
+    "evals/planted/run_planted.py",
+    "packs/core/cg/playbooks/work.md",
+    "packs/core/cg/scripts/cg.py",
+    "tests/core/test_determinism.py",
+    "tests/core/test_work.py"
+  ],
+  "facts": {
+    "number": "no",
+    "personal": "no",
+    "irreversible": "yes",
+    "interface": "yes",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "61aac1a83e20baacaa3a704f4ce8b1532565a358",
+  "before": {
+    "a3fdd0e4dcc3f22a": "041c6fff194f992a",
+    "9c885de95c99801f": "dfc3c3c976a1e463",
+    "6108f2012c56cc55": "cc0f7eabb4b4b8ee",
+    "791574909723dbc1": "2c2d3af1bf9f21bf"
+  },
+  "data": [],
+  "time": "2026-11-28T02:13:28Z"
+}
