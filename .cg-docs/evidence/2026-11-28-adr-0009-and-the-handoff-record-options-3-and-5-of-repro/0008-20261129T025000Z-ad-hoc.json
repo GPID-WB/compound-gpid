@@ -1,0 +1,19 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-28-adr-0009-and-the-handoff-record-options-3-and-5-of-repro.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/check_budgets.py",
+  "command-digest": "sha256:4685b74b787ec09e7411af2416af606c56b82c1c766cd79220fcbda5ccaf3645",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e0ea93cd040769f55131bb7c313c8add81935f0ab487502ae120b5f1ad0eccfc",
+    "lines": 5,
+    "bytes": 248
+  },
+  "wrote": [],
+  "commit": "d57463c7",
+  "state": "sha256:b6fad0a0574e705facace1fff2adcf5d84bfb57058cbce96075d842db6ed4f84",
+  "time": "2026-11-29T02:50:00Z"
+}

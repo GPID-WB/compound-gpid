@@ -350,6 +350,15 @@ def test_the_lens_says_what_code_found_what_is_judged_and_the_code_each_flag_pro
     assert list((HUB / "docs" / "adr").glob("0009-*.md")) and "determinism" in (HUB / "README.md").read_text()
 
 
+
+def test_230_adr_0009_records_options_3_and_5_and_no_longer_stops_every_close():
+    """#230: ADR 0009 says what repro lets through and what the yes to the overwrite names, and its open points no
+    longer say that the close stops whenever an output is not committed as it now is."""
+    adr = (HUB / "docs" / "adr" / "0009-determinism.md").read_text(encoding="utf-8")
+    changes, rest = adr.split("\n## Changes")[1].split("\n## Open")
+    assert all(words in changes for words in ("options 3 and 5", "recorded run", "names each output")), changes
+    assert "whenever an output is not committed as it now is" not in rest and "recorded run" in adr.split("\n## Decision")[1].split("\n## ")[0]
+
 def test_review_of_2_6_the_texts_say_what_repro_writes_over_and_what_a_cache_a_function_or_a_data_rule_changes():
     """Review of #229: the work playbook did not say that repro writes over an output typed by hand, or that it
     takes two runs; the lens did not say that a cache writes nothing up to date, that a seed in a function seeds
