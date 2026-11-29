@@ -1,0 +1,29 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-28-adr-0009-and-the-handoff-record-options-3-and-5-of-repro.md",
+  "kind": "tier",
+  "slice": null,
+  "tier": "elevated",
+  "reasons": [
+    "irreversible: it deletes or overwrites data, or does something that cannot be undone"
+  ],
+  "stop": [
+    "irreversible: it deletes or overwrites data, or does something that cannot be undone"
+  ],
+  "files": [
+    "docs/adr/0009-determinism.md",
+    "docs/v2/HANDOFF.md",
+    "tests/core/test_determinism.py"
+  ],
+  "facts": {
+    "number": "no",
+    "personal": "no",
+    "irreversible": "yes",
+    "interface": "no",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "573f90594c06defc21f234f73a3fdc6e426752bb",
+  "before": {},
+  "data": [],
+  "time": "2026-11-29T03:02:26Z"
+}

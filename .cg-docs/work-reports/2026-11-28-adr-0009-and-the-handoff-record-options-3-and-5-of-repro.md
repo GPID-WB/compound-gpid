@@ -20,6 +20,8 @@ Restated: write into ADR 0009 and the handoff what `61aac1a8` and `d57463c7` bui
 
 Every fact is no. `number`: text only, no number anyone reads changes. `personal`: none touched. `irreversible`: an edit and a local commit can be undone; the push is declared apart, as its own stop. `interface`: an ADR and the handoff are read, and no code or command relies on their wording, except the test this work adds. `choice`: the maintainer decided options 3 and 5 on #230. `no-check`: the test of the ADR's wording and the glossary check can fail.
 
+**The push (stop rule 1).** Push commit `573f9059` to `origin/v2` of `GPID-WB/compound-gpid`, and after it the commit of this stop's records. Others pull that branch, so a pushed commit can be reverted by a new one but not taken back. No other branch, tag or release is touched.
+
 ## Changed
 
 | File | What changed and why |

@@ -1,0 +1,10 @@
+{
+  "artifact": ".cg-docs/work-reports/2026-11-28-adr-0009-and-the-handoff-record-options-3-and-5-of-repro.md",
+  "tier": ".cg-docs/evidence/2026-11-28-adr-0009-and-the-handoff-record-options-3-and-5-of-repro/0014-20261129T030226Z-tier.json",
+  "hash": "sha256:3e1e31eef1d4d8d3ea7b602b6e93c1d0277bb9c62bff4437bfdb5063093e52d2",
+  "reply": "Yes",
+  "name": "R.Andrés Castañeda",
+  "email": "acastanedaa@worldbank.org",
+  "time": "2026-11-29T07:28:38Z",
+  "text": "Every fact is no. `number`: text only, no number anyone reads changes. `personal`: none touched. `irreversible`: an edit and a local commit can be undone; the push is declared apart, as its own stop. `interface`: an ADR and the handoff are read, and no code or command relies on their wording, except the test this work adds. `choice`: the maintainer decided options 3 and 5 on #230. `no-check`: the test of the ADR's wording and the glossary check can fail.\n\n**The push (stop rule 1).** Push commit `573f9059` to `origin/v2` of `GPID-WB/compound-gpid`, and after it the commit of this stop's records. Others pull that branch, so a pushed commit can be reverted by a new one but not taken back. No other branch, tag or release is touched."
+}
