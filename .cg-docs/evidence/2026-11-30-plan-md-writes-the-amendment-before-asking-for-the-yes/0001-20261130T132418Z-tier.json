@@ -1,0 +1,25 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-30-plan-md-writes-the-amendment-before-asking-for-the-yes.md",
+  "kind": "tier",
+  "slice": null,
+  "tier": "low",
+  "reasons": [],
+  "stop": [],
+  "files": [
+    "docs/v2/HANDOFF.md",
+    "packs/core/cg/playbooks/plan.md",
+    "tests/core/test_plan.py"
+  ],
+  "facts": {
+    "number": "no",
+    "personal": "no",
+    "irreversible": "no",
+    "interface": "no",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "f6a42595d9a9e4003e0090c184600982438ed157",
+  "before": {},
+  "data": [],
+  "time": "2026-11-30T13:24:18Z"
+}

@@ -388,6 +388,16 @@ def test_the_plan_playbook_holds_what_the_issue_names():
     assert "no approval is recorded for the plan as it now reads" in checked
 
 
+def test_an_amendment_is_written_into_the_plan_before_the_yes():
+    """Item 65 (a) of the handoff: in gate rerun 26 (turns W6 and W8) an agent wrote the dated line after the
+    human's yes, and put a changed command under Amendments while the table of checks kept the old one."""
+    start = PLAYBOOK.read_text(encoding="utf-8")
+    start = start[start.index("## 1."):start.index("## 2.")]
+    amendment = next(line for line in start.splitlines() if "`## Amendments`" in line)
+    assert "table of checks" in amendment and "never only under" in amendment
+    assert "before you ask for the yes at step 7" in amendment and "never after it" in amendment
+
+
 def test_the_guide_opens_the_plan_through_status(env):
     guide = (CG / "SKILL.md").read_text(encoding="utf-8")
     row = next(line for line in guide.splitlines() if line.startswith("|") and "`plan` after `/cg`" in line)
