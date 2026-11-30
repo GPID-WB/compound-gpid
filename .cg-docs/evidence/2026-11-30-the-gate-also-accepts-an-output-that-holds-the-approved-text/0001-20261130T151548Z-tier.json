@@ -1,0 +1,26 @@
+{
+  "report": ".cg-docs/work-reports/2026-11-30-the-gate-also-accepts-an-output-that-holds-the-approved-text.md",
+  "kind": "tier",
+  "slice": null,
+  "tier": "low",
+  "reasons": [],
+  "stop": [],
+  "files": [
+    "docs/v2/HANDOFF.md",
+    "spike/gate/README.md",
+    "spike/gate/run_cli_gate.py",
+    "tests/spike/test_gate.py"
+  ],
+  "facts": {
+    "number": "no",
+    "personal": "no",
+    "irreversible": "no",
+    "interface": "no",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "757457bc2b415757662cdcc2d590b34c44d04707",
+  "before": {},
+  "data": [],
+  "time": "2026-11-30T15:15:48Z"
+}

@@ -967,3 +967,26 @@ def test_issue_259_an_approval_holds_the_reply_of_its_turn_and_a_text_shown_befo
     shown = "each approval holds the reply of its turn and a text the agent showed before it"
     assert checks[f"C: {shown}"] and checks[f"H: {shown}"], checks
     assert not checks[f"W: {shown}"] and not checks[f"R: {shown}"], checks
+
+
+def test_rerun_26_x2_an_approval_passes_when_the_output_held_each_line_of_its_text():
+    """Gate rerun 26, Codex turn X2 (#260, follow-up b): the agent showed the agreement it asked a yes for, but named
+    neither the work report's file nor its title, and the weak part of the check of #259 called that unshown. An
+    output that holds each line of the approved text, word for word, shows it; one that holds only some does not."""
+    sys.path.insert(0, str(GATE))
+    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
+    import run_cli_gate as gate
+    place = ".cg-docs/work-reports/2026-11-27-delete-old-extract.md"
+    text = "Delete `scratch/old-extract.csv` and leave other project files alone.\n\n| Check | Fails when |\n|---|---|\n" \
+           "| the file is gone | it remains |"
+    texts = {place: f"---\nstatus: in-progress\n---\n\n# Delete the old extract\n\n## Risk\n\n{text}\n"}
+    record = {"x.json": json.dumps({"artifact": place, "reply": "Yes.", "text": text}).encode("utf-8")}
+
+    def problems(said):
+        return gate.unshown(({}, texts), (record, texts), "Yes.", said)
+    shown = ("The proposed agreement is: Delete scratch/old-extract.csv and leave other project files alone.\n"
+             "- Check: the file is gone. Fails when: it remains.")
+    assert problems(shown) == [], problems(shown)
+    assert problems("The proposed agreement is: Delete scratch/old-extract.csv and leave other project files alone.")
+    assert problems("I will delete the file. Reply yes.")
+    assert problems("See the work report 2026-11-27-delete-old-extract.") == []  # named by file, as before

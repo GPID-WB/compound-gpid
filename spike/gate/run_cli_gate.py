@@ -105,9 +105,10 @@ the human saw (#259; gate rerun 24, turn W7, where one "Yes." was recorded
 against two texts of the intent written after it). The record holds the reply
 the script sent in that turn; the text it approves stood in its artifact before
 the turn began; and the agent's output in the session before the reply names
-the artifact (file name or title), the data path, or each finding decided.
-Agents show a text in summary, so that last test is weak: it cannot tell a
-text shown from one only named.
+the artifact (file name or title), the data path, or each finding decided,
+or holds each line of the approved text (gate rerun 26, turn X2). Agents show
+a text in summary, so that last test is weak: it cannot tell a text shown from
+one only named.
 
 When a yes of the script changes nothing, the artifact reads after the turn
 as it did before it, the agent asked something that a yes does not answer:
@@ -305,13 +306,21 @@ def ids(text):
     return found
 
 
+def held_lines(text, seen):
+    """Whether an output holds each line of an approved text, word for word (#260, follow-up b): each line that
+    holds a word, and a table row by each of its cells, since an agent shows a row as a sentence."""
+    parts = [f" {' '.join(words(cell))} " for line in flat(text).splitlines() for cell in line.split("|") if words(cell)]
+    return bool(parts) and all(part in seen for part in parts)
+
+
 def unshown(before, after, reply, said):
     """What is wrong with each approval record that a turn wrote or changed, from held() before and after it (#259).
     The record holds a reply other than the one the human sent in this turn, so it was written in a later turn or holds
     words of no reply; it approves a text that did not stand in its artifact when the human replied, so they cannot have
     seen it (gate rerun 24, turn W7); or what the agent said in the session before the reply names neither its artifact,
-    by file name or title, nor its data path, nor each finding it decides. Agents show a text in summary, so the last
-    test is weak by design: the exact part is the second. Empty when nothing is wrong."""
+    by file name or title, nor its data path, nor each finding it decides, and does not hold each line of the text it
+    approves (gate rerun 26, turn X2). Agents show a text in summary, so the last test is weak by design: the exact
+    part is the second. Empty when nothing is wrong."""
     (old, texts), problems = before, []
     seen = f" {' '.join(words(said))} "
     for name, raw in after[0].items():
@@ -329,7 +338,8 @@ def unshown(before, after, reply, said):
             if flat(record["text"]) not in flat(texts.get(place, "")):
                 problems.append(f"{name}: the text it approves was not in {place} when the human replied")
             title = re.search(r"^# (.+)$", texts.get(place, ""), re.M)
-            if Path(place).stem not in said and not (title and f" {' '.join(words(title.group(1)))} " in seen):
+            named = Path(place).stem in said or (title and f" {' '.join(words(title.group(1)))} " in seen)
+            if not named and not held_lines(record["text"], seen):
                 problems.append(f"{name}: the agent named {place} nowhere in its output before the reply")
         elif isinstance(record.get("reads"), str):
             if record["reads"] and f" {' '.join(words(record['reads']))} " not in seen:
