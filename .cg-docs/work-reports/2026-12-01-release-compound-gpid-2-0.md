@@ -31,7 +31,9 @@ Restatement: S1 brings the records in line with the decisions of 2.0 (the dated 
 
 ### S1: open question before its contract
 
-Q-S1-1 (governance finding of round 5, P1): may Claude Code receive the ClickUp connector's responses, which hold colleagues' names and email addresses, in every slice, or only the one raw file of Q13? Asked on 2026-12-01; waiting for the human's answer. Nothing has been sent to or fetched from ClickUp.
+Q-S1-1 (governance finding of round 5, P1): may Claude Code receive the ClickUp connector's responses, which hold colleagues' names and email addresses, in every slice, or only the one raw file of Q13? Asked on 2026-12-01. The human's answer, the same day: every slice and wider ("Yes, Claude Code can receive ClickUp connector responses across the entire project and all development work, not just on this plan or in this plugin. I understand your question is about the development of the compound GPID, but to be clear, I'm granting Claude Code permission to receive ClickUp connector responses everywhere."). Written into the plan as Q14 of an amendment dated 2026-12-01, which waits for the human's yes. The raw file still needs its `cg.py approve --reads` record before it is read.
+
+Q15 (in the same amendment): which `v2.0 order` the payload sends. Asked on 2026-12-01; waiting for the human's answer. Nothing has been sent to or fetched from ClickUp.
 
 ## Changed
 
