@@ -33,7 +33,46 @@ Restatement: S1 brings the records in line with the decisions of 2.0 (the dated 
 
 Q-S1-1 (governance finding of round 5, P1): may Claude Code receive the ClickUp connector's responses, which hold colleagues' names and email addresses, in every slice, or only the one raw file of Q13? Asked on 2026-12-01. The human's answer, the same day: every slice and wider ("Yes, Claude Code can receive ClickUp connector responses across the entire project and all development work, not just on this plan or in this plugin. I understand your question is about the development of the compound GPID, but to be clear, I'm granting Claude Code permission to receive ClickUp connector responses everywhere."). Written into the plan as Q14 of an amendment dated 2026-12-01, which waits for the human's yes. The raw file still needs its `cg.py approve --reads` record before it is read.
 
-Q15 (in the same amendment): which `v2.0 order` the payload sends. Asked on 2026-12-01; waiting for the human's answer. Nothing has been sent to or fetched from ClickUp.
+Q15 (in the same amendment): which `v2.0 order` the payload sends. The human's answer, 2026-12-01: remove the ordering ("The ordering in ClickUp is causing more problems than it solves. Please remove the ordering and leave only the tasks linked to the corresponding phases and steps of this project. ... the plan for this project takes precedence over whatever ClickUp shows. ... ClickUp should not lead this project."; whole reply in the plan's Q15 row). The amendment changes R41, R57, R62, C75, C79, C87, the S1 row and the Always list to match, and waits for the human's yes. Nothing has been sent to or fetched from ClickUp.
+
+### S1: contract (for the human's yes, once the amendment is approved)
+
+**Goal.** The records match the plan, each proved by a check of the plan that fails today (measured or read on 2026-12-01):
+
+| Check | What it proves for S1 | Today |
+|---|---|---|
+| C1 | the old plan holds a dated line that names the release plan | fails: no such line (read) |
+| C54 | the old plan differs from `8acc90b1` by that one added line and nothing else | fails: no difference yet |
+| C2 | five issues carry "Added by the 2.0 release plan" | fails: none exists |
+| C75 | the 24 issues carry the label `v2.0`, and the saved listing holds 24 tasks with only ID, title, issue number and dates | fails: no script, no listing |
+| C79 | the `update_many` body holds the plan's dates for every listed task and sets no `v2.0 order` | fails: no test |
+| C87 | after the send, ClickUp holds the payload's dates and no `v2.0 order` value | fails: no script |
+| C3 | #243 depends on #254, #233, #234, #236, #237 and #239, and not on #238, #240, #242 or #246 | fails: its line names #238, #239 and #240 (measured) |
+
+**Out of scope.** Every later slice; any order in ClickUp; deleting the ClickUp field `v2.0 order` itself (the connector lists no operation that deletes a field; the human can remove it in ClickUp's settings); a push to `origin/v2` (Ask first); any change to the release plan beyond the amendment of 2026-12-01.
+
+**Steps, in order.**
+
+1. The old plan: one dated line that points to the release plan (C1, C54).
+2. Tests first, in `tests/hub/test_admin_v2.py`, each seen failing, then `tools/admin/label_v2_issues.py`, standard library and `gh` only:
+   - `--import <raw file>`: the only mode that reads the raw response, and the raw path is its argument, never a constant in the script or in a check. It keeps each task's ID, title, GitHub issue number and dates, and writes `.cg-docs/evidence/clickup-v2.0-tasks.json`. Before it writes, it checks each task ID against the ClickUp link that GitHub holds in that issue's body (`<!-- clickup-skills:<task id> -->`, seen on #243 and #239) and refuses on a mismatch or a missing link, so a mis-copied ID or issue number stops the import.
+   - `--label`: creates the label `v2.0` if missing and sets it on each listed issue. `--check` (C75) compares.
+   - `--payload`: prints the one `update_many` body: for each listed task, the earliest start and latest due date of its issue in the table of Estimated dates, and an empty `v2.0 order`. Nothing in it comes from a copied date or order. C79 tests it.
+   - `--check-dates` (C87): compares a listing imported after the send with the payload.
+3. `tools/admin/check_pilot_order.py`, which S17 runs (C72), with its tests in the same test file.
+4. GitHub (cannot be undone: issues and edits notify watchers, and an issue cannot be deleted without admin rights): create the five issues of the S1 row, label `v2`, right milestone, each with "Added by the 2.0 release plan" (C2); edit the text of #239, #243 (C3), #253 and #255 as the S1 row says; set the label `v2.0` on the 24 issues (C75).
+5. ClickUp (cannot be undone from the project): create the five subtasks under their milestones, tagged `v2.0`, assigned to the maintainer, linked both ways; fetch the tasks tagged `v2.0` and save the response unchanged at `/Users/acastanedaa/temp/cg-s1-clickup/clickup-raw-v2.0.json`, only after the human's `cg.py approve --reads` for that one file; import it, then delete the raw file; send the one `update_many` body that `--payload` printed, unchanged; fetch again to the same path, import, delete, and run C87.
+6. Run C1, C54, C2, C75, C79, C87 and C3 through `cg.py evidence`, then `guard`.
+
+**Stops ahead.** Each action that cannot be undone stops for its own yes, as the work playbook says: the GitHub changes of step 4 as one declared action; the read of the raw file (`approve --reads`); the ClickUp changes of step 5 (the five subtasks and the one send) as one declared action; and each deletion of the raw file, which no commit holds.
+
+**The review's findings on S1, and how this contract answers them.**
+
+- Round 5, governance (P1): the connector in every slice. Answered by Q14.
+- Round 5, determinism (P2): the raw file copied by hand. The copy still passes through the model, since no ClickUp command-line tool or token is on this Mac (measured). What it can now break is smaller: dates come from the plan and the order is cleared, so no copied date or order is sent; a mis-copied task ID or issue number fails the import against GitHub's own link to each task. A mis-copied title is not caught; titles are only shown, never sent.
+- Round 5, determinism (P3): the raw path hard-coded. It is an argument of `--import` only; `--check`, `--payload` and `--check-dates` read only the saved listing and the plan.
+- Round 5, simplicity (P2): C87 and its second read of personal data. C87 stays: the `update_many` reply also passes through the model and reports the request, while R62 asks what ClickUp holds after it, and Q14 now allows the second read. Dropping C87 would be a change to a check, which needs the human's yes.
+- Rounds 3 and 4, read against the plan as it now stands: the saved listing has its register row (row of `.cg-docs/evidence/clickup-v2.0-tasks.json`, Q12); the listing and the payload are made by the script, not by hand (R41, R57); C72 names #260 for S2 and S4; the raw response has its own Internal row (Q13); R53 holds the pilot to S1, through the creation of the issues S1 opens, as Q7 decided; the hand copy is the round 5 item above.
 
 ## Changed
 
