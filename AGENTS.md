@@ -23,3 +23,7 @@ This project is bound to the ClickUp task [Compound GPID](https://app.clickup.co
 - When new work appears, open its GitHub issue first (label `v2`, the right milestone), then add a subtask under its milestone, with the same links both ways. Do not wait to be asked.
 - Statuses: `to do`, `in progress`, `in review` (finished, waiting for the maintainer's acceptance and the close of the issue) and `done` (accepted and closed). Do not use `backlog` for v2 work. Assign v2 subtasks to the maintainer.
 - Dates are tentative. When one moves, change it in ClickUp and say why in a comment.
+
+## Commits
+
+Commit often, without waiting for the maintainer's yes: small commits with conventional messages on `v2`, unfinished work included. In this repository this overrides the guide's "commit only when the human asks". Commit only the files your own session changed, because another session may be working in the same checkout. Ask before touching `main`, tags or other branches. The other working rules are in `docs/v2/HANDOFF.md` under "Working rules agreed with the maintainer".

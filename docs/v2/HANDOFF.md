@@ -704,7 +704,7 @@ Each is in its issue with proof, and each fix is in a comment on that issue.
 
 ## Working rules agreed with the maintainer
 
-- **Commit often**, small commits, conventional messages, on `v2`. Unfinished work is fine. Push `v2` as you go. Ask before touching `main`, tags or other branches.
+- **Commit often**, small commits, conventional messages, on `v2`. Unfinished work is fine. Push `v2` as you go. Ask before touching `main`, tags or other branches. Do not wait for the maintainer's yes to commit: in this repository this rule overrides the guide's "commit only when the human asks" (step 8 of `plan.md` and the like). The maintainer restated it on 2026-12-01: commits let us roll back, review what was done and try alternatives. Commit only the files your own session changed, since another session may be working in the same checkout.
 - **Run checks yourself.** Hand the maintainer only what needs their decision or cannot be done from the session.
 - **Everything here is public.** Write governance text as general rules. Keep any organization's internal policy detail, tool approvals and audit findings out of files and commit messages.
 - **Shared language is strict.** Run `python3 tools/check_glossary.py` (and the other checks in `CONTRIBUTING.md`) before each commit and read its exit code directly; a pipe once hid a failure.
