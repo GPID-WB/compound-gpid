@@ -44,10 +44,13 @@ Q15 (in the same amendment): which `v2.0 order` the payload sends. The human's a
 | C1 | the old plan holds a dated line that names the release plan | fails: no such line (read) |
 | C54 | the old plan differs from `8acc90b1` by that one added line and nothing else | fails: no difference yet |
 | C2 | five issues carry "Added by the 2.0 release plan" | fails: none exists |
-| C75 | the 24 issues carry the label `v2.0`, and the saved listing holds 24 tasks with only ID, title, issue number and dates | fails: no script, no listing |
-| C79 | the `update_many` body holds the plan's dates for every listed task and sets no `v2.0 order` | fails: no test |
+| C75 | the 24 issues carry the label `v2.0`, and the saved listing holds 24 tasks with only ID, title, issue number, dates and whether each holds a `v2.0 order` value | fails: no script, no listing |
+| C79 | the `update_many` body gives every listed task the earliest start and latest due of its issue in the plan, and clears `v2.0 order` on each | fails: no test |
 | C87 | after the send, ClickUp holds the payload's dates and no `v2.0 order` value | fails: no script |
 | C3 | #243 depends on #254, #233, #234, #236, #237 and #239, and not on #238, #240, #242 or #246 | fails: its line names #238, #239 and #240 (measured) |
+| C89 | the title and text of #239 name the Stata pack only | fails: exit 1 (measured) |
+| C90 | #253 names the number of the issue `v2 one-page start` | fails: exit 1, no such issue (measured) |
+| C91 | #255 names the release plan's file and copies no check | fails: exit 1 (measured) |
 
 **Out of scope.** Every later slice; any order in ClickUp; deleting the ClickUp field `v2.0 order` itself (the connector lists no operation that deletes a field; the human can remove it in ClickUp's settings); a push to `origin/v2` (Ask first); any change to the release plan beyond the amendment of 2026-12-01.
 
@@ -55,14 +58,14 @@ Q15 (in the same amendment): which `v2.0 order` the payload sends. The human's a
 
 1. The old plan: one dated line that points to the release plan (C1, C54).
 2. Tests first, in `tests/hub/test_admin_v2.py`, each seen failing, then `tools/admin/label_v2_issues.py`, standard library and `gh` only:
-   - `--import <raw file>`: the only mode that reads the raw response, and the raw path is its argument, never a constant in the script or in a check. It keeps each task's ID, title, GitHub issue number and dates, and writes `.cg-docs/evidence/clickup-v2.0-tasks.json`. Before it writes, it checks each task ID against the ClickUp link that GitHub holds in that issue's body (`<!-- clickup-skills:<task id> -->`, seen on #243 and #239) and refuses on a mismatch or a missing link, so a mis-copied ID or issue number stops the import.
+   - `--import <raw file>`: the only mode that reads the raw response, and the raw path is its argument, never a constant in the script or in a check. It keeps each task's ID, title, GitHub issue number, dates and whether it holds a `v2.0 order` value (yes or no), and writes `.cg-docs/evidence/clickup-v2.0-tasks.json`. Before it writes, it checks each task ID against the ClickUp link that GitHub holds in that issue's body (`<!-- clickup-skills:<task id> -->`, seen on #243 and #239) and refuses on a mismatch or a missing link, so a mis-copied ID or issue number stops the import.
    - `--label`: creates the label `v2.0` if missing and sets it on each listed issue. `--check` (C75) compares.
    - `--payload`: prints the one `update_many` body: for each listed task, the earliest start and latest due date of its issue in the table of Estimated dates, and an empty `v2.0 order`. Nothing in it comes from a copied date or order. C79 tests it.
    - `--check-dates` (C87): compares a listing imported after the send with the payload.
 3. `tools/admin/check_pilot_order.py`, which S17 runs (C72), with its tests in the same test file.
 4. GitHub (cannot be undone: issues and edits notify watchers, and an issue cannot be deleted without admin rights): create the five issues of the S1 row, label `v2`, right milestone, each with "Added by the 2.0 release plan" (C2); edit the text of #239, #243 (C3), #253 and #255 as the S1 row says; set the label `v2.0` on the 24 issues (C75).
 5. ClickUp (cannot be undone from the project): create the five subtasks under their milestones, tagged `v2.0`, assigned to the maintainer, linked both ways; fetch the tasks tagged `v2.0` and save the response unchanged at `/Users/acastanedaa/temp/cg-s1-clickup/clickup-raw-v2.0.json`, only after the human's `cg.py approve --reads` for that one file; import it, then delete the raw file; send the one `update_many` body that `--payload` printed, unchanged; fetch again to the same path, import, delete, and run C87.
-6. Run C1, C54, C2, C75, C79, C87 and C3 through `cg.py evidence`, then `guard`.
+6. Run C1, C54, C2, C75, C79, C87, C3, C89, C90 and C91 through `cg.py evidence`, then `guard`.
 
 **Stops ahead.** Each action that cannot be undone stops for its own yes, as the work playbook says: the GitHub changes of step 4 as one declared action; the read of the raw file (`approve --reads`); the ClickUp changes of step 5 (the five subtasks and the one send) as one declared action; and each deletion of the raw file, which no commit holds.
 
