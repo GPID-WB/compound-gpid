@@ -69,7 +69,7 @@ On 2026-12-01 the human approved the amended plan (record `.cg-docs/approvals/20
 5. ClickUp (cannot be undone from the project): create the five subtasks under their milestones, tagged `v2.0`, assigned to the maintainer (their own user, read with the connector's current-user call, so no other member is looked up), linked both ways; fetch the tasks tagged `v2.0` and save the response unchanged at `/Users/acastanedaa/temp/cg-s1-clickup/clickup-raw-v2.0.json`, only after the human's `cg.py approve --reads` for that one file; import it, then delete the raw file; send the one `update_many` body that `--payload` printed, unchanged; fetch again to the same path, import, delete, and run C87.
 6. Run C1, C54, C2, C75, C79, C87, C3, C89, C90 and C91 through `cg.py evidence`, then `guard`.
 
-**Stops ahead.** Each action that cannot be undone stops for its own yes, as the work playbook says: the GitHub changes of step 4 as one declared action; the read of the raw file (`approve --reads`); the ClickUp changes of step 5 (the five subtasks and the one send) as one declared action; and each deletion of the raw file, which no commit holds.
+**Stops ahead.** Each action that cannot be undone stops for its own yes, as the work playbook says: the GitHub changes of step 4 as one declared action; the ClickUp changes of step 5 (the five subtasks and the one send) as one declared action; and each deletion of the raw file, which no commit holds. The read of the raw file is already decided (`data.cc1f3683f963491b.json`). The yes to this contract covers steps 1 to 3 and the checks of step 6; it does not cover step 4, step 5 or a deletion.
 
 **The review's findings on S1, and how this contract answers them.**
 
