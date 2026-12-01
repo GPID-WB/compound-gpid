@@ -28,6 +28,7 @@ Earlier decisions that stand: clean break with a one-time migration; brain, road
 - **This plan predates the glossary** and uses some words the glossary now avoids ("by hand", "kernel", "orchestrator"). It is left as approved; the glossary governs new text.
 - **Host tests.** The build session could not run the hosts itself; see `docs/adr/0001-host-matrix.md`.
 - **research-evidence.** The repository `GPID-WB/research-evidence` now exists (empty). Task 3.4 moves `research_evidence/` into it.
+- 2026-12-01: The scope, order, checks and dates of 2.0 are in `.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md`, approved by the maintainer; where the two plans differ on 2.0, that plan prevails, and section 9 here is left as it was approved.
 
 ## 2. Diagnosis (measured in this repo)
 
