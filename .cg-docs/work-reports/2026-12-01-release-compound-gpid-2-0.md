@@ -79,6 +79,10 @@ On 2026-12-01 the human approved the amended plan (record `.cg-docs/approvals/20
 - Round 5, simplicity (P2): C87 and its second read of personal data. C87 stays: the `update_many` reply also passes through the model and reports the request, while R62 asks what ClickUp holds after it, and Q14 now allows the second read. Dropping C87 would be a change to a check, which needs the human's yes.
 - Rounds 3 and 4, read against the plan as it now stands: the saved listing has its register row (row of `.cg-docs/evidence/clickup-v2.0-tasks.json`, Q12); the listing and the payload are made by the script, not by hand (R41, R57); C72 names #260 for S2 and S4; the raw response has its own Internal row (Q13); R53 holds the pilot to S1, through the creation of the issues S1 opens, as Q7 decided; the hand copy is the round 5 item above.
 
+### S1: stop, the plan has to change (2026-12-01)
+
+Step 1 is done (commit `a1658ee7`; C1 and C54 not yet rerun). Before step 2, the ClickUp connector's own catalog showed (measured) that `task.update_many` applies one shared patch to every task in the call, with no custom fields, so one call cannot give each task its own dates or clear `v2.0 order`. R57 and C79 ask for "one `update_many` call". The single-task update (`clickup_update_task`) takes `start_date`, `due_date` and `custom_fields`, where an empty value clears a field (its own description). The list holds the number field `v2.0 order` (read with `clickup_get_custom_fields`). Proposed amendment, for the human's decision: the dates are sent as one update per task, each body built by `label_v2_issues.py --payload` and sent unchanged, with the task's start, its due and an empty `v2.0 order`; R57, C79's outcome, the S1 row and the amendment line change to match; the commands of the checks stay. No work on step 2 has started.
+
 ## Changed
 
 | File | What changed and why |
