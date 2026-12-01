@@ -35,7 +35,9 @@ Q-S1-1 (governance finding of round 5, P1): may Claude Code receive the ClickUp 
 
 Q15 (in the same amendment): which `v2.0 order` the payload sends. The human's answer, 2026-12-01: remove the ordering ("The ordering in ClickUp is causing more problems than it solves. Please remove the ordering and leave only the tasks linked to the corresponding phases and steps of this project. ... the plan for this project takes precedence over whatever ClickUp shows. ... ClickUp should not lead this project."; whole reply in the plan's Q15 row). The amendment changes R41, R57, R62, C75, C79, C87, the S1 row and the Always list to match, and waits for the human's yes. Nothing has been sent to or fetched from ClickUp.
 
-### S1: contract (for the human's yes, once the amendment is approved)
+### S1: contract (for the human's yes)
+
+On 2026-12-01 the human approved the amended plan (record `.cg-docs/approvals/2026-11-30-release-compound-gpid-2-0.8b1c4131c2df5685.2.json`) and decided that Claude Code reads `clickup-connector-responses` and the raw file (records `data.f2729dd7bc494abe.json` and `data.cc1f3683f963491b.json`), each on a plain "yes". `tier` on S1 after them (record `0002`): elevated for `personal`, `irreversible` and `size`; the stop is `irreversible`.
 
 **Goal.** The records match the plan, each proved by a check of the plan that fails today (measured or read on 2026-12-01):
 
@@ -64,7 +66,7 @@ Q15 (in the same amendment): which `v2.0 order` the payload sends. The human's a
    - `--check-dates` (C87): compares a listing imported after the send with the payload.
 3. `tools/admin/check_pilot_order.py`, which S17 runs (C72), with its tests in the same test file.
 4. GitHub (cannot be undone: issues and edits notify watchers, and an issue cannot be deleted without admin rights): create the five issues of the S1 row, label `v2`, right milestone, each with "Added by the 2.0 release plan" (C2); edit the text of #239, #243 (C3), #253 and #255 as the S1 row says; set the label `v2.0` on the 24 issues (C75).
-5. ClickUp (cannot be undone from the project): create the five subtasks under their milestones, tagged `v2.0`, assigned to the maintainer, linked both ways; fetch the tasks tagged `v2.0` and save the response unchanged at `/Users/acastanedaa/temp/cg-s1-clickup/clickup-raw-v2.0.json`, only after the human's `cg.py approve --reads` for that one file; import it, then delete the raw file; send the one `update_many` body that `--payload` printed, unchanged; fetch again to the same path, import, delete, and run C87.
+5. ClickUp (cannot be undone from the project): create the five subtasks under their milestones, tagged `v2.0`, assigned to the maintainer (their own user, read with the connector's current-user call, so no other member is looked up), linked both ways; fetch the tasks tagged `v2.0` and save the response unchanged at `/Users/acastanedaa/temp/cg-s1-clickup/clickup-raw-v2.0.json`, only after the human's `cg.py approve --reads` for that one file; import it, then delete the raw file; send the one `update_many` body that `--payload` printed, unchanged; fetch again to the same path, import, delete, and run C87.
 6. Run C1, C54, C2, C75, C79, C87, C3, C89, C90 and C91 through `cg.py evidence`, then `guard`.
 
 **Stops ahead.** Each action that cannot be undone stops for its own yes, as the work playbook says: the GitHub changes of step 4 as one declared action; the read of the raw file (`approve --reads`); the ClickUp changes of step 5 (the five subtasks and the one send) as one declared action; and each deletion of the raw file, which no commit holds.
