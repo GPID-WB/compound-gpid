@@ -3,7 +3,7 @@ type: work-report
 schema: 2
 title: "Release Compound GPID 2.0"
 date: 2026-12-01
-status: done
+status: completed
 size: standard
 plan: .cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md
 ---
