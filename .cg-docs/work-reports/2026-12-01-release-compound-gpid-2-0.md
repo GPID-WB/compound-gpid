@@ -83,6 +83,25 @@ On 2026-12-01 the human approved the amended plan (record `.cg-docs/approvals/20
 
 Step 1 is done (commit `a1658ee7`; C1 and C54 not yet rerun). Before step 2, the ClickUp connector's own catalog showed (measured) that `task.update_many` applies one shared patch to every task in the call, with no custom fields, so one call cannot give each task its own dates or clear `v2.0 order`. R57 and C79 ask for "one `update_many` call". The single-task update (`clickup_update_task`) takes `start_date`, `due_date` and `custom_fields`, where an empty value clears a field (its own description). The list holds the number field `v2.0 order` (read with `clickup_get_custom_fields`). The human's answer, Q16 in the plan: one update per task, and one bulk call only where the same change applies to several tasks. Proposed amendment as first asked: the dates are sent as one update per task, each body built by `label_v2_issues.py --payload` and sent unchanged, with the task's start, its due and an empty `v2.0 order`; R57, C79's outcome, the S1 row and the amendment line change to match; the commands of the checks stay. No work on step 2 has started.
 
+### S1: action A, GitHub issues and texts (for the human's yes)
+
+Steps 1 to 3 are done (commits `a1658ee7`, `cc1a65d5`); C1, C54 and C79 are verified. The plan's Q16 amendment was approved on 2026-12-01 (record `.6a9bcb7892720310.3.json`). Step 4 is split in two, because the label `v2.0` is set from the ClickUp listing, which exists only after step 5: action A now, the labels with step 5.
+
+Action A, on GitHub GPID-WB/compound-gpid. It cannot be undone: each new issue and each edit notifies the repository's watchers, and an issue cannot be deleted without admin rights.
+
+1. Create five issues, in this order, each with the label `v2`, and a text made of: Goal; Deliverables; Done when (its checks of the plan, run through `cg.py evidence`); Depends on; "Slice: S<n> of `.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md` (branch `v2`), estimated <start> to <due>"; and the line "Added by the 2.0 release plan."
+   - `v2 one-page start`, milestone v2 M7 Launch, S15, checks C24; goal: a one-page start written for a Stata economist on Windows; done when also: a pilot user completes a task after reading only the start page (moved from #253).
+   - `v2 test install on a World Bank Windows machine`, milestone v2 M4 Pilot, S16, checks C85 and C25; depends on the one-page start.
+   - `v2 lang-r without method numbers`, milestone v2 M3 Packs, S14, checks C20 and C68; depends on #239 (S12 writes the search for method values).
+   - `v2 3.1b: lang-python pack, written for efficiency`, milestone v2 M3 Packs, S19, checks C30, C66, C67, C71, C82, C83 and C84; depends on #239.
+   - `v2 methodology pass: no pack picks a method for the user`, milestone v2 M3 Packs, S23, checks C34, C40, C64, C77, C78 and C88; depends on #239, #238 and the lang-r and lang-python issues.
+2. #239: title `v2 3.1: lang-stata pack`; goal "Port the Stata skills with the edits of the Opus review and the maintainer's five answers of 2026-11-30"; deliverable "The `lang-stata` pack with `pack.json`"; a line "Scope, 2026-12-01: this issue covers the Stata pack only (slices S11 to S13 of the 2.0 release plan)". No word of the text names the other language (C89).
+3. #243: its "Depends on" line becomes "7.3 (#254), 2.10 (#233), 2.11 (#234), 2.13 (#236), 2.14 (#237), 3.1 (#239), and the issues of the one-page start, the Windows test install and lang-r without method numbers; the pilot starts once slices S1 to S16 of the 2.0 release plan are done" (C3); its Plan line points to slice S17 of the release plan.
+4. #253: goal "The docs site and honest credit"; the one-page start leaves its deliverables and its first "Done when" box, with a line "The one-page start moved to #<its number>" (C90).
+5. #255: its first "Done when" box becomes "Every check of the 2.0 release plan passes on the released commit: see the Checks of `.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md` (branch `v2`), which S27 reruns before the tag", with no copy of the table (C91); its Plan line points to slice S27.
+
+Each edit replaces only the named lines and keeps the rest of the text, the ClickUp link block included. After action A: C2, C3, C89, C90 and C91 run through `cg.py evidence`. The ClickUp subtasks of the five issues, their links both ways, the listing and the labels are action B, which stops again.
+
 ## Changed
 
 | File | What changed and why |
