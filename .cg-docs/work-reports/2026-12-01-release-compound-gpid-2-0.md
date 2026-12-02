@@ -3,7 +3,7 @@ type: work-report
 schema: 2
 title: "Release Compound GPID 2.0"
 date: 2026-12-01
-status: in-progress
+status: done
 size: standard
 plan: .cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md
 ---
@@ -123,25 +123,46 @@ The rest of S1 runs without a stop, as the reply asks, because each of its chang
 
 | File | What changed and why |
 |---|---|
-| <a file the change created, changed or deleted> | <what changed in it, and why> |
+| `.cg-docs/plans/2026-11-24-compound-gpid-v2.md` | One dated line that points to the release plan, which prevails on 2.0 (R1; commit `a1658ee7`) |
+| `.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md` | The amendments the maintainer approved on 2026-12-01 (Q14 to Q16) and the pointer to the newest approval |
+| `.cg-docs/config.json` | The register row `clickup-connector-responses`, Internal (Q14) |
+| `tools/admin/label_v2_issues.py` | New: imports the ClickUp listing with a cross-check against GitHub, sets the label `v2.0`, builds the date calls from the plan, checks the listing (C75) and the dates after the send (C87) |
+| `tools/admin/check_pilot_order.py` | New: C72 for S17, the pilot starts only after S1 to S16 are done |
+| `tests/hub/test_admin_v2.py` | New: nine tests of the two scripts; a broken copy that bulk-sends tasks holding an order fails two of them |
+| `.cg-docs/evidence/clickup-v2.0-tasks.json` | New: the 24 tasks tagged `v2.0`, with ID, title, issue, dates and whether an order is set; its first commit holds the values before the send, the second those after |
+| GitHub GPID-WB/compound-gpid | Issues #262 to #266 opened; #239, #243, #253 and #255 edited; the label `v2.0` created and set on the 24 issues; the ClickUp link block added to #262 to #266 |
+| ClickUp list 901113191434 | Five subtasks for #262 to #266; #239's task renamed; the 24 tasks given the plan's dates with the order cleared (24 single calls: every pair of tasks sharing dates held an order); the descriptions of #239, #243, #253 and #255 rewritten; one comment on the root task |
 
 ## Checks
 
 | Check | What a failure of it would show, and what it does not look at |
 |---|---|
-| <its ID in the plan, or its command> | <what it catches, and what it would miss> |
+| C1, C54 | The old plan has no dated pointer, or changed by more than one line; they do not read what the line says beyond the file name |
+| C2 | Not exactly five issues carry "Added by the 2.0 release plan"; it does not read their goals or milestones |
+| C3 | #243's "Depends on" leaves out one of six prerequisites or names #238, #240, #242 or #246; it does not look at the three new issue numbers on that line |
+| C75 | The listing is not 24 tasks with only its six fields, or the label and the listing differ; it does not compare titles with GitHub |
+| C79 | The date calls hold a date not in the plan, the wrong earliest start or latest due, set an order, or bulk-send tasks that differ; it runs on made-up tasks and on the real table, not on the live listing |
+| C87 | After the send, a task's dates differ from the plan or it still holds an order; it reads a listing imported from a fetch, so a mistake in copying the fetch into the raw file would show here as a failure, not hide |
+| C89, C90, C91 | #239 names Python; #253 does not name the one-page start's issue; #255 does not name the plan or copies its table |
 
 ## Evidence
 
 Code records each run of a check: its command, its exit code, its verdict, a digest of what it printed and the commit. `cg.py evidence` with this file as `--report` lists the records. They hold digests and counts and never data, and this file holds no data either.
 
-- Digest of each output file the change produced or moved: <the path and its digest from `git hash-object`, before and after where there was a baseline; or "no output moved">
-- Validation, for a number: <what it was compared with, and the two values; or "no number changed">
+Verified on their last run: C1 and C54 (records 0015, 0016), C2 (0019), C3 (0020), C89 (0021), C90 (0022), C91 (0023), C75 (0024), C87 (0025), C79 (0026). The nine tests of `tests/hub/test_admin_v2.py` pass.
+
+- Digest of each output file the change produced or moved: `.cg-docs/evidence/clickup-v2.0-tasks.json`, before the send `1b8f339eb23478e5dac2910156d078eb618cec2b`, after `f8c1bf96f475136a50c199c02df809c798d9d72e`.
+- Validation, for a number: the dates the first import read agree with the "Tentative dates" line each task's own description holds (24 of 24, read by eye); no other number changed.
 
 ## Not checked
 
-<what you did not check, and why>
+- The raw files were written from the connector's answer by the agent, not saved by code: the connector returns the answer to the agent only. The import's cross-check against GitHub, and C87 on the second fetch, are what would catch a copying mistake; the text field of each task was cut to its GitHub link line, which is all the import reads.
+- The 15 ClickUp tasks whose scope did not change keep a "Tentative dates" line in their description that the new dates replace; a comment on the root task says so, and their descriptions were not rewritten.
+- `cg.py approve` did not record the yes to action A, because the reply held a question as well; the reply is quoted word for word under Risk, and the rest of S1 ran under a tier record that declared no irreversible step, as that reply asked.
+- The tools budget: `tools/admin/` holds 561 lines; the hub's 2,000-line budget was not rerun here.
+- Nothing is pushed to `origin/v2`.
 
 ## Noticed but not touching
 
-<unrelated things you saw and left alone, or "nothing">
+- `cg.py approve` refuses a yes that comes with a question, and `cg.py evidence` then refuses every check, so the human is asked twice for one decision. The maintainer asked on 2026-12-01 that the work stage stop only for what cannot be undone; this is a candidate change to the guide, outside S1.
+- `tools/admin/create_v2_issues.py` is still in the repository; deleting it is left to a later slice, as the plan's review said.

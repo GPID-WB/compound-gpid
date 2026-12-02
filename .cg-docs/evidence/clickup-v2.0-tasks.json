@@ -3,49 +3,49 @@
   "id": "1gar0bknzha",
   "title": "v2 2.7: Verification verifier",
   "issue": 230,
-  "start": "2026-11-27",
-  "due": "2026-11-27",
-  "has_order": true
+  "start": "2026-12-02",
+  "due": "2026-12-03",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhc",
   "title": "v2 2.9: Review playbook with general lenses and human triage",
   "issue": 232,
-  "start": "2026-11-27",
-  "due": "2026-12-08",
-  "has_order": true
+  "start": "2026-12-02",
+  "due": "2026-12-03",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhd",
   "title": "v2 2.10: Sign-off: Ownership and Record verifiers, defend-it brief, hard stop 2",
   "issue": 233,
-  "start": "2026-12-09",
-  "due": "2026-12-10",
-  "has_order": true
+  "start": "2026-12-03",
+  "due": "2026-12-04",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhe",
   "title": "v2 2.11: Compound playbook and Lesson verifier",
   "issue": 234,
-  "start": "2026-12-11",
-  "due": "2026-12-11",
-  "has_order": true
+  "start": "2026-12-07",
+  "due": "2026-12-07",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhg",
   "title": "v2 2.13: Glossary and decision records",
   "issue": 236,
-  "start": "2026-12-15",
-  "due": "2026-12-15",
-  "has_order": true
+  "start": "2026-12-08",
+  "due": "2026-12-08",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhh",
   "title": "v2 2.14: Status, help and understand playbooks",
   "issue": 237,
-  "start": "2026-12-16",
-  "due": "2026-12-16",
-  "has_order": true
+  "start": "2026-12-09",
+  "due": "2026-12-09",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhj",
@@ -53,103 +53,103 @@
   "issue": 238,
   "start": "2026-12-17",
   "due": "2026-12-18",
-  "has_order": true
+  "has_order": false
  },
  {
   "id": "1gar0bknzhk",
   "title": "v2 3.1: lang-stata pack",
   "issue": 239,
-  "start": "2026-12-07",
-  "due": "2026-12-09",
-  "has_order": true
+  "start": "2026-12-09",
+  "due": "2026-12-14",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhm",
   "title": "v2 3.2: research pack with /cr, track and lenses",
   "issue": 240,
-  "start": "2026-12-10",
-  "due": "2026-12-14",
-  "has_order": true
+  "start": "2026-12-23",
+  "due": "2027-01-05",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhp",
   "title": "v2 3.4: Move research_evidence to its own repository",
   "issue": 242,
-  "start": "2026-11-24",
-  "due": "2026-11-25",
-  "has_order": true
+  "start": "2027-01-06",
+  "due": "2027-01-06",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhq",
   "title": "v2 4.1: Pilot with economists and a developer",
   "issue": 243,
-  "start": "2027-01-05",
-  "due": "2027-01-29",
-  "has_order": true
+  "start": "2026-12-16",
+  "due": "2027-01-08",
+  "has_order": false
  },
  {
   "id": "1gar0bknzhu",
   "title": "v2 5.3: roadmap pack",
   "issue": 246,
-  "start": "2027-02-15",
-  "due": "2027-02-19",
-  "has_order": true
+  "start": "2027-01-07",
+  "due": "2027-01-07",
+  "has_order": false
  },
  {
   "id": "1gar0bknzj0",
   "title": "v2 7.1: Migration guide and legacy detection",
   "issue": 252,
-  "start": "2027-03-08",
-  "due": "2027-03-10",
-  "has_order": true
+  "start": "2027-01-12",
+  "due": "2027-01-12",
+  "has_order": false
  },
  {
   "id": "1gar0bknzj1",
   "title": "v2 7.2: Docs site with generated reference and acknowledgements",
   "issue": 253,
-  "start": "2027-03-10",
-  "due": "2027-03-12",
-  "has_order": true
+  "start": "2027-01-13",
+  "due": "2027-01-13",
+  "has_order": false
  },
  {
   "id": "1gar0bknzj2",
   "title": "v2 7.3: Name and organization decision",
   "issue": 254,
-  "start": "2027-03-01",
-  "due": "2027-03-05",
-  "has_order": true
+  "start": "2026-12-02",
+  "due": "2026-12-03",
+  "has_order": false
  },
  {
   "id": "1gar0bknzj3",
   "title": "v2 7.4: Release 2.0",
   "issue": 255,
-  "start": "2027-03-17",
-  "due": "2027-03-19",
-  "has_order": true
+  "start": "2027-01-15",
+  "due": "2027-01-15",
+  "has_order": false
  },
  {
   "id": "1gar0bknzj4",
   "title": "v2 7.5: Documentation matches v2 everywhere",
   "issue": 257,
-  "start": "2027-03-12",
-  "due": "2027-03-16",
-  "has_order": true
+  "start": "2027-01-14",
+  "due": "2027-01-14",
+  "has_order": false
  },
  {
   "id": "1gar0bknzwk",
   "title": "v2 gate: an approval holds only a text the human was shown before the reply",
   "issue": 259,
-  "start": "2026-11-27",
-  "due": "2026-12-01",
-  "has_order": true
+  "start": "2026-12-02",
+  "due": "2026-12-03",
+  "has_order": false
  },
  {
   "id": "1gar0bknzyd",
   "title": "v2 follow-ups of gate rerun 26: amendment line, the check's false alarm, setup in one question",
   "issue": 260,
-  "start": "2026-11-30",
-  "due": "2026-12-02",
-  "has_order": true
+  "start": "2026-12-01",
+  "due": "2026-12-03",
+  "has_order": false
  },
  {
   "id": "1gar0bkp3q2",
