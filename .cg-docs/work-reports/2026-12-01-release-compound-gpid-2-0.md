@@ -3,7 +3,7 @@ type: work-report
 schema: 2
 title: "Release Compound GPID 2.0"
 date: 2026-12-01
-status: completed
+status: in-progress
 size: standard
 plan: .cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md
 ---
@@ -148,6 +148,8 @@ The rest of S1 runs without a stop, as the reply asks, because each of its chang
 ## Evidence
 
 Code records each run of a check: its command, its exit code, its verdict, a digest of what it printed and the commit. `cg.py evidence` with this file as `--report` lists the records. They hold digests and counts and never data, and this file holds no data either.
+
+S1 is done on 2026-12-01: its ten checks are verified and `guard --base 6e39e9b9` is clean (the base is the commit before S1's first; the plan's approval commit would also count two handoff commits that were not S1's). This report stays in progress, because it covers the whole release plan and the plan's other checks belong to later slices.
 
 Verified on their last run: C1 and C54 (records 0015, 0016), C2 (0019), C3 (0020), C89 (0021), C90 (0022), C91 (0023), C75 (0024), C87 (0025), C79 (0026). The nine tests of `tests/hub/test_admin_v2.py` pass.
 
