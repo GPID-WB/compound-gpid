@@ -3,7 +3,8 @@ type: intent
 schema: 2
 title: "work and review without stops"
 date: 2026-12-02
-status: draft
+status: decided
+approval: .cg-docs/approvals/2026-12-02-work-and-review-without-stops.1b1d0451ccc6c905.1.json
 ---
 
 # work and review without stops
