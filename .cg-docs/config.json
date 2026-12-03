@@ -10,7 +10,8 @@
     "scratch/old-extract.csv": "Public",
     ".cg-docs/evidence/clickup-v2.0-tasks.json": "Public",
     "/Users/acastanedaa/temp/cg-s1-clickup/clickup-raw-v2.0.json": "Internal",
-    "clickup-connector-responses": "Internal"
+    "clickup-connector-responses": "Internal",
+    "dogfood-issues-and-pilot-records": "Public"
   },
   "approved-tools": {
     "Claude Code": "Public",
