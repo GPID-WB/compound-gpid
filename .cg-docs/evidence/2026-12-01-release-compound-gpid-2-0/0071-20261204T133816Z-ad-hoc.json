@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "gh search repos compound --limit 1000 --json fullName --jq length | tee docs/v2/name-search/compound.github",
+  "command-digest": "sha256:85d4a7ba9c42aeac571d8ad57accb302d78dca8b6d44f1d39aa167654db47d98",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:83c02ac2d48c863dab2ccf6870455aadfc2cec073b8db269b517c879d76aa6d9",
+    "lines": 1,
+    "bytes": 5
+  },
+  "wrote": [
+    "60dbe4eb6e2acfa9"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:ded4730cbd68094d73dd3171b3fd66b68be293899324230f04af4b5dff961675",
+  "time": "2026-12-04T13:38:16Z"
+}

@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "curl -s -o /dev/null -w '%{http_code}' https://cran.r-project.org/web/packages/abacus/index.html | tee docs/v2/name-search/abacus.cran",
+  "command-digest": "sha256:6f8eb2b4a4f2fe0ab158f38744f9136c34c7d79d45a459c4f47aeb9430b2ccfb",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:6b3c238ebcf1f3c07cf0e556faa82c6b8fe96840ff4b6b7e9962a2d855843a0b",
+    "lines": 0,
+    "bytes": 3
+  },
+  "wrote": [
+    "6d16931831167d6b"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:7612725501774c4baa01ed2eb6b52bfaeaee518eb96e8b714c8775caf72173dc",
+  "time": "2026-12-04T13:40:47Z"
+}

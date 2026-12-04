@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "curl -s -o /dev/null -w '%{http_code}' https://pypi.org/project/keystone/ | tee docs/v2/name-search/keystone.pypi",
+  "command-digest": "sha256:fff4a28269336220fa849db66946daf6c12e37993dffcf527d0d71ac0ce3ee33",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:27badc983df1780b60c2b3fa9d3a19a00e46aac798451f0febdca52920faaddf",
+    "lines": 0,
+    "bytes": 3
+  },
+  "wrote": [
+    "b0107d756594d443"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:3d36831a731dd3e43af61e4ef56e9987e007df3a9fb6ebc648b0a1d1504d5e74",
+  "time": "2026-12-04T13:39:49Z"
+}

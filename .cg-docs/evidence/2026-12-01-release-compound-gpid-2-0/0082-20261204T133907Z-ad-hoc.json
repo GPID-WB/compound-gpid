@@ -1,0 +1,37 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "cd /Users/acastanedaa/temp/cg-wt-clean && git checkout -q --detach 86507056 && uvx --offline pytest -q tests",
+  "command-digest": "sha256:42f70a52b2e75c3507ebb5b08bff9af3ae2238a688480de7c108f4bc96fdaf58",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:d825cfac4a3dcdd68f1280e7f5814234286837ad34801d640eac3edd137ae573",
+    "lines": 6,
+    "bytes": 443
+  },
+  "wrote": [
+    "72b17a6d37ee876c",
+    "21a944bf4d010783",
+    "204e2b987988be9e",
+    "c53046a7a6dffecd",
+    "840092e538071e7b",
+    "75f8f6cd315d731e",
+    "72d9a20bbb01f3a6",
+    "72dad26bb1b3cfc4",
+    "03c51df37eb78fdc",
+    "fd459304cb9fb5f8",
+    "60dbe4eb6e2acfa9",
+    "f9194454823dc9bc",
+    "2920c88c900d049a",
+    "3554290881eee8bc",
+    "7cd84b2af9ef27c6",
+    "6aaa5d382994ab7e"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:2fc403582eba0d7f62838e718a97b5ed110c25c80fbcd59042bcbf13151cbed7",
+  "time": "2026-12-04T13:39:07Z"
+}

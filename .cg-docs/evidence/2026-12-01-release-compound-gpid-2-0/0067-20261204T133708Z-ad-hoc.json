@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "curl -s -o /dev/null -w '%{http_code}' https://pypi.org/project/plumbline/ | tee docs/v2/name-search/plumbline.pypi",
+  "command-digest": "sha256:7f77e1ec0129cf32fac0819ef7868438295fb85e5024c439ecccee847633f65c",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:27badc983df1780b60c2b3fa9d3a19a00e46aac798451f0febdca52920faaddf",
+    "lines": 0,
+    "bytes": 3
+  },
+  "wrote": [
+    "6aaa5d382994ab7e"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:5000fdadcd28e73846230cf8b363a5cc8c9515ff918acabafb110abcaf42443d",
+  "time": "2026-12-04T13:37:08Z"
+}

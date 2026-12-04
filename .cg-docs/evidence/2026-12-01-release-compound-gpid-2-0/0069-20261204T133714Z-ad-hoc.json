@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "curl -s -o /dev/null -w '%{http_code}' https://pypi.org/project/compound-gpid/ | tee docs/v2/name-search/compound-gpid.pypi",
+  "command-digest": "sha256:f580173452308ec344a7419a217f4612586a8a3b0e103469a591e78faa86f5cb",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:27badc983df1780b60c2b3fa9d3a19a00e46aac798451f0febdca52920faaddf",
+    "lines": 0,
+    "bytes": 3
+  },
+  "wrote": [
+    "75f8f6cd315d731e"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:996cb2c5d37875669ed2ddcd259a81369d0e092110f8bbaeda1536f90c6f2fd9",
+  "time": "2026-12-04T13:37:14Z"
+}

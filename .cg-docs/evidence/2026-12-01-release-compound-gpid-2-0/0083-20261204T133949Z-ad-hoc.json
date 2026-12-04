@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "gh search repos keystone --limit 1000 --json fullName --jq length | tee docs/v2/name-search/keystone.github",
+  "command-digest": "sha256:f98f7c2496b5dcad843d7aa0d97e7166e9580c1427cdf2437617289ba44abe4a",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:83c02ac2d48c863dab2ccf6870455aadfc2cec073b8db269b517c879d76aa6d9",
+    "lines": 1,
+    "bytes": 5
+  },
+  "wrote": [
+    "2920c88c900d049a"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:fa46bb453dadbbae7b06e740efdb47a5ee93ea6a62f78e82c631efbd73c3137f",
+  "time": "2026-12-04T13:39:49Z"
+}

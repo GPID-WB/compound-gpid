@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "curl -s -o /dev/null -w '%{http_code}' https://cran.r-project.org/web/packages/compound-gpid/index.html | tee docs/v2/name-search/compound-gpid.cran",
+  "command-digest": "sha256:1d833b1a4d74b7d0d5c249560069c5ad2c05ffbcb30cfc4b4045fdb6b8a09bc0",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:6b3c238ebcf1f3c07cf0e556faa82c6b8fe96840ff4b6b7e9962a2d855843a0b",
+    "lines": 0,
+    "bytes": 3
+  },
+  "wrote": [
+    "c53046a7a6dffecd"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:67b15c195313f103eafe0a86700a5f606ac515e304ad55def3d61c0ab8661b2c",
+  "time": "2026-12-04T13:37:15Z"
+}

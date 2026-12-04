@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "gh search repos plumbline --limit 1000 --json fullName --jq length | tee docs/v2/name-search/plumbline.github",
+  "command-digest": "sha256:0531ff27d61cbfbddd77a181133cd97d82436122172eeccd961a2a4a1f8005cf",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:309df7146066039424ec4267e9301dec379e48551a52fcb85118fb0e2fd3f098",
+    "lines": 1,
+    "bytes": 4
+  },
+  "wrote": [
+    "7cd84b2af9ef27c6"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:e08cd15f9ae0ff16584de3d7e76641c4d03c3a20440b0bc7f762fa2a04fca730",
+  "time": "2026-12-04T13:38:44Z"
+}

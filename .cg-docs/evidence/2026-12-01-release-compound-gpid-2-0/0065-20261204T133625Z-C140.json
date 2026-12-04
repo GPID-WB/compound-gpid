@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C140",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 -c \"import sys; sys.path.insert(0, 'packs/core/cg/scripts'); import cg; from pathlib import Path; t = Path('.cg-docs/verification.md').read_text(encoding='utf-8'); a, _, b = t.partition('## Outputs map'); rest = b.partition(chr(10) + '## ')[2]; m = cg.profile(Path.cwd())[1]; sys.exit(0 if al",
+  "command-digest": "sha256:a9a8438d965a77e8d58014cd3ada85b089b3262605b469d0658ff5f4e009a767",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "3b749159",
+  "state": "sha256:1a7c53928b9a6a3ab783abf2215f2eab0047bd6676cc4c891d4d3b30504da3fa",
+  "time": "2026-12-04T13:36:25Z"
+}

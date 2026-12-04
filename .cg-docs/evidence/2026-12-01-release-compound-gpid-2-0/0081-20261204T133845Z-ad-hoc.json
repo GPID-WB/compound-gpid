@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "curl -s -o /dev/null -w '%{http_code}' https://cran.r-project.org/web/packages/plumbline/index.html | tee docs/v2/name-search/plumbline.cran",
+  "command-digest": "sha256:abae2b76c26475127aa39ea955ef9c878eaa4b6c0a07637ce190a30fb71853f1",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:6b3c238ebcf1f3c07cf0e556faa82c6b8fe96840ff4b6b7e9962a2d855843a0b",
+    "lines": 0,
+    "bytes": 3
+  },
+  "wrote": [
+    "3554290881eee8bc"
+  ],
+  "outputs": {},
+  "commit": "0a28a111",
+  "state": "sha256:5e7fed9ac6ae0a559a020d6aa8fece8bb036cfffe9b516c1bbfd4c6fdf3f970b",
+  "time": "2026-12-04T13:38:45Z"
+}
