@@ -23,6 +23,10 @@ ssc describe estout, all              // Detailed SSC info
 
 ## Installing Packages
 
+Install packages interactively, once, in Stata's Command window, into the project ado folder while `repado` is
+active, and commit that folder (see `repkit.md`, which states the rule). A do-file never installs a package at run
+time. The commands below are for that one interactive setup.
+
 ### SSC (most common)
 
 ```stata
@@ -31,17 +35,13 @@ ssc install reghdfe, replace
 
 ### Net Install
 
-```stata
-net from http://www.stata-journal.com/software/sj16-3
-net install st0448
-```
+From the Stata Journal, type `net from http://www.stata-journal.com/software/sj16-3`, then `net install st0448`.
 
 ### GitHub
 
-```stata
-* Install github package manager first
-net install github, from("https://haghish.github.io/github/")
+Install the `github` package manager first, with `net install github, from("https://haghish.github.io/github/")`.
 
+```stata
 * Then install packages
 github install mcaceresb/stata-gtools
 github install mcaceresb/stata-gtools@v1.11.0   // Specific version
@@ -59,7 +59,7 @@ discard            // Reload after copying
 ### Custom Install Location
 
 ```stata
-net set ado "~/my_custom_ado"
+net set ado "<custom_ado_folder>"
 ssc install estout
 net set ado PLUS                     // Reset to default
 ```
@@ -67,6 +67,9 @@ net set ado PLUS                     // Reset to default
 ---
 
 ## Updating Packages
+
+An update is a deliberate, interactive change: run it in the Command window with `repado` active, run the
+analysis again, and commit the project ado folder (see `repkit.md`). A do-file never updates packages.
 
 ```stata
 ado update                           // Check for updates (dry run)
@@ -92,24 +95,31 @@ discard                              // Clear programs from memory
 
 ---
 
-## Reproducibility: Installation Scripts
+## Reproducibility: Check Packages, Never Install at Run Time
+
+A do-file checks that each package it needs is in the project ado folder and stops when one is missing. It does
+not install the missing package: an install at run time takes the latest version, which may differ from the one
+the results were made with (see `repkit.md`, `repado`).
 
 ```stata
-* Auto-install missing packages
+* Stop if a package the project needs is missing
 local packages reghdfe ftools estout coefplot ivreg2 ranktest
 
 foreach pkg of local packages {
     capture which `pkg'
     if _rc {
-        ssc install `pkg', replace
+        display as error "`pkg' is missing from the project ado folder; install it interactively (see repkit.md)"
+        exit 111
     }
 }
 ```
 
 ### Project-Specific Ado Directory (full isolation)
 
+`repado` (see `repkit.md`) does this in one command; without `repkit`:
+
 ```stata
-local projdir "~/projects/my_project"
+local projdir "<project_root>"
 mkdir "`projdir'/ado/plus"
 adopath ++ "`projdir'/ado/plus"
 net set ado "`projdir'/ado/plus"
@@ -121,6 +131,7 @@ ssc install reghdfe          // Goes to project directory
 ### Version Documentation
 
 ```stata
+version 19
 log using package_versions.log, replace text
 about
 which reghdfe
@@ -165,7 +176,7 @@ log close
 | `binsreg` | `net install binsreg, from("https://raw.githubusercontent.com/nppackages/binsreg/master/stata")` | Optimal binscatter |
 | `psmatch2` | `ssc install psmatch2` | Propensity score matching |
 | `cem` | `ssc install cem` | Coarsened exact matching |
-| `kmatch` | `ssc install kmatch` | Kernel matching / IPW |
+| `kmatch` | `ssc install kmatch` | Distance-weighted matching / IPW |
 | `ebalance` | `ssc install ebalance` | Entropy balancing |
 | `synth` | `ssc install synth` | Synthetic control |
 | `synth_runner` | `ssc install synth_runner` | Parallel synth |
@@ -251,12 +262,6 @@ ssc install xtivreg2, replace
 ssc install ivreghdfe, replace
 ssc install weakiv, replace
 
-* RD family (all Cattaneo et al.)
-net install rdrobust, from("https://raw.githubusercontent.com/rdpackages/rdrobust/master/stata") replace
-net install rddensity, from("https://raw.githubusercontent.com/rdpackages/rddensity/master/stata") replace
-net install rdmulti, from("https://raw.githubusercontent.com/rdpackages/rdmulti/master/stata") replace
-net install rdpower, from("https://raw.githubusercontent.com/rdpackages/rdpower/master/stata") replace
-
 * estout family (single install gets esttab, eststo, estpost, estadd)
 ssc install estout, replace
 
@@ -268,6 +273,9 @@ ssc install did_imputation, replace
 ssc install eventstudyinteract, replace
 ssc install bacondecomp, replace
 ```
+
+RD family (all Cattaneo et al.), each with `net install <package>, from("https://raw.githubusercontent.com/rdpackages/<package>/master/stata") replace`,
+for `rdrobust`, `rddensity`, `rdmulti` and `rdpower`.
 
 ### Common Dependencies
 
@@ -307,13 +315,11 @@ ssc install ftools, replace
 ssc install reghdfe, replace         // Now works
 ```
 
-**GitHub install fails:**
-```stata
-net install github, from("https://haghish.github.io/github/") replace
-* Or manually: download .ado/.sthlp from GitHub, copy to PLUS dir
-```
+**GitHub install fails:** install the `github` package again, with
+`net install github, from("https://haghish.github.io/github/") replace`; or download the `.ado` and `.sthlp` files
+from GitHub yourself and copy them to the PLUS folder.
 
 **Permission denied:**
 ```stata
-sysdir set PLUS "~/my_ado_folder"    // Use writable directory
+sysdir set PLUS "<writable_folder>"    // Use writable directory
 ```
