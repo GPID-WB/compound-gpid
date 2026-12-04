@@ -442,7 +442,7 @@ def test_the_playbooks_have_code_say_which_verifiers_run_and_name_none():
     assert "This is a self-review, and the record says so." in quick and "verifiers" not in quick  # quick work is as it was
 
 
-def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does():
+def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_and_the_review_of_task_2_5():
     """Plan, section 4.2: a verifier gets the work and the contract, never the author's explanation.
     Code builds the kickoff. What stays by judgement is in two texts: the guide tells the agent that
     did the work to add no word of its own, and `verifier.md` tells the verifier what a claim is."""
@@ -466,36 +466,18 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does()
     hub = CG.parents[2]
     assert "the verifier engine" in (hub / "README.md").read_text(encoding="utf-8")
     assert list((hub / "docs" / "adr").glob("0008-*.md"))
-
-
-def test_every_stage_a_principle_names_is_one_that_code_dispatches():
-    """A principle file may name any stage; code looks at an artifact of the stage's type. A stage
-    that code does not know would never run, so the principle files are held to the stages code has."""
-    cg = load_cg()
-    named = {p["id"]: p for p in cg.principles()}
-    assert len(named) == 12 and all(p["verifier"] and p["stages"] for p in named.values())
-    assert {stage for p in named.values() for stage in p["stages"]} == set(cg.STAGES)
-    assert all((CG / "principles" / p["path"].name).read_text(encoding="utf-8").count("\n## Verifier") == 1
-               for p in named.values())
-
-
-def test_the_texts_hold_what_the_review_of_task_2_5_found_in_their_wording():
-    """Review of #228, W1 to W17. In double quotes a POSIX shell took `dt$w` for `dt` and ran what stood
-    between backticks in a verifier's finding; four lines of the principles asked for what a command
-    printed in a finding, which goes into a committed record; and a verifier that left a scratch file
-    in the project marked every verdict on the work report as given on an earlier text."""
-    guide = (CG / "SKILL.md").read_text(encoding="utf-8")
-    rule = next(line for line in guide.splitlines() if line.startswith("- **Verifiers.**"))
+    # Review of #228, W1 to W17: in double quotes a POSIX shell took `dt$w` for `dt` and ran what stood between
+    # backticks in a verifier's finding; four lines of the principles asked for what a command printed in a finding,
+    # which goes into a committed record; and a verifier that left a scratch file in the project marked every verdict
+    # on the work report as given on an earlier text.
     inside = "'\\''"  # W1: a single quote inside single quotes, as a POSIX shell asks for it
     assert f"`{inside}`" in rule and "`''` in PowerShell" in rule and "`--note`" in rule
     assert shlex.split(f"'dt$w `echo x` it{inside}s'") == ["dt$w `echo x` it's"]
     for words in ("no verdict block", "once more", "INCONCLUSIVE", "never guess", "start them at once"):  # W2, W12
         assert words in rule, words
-    text = (CG / "verifier.md").read_text(encoding="utf-8")
     rules = {line[0]: line for line in text.splitlines() if re.match(r"\d\. \*\*", line)}
     assert "`path:12-14`" in rules["4"] and "data file is no pointer" in rules["4"]  # W6
-    assert "stays out of the finding" in rules["4"] and "rule 4 of the first file" in (
-        CG / "templates" / "kickoff.md").read_text(encoding="utf-8")  # W3
+    assert "stays out of the finding" in rules["4"] and "rule 4 of the first file" in kickoff  # W3
     assert "Run no command that prints a row" in rules["6"] and "tells you an exit code" not in text  # W4
     assert "outside the project" in rules["7"] and "delete it before you return" in rules["7"]  # W5
     assert "takes the place of the report" in text  # W7
@@ -511,7 +493,7 @@ def test_the_texts_hold_what_the_review_of_task_2_5_found_in_their_wording():
     assert "each finding with its pointer" in plan[plan.index("**Reply:**"):]  # W9
     close = work[work.index("## 6."):]
     review = (CG / "playbooks" / "review.md").read_text(encoding="utf-8")  # since #232 the review dispatches
-    assert "each finding of `guard` the human decided on" in close and "given on an earlier text" in review  # W10, W11
+    assert "each finding of `guard` you decided on" in close and "given on an earlier text" in review  # W10, W11; #267
     index = (CG / "principles" / "README.md").read_text(encoding="utf-8")
     assert "the approved contract, and its principle file" not in index and "the kickoff that code prints" in index  # W13
     assert "Used in findings" not in index and "is E4" in index  # W14
@@ -519,3 +501,14 @@ def test_the_texts_hold_what_the_review_of_task_2_5_found_in_their_wording():
     assert "the name of the artifact's file" in p5 and "the kind of review the agent declares" in p5  # W15
     glossary = (CG / "GLOSSARY.md").read_text(encoding="utf-8")
     assert "one verdict per principle" not in glossary and "reads one **lens**" not in glossary  # W16
+
+
+def test_every_stage_a_principle_names_is_one_that_code_dispatches():
+    """A principle file may name any stage; code looks at an artifact of the stage's type. A stage
+    that code does not know would never run, so the principle files are held to the stages code has."""
+    cg = load_cg()
+    named = {p["id"]: p for p in cg.principles()}
+    assert len(named) == 12 and all(p["verifier"] and p["stages"] for p in named.values())
+    assert {stage for p in named.values() for stage in p["stages"]} == set(cg.STAGES)
+    assert all((CG / "principles" / p["path"].name).read_text(encoding="utf-8").count("\n## Verifier") == 1
+               for p in named.values())

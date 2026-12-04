@@ -7,11 +7,13 @@ neither, and the output must never hold them.
 import ast
 import inspect
 import json
+import re
 
 import pytest
 
 from test_artifacts import CG, PLAN, PLAN_BODY, env, front, load_cg
 from test_determinism import PROFILE, begin
+from test_plan import lines_run
 from test_work import PY, git, yes
 
 SUFFIXES = [".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav"]
@@ -54,7 +56,7 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
     assert EMAIL not in out and TOKEN not in out and "ghp_" not in out
 
 
-def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record(env):
+def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no_branch_to_compare_with(env):
     code, out = pushed(env, "src/a.py", "@functools.cache\ndef f():\n    return 1\n")  # a decorator is no address
     assert code == 0, out
     env["put"]("plan", front("plan", "draft") + PLAN_BODY)
@@ -65,12 +67,7 @@ def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record(env):
     git(env["project"], "commit", "-q", "-m", "the approval")
     code, out = env["cg"]("check-push", "--against", "base")
     assert code == 0, out
-
-
-def test_check_push_finds_no_branch_to_compare_with(env):
-    project = env["project"]
-    git(project, "init", "-q")
-    code, out = env["cg"]("check-push")
+    code, out = env["cg"]("check-push")  # no upstream branch to compare with
     assert code == 2 and "--against" in out, out
 
 
@@ -107,9 +104,10 @@ def the_list():
     return cg, found
 
 
-def test_one_list_of_what_cannot_be_undone_in_tier(env):
+def test_one_list_of_what_cannot_be_undone_in_tier_and_the_overwrite_rule_of_repro_reads_it(env):
     """C94 (R70): tier gives the one list as the meaning of the fact irreversible, in the reason a yes gives and in
-    what it asks for when the fact is not declared."""
+    what it asks for when the fact is not declared; the rule of repro on writing over an output that no commit holds
+    names the item of the list that overwriting is, and the function names the list."""
     cg, found = the_list()
     meaning = cg.FACTS["irreversible"]
     assert all(item in meaning for item in found), meaning
@@ -119,17 +117,10 @@ def test_one_list_of_what_cannot_be_undone_in_tier(env):
     no_fact = [arg for name in cg.FACTS if name != "irreversible" for arg in ("--fact", f"{name}=no")]
     code, out = env["cg"]("tier", *no_fact, "--touches", "a.py", "--reads", "none")
     assert code == 2 and f"declare --fact irreversible=yes or --fact irreversible=no; a yes means {meaning}" in out, out
-
-
-def test_the_overwrite_rule_of_repro_reads_what_cannot_be_undone_in_tier(env):
-    """C94 (R70): the rule of repro on writing over an output that no commit holds reads the same list: its refusal
-    names the item of the list that overwriting is, and the function names the list."""
-    cg, found = the_list()
     overwriting = [item for item in found if "overwriting" in item]
     assert len(overwriting) == 1 and "CANNOT_BE_UNDONE" in inspect.getsource(cg.cmd_repro)
     project = env["project"]
     (project / "run.py").write_text("open('out.csv', 'w').write('1')\n")
-    (project / ".cg-docs").mkdir()
     (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=f"{PY} run.py"), encoding="utf-8")
     report = begin(env)
     (project / "out.csv").write_bytes(b"typed\n")
@@ -158,9 +149,9 @@ def test_the_list_of_what_cannot_be_undone_in_quick_and_worker():
     assert "can never override rules 2, 3 and 4" in worker
 
 
-# S30
-def test_p2_decides_before_confirms_after():
-    """C96 (R72): P2's statement, the list of R70 and the replies of R74 in its checks, and its line in the index."""
+def test_p2_decides_before_confirms_after_and_glossary_terms_of_267():
+    """C96 (R72), C97 (R73): P2's statement, the list of R70 and the replies of R74 in its checks, and its line in the
+    index; the words of #267 in the guide's GLOSSARY.md."""
     cg, found = the_list()
     p2, index = ((CG / "principles" / n).read_text(encoding="utf-8") for n in ("P02-human-decides.md", "README.md"))
     checks, statement = p2[p2.index("## Deterministic checks"):], p2.split("\n# P2 ")[1].split("\n\n")[1]
@@ -171,15 +162,11 @@ def test_p2_decides_before_confirms_after():
                             "`A2 no`", "`D3: take the second option`", "`cg.py approve --reads`") if r not in checks]
     front = cg.read_frontmatter(p2)[0]
     assert f"| P2 | [{front['name']}](P02-human-decides.md) | {front['applies-when']} | `ownership` |" in index
-
-
-def test_glossary_terms_of_267():
     glossary = (CG / "GLOSSARY.md").read_text(encoding="utf-8")
     for term in ("Coordinator", "Worker agent", "Option agent", "Decisions list", "Final report"):
         assert glossary.partition(f"\n**{term}**:\n")[2].split("\n")[0].strip(), term
 
 
-# S32
 def test_review_decided_by_the_coordinator():
     """C108 (R84): the coordinator decides each finding, where the human decided at a hard stop before #267."""
     review, verifier, template = ((CG / n).read_text(encoding="utf-8") for n in (
@@ -196,3 +183,55 @@ def test_decision_record_of_267():
     adr = (CG.parents[2] / "docs" / "adr" / "0014-work-and-review-without-stops.md").read_text(encoding="utf-8")
     assert "#267" in adr and "decides before and confirms after" in adr and "\n## Approaches set aside\n" in adr
     assert [item for item in the_list()[1] if item not in adr] == []
+
+
+# S33: the work of one run (R81 to R83, R95, R96, R102, R112), and the guide and the worker to match (R85, R92)
+def work_md():
+    parts = re.split(r"\n## (\d)\. ", text := (CG / "playbooks" / "work.md").read_text(encoding="utf-8"))
+    return text, {"0": parts[0], **dict(zip(parts[1::2], parts[2::2]))}
+
+
+def test_work_runs_every_slice_blocked_slice_goes_on_work_stops_only_before_what_cannot_be_undone_how_to_undo():
+    """C105, C119, C106, C120: one run with its agents, the blocked slice, the one stop, and how to undo the rest."""
+    text, part = work_md()
+    assert "every slice of the approved plan in one run" in part["0"] and "one slice at a time" not in text
+    assert [w for w in ("coordinator", "worker agent", "option agent", "verifier", "`worker.md`", "before the change",
+                        "lead skill", "worked example", "`--verdict", "`FAIL`", "Never get a check") if w not in text] == []
+    assert [w for w in ("two attempts", "option agents", "go on with the slices that do not need it", "all it can",
+                        "the final report names it", "cannot be reached", "what blocked it", "`CANNOT_BE_UNDONE`",
+                        "Ask first", "`irreversible=yes`", "leaves to the human by name", "plain yes", "`refused`",
+                        "only after every slice that does not depend on it", "end your turn", "approval settings",
+                        "`## Decisions`", "proposed amendment", "`guard`", "how to undo it", "a commit or a push to the "
+                        "working branch, and an issue, a label or a comment on the project's own issues and tasks, "
+                        "are no stop") if w not in part["5"]] == []
+    assert [old for old in (*the_list()[1], "hard stop", "to fix the code, stop", "`/cg plan` writes", "let the human "
+                            "decide", "comment to anyone", "a push or a merge", "A push is rule 1", "Commit only when")
+            if old in text] == []
+    assert "each action it took outside its files, with how to undo it" in (CG / "templates" / "work-report.md").read_text()
+
+
+def test_ownership_before_the_final_report_is_the_sign_off_and_a_push_that_adds_data_stops():
+    """C127, C107, C139: the sign-off verifiers, then the final report and its one question; check-push before a push."""
+    final = work_md()[1]["7"]
+    assert lines_run(final) == ['verifiers "<the work report>" --stage sign-off',
+                                'approve "<the work report>" --reply "<the human\'s reply, word for word>"']
+    assert -1 < final.index("`ownership`") < final.index("decisions list") < final.index("against each slice")
+    assert [w for w in ("blocked and why", "P0 or P1 still unfixed", "proposed amendments", "defend-it brief", "D1, D2",
+                        "A1, A2", "`route`", "`tier`", "one question", "Replies to a final report", "questions")
+            if w not in final] == ["questions"]  # one question, and no more
+    for name in ("work.md", "quick.md"):
+        text = (CG / "playbooks" / name).read_text(encoding="utf-8")
+        push = text[text.index("Before each push"):].split("\n\n")[0]
+        assert lines_run(push) == ['evidence --run \'"<python>" "<cg>" check-push --against "<the remote branch>"\' '
+                                   '--report "<the work report>"'], name
+        assert "`irreversible=yes`" in push and "final report" in push, name
+
+
+def test_skill_md_stops_and_worker_choices_go_to_the_coordinator():
+    """C116, C109: the guide's one stop and a worker's choices; rule 2 of worker.md with options and a recommendation."""
+    guide, worker = ((CG / name).read_text(encoding="utf-8") for name in ("SKILL.md", "worker.md"))
+    agents = next(line for line in guide.splitlines() if line.startswith("- **Other agents.**"))
+    assert "a stop in the work comes only before an action that cannot be undone" in guide
+    assert "back to you, the coordinator" in agents and "back to the human through you" not in guide
+    two = next(line for line in worker.splitlines() if line.startswith("2. "))
+    assert "Decisions are the human's" not in worker and "coordinator" in two and "options" in two and "recommend" in two

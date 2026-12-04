@@ -317,15 +317,6 @@ def test_review_of_2_6_a_requirements_file_or_an_environment_that_pins_every_ver
 
 # ---------------------------------------------------------------- the text
 
-def test_230_the_work_playbook_runs_the_pipeline_through_evidence_and_names_each_output_under_risk():
-    """#230, options 3 and 5: a slice runs the pipeline through evidence, so its outputs are on record, and the Risk
-    text of an overwrite names each output by its path."""
-    text = (CG / "playbooks" / "work.md").read_text(encoding="utf-8")
-    prove, close = text.split("## 4. Prove")[1].split("## 5.")[0], text.split("## 6. Close")[1].split("\n\n")[3]
-    assert "Run command" in prove and "`evidence --run`" in prove and "outputs" in prove, prove
-    assert "recorded run" in close and "by its path" in close, close
-
-
 def test_the_lens_says_what_code_found_what_is_judged_and_the_code_each_flag_proposes(env):
     """The first lens, which later lenses copy: what code found and where its record is, what is left to
     judgement, and for each flag of the issue the code that would replace it. It is read third by its
@@ -350,24 +341,23 @@ def test_the_lens_says_what_code_found_what_is_judged_and_the_code_each_flag_pro
     assert list((HUB / "docs" / "adr").glob("0009-*.md")) and "determinism" in (HUB / "README.md").read_text()
 
 
-
-def test_230_adr_0009_records_options_3_and_5_and_no_longer_stops_every_close():
-    """#230: ADR 0009 says what repro lets through and what the yes to the overwrite names, and its open points no
-    longer say that the close stops whenever an output is not committed as it now is."""
-    adr = (HUB / "docs" / "adr" / "0009-determinism.md").read_text(encoding="utf-8")
-    changes, rest = adr.split("\n## Changes")[1].split("\n## Open")
-    assert all(words in changes for words in ("options 3 and 5", "recorded run", "names each output")), changes
-    assert "whenever an output is not committed as it now is" not in rest and "recorded run" in adr.split("\n## Decision")[1].split("\n## ")[0]
-
 def test_review_of_2_6_the_texts_say_what_repro_writes_over_and_what_a_cache_a_function_or_a_data_rule_changes():
     """Review of #229: the work playbook did not say that repro writes over an output typed by hand, or that it
     takes two runs; the lens did not say that a cache writes nothing up to date, that a seed in a function seeds
     no draw outside it, or how to point at data its rule keeps outside the project, and its `uv lock` fails with no
-    pyproject.toml; a plan's rule for a check said "loads the code it tests itself"."""
+    pyproject.toml; a plan's rule for a check said "loads the code it tests itself". #230, options 3 and 5: a slice runs
+    the pipeline through evidence, the Risk text of an overwrite names each output by its path, and ADR 0009 says so."""
     lens = (CG / "lenses" / "determinism.md").read_text(encoding="utf-8")
     assert all(words in lens for words in ("keeps a cache", "inside a function", "`uv init --bare`", "Sys.getenv"))
-    close = (CG / "playbooks" / "work.md").read_text(encoding="utf-8").split("## 6. Close")[1]
+    text = (CG / "playbooks" / "work.md").read_text(encoding="utf-8")
+    prove, close = text.split("## 4. Prove")[1].split("## 5.")[0], text.split("## 6. Close")[1]
+    assert "Run command" in prove and "`evidence --run`" in prove and "outputs" in prove, prove
+    assert "recorded run" in close.split("\n\n")[3] and "by its path" in close.split("\n\n")[3], close
     assert "written over, and only a commit keeps what it held" in close and "never start it again" in close
+    adr = (HUB / "docs" / "adr" / "0009-determinism.md").read_text(encoding="utf-8")
+    changes, rest = adr.split("\n## Changes")[1].split("\n## Open")
+    assert all(words in changes for words in ("options 3 and 5", "recorded run", "names each output")), changes
+    assert "whenever an output is not committed as it now is" not in rest and "recorded run" in adr.split("\n## Decision")[1].split("\n## ")[0]
     assert "the command itself loads the code it tests" in (CG / "playbooks" / "plan.md").read_text(encoding="utf-8")
     assert "Sys.getenv" in next(rule[-1] for rule in load_cg().DETERMINISM if rule[0] == "home-path")
     assert "a block of more than one such line" in (HUB / "docs" / "adr" / "0009-determinism.md").read_text()

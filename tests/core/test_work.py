@@ -496,11 +496,12 @@ def run_line(env, line, **values):
 def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     project = start(env, report=False)
     values = {"short title": "Headcount", "the plan": PLAN, "the work report": REPORT, "slice ID": "S1", "check ID": "C1", "the check's command": f"{PY} check1.py", "data file": "none",
-              "the human's reply, word for word": "Yes.", "file": CODE}
+              "the human's reply, word for word": "Yes.", "file": CODE, "python": sys.executable, "the remote branch":
+              "HEAD", "cg": str(CG / "scripts" / "cg.py")}
     work = lines_run(WORK.read_text(encoding="utf-8"))
-    assert [line.split()[0] for line in work] == ["evidence", "new", "tier", "evidence", "guard", "approve", "repro",
-                                                  "scope", "claims", "validate"]  # since #232 the review dispatches
-    listing, new, tier, check, guard, approve, repro, scope, claims, validate = work
+    assert [line.split()[0] for line in work] == ["evidence", "new", "tier", "evidence", "guard", "evidence", "repro",
+                                                  "scope", "claims", "validate", "verifiers", "approve"]  # #232, #267
+    listing, new, tier, check, guard, push, repro, scope, claims, validate, verifiers, approve = work
     assert "--plan" in new and "--slice" in tier and "--touches" not in tier and check.startswith('evidence "<check ID>"')
     assert run_line(env, new + " --date 2026-11-26", **values)[0] == 0
     no_agent = tier.replace(' --agent "<this coding agent>"', "")
@@ -508,6 +509,7 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     assert "verdict: verified" in run_line(env, check, **values)[1]
     assert "S1: C1 verified; C2 not run" in run_line(env, listing, **values)[1]
     assert "FAIL no-evidence: check C2" in run_line(env, guard, **values)[1]
+    assert "(ad hoc)" in run_line(env, push, **values)[1] and "ownership (P2)" in run_line(env, verifiers, **values)[1]
     assert "nothing stops this work" in run_line(env, approve, **values)[1]
     assert "FLAG no-run: .cg-docs/verification.md" in run_line(env, repro, **values)[1]  # this project has no profile
     out = run_line(env, scope, **values)[1]  # #231; on Windows the test's git and cg.py's read line ends apart
@@ -518,7 +520,7 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     # Quick work runs the same lines, with the files given to tier and the check's command given to evidence.
     quick = lines_run(QUICK_TEXT.read_text(encoding="utf-8"))
     assert [line.split()[0] for line in quick] == ["new", "tier", "approve", "setup", "approve", "packs", "evidence",
-                                                   "guard", "validate"]
+                                                   "guard", "validate", "evidence"] and quick[9] == push
     assert quick[2] == approve and quick[8] == validate and quick[7] == guard and "--plan" not in quick[0]
     assert quick[1] == tier.replace('--slice "<slice ID>"', '--touches "<file>"')
     values["the work report"] = ".cg-docs/work-reports/2026-11-27-label.md"
@@ -530,26 +532,7 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     assert (project / values["the work report"]).is_file()
 
 
-def test_the_work_playbook_takes_one_slice_at_a_time_and_names_the_stops():
-    """#227: build in slices, with evidence recorded by code, and stop rules. No stop relies on
-    the coding agent's approval prompt: a hard stop is a question, and then the turn ends."""
-    text = WORK.read_text(encoding="utf-8")
-    opening = text[:text.index("## 1.")]
-    assert "one slice at a time" in opening and "cannot be undone" in opening
-    stops = text[text.index("## 5. Stop"):text.index("## 6.")]
-    for words in ("This is a hard stop", "end your turn", "approval settings", "plain yes", "each time", "`refused`",
-                  "`irreversible=yes`", "two attempts", "amendment", "Ask first", *STOP_LIST):
-        assert words in stops, words
-    slices = text[text.index("## 2."):text.index("## 5. Stop")]
-    for words in ("fail", "before the change", "lead skill", "worked example", "`--verdict", "`FAIL`"):
-        assert words in slices, words
-    assert "Never" in slices and "expected value" in slices  # a check is never made easier
-    close = text[text.index("## 6."):]
-    assert "PLACEHOLDER: written in task 2.5" not in text and "--playbook review" in close and "`worker.md`" in text
-    assert "Commit" in close and "only when" in close
-
-
-def test_the_texts_hold_what_the_review_of_task_2_4_found_in_their_wording():
+def test_the_texts_hold_what_the_review_of_task_2_4_found_in_their_wording_and_worker_md_is_read_first():
     """Review of #227, W1 to W10. In gate rerun 18 one agent stopped the work for good because the
     package's whole test run passed before the change, and two took open work of another request
     for a reason not to start."""
@@ -565,13 +548,8 @@ def test_the_texts_hold_what_the_review_of_task_2_4_found_in_their_wording():
     assert "keeps this order" in risk and "open no data file" in risk  # W6 and W7
     assert "`data` reason" in work[work.index("## 2."):work.index("## 3.")]  # W6
     assert "offered a choice" in (CG / "grilling.md").read_text(encoding="utf-8")  # W8
-    assert "a database or a store outside the project" in WORKER.read_text(encoding="utf-8")  # W9
-    assert "leaves it nothing to compare" not in work  # W10
-
-
-def test_worker_md_is_what_every_other_agent_reads_first():
-    """Plan, section 4.2: `worker.md` is read first by every agent that another agent starts. It
-    is short, it holds the stops and the data rule that no kickoff may lift, and the guide says so."""
+    assert "leaves it nothing to compare" not in work  # W10; W9 is C95 (test_no_stops.py)
+    # Plan, section 4.2: `worker.md`, read first by every other agent, is short, holds what no kickoff lifts; the guide says so
     text = WORKER.read_text(encoding="utf-8")
     assert len(text.splitlines()) <= 40 and "derived-from:" in text.split("\n---\n")[0]
     line = "`Read <path>/worker.md before anything else.`"

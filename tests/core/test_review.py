@@ -194,7 +194,7 @@ def test_the_review_playbook_dispatches_the_review_shows_both_parts_and_records_
                   '"Verifiers"'):
         assert words in text, words
     assert "PLACEHOLDER" not in text + work and "--playbook review" in work[work.index("## 6."):]
-    assert "verifiers" not in " ".join(lines_run(work)) and "--stage review" not in work
+    assert "--stage review" not in work and "--stage sign-off" in work  # #267: the review's verifiers run here
     guide = (CG / "SKILL.md").read_text(encoding="utf-8")
     assert "| The human, with `review` after `/cg`" in guide and "--playbook review" in guide
     assert "P0 to P3" in (CG / "verifier.md").read_text(encoding="utf-8")
