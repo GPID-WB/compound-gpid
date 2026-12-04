@@ -59,7 +59,7 @@ def test_approve_records_each_reply_grilling_lists_the_final_replies_and_status_
     for said in reversed(listed):  # the changes first, so that each reply still has something to decide
         code, out = env["cg"]("approve", REPORT, "--reply", said)
         assert code == 0 and "recorded" in out, (said, out)
-        assert bool(waits(env)) == (said == "D3: take the second option"), said
+        assert bool(waits(env)) == (said in listed[2:]), said  # until the decisions are confirmed
     cg = load_cg()
     listed_now = cg.section((env["project"] / REPORT).read_text(encoding="utf-8"), "## Decisions")
     assert [r["reply"] for r in replies(env)] == list(reversed(listed))

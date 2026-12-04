@@ -725,6 +725,10 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
         held = tier_of(project, a)
         if held and held[1].get("stop") and not held[3]:
             waiting.append(f"{a['path']} (stops for the human's yes: {'; '.join(held[1]['stop'])})")
+    for a in (a for a in found if a["type"] == "work-report" and a["schema"] == SCHEMA and a["status"] != "dropped"):
+        final = final_of(project, a)
+        if final and final["written"] and (not final["confirmed"] or any(x["answer"] is None for x in final["actions"])):
+            waiting.append(f"{a['path']} (its final report waits for the human's one reply; approve records it)")
     for a in (a for a in found if a["type"] == "work-report" and a["schema"] == SCHEMA and a["status"] != "dropped"
               and verdicts(project, a)[1]):  # the human ended dropped work: nothing of it waits (review of #232)
         missing, listed = review_of(project, a)  # a review whose every verifier gave its verdict waits on the human (#232)
@@ -1225,6 +1229,12 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
                       f"reads; show the human the {a['type']}, and record their reply with approve")
     if a["type"] == "work-report" and a["status"] == "completed":
         errors += unproven(project, a)
+    final = a["type"] == "work-report" and a["status"] not in SETTLED and final_of(project, a)
+    if final and (final["written"] or a["status"] == "completed"):  # R106; and R76, once the work is completed
+        warnings += [f"the final report: {gap}" for gap in final_gaps(project, a, final)]
+        warnings += [] if a["status"] != "completed" or final["confirmed"] else [
+            "no plain yes or 'confirm all' is recorded for the decisions list as it now reads; show the human the final "
+            "report and record their one reply with approve"]
     if a["type"] == "decision" and a["status"] == "accepted" and not fields.get("decided-by"):
         errors.append("an accepted decision names the person who decided, in 'decided-by'")
     # What is unfinished is a warning while the artifact is being written, and an error after.
@@ -1364,9 +1374,6 @@ def the_yes(project: Path, reply: str):
     one of YES, and every other word in it is of FILLER. Everything else is
     refused, with what to ask next."""
     refused, said = [], reply.strip()
-
-    def any_of(phrases):
-        return r"\b(?:" + "|".join(re.escape(plain(p)) for p in sorted(phrases, key=len, reverse=True)) + r")\b"
     words = plain(said)
     opens = next((kind for phrase, kind in NOT_A_YES.items() if f"{words} ".startswith(plain(phrase) + " ")), None)
     yes = re.search(any_of(YES), words)
@@ -1380,6 +1387,11 @@ def the_yes(project: Path, reply: str):
         refused.append(f'"{said}" {KINDS["more"]}')
     more, name, email = who(project)
     return refused + more, name, email
+
+
+def any_of(phrases):
+    """A pattern that finds any of the phrases in a reply as plain() writes it, the longest first."""
+    return r"\b(?:" + "|".join(re.escape(plain(p)) for p in sorted(phrases, key=len, reverse=True)) + r")\b"
 
 
 def now() -> str:
@@ -1399,8 +1411,11 @@ def cmd_approve(args) -> int:
     if args.reads:
         return approve_reads(project, args)
     at = artifact_at(project, args.artifact)
-    if at and at[1] == "work-report":
-        return approve_stop(project, read_artifact(at[0], "work-report", project), args.reply)
+    if at and at[1] == "work-report":  # a final report that is written takes the one reply; else a stop its yes
+        report = read_artifact(at[0], "work-report", project)
+        final = final_of(project, report)
+        return approve_final(project, report, final, args.reply) if final and final["written"] else \
+            approve_stop(project, report, args.reply)
     if at is None or at[1] not in APPROVED:
         print(f"not a plan, an intent or a work report of this project: {args.artifact}")
         return 2
@@ -1785,8 +1800,15 @@ def tier_of(project: Path, report: dict):
     if not found:
         return None
     name, digest = found[-1][0].relative_to(project).as_posix(), text_hash(found[-1][0].read_text(encoding="utf-8"))
-    return (*found[-1], digest, any(a.get("hash") == digest and a.get("tier") == name
-                                    for a in approvals(project, report)))
+    return (*found[-1], digest, answer_to(approvals(project, report), name, digest) == "yes")
+
+
+def answer_to(found, name: str, digest: str):
+    """The human's answer to the stop of one tier record, from approval records: yes once a yes is on file, from
+    approve_stop or from a part of the final reply (R100); else the newest no; else None."""
+    said = [x.get("answer", "yes") for a in found for x in [a, *(a.get("actions") or [])]
+            if isinstance(x, dict) and x.get("tier") == name and x.get("hash") == digest]
+    return "yes" if "yes" in said else said[-1] if said else None
 
 
 def open_stop(project: Path, report: dict):
@@ -1829,6 +1851,103 @@ def approve_stop(project: Path, report: dict, reply: str) -> int:
     target = (project / ".cg-docs" / "approvals"
               / f"{Path(report['name']).stem}.{digest[7:23]}.{len(approvals(project, report)) + 1}.json")
     print(f"recorded: the human's yes to {'; '.join(tier['stop'])}\nrecord: {write_record(project, target, record)}\n"
+          f"by: {name} <{email}>")
+    return 0
+
+
+def final_of(project: Path, report: dict):
+    """The final report of work on a plan (#267, R74), or None for quick work and for a report written before S31, which
+    hold no row D1 or A1 under `## Decisions`. Its rows by ID; the digest of that list, which the reply is recorded
+    against; whether the final report is written; whether a plain yes or "confirm all" holds for the list as it reads;
+    and the actions that cannot be undone: A1, A2 and so on, the tier records that stop for one, oldest first."""
+    rows = {row[0].strip("`*"): " ".join(row) for row in table_rows(report["body"], "## Decisions") if row}
+    rows = {rid: row for rid, row in rows.items() if re.fullmatch(r"[DA]\d+", rid)}
+    if not report["fields"].get("plan") or not rows:
+        return None
+    listed, told, found = section(report["body"], "## Decisions"), section(report["body"], "## Final report"), \
+        approvals(project, report)
+    actions = []
+    for path, tier in records(project, report, "tier"):
+        stops = tier.get("stop") or []
+        if any(str(s).startswith("irreversible") for s in stops):
+            name, digest = path.relative_to(project).as_posix(), text_hash(path.read_text(encoding="utf-8"))
+            actions.append({"id": f"A{len(actions) + 1}", "tier": name, "file": path.name, "hash": digest,
+                            "data": any(str(s).startswith("data: ") for s in stops),
+                            "answer": answer_to(found, name, digest)})
+    digest = text_hash(listed)
+    return {"rows": rows, "digest": digest, "listed": listed, "actions": actions,
+            "written": bool(told.strip()) and not unfilled("work-report", told) and not all(map(filler, told.splitlines())),
+            "confirmed": any(r.get("kind") == "final-reply" and r.get("confirms") and r.get("hash") == digest
+                             for r in found)}
+
+
+def final_gaps(project: Path, report: dict, final: dict):
+    """What the decisions list leaves out of the records, or numbers otherwise (R106): each finding of the review that
+    is P0 or P1 or that route decided, cited by its ID or its pointer; each finding of the newest ownership verdict, by
+    O1, O2 and so on or its pointer; and each action that waits, by its number and its tier record."""
+    def cited(ref, where):  # in a row, since the text above the table names F1 and O1 as examples
+        return re.search(rf"\b{ref}\b", rows) or where and where in rows
+    rows = "\n".join(final["rows"].values())
+    gaps = [f"{f['id']} ({f['priority']}, {f['verifier']}) is not cited under '## Decisions' by its ID or its pointer"
+            for f in review_of(project, report)[1] if (f["priority"] in ("P0", "P1") or f["decision"])
+            and not cited(f["id"], f["where"])]
+    owned = [v for v in verdicts(project, report)[1] if (v.get("stage"), v.get("verifier")) == ("sign-off", "ownership")]
+    for n, f in enumerate([*owned[-1].get("findings", []), *owned[-1].get("unverified", [])] if owned else [], 1):
+        if not cited(f"O{n}", isinstance(f, dict) and f.get("where")):
+            gaps.append(f"O{n}, a finding of the ownership verdict, is not cited under '## Decisions' by O{n} or its pointer")
+    for a in final["actions"]:
+        if a["answer"] != "yes" and a["file"] not in final["rows"].get(a["id"], ""):
+            gaps.append(f"{a['id']} is the action of the tier record {a['file']}, which waits; its row names that record")
+    return gaps + [f"{rid} names no tier record that stops for an action that cannot be undone as {rid}"
+                   for rid, row in final["rows"].items() if rid[0] == "A" and not any(
+                       a["id"] == rid and a["file"] in row for a in final["actions"])]
+
+
+def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
+    """Record the human's one reply to the final report (R74, Q17), read part by part, a part ending at ; or a new
+    line: a plain yes alone confirms every decision and lets every action go ahead but a read of data that is not
+    cleared; "confirm all" confirms the decisions; `A1 yes` or `A2 no` decides an action by name; `D3: <change>` changes
+    a decision, and a change confirms nothing. Any other part, or a question, refuses the whole reply (R75)."""
+    said, refused, changes, answers, confirms = reply.strip(), [], {}, {}, False
+    waiting = {a["id"]: a for a in final["actions"] if a["answer"] != "yes"}
+    parts = [part.strip() for part in re.split(r"[;\n]+", said) if part.strip()]
+    whole = len(parts) == 1 and not the_yes(project, said)[0]
+    if not said or re.search(r"[?¿]", said):
+        refused.append(f'"{said}" is empty or asks something; answer it, then ask for the one reply again')
+    for part in [] if refused or whole else parts:
+        named = re.match(r"([AD]\d+(?:\s*(?:,|&|\band\b)\s*[AD]\d+)*)\b\s*[:\-–]?\s*", part, re.I)
+        ids, rest = (re.findall(r"[AD]\d+", named.group(1).upper()), part[named.end():].strip()) if named else ([], "")
+        word = "yes" if rest and not the_yes(project, rest)[0] else "no" if re.fullmatch(SAYS_NO + r"( yet)?", plain(rest)) \
+            else None
+        if re.sub(any_of(FILLER), " ", plain(part)).split() == ["confirm", "all"]:
+            confirms = True
+        elif len(ids) == 1 and ids[0][0] == "D" and rest and ids[0] in final["rows"]:
+            changes[ids[0]] = rest
+        elif ids and {i[0] for i in ids} == {"A"} and word and all(i in waiting for i in ids) and not any(
+                answers.setdefault(i, word) != word for i in ids):
+            refused += [f"{i} reads data that is not cleared, which no reply to the final report opens; record the "
+                        f"human's decision to read it with approve --reads" for i in ids if word == "yes" and waiting[i]["data"]]
+        else:
+            refused.append(f'"{part}" is no part this final report takes: a plain yes alone, "confirm all", A1 yes, A2 '
+                           f'no or D3: the change, for a decision or an action that waits, each once')
+    answers.update({i: "yes" for i, a in waiting.items() if whole and not a["data"]})
+    asked = section(report["body"], "## Risk")
+    if "yes" in answers.values() and (not asked.strip() or unfilled("work-report", asked)):
+        refused.append("the work report does not say under '## Risk' what the human lets go ahead; write it there, "
+                       "show it, and ask again")
+    more, name, email = who(project)
+    refused += more + final_gaps(project, report, final)
+    if refused:
+        return say(refused)
+    record = {"artifact": report["path"], "kind": "final-reply", "hash": final["digest"], "reply": reply, "name": name,
+              "email": email, "time": now(), "confirms": (whole or confirms) and not changes, "changes": changes,
+              "actions": [{"id": i, "tier": waiting[i]["tier"], "hash": waiting[i]["hash"], "answer": answers[i]}
+                          for i in sorted(answers)], "text": approved_text(final["listed"]), "risk": asked}
+    folder, stem = project / ".cg-docs" / "approvals", Path(report["name"]).stem
+    target = folder / f"{stem}.final.{len(list(folder.glob(stem + '.final.*.json'))) + 1}.json"
+    print(f"recorded: the human's reply to the final report: the decisions "
+          f"{'are confirmed' if record['confirms'] else 'wait'}" + "".join(f"; {i} {w}" for i, w in sorted(answers.items()))
+          + "".join(f"; {i} changes" for i in changes) + f"\nrecord: {write_record(project, target, record)}\n"
           f"by: {name} <{email}>")
     return 0
 
@@ -3195,7 +3314,7 @@ def main(argv=None) -> int:
     approve = sub.add_parser("approve", help="record the human's yes to a plan or an intent, or their decision "
                                              "on data")
     approve.add_argument("artifact", nargs="?", help="the plan or the intent the human said yes to, or the work "
-                                                     "report whose stop they said yes to")
+                                                     "report whose stop or final report they answered")
     approve.add_argument("--reads", action="append", help="a data file or folder the human lets --agent read "
                                                           "though it is not cleared")
     approve.add_argument("--agent", help="with --reads: this coding agent, as tier takes it")
