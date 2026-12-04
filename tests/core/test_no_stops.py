@@ -4,12 +4,15 @@
 branch and one made-up commit on top. The planted address and token are built from parts, so this file holds
 neither, and the output must never hold them.
 """
+import ast
+import inspect
 import json
 
 import pytest
 
-from test_artifacts import PLAN, PLAN_BODY, env, front
-from test_work import git
+from test_artifacts import CG, PLAN, PLAN_BODY, env, front, load_cg
+from test_determinism import PROFILE, begin
+from test_work import PY, git, yes
 
 SUFFIXES = [".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav"]
 EMAIL, TOKEN = "planted.person" + "@example.org", "ghp_" + "A1b2C3d4e5" * 4
@@ -69,3 +72,87 @@ def test_check_push_finds_no_branch_to_compare_with(env):
     git(project, "init", "-q")
     code, out = env["cg"]("check-push")
     assert code == 2 and "--against" in out, out
+
+
+# ---------------------------------------------------------------- one list of what cannot be undone (R70, R71)
+
+# What R70 asks of the list, by the words that must stand together in one of its items: D2 of #267's intent, its
+# deleting written as overwriting too and its merge as a push into a shared branch that is not the working branch;
+# the database or the store outside the project of Q19, with this project's own trackers let through; and a push
+# that check-push fails on (R107, R112).
+NEEDED = (("deleting", "overwriting", "no commit or copy holds"),
+          ("merge", "push into main", "shared branch", "not the working branch"),
+          ("tag", "release"),
+          ("publishing", "package", "dataset", "report", "site", "announcement"),
+          ("email", "message to people", "another project's tracker"),
+          ("rewriting shared git history",),
+          ("access", "credentials"),
+          ("transfer", "rename", "repository"),
+          ("reading a dataset", "data register"),
+          ("changing a database or a store outside the project", "this project's own issues, labels, comments and "
+                                                                   "ClickUp tasks"),
+          ("check-push",))
+
+
+def the_list():
+    """The one list cg.py holds, each of NEEDED in one of its items, and none of its items twice in cg.py."""
+    cg = load_cg()
+    found = cg.CANNOT_BE_UNDONE
+    assert isinstance(found, tuple) and all(isinstance(item, str) and item for item in found), found
+    for words in NEEDED:
+        assert any(all(w in item for w in words) for item in found), words
+    texts = [node.value for node in ast.walk(ast.parse((CG / "scripts" / "cg.py").read_text(encoding="utf-8")))
+             if isinstance(node, ast.Constant) and isinstance(node.value, str)]
+    assert all(sum(item in text for text in texts) == 1 for item in found), "an item of the list is written twice"
+    return cg, found
+
+
+def test_one_list_of_what_cannot_be_undone_in_tier(env):
+    """C94 (R70): tier gives the one list as the meaning of the fact irreversible, in the reason a yes gives and in
+    what it asks for when the fact is not declared."""
+    cg, found = the_list()
+    meaning = cg.FACTS["irreversible"]
+    assert all(item in meaning for item in found), meaning
+    env["config"]()
+    code, out = env["cg"]("tier", *yes("irreversible"), "--touches", "a.py", "--reads", "none", "--json")
+    assert code == 0 and json.loads(out)["reasons"] == [f"irreversible: {meaning}"], out
+    no_fact = [arg for name in cg.FACTS if name != "irreversible" for arg in ("--fact", f"{name}=no")]
+    code, out = env["cg"]("tier", *no_fact, "--touches", "a.py", "--reads", "none")
+    assert code == 2 and f"declare --fact irreversible=yes or --fact irreversible=no; a yes means {meaning}" in out, out
+
+
+def test_the_overwrite_rule_of_repro_reads_what_cannot_be_undone_in_tier(env):
+    """C94 (R70): the rule of repro on writing over an output that no commit holds reads the same list: its refusal
+    names the item of the list that overwriting is, and the function names the list."""
+    cg, found = the_list()
+    overwriting = [item for item in found if "overwriting" in item]
+    assert len(overwriting) == 1 and "CANNOT_BE_UNDONE" in inspect.getsource(cg.cmd_repro)
+    project = env["project"]
+    (project / "run.py").write_text("open('out.csv', 'w').write('1')\n")
+    (project / ".cg-docs").mkdir()
+    (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=f"{PY} run.py"), encoding="utf-8")
+    report = begin(env)
+    (project / "out.csv").write_bytes(b"typed\n")
+    code, out = env["cg"]("repro", "--report", report)
+    assert code == 1 and "refused: " in out and overwriting[0] in out and "cannot be undone" in out, out
+    assert (project / "out.csv").read_text() == "typed\n"
+
+
+def test_the_list_of_what_cannot_be_undone_in_quick_and_worker():
+    """C95 (R71): quick.md and rule 3 of worker.md name each action of the list as cg.py writes it, a comment on
+    another project's tracker included; neither calls a push to the working branch, or a comment on the project's own
+    issues and tasks, an action that cannot be undone, as rule 3 did ("no push", "comment to anyone"); and rule 3
+    still says that no kickoff lifts it."""
+    _, found = the_list()
+    quick = (CG / "playbooks" / "quick.md").read_text(encoding="utf-8")
+    worker = (CG / "worker.md").read_text(encoding="utf-8")
+    row = next(line for line in quick.splitlines() if line.startswith("| `irreversible` |"))
+    rule = next(line for line in worker.splitlines() if line.startswith("3. "))
+    for text in (row, rule):
+        assert all(item in text for item in found), [item for item in found if item not in text]
+        assert "another project's tracker" in text
+        for old in ("no push", "push, merge", "a push to a shared branch", "comment to anyone", "message sent"):
+            assert old not in text.lower(), old
+    assert "a push to the working branch, and a comment on this project's own issues and tasks, are a no" in row
+    assert "cannot be undone" in rule and "no kickoff lifts" in rule.lower()
+    assert "can never override rules 2, 3 and 4" in worker
