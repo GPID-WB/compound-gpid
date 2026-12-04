@@ -1,7 +1,7 @@
 # Common Python Anti-Patterns
 
-Patterns Copilot generates incorrectly. Read this before reviewing any
-Copilot-generated Python output.
+Patterns that coding agents often get wrong. Read this before reviewing any
+Python code, whoever wrote it.
 
 ---
 
@@ -15,9 +15,9 @@ Copilot-generated Python output.
 | Growing list then `pl.from_records()` | O(n²) reallocation | Use `pl.concat()` with a list of frames |
 | Collecting inside a loop | Executes plan on every iteration | Build lazy plan first, collect once |
 | Chaining multiple `.with_columns()` calls | Multiple passes over data | Combine into one `.with_columns()` with multiple expressions |
-| `pandas` for new code | Missing polars performance, lazy eval | Use `polars` for all new tabular work |
+| A data frame library other than the project's `dataframes` setting | Two libraries for the same frames, and conversions between them | Use the setting's library: `polars` by default, `pandas` where the setting says so |
 | Forgetting `validate=` on joins | Silent row multiplication from m:m joins | Always use `validate="m:1"` or `"1:1"` when cardinality is known |
-| `fill_null(0)` on welfare/income columns | Creates spurious zero-welfare households, inflates poverty rates | Drop nulls and log weight share lost |
+| `fill_null(0)` on welfare/income columns | Creates spurious zero-welfare households, inflates poverty rates | Stop with an error (`stop_on_missing` in `python-shared`); drop rows only where the user's plan says so, with a warning of their count and share of the weight |
 
 ---
 
@@ -29,7 +29,7 @@ Copilot-generated Python output.
 | `except Exception as e: pass` | Silently swallows errors, hides bugs | Handle or re-raise with `raise` |
 | Mutable default arguments `def f(x=[])` | Shared state across calls | Use `None` default + `x = x or []` |
 | `import *` | Pollutes namespace, hides where names come from | Explicit imports always |
-| `print()` for logging | No levels, no context, can't disable | Use `loguru` |
+| `print()` for logging | No levels, no context, can't disable | Use the standard `logging` module in packages and scripts; loguru is allowed in applications |
 | `os.path.join()` | String-based, error-prone on Windows | Use `pathlib.Path` |
 | Global variables for state | Hidden dependencies, impossible to test | Pass as arguments or use dependency injection |
 | `== None` / `!= None` | Doesn't use identity check | Use `is None` / `is not None` |
@@ -37,7 +37,7 @@ Copilot-generated Python output.
 | Deeply nested code (3+ levels) | Hard to read, hard to test | Use early returns, extract functions |
 | Magic numbers (`if n > 47`) | Unclear meaning | Use named constants (`MIN_SAMPLE_SIZE = 100`) |
 | `eval()` / `exec()` | Security risk, hard to debug | Find alternatives |
-| f-strings for log messages | Computed even when log level disabled | Use loguru's `logger.info("msg", key=val)` pattern |
+| f-strings for log messages | Computed even when log level disabled | Put the values in the message with `%` fields: `logger.info("read %d rows", n)` |
 
 ---
 
@@ -96,7 +96,7 @@ async def read_file():
 | `response_model=None` | No response validation, no OpenAPI docs | Always specify `response_model` |
 | Secrets in `Settings` without env var | Hardcoded secrets in source | Use `pydantic-settings`; no defaults for secrets |
 | `global` for shared state in FastAPI | Not safe across workers | Use `app.state` or dependency injection |
-| Validating input manually in route function | Bypasses pydantic, duplicates logic | Put all validation in the pydantic model |
+| Validation code inside the route function | Bypasses pydantic, duplicates logic | Put all validation in the pydantic model |
 
 ```python
 # WRONG — raw dict, no validation
