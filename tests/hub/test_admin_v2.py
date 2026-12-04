@@ -306,6 +306,12 @@ def test_worked_values_rules_stop_on_an_unknown_weight_unequal_lengths_or_a_valu
     with pytest.raises(cwv.WorkedValueError):
         compute(unknown)
     assert compute(unknown, weight="pop_weight") == pytest.approx(fgt(rows, 20, 0))
+    assert compute(example(tmp_path, PERSONS, rows, header="welfare wt"), weight="wt") == pytest.approx(fgt(rows, 20, 0))
+    ids = [(n, y) for n, (y, _) in enumerate(rows, 1)]  # review round 2: an identifier is not a weight
+    assert compute(example(tmp_path, PERSONS, ids, header="hhid welfare")) == pytest.approx(fgt([(y, 1) for y, _ in rows], 20, 0))
+    for header in ("welfare WGT", "welfare popw", "welfare expansion", "welfare factor"):
+        with pytest.raises(cwv.WorkedValueError):
+            compute(example(tmp_path, PERSONS, rows, header=header))
     with pytest.raises(cwv.WorkedValueError):  # --weight names a column the example does not hold
         compute(example(tmp_path, PERSONS, rows), weight="hh_weight")
     for vectors in ("welfare = c(10, 15, 30), weight = c(1, 4)", "welfare = c(10, 15), weight = c(1, 4, 2)"):

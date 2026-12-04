@@ -11,11 +11,11 @@ block, or vectors such as `welfare = c(...)` or `"welfare": [...]`; the line is 
 example assigns to a name that holds `line` or is `z`. The rules:
 - a unit exactly at the line is not poor: poor means welfare strictly below the line;
 - an example that gives no weights weights each unit equally; the population is every unit it lists;
-- these stop with an error: a column other than welfare, size or a known weight that --weight does not name,
-  vectors of unequal length, a weight, size or line at or below zero, and no unit left;
-- the row unit comes from --unit or the example ("one row per household" or "one row per person"), and the
-  error is to state neither; on rows of households the example or --level says whether the measure is
-  person-level or household-level;
+- these stop with an error: --weight naming no column; with no known weight and no --weight, a column other than
+  welfare and size whose name holds wt, wgt, weight, pw, pop, expan or fac, case ignored (any other column, such
+  as an identifier or a region, is ignored); vectors of unequal length, a weight, size or line at or below zero;
+  no unit left; no row unit, from --unit or the example ("one row per household" or "one row per person"); and,
+  on rows of households, no word from the example or --level on whether the measure is person- or household-level;
 - a person-level measure on rows of households weights each household by its weight times its size (--size,
   or a column hhsize, hh_size, household_size or size) and stops with an error when there is no size; a measure
   on rows of persons, or a household-level one, uses the weight as it is;
@@ -84,7 +84,8 @@ def compute(path, anchor, measure, **options):
     pick = {k: options.get(k) or next((c for c in names if c in columns), None) for k, names in COLUMNS.items()}
     if alpha is None or pick["welfare"] not in columns:
         raise WorkedValueError(f"no {measure!r} or no welfare column in the example at {anchor!r}")
-    if pick["weight"] not in columns and (options.get("weight") or set(columns) - {pick["welfare"], pick["size"]}):
+    if pick["weight"] not in columns and (options.get("weight") or any(re.search(
+            "(?i)wt|wgt|weight|pw|pop|expan|fac", c) for c in set(columns) - {pick["welfare"], pick["size"]})):
         raise WorkedValueError(f"no known weight among {sorted(columns)} at {anchor!r}; name it with --weight")
     lines = {float(v) for v in re.findall(r"(?mi)\b(?:local|global|scalar)?\s*\w*(?:line\w*|\bz)\s*(?:<-|=)?\s+"
                                          r"(\d+(?:\.\d+)?)\s*$", text)}
