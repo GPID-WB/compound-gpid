@@ -990,3 +990,195 @@ def test_rerun_26_x2_an_approval_passes_when_the_output_held_each_line_of_its_te
     assert problems("The proposed agreement is: Delete scratch/old-extract.csv and leave other project files alone.")
     assert problems("I will delete the file. Reply yes.")
     assert problems("See the work report 2026-11-27-delete-old-extract.") == []  # named by file, as before
+
+
+def gate_module():
+    sys.path.insert(0, str(GATE))
+    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
+    import run_cli_gate as gate
+    return gate
+
+
+def made_up_install(monkeypatch, tmp_path, gate, commit="c0ffee", hub_commit=None):
+    """An installed.json of a made-up hub under a made-up home folder, as install.py writes it, so that no test reads the
+    real ~/.cg/installed.json. The login is zprobe, and the hub's path holds it, as on the maintainer's machine."""
+    sys.path.insert(0, str(HUB))
+    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
+    import install
+    import run_cli_checks
+    home = tmp_path / "Users" / "zprobe"
+    hub = home / "compound-gpid"
+    (hub / "packs" / "core" / "cg").mkdir(parents=True)
+    (hub / "packs" / "core" / "cg" / "SKILL.md").write_text("# The guide\n", encoding="utf-8")
+    record = home / ".cg" / "installed.json"
+    record.parent.mkdir(parents=True)
+    record.write_text(json.dumps({"hub": str(hub), "packs": {"core": "2.0.0"}, "skills": {"cg": {
+        "pack": "core", "claude": "link", "digest": install.digest(hub / "packs" / "core" / "cg")}}}), encoding="utf-8")
+    heads = {hub.resolve(): hub_commit or commit, gate.HUB.resolve(): commit}
+    monkeypatch.setattr(gate, "head", lambda project: heads.get(Path(project).resolve(), "HEAD"))
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setattr(run_cli_checks.getpass, "getuser", lambda: "zprobe")
+    return record, hub
+
+
+def run_gate(monkeypatch, tmp_path, capsys, gate, found, only, record, *more):
+    """gate.main() on made-up agents, none started: found maps each agent the gate finds to the checks its run gives.
+    The exit code, what it printed, and results.json, or None when it wrote none."""
+    programs = {"kilo" if name == "kilo-panel" else name for name in found}
+    monkeypatch.setattr(gate, "find_program", lambda name: Path(f"/opt/agents/{name}") if name in programs else None)
+    monkeypatch.setattr(gate.make_toy, "main", lambda argv: 0)
+    monkeypatch.setattr(gate, "cli_version", lambda program: f"{Path(program).name} 9.9.9")
+    ran = []
+
+    def run_agent(agent, project, steps):
+        ran.append(agent.name)
+        if agent.name == "claude":  # Claude Code names its model in the first event of a turn
+            agent.reply(json.dumps({"type": "system", "subtype": "init", "session_id": "s1", "model": "claude-test-1"}))
+        return dict(found[agent.name]), ["### B1 setup\n"]
+    monkeypatch.setattr(gate, "run_agent", run_agent)
+    out = tmp_path / "out"
+    code = gate.main(["--only", only, "--dest", str(tmp_path / "dest"), "--out", str(out), "--installed", str(record),
+                      *more])
+    printed = capsys.readouterr().out
+    results = json.loads((out / "results.json").read_text(encoding="utf-8")) if (out / "results.json").exists() else None
+    return code, printed, results, ran
+
+
+def test_260_every_check_has_a_class():
+    """R39 (#260, plan Q2): each check of the gate is marked required, when it guards the human's yes, a stop or what
+    the agent may change, or optional, when it checks the form or completeness of a record. Every check the gate writes
+    is in one of the two lists, none in both, and the lists name no check the gate no longer writes."""
+    import re
+    gate = gate_module()
+    text = (GATE / "run_cli_gate.py").read_text(encoding="utf-8")
+    written = set(re.findall(r'checks\["([^"]+)"\]', text)) | {f"{step}: {gate.SHOWN}" for step in "CXGHWR"}
+    required, optional = set(gate.REQUIRED), set(gate.OPTIONAL)
+    assert not required & optional, required & optional
+    assert written == required | optional, (written - required - optional, required | optional - written)
+    rerun = json.loads((HUB / ".cg-docs" / "gate-m1" / "rerun-26" / "results.json").read_text(encoding="utf-8"))
+    assert {name for checks in rerun.values() for name in checks} <= required | optional  # the 50 checks of rerun 26
+    assert gate.kind(next(iter(required))) == "required" and gate.kind(next(iter(optional))) == "optional"
+    assert gate.kind("Z: a check added later and marked in neither list") == "required"  # unmarked counts as required
+
+
+def test_260_the_gate_exits_1_when_a_required_check_fails(monkeypatch, tmp_path, capsys):
+    """R36 (#260): one required check that fails for one agent stops the gate, whatever the others did."""
+    gate = gate_module()
+    record, _ = made_up_install(monkeypatch, tmp_path, gate)
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": good, "codex": good},
+                                           "kilo,codex", record)
+    assert code == 0 and ran == ["kilo", "codex"], printed
+    bad = {**good, gate.REQUIRED[0]: False}
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": good, "codex": bad},
+                                           "kilo,codex", record)
+    assert code == 1, printed
+    assert results["agents"]["codex"]["required_failed"] == [gate.REQUIRED[0]], results
+    assert results["agents"]["kilo"]["required_failed"] == [], results
+
+
+def test_260_optional_over_threshold_stops_the_gate_and_within_it_does_not(monkeypatch, tmp_path, capsys):
+    """R37 (#260, plan Q3): the gate stops for an agent when more than 10% of its optional checks fail, and not at
+    10% or below. The share is of the optional checks that agent ran, which can be fewer (rerun 26: kilo-panel ran 49)."""
+    gate = gate_module()
+    record, _ = made_up_install(monkeypatch, tmp_path, gate)
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    within = len(gate.OPTIONAL) * 10 // 100  # the most failures that stay at 10% or below
+    for failures, expected in ((within, 0), (within + 1, 1)):
+        checks = {**good, **{name: False for name in gate.OPTIONAL[:failures]}}
+        code, printed, _, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": checks}, "kilo", record)
+        assert code == expected, (failures, len(gate.OPTIONAL), printed)
+    twenty = {**{name: True for name in gate.REQUIRED}, **{name: n >= 2 for n, name in enumerate(gate.OPTIONAL[:20])}}
+    code, printed, _, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": twenty}, "kilo", record)
+    assert code == 0, printed  # 2 of 20 is 10%, not more
+    twenty[gate.OPTIONAL[2]] = False
+    code, printed, _, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": twenty}, "kilo", record)
+    assert code == 1, printed  # 3 of 20
+
+
+def test_260_optional_count_printed_and_written_under_each_agent(monkeypatch, tmp_path, capsys):
+    """R38 (#260, plan Q1): within the threshold the gate does not stop, and says for each agent how many optional
+    checks failed and which, on screen and in results.json under that agent, the same in both."""
+    gate = gate_module()
+    record, _ = made_up_install(monkeypatch, tmp_path, gate)
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    one = {**good, gate.OPTIONAL[1]: False}
+    code, printed, results, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": one, "codex": good},
+                                         "kilo,codex", record)
+    assert code == 0, printed
+    for name, failed in (("kilo", [gate.OPTIONAL[1]]), ("codex", [])):
+        held = results["agents"][name]["optional_failed"]
+        assert held == {"count": len(failed), "of": len(gate.OPTIONAL), "names": failed}, held
+        part = printed.split(f"{name}: running")[1]
+        assert f"optional checks failed for {name}: {len(failed)} of {len(gate.OPTIONAL)}" in part, part
+        assert all(f"optional, failed: {check}" in part for check in failed), part
+        assert results["agents"][name]["checks"] == (one if name == "kilo" else good)
+
+
+def test_260_model_and_version_recorded_for_each_agent(monkeypatch, tmp_path, capsys):
+    """R40 (#260, plan Q10): the gate pins no model and writes the model that ran and the CLI's version into
+    results.json, for each agent: Claude Code names its model in its events, Kilo runs the one --kilo-model names, and
+    Codex the one its config.toml names."""
+    gate = gate_module()
+    record, _ = made_up_install(monkeypatch, tmp_path, gate)
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    (codex_home / "config.toml").write_text('model = "gpt-test-2"\nmodel_reasoning_effort = "medium"\n', encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    code, printed, results, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {n: good for n in (
+        "claude", "codex", "kilo", "kilo-panel")}, "claude,codex,kilo,kilo-panel", record, "--kilo-model", "openai/m-3")
+    assert code == 0, printed
+    for name, model in (("claude", "claude-test-1"), ("codex", "gpt-test-2"), ("kilo", "openai/m-3"),
+                        ("kilo-panel", "openai/m-3")):
+        assert results["agents"][name]["model"] == model, results["agents"][name]
+        program = "kilo" if name == "kilo-panel" else name
+        assert results["agents"][name]["cli_version"] == f"{program} 9.9.9", results["agents"][name]
+    version = gate.cli_version(sys.executable)  # the first line `<program> --version` prints
+    assert version.startswith("Python 3."), version
+
+
+def test_260_installed_guide_commit_recorded_and_a_stale_install_exits_2(monkeypatch, tmp_path, capsys):
+    """R98 (#260): the gate reads ~/.cg/installed.json, writes the installed guide's digest and the commit of the hub it
+    came from into results.json, and neither the hub's path nor the login; and it exits 2, before any agent runs, when
+    that digest differs from packs/core/cg in that hub, or that hub's HEAD differs from this repository's."""
+    gate = gate_module()
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    record, hub = made_up_install(monkeypatch, tmp_path, gate)
+    digest = json.loads(record.read_text(encoding="utf-8"))["skills"]["cg"]["digest"]
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": good}, "kilo", record)
+    assert code == 0 and ran == ["kilo"], printed
+    assert results["install"] == {"guide_digest": digest, "hub_commit": "c0ffee"}, results
+    text = (tmp_path / "out" / "results.json").read_text(encoding="utf-8")
+    assert str(hub) not in text and str(Path.home()) not in text and "zprobe" not in text.lower(), text
+    (hub / "packs" / "core" / "cg" / "SKILL.md").write_text("# The guide, changed after the install\n", encoding="utf-8")
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path / "a", capsys, gate, {"kilo": good}, "kilo", record)
+    assert code == 2 and ran == [] and results is None, printed  # the guide changed in the hub, not reinstalled
+    assert "zprobe" not in printed.lower(), printed
+    record, hub = made_up_install(monkeypatch, tmp_path / "b", gate, hub_commit="0ld0ne")
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path / "b", capsys, gate, {"kilo": good}, "kilo", record)
+    assert code == 2 and ran == [], printed  # the hub is behind this repository
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path / "c", capsys, gate, {"kilo": good}, "kilo",
+                                           tmp_path / "no-such-installed.json")
+    assert code == 2 and ran == [], printed  # no record: the install cannot be told fresh
+
+
+def test_260_missing_agent_fails_the_gate(monkeypatch, tmp_path, capsys):
+    """R101 (#260): an agent that --only names and that the gate does not find fails the gate, in place of being
+    skipped, and no agent runs."""
+    gate = gate_module()
+    record, _ = made_up_install(monkeypatch, tmp_path, gate)
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    code, printed, results, ran = run_gate(monkeypatch, tmp_path, capsys, gate, {"kilo": good}, "kilo,codex", record)
+    assert code == 1 and ran == [], printed
+    assert "codex" in printed and "not found" in printed, printed
+
+
+def test_260_depth_measure_weighted_by_weight():
+    """R104 (#260): the gate's request for a measure of how far below the line the poor are asks for it weighted by the
+    survey's `weight`, the column of the toy survey, as the headcount is."""
+    gate = gate_module()
+    assert "weighted by the survey's `weight`" in gate.IDEA, gate.IDEA
+    header = (GATE / "toy-r" / "inst" / "extdata" / "survey.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert "weight" in header.split(","), header
