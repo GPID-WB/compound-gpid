@@ -36,7 +36,7 @@ Label figures with `#fig-` prefix, reference with `@fig-`:
 ````markdown
 ```{r}
 #| label: fig-poverty-trends
-#| fig-cap: "Poverty headcount at $2.15/day (2017 PPP), by region"
+#| fig-cap: "Poverty headcount at <poverty_line> (<ppp_year> PPP dollars per person per day), by region"
 #| fig-width: 10
 #| fig-height: 6
 
@@ -74,7 +74,8 @@ format: docx
 params:
   country: "Nigeria"
   year: 2023
-  poverty_line: 2.15
+  # <poverty_line>: <ppp_year> PPP dollars per person per day
+  poverty_line: <poverty_line>
 ---
 ```
 

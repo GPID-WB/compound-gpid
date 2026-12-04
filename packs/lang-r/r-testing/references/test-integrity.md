@@ -22,7 +22,7 @@ Valid sources (in priority order):
 | 3 | **Mathematical/statistical definition** | FGT₀ = fraction of population with consumption < z |
 | 4 | **External reference** | World Bank Poverty Handbook, methodology note |
 | 5 | **Package convention** | `collapse::fmean()` returns a named numeric vector |
-| 6 | **Reference value**, worked out independently of the code | For `c(1, 2, 3)` with line = 2: FGT₀ = 2/3 = 0.667 |
+| 6 | **Reference value**, worked out independently of the code | For `welfare = c(10, 20, 30)` with `line = 20`, a made-up line in the welfare's own units (in real code, `<poverty_line>` in `<ppp_year>` PPP dollars per person per day): FGT₀ = 1/3 = 0.333, since the unit at 20 is not poor (poor means strictly below the line) |
 | 7 | **Backward-compatibility contract** | Prior tagged release documented output shape |
 
 **If no source can be identified**: ask the maintainer. Do not proceed with a guess.

@@ -87,7 +87,7 @@ qsu(dt, cols = num_vars, w = ~ weight)
 write_dta(dt, "output/cleaned_data.dta")
 
 # Preserve variable labels
-attr(dt$welfare, "label") <- "Per capita consumption (2017 PPP USD)"
+attr(dt$welfare, "label") <- "Per capita consumption (<ppp_year> PPP USD)"
 write_dta(dt, "output/cleaned_data.dta")
 ```
 

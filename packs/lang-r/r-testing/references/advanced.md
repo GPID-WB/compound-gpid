@@ -190,7 +190,8 @@ test_that("handles boundary welfare values", {
 ```r
 test_that("handles empty inputs gracefully", {
   empty_dt <- data.table(welfare = numeric(), weight = numeric())
-  result <- compute_fgt(empty_dt, line = 1.90, alpha = 0)
+  # <poverty_line>: <ppp_year> PPP dollars per person per day
+  result <- compute_fgt(empty_dt, line = <poverty_line>, alpha = 0)
   expect_equal(nrow(result), 0L)
 })
 ```
@@ -278,7 +279,8 @@ expect_identical(result$headcount, 0.3456)
 test_that("problematic calculation", {
   browser()  # pauses execution here
   dt <- new_survey_dt()
-  result <- compute_fgt(dt, line = 1.90)
+  # <poverty_line>: <ppp_year> PPP dollars per person per day
+  result <- compute_fgt(dt, line = <poverty_line>)
   expect_equal(result$fgt0, expected_value)
 })
 ```
@@ -291,7 +293,8 @@ test_that("inspect intermediate values", {
   print(str(dt))          # visible when test fails
   print(head(dt))
 
-  result <- compute_fgt(dt, line = 1.90)
+  # <poverty_line>: <ppp_year> PPP dollars per person per day
+  result <- compute_fgt(dt, line = <poverty_line>)
   print(result)
 
   expect_valid_fgt(result)

@@ -14,6 +14,8 @@ In Stata, you `svyset` once and `svy:` everything. With collapse, there is no de
 
 > **NA handling**: collapse defaults to `na.rm = TRUE` — NA welfare values are silently excluded. Before any aggregation, validate: `stopifnot(!anyNA(dt$welfare), !anyNA(dt$weight), all(dt$weight > 0))`. Analysts reading only this file must apply these guards explicitly — they are not automatic.
 
+> **What the weight counts**: in these examples `welfare` is per person (household welfare divided by `hhsize`), and the population total and the headcounts weight each row by `weight` alone. In a file with one row per household, `fsum(dt$weight)` counts households, and a person-level estimate, such as the number of people or the share of people who are poor, weights each household by its weight times its household size (`w = dt$weight * dt$hhsize`, and `fsum(dt$weight * dt$hhsize)` for the number of people). In a file with one row per person, the household weight is used as it is.
+
 ### Weighted Means
 
 ```r
@@ -46,7 +48,8 @@ fsum(dt$welfare, g = dt$region, w = dt$weight)
 ### Weighted Proportions (Headcounts)
 
 ```r
-poverty_line <- 2.15
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+poverty_line <- <poverty_line>
 
 # National poverty headcount
 fmean(dt$welfare < poverty_line, w = dt$weight)
@@ -146,7 +149,8 @@ survey_mean_se <- function(x, w, psu, stratum) {
 ```r
 # National poverty headcount with SE
 result <- survey_mean_se(
-  x       = as.numeric(dt$welfare < 2.15),
+  # <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+  x       = as.numeric(dt$welfare < <poverty_line>),
   w       = dt$weight,
   psu     = dt$psu,
   stratum = dt$stratum
@@ -164,7 +168,8 @@ region_results <- rbindlist(lapply(regions, function(r) {
     return(NULL)
   }
   res <- survey_mean_se(
-    x       = as.numeric(sub$welfare < 2.15),
+    # <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+    x       = as.numeric(sub$welfare < <poverty_line>),
     w       = sub$weight,
     psu     = sub$psu,
     stratum = sub$stratum
@@ -248,7 +253,8 @@ dt_all <- rbindlist(lapply(c(2015, 2018, 2021), function(yr) {
 stopifnot(all(c("welfare", "weight", "year") %in% names(dt_all)))
 
 # Poverty trends: weighted headcount by year
-dt_all[, poor := welfare < 2.15]
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare in every round
+dt_all[, poor := welfare < <poverty_line>]
 collap(dt_all, ~ year, fmean, w = ~ weight, cols = "poor")
 
 # With collapse panel indexing for growth rates

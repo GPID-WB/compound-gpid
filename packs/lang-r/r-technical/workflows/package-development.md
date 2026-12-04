@@ -45,6 +45,7 @@ usethis::use_package("data.table")
 #' @return A [data.table] with weighted means and SDs.
 #' @export
 #' @examples
+#' set.seed(42)
 #' dt <- data.table(id = 1:100, y = rnorm(100), w = runif(100), g = rep(1:5, 20))
 #' compute_stats(dt, "y", "w", "g")
 compute_stats <- function(dt, var, weight, by) {

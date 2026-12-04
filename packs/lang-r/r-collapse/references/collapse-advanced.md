@@ -16,7 +16,8 @@ fsubset(dt, region == "EAP" & year > 2010)
 fsubset(dt, welfare > 0, region, welfare, weight)  # Subset rows + select cols
 
 # Column transformation (simultaneous evaluation)
-ftransform(dt, log_welfare = log(welfare), poor = welfare < 2.15)
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+ftransform(dt, log_welfare = log(welfare), poor = welfare < <poverty_line>)
 
 # Sequential mutation (can reference new columns)
 fmutate(dt,

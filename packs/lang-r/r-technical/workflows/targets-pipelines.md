@@ -21,7 +21,8 @@ tar_source("R/")
 list(
   tar_target(raw_data, load_survey("data/raw/survey.dta")),
   tar_target(clean_data, clean_survey(raw_data)),
-  tar_target(poverty, compute_poverty(clean_data, lines = c(2.15, 3.65, 6.85))),
+  # <lower_line> < <middle_line> < <upper_line>, in this order: <ppp_year> PPP dollars per person per day
+  tar_target(poverty, compute_poverty(clean_data, lines = c(<lower_line>, <middle_line>, <upper_line>))),
   tar_target(chart, make_chart(poverty), format = "file"),
   tarchetypes::tar_quarto(report, path = "report.qmd")
 )

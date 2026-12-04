@@ -66,7 +66,7 @@ p_trend <- ggplot(poverty_trends, aes(x = year, y = headcount, color = region)) 
     labels = function(x) paste0(x * 100, "%")
   ) +
   labs(
-    title    = "Poverty Headcount Ratio at $2.15/day (2017 PPP)",
+    title    = "Poverty Headcount Ratio at <poverty_line> (<ppp_year> PPP dollars per person per day)",
     subtitle = "Percentage of population",
     x        = NULL, y = NULL, color = NULL,
     caption  = "Source: World Bank, Poverty and Inequality Platform"
@@ -89,7 +89,7 @@ p_bar <- ggplot(country_poverty, aes(x = reorder(country, poor), y = poor)) +
   coord_flip() +
   scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
   labs(
-    title   = "Poverty Headcount Ratio at $2.15/day (2017 PPP)",
+    title   = "Poverty Headcount Ratio at <poverty_line> (<ppp_year> PPP dollars per person per day)",
     x       = NULL, y = "Share of population",
     caption = "Source: World Bank, Poverty and Inequality Platform"
   ) +

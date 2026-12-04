@@ -40,16 +40,20 @@ dt[, welfare_ppp := welfare_lcu_nom / ppp_factor]
 dt[, welfare_lcu_real := welfare_lcu_nom / cpi_deflator]
 dt[, welfare_ppp := welfare_lcu_real / ppp_factor]
 
-# WRONG — mixing PPP vintages
-dt[, poor := welfare_2011ppp < 2.15]  # $2.15 is a 2017 PPP line
+# WRONG — mixing PPP vintages: the welfare and the line come from two different PPP rounds
+# <poverty_line>: <ppp_year_of_line> PPP dollars per person per day
+dt[, poor := welfare_<ppp_year_of_welfare>ppp < <poverty_line>]  # welfare in <ppp_year_of_welfare> PPP dollars
 
-# RIGHT — same vintage
-dt[, poor := welfare_2017ppp < 2.15]
+# RIGHT — same vintage: the welfare is converted with the PPPs of the line's round
+# <poverty_line>: <ppp_year_of_line> PPP dollars per person per day
+dt[, poor := welfare_<ppp_year_of_line>ppp < <poverty_line>]
 ```
 
 ## FGT Poverty Indices with collapse
 
 The Foster-Greer-Thorbecke (FGT) family. All computed with survey weights using `collapse`.
+
+> **What the weight counts**: `welf_pc_ppp_day` is welfare per person (household welfare divided by `hhsize`), and the examples below weight each row by `weight` alone. In a file with one row per household, a person-level estimate, such as the share of people who are poor, weights each household by its weight times its household size (`w = dt$weight * dt$hhsize`); `weight` alone gives the share of households. In a file with one row per person, the household weight is used as it is.
 
 > **NA handling**: collapse defaults to `na.rm = TRUE` — NA welfare values are silently excluded from all aggregations. Before any FGT block, validate that your welfare and weight columns are complete:
 > ```r
@@ -64,7 +68,8 @@ The Foster-Greer-Thorbecke (FGT) family. All computed with survey weights using 
 ### FGT(0) — Headcount Ratio
 
 ```r
-poverty_line <- 2.15
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welf_pc_ppp_day
+poverty_line <- <poverty_line>
 
 # National headcount
 fgt0 <- fmean(dt$welf_pc_ppp_day < poverty_line, w = dt$weight)
@@ -115,7 +120,8 @@ fgt2_region <- fmean(dt$gap_sq, g = dt$region, w = dt$weight)
 ### Complete FGT with SEs
 
 ```r
-poverty_line <- 2.15
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welf_pc_ppp_day
+poverty_line <- <poverty_line>
 
 # Variables
 dt[, `:=`(
@@ -156,7 +162,9 @@ fgt1_with_se <- survey_mean_se(
 
 ### Verification Tests
 
-FGT and Gini are highest-risk for silent errors. Always have tests for these functions:
+FGT and Gini are highest-risk for silent errors. Always have tests for these functions.
+
+The made-up data below have one row per person and equal weights. 40 is a made-up line, in the same made-up units as the welfare; in your own code the line is `<poverty_line>`, in `<ppp_year>` PPP dollars per person per day. A unit exactly at the line is not poor: poor means welfare strictly below the line.
 
 ```r
 library(testthat)
@@ -165,15 +173,15 @@ library(data.table)
 
 test_that("FGT denominator covers entire population (not just poor)", {
   dt <- data.table(
-    welfare = c(1, 1.5, 2, 3, 5),
+    welfare = c(10, 20, 30, 50, 60),
     weight  = c(1, 1, 1, 1, 1)
   )
-  poverty_line <- 2.15
+  poverty_line <- 40
   dt[, gap := fifelse(welfare < poverty_line,
                       (poverty_line - welfare) / poverty_line, 0)]
   fgt1 <- fmean(dt$gap, w = dt$weight)
-  # 3 of 5 are poor; gaps: 1.15/2.15, 0.65/2.15, 0.15/2.15, 0, 0 → mean ≈ 0.182
-  expect_equal(fgt1, fmean(c(1.15, 0.65, 0.15, 0, 0) / 2.15), tolerance = 1e-10)
+  # 3 of 5 are poor; gaps: 30/40, 20/40, 10/40, 0, 0 → mean = 0.3
+  expect_equal(fgt1, fmean(c(30, 20, 10, 0, 0) / 40), tolerance = 1e-10)
 })
 
 test_that("weighted_gini() returns 0 for perfect equality", {
@@ -193,19 +201,22 @@ test_that("weighted_gini() warns and drops NA welfare", {
 })
 
 test_that("FGT handles single observation", {
-  dt <- data.table(welfare = 1.5, weight = 1)
-  dt[, gap := fifelse(welfare < 2.15, (2.15 - welfare) / 2.15, 0)]
-  expect_equal(fmean(dt$gap, w = dt$weight), (2.15 - 1.5) / 2.15, tolerance = 1e-10)
+  dt <- data.table(welfare = c(30), weight = c(1))
+  poverty_line <- 40
+  dt[, gap := fifelse(welfare < poverty_line, (poverty_line - welfare) / poverty_line, 0)]
+  expect_equal(fmean(dt$gap, w = dt$weight), (40 - 30) / 40, tolerance = 1e-10)  # = 0.25
 })
 
 test_that("FGT is 1 when all are poor", {
-  dt <- data.table(welfare = c(0.5, 1, 1.5), weight = c(1, 1, 1))
-  expect_equal(fmean(dt$welfare < 2.15, w = dt$weight), 1.0)
+  dt <- data.table(welfare = c(10, 20, 30), weight = c(1, 1, 1))
+  poverty_line <- 40
+  expect_equal(fmean(dt$welfare < poverty_line, w = dt$weight), 1.0)
 })
 
 test_that("FGT is 0 when none are poor", {
-  dt <- data.table(welfare = c(3, 4, 5), weight = c(1, 1, 1))
-  expect_equal(fmean(dt$welfare < 2.15, w = dt$weight), 0.0)
+  dt <- data.table(welfare = c(50, 60, 70), weight = c(1, 1, 1))
+  poverty_line <- 40
+  expect_equal(fmean(dt$welfare < poverty_line, w = dt$weight), 0.0)
 })
 ```
 
@@ -216,18 +227,25 @@ test_that("FGT is 0 when none are poor", {
 GPID reports at three international poverty lines. Compute all in one pass:
 
 ```r
+# <lower_line> < <middle_line> < <upper_line>, in this order: <ppp_year> PPP dollars per person per day
+lower_line  <- <lower_line>
+# <middle_line>: <ppp_year> PPP dollars per person per day
+middle_line <- <middle_line>
+# <upper_line>: <ppp_year> PPP dollars per person per day
+upper_line  <- <upper_line>
+
 dt[, `:=`(
-  poor_215 = welf_pc_ppp_day < 2.15,
-  poor_365 = welf_pc_ppp_day < 3.65,
-  poor_685 = welf_pc_ppp_day < 6.85,
-  gap_215  = fifelse(welf_pc_ppp_day < 2.15, (2.15 - welf_pc_ppp_day) / 2.15, 0),
-  gap_365  = fifelse(welf_pc_ppp_day < 3.65, (3.65 - welf_pc_ppp_day) / 3.65, 0),
-  gap_685  = fifelse(welf_pc_ppp_day < 6.85, (6.85 - welf_pc_ppp_day) / 6.85, 0)
+  poor_lower  = welf_pc_ppp_day < lower_line,
+  poor_middle = welf_pc_ppp_day < middle_line,
+  poor_upper  = welf_pc_ppp_day < upper_line,
+  gap_lower   = fifelse(welf_pc_ppp_day < lower_line,  (lower_line  - welf_pc_ppp_day) / lower_line,  0),
+  gap_middle  = fifelse(welf_pc_ppp_day < middle_line, (middle_line - welf_pc_ppp_day) / middle_line, 0),
+  gap_upper   = fifelse(welf_pc_ppp_day < upper_line,  (upper_line  - welf_pc_ppp_day) / upper_line,  0)
 )]
 
 # All headcounts at once using collap
-poverty_cols <- c("poor_215", "poor_365", "poor_685",
-                  "gap_215", "gap_365", "gap_685")
+poverty_cols <- c("poor_lower", "poor_middle", "poor_upper",
+                  "gap_lower", "gap_middle", "gap_upper")
 collap(dt, ~ region, fmean, w = ~ weight, cols = poverty_cols)
 ```
 
@@ -346,5 +364,5 @@ Before publishing any poverty or inequality number:
 2. **Weight check:** Is the statistic weighted? Are you using `w = weight` in every collapse function call?
 3. **Population check:** Are FGT indices averaged over the ENTIRE population (including non-poor)?
 4. **PPP vintage check:** Is the poverty line in the same PPP vintage as the welfare variable?
-5. **Reasonableness check:** Is poverty at $2.15 lower than at $6.85? Is Gini between 0 and 1?
+5. **Reasonableness check:** Is poverty at `<lower_line>` lower than at `<upper_line>` (both in `<ppp_year>` PPP dollars per person per day)? Is Gini between 0 and 1?
 6. **Cross-check:** Can you reproduce the number in Stata? If not, investigate before publishing.

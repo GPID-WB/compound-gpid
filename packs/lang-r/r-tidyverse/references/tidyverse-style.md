@@ -23,7 +23,8 @@ result <- input_data |>
   filter(year >= 2010, !is.na(welfare)) |>
   mutate(
     log_welfare = log(welfare),
-    poor        = welfare < 2.15
+    # <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+    poor        = welfare < <poverty_line>
   ) |>
   summarize(
     headcount = fmean(poor, w = weight),
@@ -77,12 +78,13 @@ dt |>
 #' Compute weighted poverty headcount
 #'
 #' @param dt A tibble with columns `welfare`, `weight`, `region`.
-#' @param line Poverty line in daily PPP USD. Default 2.15.
+#' @param line Poverty line, `<poverty_line>`: <ppp_year> PPP dollars per person per day. Default `<poverty_line>`.
 #' @return A tibble with columns `region`, `headcount`, `n`.
 #' @examples
 #' compute_headcount(survey_data)
-#' compute_headcount(survey_data, line = 3.65)
-compute_headcount <- function(dt, line = 2.15) {
+#' # <other_line>: <ppp_year> PPP dollars per person per day, another line than the default
+#' compute_headcount(survey_data, line = <other_line>)
+compute_headcount <- function(dt, line = <poverty_line>) {  # <ppp_year> PPP dollars per person per day
   dt |>
     mutate(poor = welfare < line) |>
     summarize(
@@ -126,7 +128,8 @@ list(a = 1, b = 2)
 dt |>
   mutate(
     log_welfare = log(welfare),
-    poor        = welfare < 2.15,
+    # <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+    poor        = welfare < <poverty_line>,
     year_group  = year %/% 5 * 5
   )
 ```

@@ -13,7 +13,8 @@ Common mistakes in analytical R code. Each entry: what the mistake is, why it ma
 **Wrong:**
 ```r
 # No validation — NA welfare silently excluded; negative welfare inflates FGT(1)
-dt[, gap := fifelse(welf_pc_ppp_day < 2.15, (2.15 - welf_pc_ppp_day) / 2.15, 0)]
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welf_pc_ppp_day
+dt[, gap := fifelse(welf_pc_ppp_day < <poverty_line>, (<poverty_line> - welf_pc_ppp_day) / <poverty_line>, 0)]
 fgt1 <- fmean(dt$gap, w = dt$weight)
 ```
 
@@ -25,7 +26,8 @@ stopifnot(
   all(dt$weight > 0),
   all(dt$welf_pc_ppp_day > 0)  # negative welfare inflates FGT(1) beyond 1
 )
-dt[, gap := fifelse(welf_pc_ppp_day < 2.15, (2.15 - welf_pc_ppp_day) / 2.15, 0)]
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welf_pc_ppp_day
+dt[, gap := fifelse(welf_pc_ppp_day < <poverty_line>, (<poverty_line> - welf_pc_ppp_day) / <poverty_line>, 0)]
 fgt1 <- fmean(dt$gap, w = dt$weight)
 ```
 
@@ -57,12 +59,14 @@ fmean(dt$gap, w = dt$weight)  # gap is 0 for non-poor
 
 **Wrong:**
 ```r
-dt[, poor := welfare_2011ppp < 2.15]  # $2.15 is 2017 PPP
+# <poverty_line>: <ppp_year_of_line> PPP dollars per person per day
+dt[, poor := welfare_<ppp_year_of_welfare>ppp < <poverty_line>]  # welfare in <ppp_year_of_welfare> PPP dollars
 ```
 
 **Right:**
 ```r
-dt[, poor := welfare_2017ppp < 2.15]
+# <poverty_line>: <ppp_year_of_line> PPP dollars per person per day, and the welfare in the same vintage
+dt[, poor := welfare_<ppp_year_of_line>ppp < <poverty_line>]
 ```
 
 **Why it matters:** PPP unit mismatches produce poverty rates that are silently wrong. See [Welfare Patterns](../workflows/welfare-patterns.md) for the full unit-tracking naming convention — every welfare variable name must encode its unit (e.g., `welf_pc_ppp_day`).

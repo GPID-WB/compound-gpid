@@ -20,7 +20,8 @@ dt |> select(starts_with("welfare"), ends_with("_ppp"))
 dt |> select(where(is.numeric))
 
 # Add/modify columns
-dt |> mutate(log_income = log(income), poor = income < 2.15)
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of income
+dt |> mutate(log_income = log(income), poor = income < <poverty_line>)
 
 # Rename
 dt |> rename(welfare = welf, weight = wt)
@@ -32,6 +33,7 @@ dt |> arrange(desc(income))
 # Slice
 dt |> slice_head(n = 10)
 dt |> slice_max(income, n = 5)
+set.seed(42)
 dt |> slice_sample(n = 100)
 ```
 
@@ -246,6 +248,8 @@ good      <- keep(results, ~ is.null(.$error))
 ```
 
 ## GPID-Specific Patterns in Tidyverse
+
+> **What the weight counts**: `welf_pc_ppp_day` below is welfare per person (household welfare divided by `hhsize`), and the headcount weights each row by `weight` alone. In a file with one row per household, a person-level estimate, such as the share or the number of people who are poor, weights each household by its weight times its household size (`w = weight * hhsize`); `weight` alone counts households. In a file with one row per person, the household weight is used as it is.
 
 ### PPP Welfare Calculation
 

@@ -91,7 +91,8 @@ dt <- read_dta("data/survey.dta") |>
 result <- dt |>
   filter(!is.na(welfare), welfare > 0) |>
   mutate(
-    poor         = welfare < 2.15,
+    # <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+    poor         = welfare < <poverty_line>,
     welf_log     = log(welfare)
   ) |>
   summarize(

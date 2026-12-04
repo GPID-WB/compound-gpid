@@ -191,7 +191,7 @@ test_that("paginated client collects all pages", {
     }
   }
   result <- httr2::with_mocked_responses(mock, {
-    fetch_all_pages(base_url = "https://api.example.com/data")
+    fetch_all_pages(base_url = "mock://api/data")  # never contacted: the mock answers
   })
   expect_equal(result, c(1, 2, 3, 4))
 })

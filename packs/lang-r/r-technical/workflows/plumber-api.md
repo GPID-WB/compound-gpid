@@ -17,9 +17,12 @@ setkey(poverty_data, country_code, year)
 ## Programmatic Router
 
 ```r
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
+poverty_line <- <poverty_line>
+
 pr() |>
   pr_get("/health", function() {
-    list(status = "ok", timestamp = Sys.time())
+    list(status = "ok")
   }) |>
   pr_get("/poverty/:country_code/:year", function(country_code, year, res) {
     if (!grepl("^[A-Z]{3}$", country_code)) {
@@ -42,7 +45,7 @@ pr() |>
     }
     list(country = country_code, year = year,
          mean_welfare = fmean(dt$welfare, w = dt$weight),
-         headcount = fmean(dt$welfare < 2.15, w = dt$weight))
+         headcount = fmean(dt$welfare < poverty_line, w = dt$weight))
   }) |>
   pr_set_error(function(req, res, err) {
     message("API Error: ", conditionMessage(err))

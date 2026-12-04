@@ -79,7 +79,8 @@ Store pre-created data in `tests/testthat/fixtures/`. Access with `test_path()` 
 test_that("poverty calculation matches reference output", {
   dt       <- readRDS(test_path("fixtures", "survey-sample.rds"))
   expected <- readRDS(test_path("fixtures", "expected-poverty-rates.rds"))
-  result   <- compute_fgt(dt, line = 1.90)
+  # <poverty_line>: <ppp_year> PPP dollars per person per day, the line the fixture was made with
+  result   <- compute_fgt(dt, line = <poverty_line>)
   expect_equal(result, expected, tolerance = 1e-6)
 })
 ```
@@ -90,7 +91,8 @@ test_that("poverty calculation matches reference output", {
 dt <- new_survey_dt(n = 500L)
 saveRDS(dt, "tests/testthat/fixtures/survey-sample.rds")
 
-expected <- compute_fgt(dt, line = 1.90)
+# <poverty_line>: <ppp_year> PPP dollars per person per day
+expected <- compute_fgt(dt, line = <poverty_line>)
 saveRDS(expected, "tests/testthat/fixtures/expected-poverty-rates.rds")
 ```
 
@@ -228,8 +230,8 @@ Created 2026-04-06 from synthetic data (new_survey_dt(n=500, seed=42)).
 Contains 500 rows with welfare, weight, region, psu, stratum.
 
 ## poverty-rates.rds
-Pre-computed FGT indices at $1.90/day for survey-sample.rds.
-Created with: compute_fgt(survey_sample, line = 1.90)
+Pre-computed FGT indices at <poverty_line> (<ppp_year> PPP dollars per person per day) for survey-sample.rds.
+Created with: compute_fgt(survey_sample, line = <poverty_line>)
 ```
 
 ## Best Practices

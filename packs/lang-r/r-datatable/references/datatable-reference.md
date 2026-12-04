@@ -21,6 +21,7 @@ fwrite(dt, "output.csv", nThread = 4)
 
 ```r
 # Create
+set.seed(42)
 dt <- data.table(id = 1:5, x = rnorm(5), group = c("A","A","B","B","C"))
 
 # Convert in-place (no copy)
@@ -50,8 +51,10 @@ dt[, .(count = .N, mean_inc = fmean(income, w = weight)), by = region]
 
 # Add/modify columns by reference
 dt[, log_income := log(income)]
-dt[, ':='(log_income = log(income), poor = income < 2.15)]  # Multiple cols
-dt[, let(log_income = log(income), poor = income < 2.15)]   # Alternative syntax
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of income
+poverty_line <- <poverty_line>
+dt[, ':='(log_income = log(income), poor = income < poverty_line)]  # Multiple cols
+dt[, let(log_income = log(income), poor = income < poverty_line)]   # Alternative syntax
 
 # Conditional assignment
 dt[age > 65, elderly := TRUE]

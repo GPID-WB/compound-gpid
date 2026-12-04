@@ -7,8 +7,12 @@ Build HTTP clients in R with `httr2`. Prefer `httr2` over `httr` (the older pack
 ```r
 library(httr2)
 
+# The API's address stays out of code: set API_BASE_URL in .Renviron
+base_url <- Sys.getenv("API_BASE_URL")
+
 # Simple GET
-resp <- request("https://api.example.com/data") |>
+resp <- request(base_url) |>
+  req_url_path_append("data") |>
   req_headers(Accept = "application/json") |>
   req_perform()
 
@@ -29,9 +33,9 @@ resp <- request(base_url) |>
   req_auth_basic(username, password) |>
   req_perform()
 
-# API key as query parameter
+# API key as query parameter (the parameter's name, here `key`, is the API's)
 resp <- request(base_url) |>
-  req_url_query(apikey = Sys.getenv("API_KEY")) |>
+  req_url_query(key = Sys.getenv("API_KEY")) |>
   req_perform()
 ```
 
@@ -40,8 +44,9 @@ Never hardcode credentials. Always read from environment variables (`Sys.getenv(
 ## Query Parameters and URL Building
 
 ```r
-# Add query parameters
-resp <- request("https://api.worldbank.org/v2/country") |>
+# Add query parameters (base_url as set in .Renviron, such as the World Bank API's)
+resp <- request(base_url) |>
+  req_url_path_append("country") |>
   req_url_query(
     format   = "json",
     per_page = 100,
@@ -50,7 +55,7 @@ resp <- request("https://api.worldbank.org/v2/country") |>
   req_perform()
 
 # Build URL path segments
-resp <- request("https://api.example.com") |>
+resp <- request(base_url) |>
   req_url_path_append("poverty", country_code, year) |>
   req_perform()
 ```
@@ -93,7 +98,8 @@ resp <- request(url) |>
 
 ```r
 # req_perform_iteratively: follow next-page links automatically
-resps <- request("https://api.example.com/data") |>
+resps <- request(base_url) |>
+  req_url_path_append("data") |>
   req_url_query(per_page = 100) |>
   req_perform_iteratively(
     next_req = \(resp, req) {
@@ -115,7 +121,7 @@ all_data <- resps |>
 
 ```r
 # Fetch multiple URLs concurrently
-urls <- paste0("https://api.example.com/country/", country_codes)
+urls <- paste0(base_url, "/country/", country_codes)
 
 resps <- urls |>
   lapply(request) |>
@@ -135,10 +141,11 @@ results <- resps |>
 #'
 #' @param country ISO3 country code
 #' @param year Survey year
-#' @param poverty_line Poverty line in 2017 PPP USD/day
+#' @param poverty_line Poverty line, `<poverty_line>`: <ppp_year> PPP dollars per person per day
 #' @return data.table with poverty estimates
-fetch_pip <- function(country, year, poverty_line = 2.15) {
-  resp <- request("https://api.worldbank.org/pip/v1/pip") |>
+fetch_pip <- function(country, year, poverty_line = <poverty_line>) {  # <ppp_year> PPP dollars per person per day
+  # PIP_API_URL, set in .Renviron, holds the address of the PIP API's pip endpoint
+  resp <- request(Sys.getenv("PIP_API_URL")) |>
     req_url_query(
       country       = country,
       year          = year,
