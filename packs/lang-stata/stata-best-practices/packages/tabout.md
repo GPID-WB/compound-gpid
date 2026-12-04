@@ -380,7 +380,9 @@ foreach var of local vars {
 ## Template: Multi-Format Output Program
 
 ```stata
+* r(111) only says that no program of that name was defined yet
 capture program drop mytable
+if _rc != 0 & _rc != 111 exit _rc
 program define mytable
     syntax using/, [format(string)]
     if "`format'" == "tex" {
@@ -452,8 +454,9 @@ else {
 ### Dynamic Column Labels
 
 ```stata
-local today : display %tdCY-N-D date(c(current_date), "DMY")
-local clab "N_as_of_`today' Percent"
+* The date is an input, not read from the clock, so a rerun gives the same labels
+local as_of "2026-12-04"
+local clab "N_as_of_`as_of' Percent"
 tabout foreign using dynamic.txt, ///
     c(freq col) f(0 1) clab(`clab') replace
 ```
