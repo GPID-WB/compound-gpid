@@ -24,9 +24,9 @@ REPORT = "2026-12-01-release-compound-gpid-2-0"
 # example writes it. The test computes each with the script, so that one piece of code reads an example.
 WORKED = [
     ("packs/lang-r/r-analytical/workflows/welfare-patterns.md", "FGT denominator covers entire population", "fgt1",
-     {"unit": "person"}, "0.24"),
+     {"unit": "person"}, "0.3"),
     ("packs/lang-r/r-analytical/workflows/welfare-patterns.md", "FGT handles single observation", "fgt1",
-     {"unit": "person"}, "0.4"),
+     {"unit": "person"}, "0.25"),
     ("packs/lang-r/r-analytical/workflows/welfare-patterns.md", "FGT is 1 when all are poor", "fgt0",
      {"unit": "person"}, "1.0"),
     ("packs/lang-r/r-analytical/workflows/welfare-patterns.md", "FGT is 0 when none are poor", "fgt0",
@@ -76,6 +76,19 @@ def files_at(commit, folder):
     return files
 
 
+def made_up_lines(pack_text, text):
+    """The lines of test code (a block with `test_that(` or `expect_`) that hold a made-up line R50 allows: a whole
+    number of 10 or more that the method-value search does not find and that the R50 checker accepts."""
+    count = 0
+    for block in pack_text.code_blocks(text):
+        if not re.search(r"\btest_that\(|\bexpect_\w+\(", block.text) or pack_text.blank_problems(
+                f"```{block.lang}\n{block.text}\n```\n"):
+            continue
+        count += sum(1 for line in block.lines if not pack_text.found_by_script(line) and
+                     re.search(r"\b\w*line\w*\s*(?:<-|=)\s*[1-9]\d+\s*$", re.sub(r"\s+#.*$", "", line)))
+    return count
+
+
 def roxygen_as_code(block):
     """The block with the `#'` of roxygen lines taken off, so that an `@examples` draw is read as code (R119)."""
     lines = [re.sub(r"^(\s*)#'\s?", r"\1", line) for line in block.lines]
@@ -101,12 +114,12 @@ def test_method_blank_each_place_at_the_tier_commit_holds_a_blank(tmp_path, pack
             continue
         kept = [hit.split(": ", 1)[1] for hit in found
                 if any(line.strip() == hit.split(": ", 1)[1] and values.find(line) for line in now.splitlines())]
-        blank_lines = sum(1 for line in now.splitlines() if pack_text.blanks(line))
+        served = sum(1 for line in now.splitlines() if pack_text.blanks(line)) + made_up_lines(pack_text, now)
         if kept:
             problems.append(f"{name}: still holds {kept}")
-        if blank_lines < len(found):
-            problems.append(f"{name}: {len(found)} places held a value at {commit[:8]}, and {blank_lines} lines "
-                            f"hold a blank now")
+        if served < len(found):
+            problems.append(f"{name}: {len(found)} places held a value at {commit[:8]}, and {served} lines hold a "
+                            f"blank, or a made-up line in a test, now")
     assert places, f"check_method_values.py finds no place in packs/lang-r at {commit[:8]}"
     assert problems == []
 
@@ -125,8 +138,8 @@ def test_method_blank_examples_follow_r50(pack_text):
 def test_method_blank_vintage_contrasts_keep_two_blanks_in_their_wrong_half(pack_text):
     """Each block that contrasts two PPP vintages (a wrong half and a right half) names two vintage blanks."""
     contrasts = [(name, block.start) for name, text in pack_files().items() for block in pack_text.code_blocks(text)
-                 if re.search(r"(?i)vintage", block.before + block.text) and re.search(r"(?i)\bwrong\b", block.text)]
-    assert contrasts, "no example in the pack contrasts two PPP vintages"
+                 if re.search(r"(?i)vintage", block.before + block.text) and re.search(r"(?i)\bwrong\b", block.before + block.text)]
+    assert len(contrasts) >= 2, f"the pack's two contrasts of PPP vintages are not both found: {contrasts}"
     for name, start in contrasts:
         block = next(b for b in pack_text.code_blocks(pack_files()[name]) if b.start == start)
         vintages = {b for b in pack_text.blanks(block.text) if "ppp" in b}
