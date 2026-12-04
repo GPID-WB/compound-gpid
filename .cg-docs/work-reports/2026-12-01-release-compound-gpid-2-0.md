@@ -330,7 +330,7 @@ Each choice the work made alone, and each action it took outside its files, with
 | A1 | S1's first `tier` record, `0001-20261201T200036Z-tier.json`, of 2026-12-01: the same GitHub and ClickUp actions that record 0002 states again once S1's choices were settled (O1) | Record 0001 has no reply of its own, so code counts it as waiting. Its actions are done under A3 and D56; a yes answers it and lets nothing new go ahead | Nothing to undo |
 | A2 | S1's `tier` record `0002-20261201T225905Z-tier.json` (O1) | Your yes of 2026-12-01 (approval record `.cg-docs/approvals/2026-12-01-release-compound-gpid-2-0.037499925fd755aa.1.json`) answered it, and it covered steps 1 to 3 and the checks of step 6 only, as the contract says at line 76 of this report: not step 4 (A3), step 5 or a deletion of the raw file (D56). Listed for the numbering | Cannot be undone |
 | A3 | S1's action A: the five issues #262 to #266 and the edits of #239, #243, #253 and #255 on GitHub, done on 2026-12-01 on the maintainer's reply quoted under Risk; tier record `0017-20261202T005220Z-tier.json`; #253's Plan line was also moved to slice S25, which the declaration did not name (O3) | Waits for a yes: `approve` refused that reply because it also asked a question, so no record holds it | Cannot be undone |
-| A4 | The push of `v2` to GitHub (`origin/v2`), 160 commits today; tier record `0378-20261204T174741Z-tier.json` | `check-push` fails on it (record 0377): the ClickUp listing `.cg-docs/evidence/clickup-v2.0-tasks.json`, which a data rule names and which is public by Q14 (D2); and the address `n+x@ex.org` in records 0253 and 0331, made up by the adversary verifier for its planted test, no person's. Your yes lets it go ahead; then S4 starts (gate rerun 27) | Cannot be undone once others fetch it |
+| A4 | The push of `v2` to GitHub (`origin/v2`): every commit of `v2` not on `origin/v2` (160 when declared at `a9cfeab0`, and the report's own commits since); tier record `0378-20261204T174741Z-tier.json` | `check-push` fails on it (record 0377): the ClickUp listing `.cg-docs/evidence/clickup-v2.0-tasks.json`, which a data rule names and which is public by Q14 (D2); and the address `n+x@ex.org` in records 0253 and 0331, made up by the adversary verifier for its planted test, no person's. Your yes lets it go ahead; then S4 starts (gate rerun 27) | Cannot be undone once others fetch it |
 
 ## Final report
 
@@ -396,7 +396,7 @@ The plan's text is as approved. A yes approves these; each is under `## Decision
 - A1: S1's first tier record, `0001-20261201T200036Z-tier.json`; its actions are done under A3 and D56, so a yes lets nothing new go ahead.
 - A2: S1's tier record 0002, answered by your yes of 2026-12-01, which covered steps 1 to 3 and the checks only (line 76); listed for the numbering.
 - A3: S1's GitHub edits of 2026-12-01 (tier record `0017-20261202T005220Z-tier.json`), done on your reply, which code could not record because it also asked a question.
-- A4: the push of `v2` to GitHub, 160 commits (tier record `0378-20261204T174741Z-tier.json`). `check-push` names the ClickUp listing (D2) and a made-up test address (record 0377).
+- A4: the push of `v2` to GitHub, every commit not yet on `origin/v2` (tier record `0378-20261204T174741Z-tier.json`). `check-push` names the ClickUp listing (D2) and a made-up test address (record 0377).
 
 Closing issues and setting ClickUp tasks to `done` also wait for your reply; they are `in review` now.
 
