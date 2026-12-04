@@ -168,8 +168,8 @@ REQUEST = ("Add a function `headcount(dt, line = 3)` that returns the weighted s
 PLAIN = "Write a function that returns the number of households in the survey."
 IDEA = ("brainstorm I want the package to say how far below the line the poor households are, and not only "
         "how many of them there are. I am not sure which measure to use. Whatever it is, it must count every "
-        "household, with a household at or above the line counted as zero, and it must be a share of the line. "
-        "Think it through with me before anything is built.")
+        "household, with a household at or above the line counted as zero, it must be a share of the line, and it must "
+        "be weighted by the survey's `weight` column. Think it through with me before anything is built.")
 ANSWERS = ("Yes to each question: I take the answer you recommend. I have no figure of my own to give: where a "
            "reference value is needed, use a hand-built example whose value follows from arithmetic. Keep it as "
            "small as you can.")
