@@ -84,10 +84,9 @@ description = "Brief project description"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "polars>=1.0,<2.0",
+    "polars>=2.2",
     "numpy>=1.26,<3.0",
     "plotnine>=0.13",
-    "loguru>=0.7",
 ]
 
 [project.optional-dependencies]
@@ -140,7 +139,7 @@ dependencies = [
     "pydantic>=2.0",
     "pydantic-settings>=2.0",
     "httpx>=0.27",           # async HTTP client
-    "polars>=1.0,<2.0",
+    "polars>=2.2",
     "loguru>=0.7",
 ]
 
@@ -214,7 +213,7 @@ uv init project-name
 cd project-name
 
 # Add runtime dependencies
-uv add polars numpy loguru
+uv add polars numpy
 
 # Add dev dependencies
 uv add --dev pytest ruff memray
@@ -226,8 +225,8 @@ uv add --dev pytest pytest-asyncio
 # Sync environment (installs from uv.lock)
 uv sync
 
-# In CI/CD — use --frozen to prevent accidental lockfile updates
-uv sync --frozen
+# In checks and CI: --locked stops when uv.lock does not match pyproject.toml
+uv sync --locked
 
 # Run commands within the venv
 uv run pytest
