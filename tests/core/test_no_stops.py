@@ -50,7 +50,7 @@ def test_check_push_finds_a_file_the_data_rules_name(env):
 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
-@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md"])  # git ends a name with a space with a tab
+@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", 'notes/a "b\\c\td.md'])  # git: a tab; quotes
 def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line, name):
     code, out = pushed(env, name, f"one\n{line}\n")
     assert code == 1 and f"{name}:2: {kind}" in out, out

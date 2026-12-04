@@ -2449,7 +2449,7 @@ def cmd_check_push(args) -> int:
         print(f"no branch to compare with ({against}); give the remote branch with --against, such as origin/v2")
         return 2
     added = f"{against}...HEAD"
-    names = [n for n in (git(project, "diff", "--name-only", "--no-renames", "--diff-filter=d", added) or "").split("\n") if n]
+    names = [n for n in (git(project, "diff", "-z", "--name-only", "--no-renames", "--diff-filter=d", added) or "").split("\0") if n]
     found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES)]
     found += [f"{n}: data rule" for n in names if any(within(n, rule) for rule in rules)]
     scanned = {n for n in names if not any(f.startswith(n + ": ") for f in found) and not (
@@ -2463,8 +2463,10 @@ def cmd_check_push(args) -> int:
             at, left = at + 1, left - 1
         elif hunk:
             at, left = int(hunk[1]), int(hunk[2] or 1)
-        elif line.startswith("+++ "):
-            name = line[6:].rstrip("\t") if line.startswith("+++ b/") else None  # a tab ends a name with a space
+        elif line.startswith("+++ "):  # a tab ends a name with a space; git quotes one with ", \\ or a control, C style
+            name = line[4:].rstrip("\t")
+            name = name[3:-1].encode().decode("unicode_escape").encode("latin-1").decode("utf-8", "replace") if name[:3] == '"b/' \
+                else name[2:] if name[:2] == "b/" else None
     print("\n".join(found) or f"ok: {len(names)} files the push adds, none of data, no address, no token")
     return 1 if found else 0
 
