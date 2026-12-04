@@ -96,6 +96,7 @@ class PovertyRequest(BaseModel):
     year: Annotated[int, Field(ge=1990, le=2030)]
     # <poverty_line>: <ppp_year> PPP dollars per person per day; no default, the caller names it
     poverty_line: Annotated[float, Field(gt=0)]
+    ppp_year: int  # <ppp_year>: the PPP vintage of poverty_line; no default, the caller names it
     welfare_type: str = "consumption"
 
     @field_validator("welfare_type")
@@ -111,6 +112,7 @@ class PovertyRequest(BaseModel):
         "year": 2022,
         # <poverty_line>: <ppp_year> PPP dollars per person per day
         "poverty_line": <poverty_line>,
+        "ppp_year": <ppp_year>,
         "welfare_type": "consumption",
     }}}
 ```
@@ -167,7 +169,7 @@ class YearRangeRequest(BaseModel):
 # src/gpid_api/routers/poverty.py
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from loguru import logger
 
 from gpid_api.dependencies import get_ppp_data, require_api_key
@@ -191,6 +193,12 @@ async def estimate_poverty(
 ) -> PovertyResponse:
     """Compute headcount ratio, poverty gap, and severity for a country-year."""
     logger.info("Poverty estimate request: country={} year={}", request.country, request.year)
+    # A line in one PPP vintage on welfare converted with another gives a wrong headcount with no error.
+    if request.ppp_year != ppp_data["ppp_year"]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"poverty_line is in {request.ppp_year} PPP dollars; the loaded PPP factors are {ppp_data['ppp_year']}",
+        )
 
     # Let domain exceptions propagate to app-level exception handlers (see §8)
     result = poverty_calc.compute_fgt(
@@ -234,7 +242,7 @@ async def require_api_key(supplied: str | None = Security(api_key_header)) -> No
 
 
 async def get_ppp_data(request: Request) -> dict:
-    """Load PPP reference data from app state (loaded at startup)."""
+    """Load PPP reference data from app state (loaded at startup), with its vintage under "ppp_year"."""
     return request.app.state.ppp_factors
 ```
 
@@ -432,44 +440,43 @@ def auth_headers():
 
 ```python
 # tests/test_poverty.py
+import pytest
 from fastapi import status
 
-LINE = 40  # a made-up line: these tests check the API's answers, not an estimate
+# made-up line 40, in the welfare's own units (in real code <poverty_line> in <ppp_year> PPP dollars per person per day);
+# a person exactly at the line is not poor (poor means strictly below). These tests check the API's answers, not an estimate.
+LINE = 40
 
 
-def test_poverty_estimate_succeeds(client, auth_headers):
-    response = client.post(
-        "/poverty/estimate",
-        json={"country": "ETH", "year": 2022, "poverty_line": LINE},
-        headers=auth_headers,
-    )
+@pytest.fixture
+def body(client):
+    """A valid request, in the PPP vintage of the factors the app loaded."""
+    return {"country": "ETH", "year": 2022, "poverty_line": LINE, "ppp_year": client.app.state.ppp_factors["ppp_year"]}
+
+
+def test_poverty_estimate_succeeds(client, auth_headers, body):
+    response = client.post("/poverty/estimate", json=body, headers=auth_headers)
     assert response.status_code == status.HTTP_200_OK
     data = response.json()["data"]
     assert 0 <= data["headcount_ratio"] <= 1
 
 
-def test_unknown_country_returns_404(client, auth_headers):
-    response = client.post(
-        "/poverty/estimate",
-        json={"country": "ZZZ", "year": 2022, "poverty_line": LINE},
-        headers=auth_headers,
-    )
+def test_unknown_country_returns_404(client, auth_headers, body):
+    response = client.post("/poverty/estimate", json=body | {"country": "ZZZ"}, headers=auth_headers)
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-def test_missing_api_key_returns_403(client):
-    response = client.post(
-        "/poverty/estimate",
-        json={"country": "ETH", "year": 2022, "poverty_line": LINE},
-    )
+def test_other_ppp_vintage_rejected(client, auth_headers, body):
+    response = client.post("/poverty/estimate", json=body | {"ppp_year": body["ppp_year"] + 1}, headers=auth_headers)
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+def test_missing_api_key_returns_403(client, body):
+    response = client.post("/poverty/estimate", json=body)
     assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
-def test_invalid_year_rejected(client, auth_headers):
-    response = client.post(
-        "/poverty/estimate",
-        json={"country": "ETH", "year": 1800, "poverty_line": LINE},   # before valid range
-        headers=auth_headers,
-    )
+def test_invalid_year_rejected(client, auth_headers, body):
+    response = client.post("/poverty/estimate", json=body | {"year": 1800}, headers=auth_headers)  # before the valid range
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 ```
