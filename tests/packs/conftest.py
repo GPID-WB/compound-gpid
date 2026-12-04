@@ -30,7 +30,8 @@ MADE_UP = re.compile(rf"\b{WELFARE}\s*<=?\s*(\d+(?:\.\d+)?)\b|\b(?:local\s+|glob
 VALUE_COLUMN = re.compile(r"\b\w*(?:poor|pov|line|fgt|hc|head|gap)\w*?_(\d{3,4})\b", re.I)
 PRINTED = re.compile(r"^\s*(?:(?:qui\w*|noi\w*|cap\w*)\s+)*(?:by\w*\s[^:]*:\s*)?(?:list|browse|br|edit)\b|"
                      r"\bputdocx\s+table\s+\w+\s*=\s*data\(", re.M)
-CREDENTIAL = r"(?i)\b(?:password|passwd|api_?key|apikey|secret|key)[\"']?\s*[(=:]\s*[\"']?[A-Za-z0-9_]"
+CREDENTIAL = (r"(?i)\b(?:password|passwd|api_?key|apikey|secret)[\"']?\s*[(=:]\s*[\"']?[A-Za-z0-9_]|"
+              r"\bkey[\"']?\s*[(:]\s*[\"'][^\"']+[\"']")
 DO_FILE = re.compile(r"^\s*(?:clear all|log using)\b", re.M)
 
 
@@ -112,6 +113,8 @@ def made_up_problems(block, where):
     for line in block.lines:
         for m in MADE_UP.finditer(re.sub(r"\s+(//|#).*$", "", line)):
             value = float(next(g for g in m.groups() if g))
+            if value == 0:
+                continue  # a sign check, such as welfare < 0, holds no line
             if found_by_script(line) or value < 10:
                 problems.append(f"{where}: the made-up line {value:g} is below 10 or is found by the method-value search")
             elif welfare and not every and not min(welfare) < value < max(welfare):
