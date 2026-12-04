@@ -30,12 +30,12 @@ Read, and write nothing. Look things up instead of asking (P2).
 
 ## 2. Propose
 
-Put one proposal to the human, in this order. Give each part with what you found that supports it, and lead with the answer you recommend so the human can accept it in a word.
+Put one proposal to the human, in this order, as one question: one reply accepts it and gives the data rules. Give each part with what you found that supports it, and lead with the answer you recommend so the human can accept it in a word.
 
 1. **Packs** this project expects, and for each one whether it is installed on this machine.
 2. **Pack settings**, each with the value you recommend and the lines of code that show it. Where the code shows nothing, recommend the pack's default and say that it is the default.
 3. **Verification profile** (P4), as a draft: the Run command, the Doctor command, and each output you could identify with what would prove it right. Where you found nothing, write "not found". Do not guess a command.
-4. **Data rules** (P12). Only the human can state these; you cannot look them up, and you do not judge the answers. Ask in one question, with an example answer the human can copy, and only for what the `data` line of status does not already show:
+4. **Data rules** (P12). Only the human can state these; you cannot look them up, and you do not judge the answers. They are part of the proposal's one question, not a question of their own. List only what the `data` line of status does not already show:
    - for each data file you found, its classification in the organization's words, for example `Public`. One answer may cover a folder and every file under it;
    - the highest level their organization lets this coding agent read;
    - if the human knows them, the names of the organization's classification levels, from public to most restricted.
@@ -43,11 +43,11 @@ Put one proposal to the human, in this order. Give each part with what you found
    A description is not a classification: a file that a README calls synthetic or public still needs the human's answer. When the human does not know an answer yet, that item stays open. While it is open, the file is restricted data.
 5. **Every file you will write or change**, by path. Take the list from the command in section 4, run with the options you can already fill and with `--dry-run` added: it prints each file it would create or change, and writes nothing. Do not write the list from memory.
 
-State the assumptions you made. Then end your turn.
+State the assumptions you made. Close with one question that asks for the yes and the data rules together, so that one reply settles both, with an example the human can copy, such as `yes; data/=Public; this agent may read Public`. When status already shows every data rule, ask only for the yes. Then end your turn.
 
 ## 3. Confirm
 
-Only a clear yes is approval (P2). A correction is not a yes: change the proposal, show the part that changed, and ask again. "Sounds good" and "whatever you think" call for a question about what is unclear.
+Only a clear yes is approval (P2). A yes that gives the data rules approves the proposal with those rules: write them, and ask no second yes. A data rule the yes leaves out stays open, and the yes still approves the rest. A correction to the proposal is not a yes: change the proposal, show the part that changed, and ask again. "Sounds good" and "whatever you think" call for a question about what is unclear.
 
 ## 4. Write
 
