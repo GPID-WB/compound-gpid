@@ -189,18 +189,20 @@ include = ["src"]
 and CI pipeline uses identical package versions. Never add `uv.lock` to
 `.gitignore`.
 
-For stochastic analyses, set random seeds explicitly to ensure reproducibility:
+Each draw takes a seed, set once at the entry point of the script and recorded
+in the work report. Seeding `random` or numpy does not seed polars:
 
 ```python
-import random
 import numpy as np
+import polars as pl
 
-# Set at the entry point of each analysis script
-SEED = 42
-random.seed(SEED)
-np.random.seed(SEED)   # legacy API; prefer Generator for new code:
-rng = np.random.default_rng(SEED)
+SEED = 20261204
+pl.set_random_seed(SEED)           # polars draws; or seed=SEED on each call
+rng = np.random.default_rng(SEED)  # numpy: pass rng to each function that draws
+subsample = df.sample(n=100, seed=SEED)
 ```
+
+scikit-learn takes `random_state=SEED`.
 
 ---
 
@@ -277,9 +279,6 @@ htmlcov/
 *.env.local
 *.pem
 *.key
-
-# Compound GPID
-compound-gpid.local.md
 ```
 
 ---
@@ -292,28 +291,27 @@ Use Google-style docstrings consistently across the project.
 def compute_poverty_rate(
     df: pl.DataFrame,
     welfare_col: str,
-    poverty_line: float = 2.15,
-    weight_col: str | None = None,
+    poverty_line: float,
+    weight_col: str,
 ) -> float:
-    """Compute headcount poverty rate from microdata.
+    """Compute the share of people whose welfare is below the poverty line.
+
+    One row per person, and the weight counts people. On a file with one row
+    per household, pass the household weight times the household size.
 
     Args:
-        df: DataFrame with one row per individual/household.
-        welfare_col: Column name for per-capita welfare (PPP USD).
-        poverty_line: Poverty threshold in same units as welfare_col.
-            Defaults to the international extreme poverty line (2.15).
-        weight_col: Survey weight column. If None, equal weights assumed.
+        df: Survey data, one row per person.
+        welfare_col: Welfare in <ppp_year> PPP dollars per person per day.
+        poverty_line: <poverty_line>, per person per day, in <ppp_year> PPP
+            dollars. No default: the user's plan names the line and its <ppp_year>.
+        weight_col: Survey weight that counts people.
 
     Returns:
         Headcount poverty rate in [0, 1].
 
     Raises:
-        ValueError: If welfare_col is not in df or poverty_line <= 0.
+        ValueError: If welfare_col or weight_col is not in df, holds a null or
+            a NaN, or poverty_line <= 0.
         InsufficientSampleError: If df has fewer than 100 observations.
-
-    Example:
-        >>> df = pl.DataFrame({"welfare": [1.0, 3.0, 5.0], "weight": [1.0, 1.0, 1.0]})
-        >>> compute_poverty_rate(df, "welfare", poverty_line=2.15, weight_col="weight")
-        0.3333333333333333
     """
 ```
