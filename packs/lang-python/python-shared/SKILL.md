@@ -36,8 +36,8 @@ These are the traps that give a wrong number with no error. Each holds in every 
 
 ### Missing values stop the estimate
 
-- An estimate stops with an error (`raise`) when a welfare or a weight it uses is missing, null or NaN. polars keeps the two apart: `is_null()` finds a null and `is_nan()` a NaN, `drop_nulls()` keeps NaN rows, and a NaN turns a sum into NaN. pandas `sum()` and `mean()` skip both without a word. So check both before each estimate, with `stop_on_missing` or its pandas form.
-- Rows are dropped only where the user's own plan names the rule. Then the code first logs a warning with their count and their share of the weight. Never `fill_null(0)` on a welfare: it makes households with zero welfare.
+- An estimate stops with an error (`raise`) when a welfare or a weight it uses is missing, null or NaN, and when a welfare is negative or a weight is zero or negative. polars keeps the two apart: `is_null()` finds a null and `is_nan()` a NaN, `drop_nulls()` keeps NaN rows, and a NaN turns a sum into NaN. pandas `sum()` and `mean()` skip both without a word. So check both before each estimate, with `stop_on_missing` or its pandas form.
+- Rows are dropped only where the user's own plan names the rule. Then the code first logs a warning with their count and their share of the weight; on rows of households, the weight times the household size, so that the share is a share of people. Never `fill_null(0)` on a welfare: it makes households with zero welfare.
 
 ```python
 import logging
@@ -47,13 +47,18 @@ import polars as pl
 logger = logging.getLogger(__name__)
 
 
-def stop_on_missing(df: pl.DataFrame, columns: list[str]) -> None:
-    """Raise when a column holds a null or, in a float column, a NaN."""
+def stop_on_missing(df: pl.DataFrame, columns: list[str], welfare: str = "welfare", weight: str = "weight") -> None:
+    """Raise when a column holds a null or, in a float column, a NaN; then when the welfare, if listed, is
+    negative, or the weight, if listed, is zero or negative."""
     for name in columns:
         col = df.get_column(name)
         nans = col.is_nan().sum() if col.dtype.is_float() else 0
         if col.null_count() or nans:
             raise ValueError(f"{name}: {col.null_count()} null and {nans} NaN values; an estimate needs none")
+    if welfare in columns and (negative := (df.get_column(welfare) < 0).sum()):
+        raise ValueError(f"{welfare}: {negative} negative values; an estimate needs welfare >= 0")
+    if weight in columns and (not_positive := (df.get_column(weight) <= 0).sum()):
+        raise ValueError(f"{weight}: {not_positive} values <= 0; an estimate needs weight > 0")
 ```
 
 ```python
@@ -62,13 +67,14 @@ person_weight = pl.col("weight") * pl.col("hh_size")
 mean_welfare = df.select((pl.col("welfare") * person_weight).sum() / person_weight.sum()).item()
 ```
 
-Where the user's plan names a rule to drop rows with a missing welfare:
+Where the user's plan names a rule to drop rows with a missing welfare, here on rows of households, the share is of the weight times the household size, the share of people:
 
 ```python
-stop_on_missing(df, ["weight"])
+stop_on_missing(df, ["weight", "hh_size"])  # one row per household
+person_weight = pl.col("weight") * pl.col("hh_size")
 missing = pl.col("welfare").is_null() | pl.col("welfare").is_nan()
-share = df.select(pl.col("weight").filter(missing).sum() / pl.col("weight").sum()).item()
-logger.warning("dropping %d rows with a missing welfare, a share of the weight of %.4f", df.filter(missing).height, share)
+share = df.select(person_weight.filter(missing).sum() / person_weight.sum()).item()
+logger.warning("dropping %d households with a missing welfare, a share of people of %.4f", df.filter(missing).height, share)
 df = df.filter(~missing)
 ```
 
