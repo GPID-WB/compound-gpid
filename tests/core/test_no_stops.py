@@ -224,7 +224,7 @@ def test_ownership_before_the_final_report_is_the_sign_off_and_a_push_that_adds_
         push = text[text.index("Before each push"):].split("\n\n")[0]
         assert lines_run(push) == ['evidence --run \'"<python>" "<cg>" check-push --against "<the remote branch>"\' '
                                    '--report "<the work report>"'], name
-        assert "`irreversible=yes`" in push and "final report" in push, name
+        assert "`irreversible=yes`" in push and ("final report" if name == "work.md" else "the Reply") in push, name
 
 
 def test_skill_md_stops_and_worker_choices_go_to_the_coordinator():
@@ -232,6 +232,7 @@ def test_skill_md_stops_and_worker_choices_go_to_the_coordinator():
     guide, worker = ((CG / name).read_text(encoding="utf-8") for name in ("SKILL.md", "worker.md"))
     agents = next(line for line in guide.splitlines() if line.startswith("- **Other agents.**"))
     assert "a stop in the work comes only before an action that cannot be undone" in guide
-    assert "back to you, the coordinator" in agents and "back to the human through you" not in guide
+    assert "back to you, the agent that started it (in `/cg work`, the coordinator)" in agents
+    assert "back to the human through you" not in guide
     two = next(line for line in worker.splitlines() if line.startswith("2. "))
     assert "Decisions are the human's" not in worker and "coordinator" in two and "options" in two and "recommend" in two
