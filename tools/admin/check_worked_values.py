@@ -19,8 +19,9 @@ example assigns to a name that holds `line` or is `z`. The rules:
 - a person-level measure on rows of households weights each household by its weight times its size (--size,
   or a column hhsize, hh_size, household_size or size) and stops with an error when there is no size; a measure
   on rows of persons, or a household-level one, uses the weight as it is;
-- a missing or NaN welfare or weight, or a negative welfare, stops with an error, unless the example states
-  its rule: "missing welfare or weight are dropped", "negative welfare is set to zero", "is kept", "is dropped".
+- a missing or NaN welfare, weight or size, or a negative welfare, stops with an error, unless the example states
+  its rule: "missing welfare or weight are dropped" drops a unit only when it names each variable missing in it,
+  "missing values are dropped", naming none, drops any; "negative welfare is set to zero", "is kept", "is dropped".
 With no option, each row of each `## Worked values` table under `.cg-docs/work-reports/` (columns File, Anchor
 text, Measure, Value, Record) is rerun: its record must exist, exit 0 and hold this script's --compute on the
 row's file and anchor; the rerun must give the row's value at its decimals, and the value must show in the
@@ -73,10 +74,6 @@ def data(text):
     return columns
 
 
-def stated(text, pattern):
-    return re.search(pattern, text, re.I) is not None
-
-
 def compute(path, anchor, measure, **options):
     text = example(path, anchor)
     alpha = {"fgt0": 0, "fgt1": 1, "fgt2": 2}.get(measure)
@@ -92,8 +89,8 @@ def compute(path, anchor, measure, **options):
     if options.get("line") is None and len(lines) != 1:
         raise WorkedValueError(f"the example at {anchor!r} gives {len(lines)} lines; give one with --line")
     line = float(options.get("line") or lines.pop())
-    unit = options.get("unit") or next((u for u in ("household", "person") if stated(text, rf"one row per {u}")), None)
-    level = options.get("level") or next((v for v in ("person", "household") if stated(text, rf"{v}-level")), None)
+    unit = options.get("unit") or next((u for u in ("household", "person") if f"one row per {u}" in text.lower()), None)
+    level = options.get("level") or next((v for v in ("person", "household") if f"{v}-level" in text.lower()), None)
     if unit is None or (unit == "household" and level is None):
         raise WorkedValueError("state the row unit (one row per household or per person) and, on rows of "
                                "households, whether the measure is person-level or household-level")
@@ -104,11 +101,13 @@ def compute(path, anchor, measure, **options):
     size = columns[pick["size"]] if unit == "household" and level == "person" else [1.0] * len(welfare)
     if len({*map(len, (welfare, weight, size))}) > 1 or min([line] + [v for v in weight + size if v is not None]) <= 0:
         raise WorkedValueError("welfare, weight and size of unequal lengths, or a weight, size or line <= 0")
-    units = []
+    said, units = re.findall(r"(?i)missing ([^.\n]*)\b(?:is|are) dropped", text), []  # each rule: what it names, or all
+    named = {k for s in said for k in [c for c, n in COLUMNS.items() if re.search(
+        r"(?i)\b(?:%s)s?\b" % "|".join(map(re.escape, {c, pick[c] or c, *n})), s)] or COLUMNS}
     for y, w, n in zip(welfare, weight, size):
-        gone = any(v is None or math.isnan(v) for v in (y, w, n))
-        if gone and not stated(text, r"missing [^.\n]*\b(?:is|are) dropped"):
-            raise WorkedValueError("a missing or NaN welfare, weight or size, and the example states no rule for it")
+        gone = {k for k, v in zip(COLUMNS, (y, w, n)) if v is None or math.isnan(v)}
+        if not gone <= named:
+            raise WorkedValueError("a missing or NaN welfare, weight or size, and no rule of the example names it")
         if not gone and y < 0:
             rule = re.search(r"negative welfare (?:is|are) (set to zero|kept|dropped)", text, re.I)
             if not rule:

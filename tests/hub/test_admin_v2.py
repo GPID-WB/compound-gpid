@@ -292,6 +292,17 @@ def test_worked_values_rules_stop_on_missing_nan_or_negative_unless_a_rule_is_st
         compute(page)
     dropped = PERSONS + " Rows with missing welfare or weight are dropped."
     assert compute(example(tmp_path, dropped, [(10, 1), (".", 1), (30, 1)])) == pytest.approx(fgt([(10, 1), (30, 1)], 20, 0))
+    assert compute(example(tmp_path, dropped, [(10, 1), (15, "."), (30, 1)])) == pytest.approx(fgt([(10, 1), (30, 1)], 20, 0))
+    welfare_only = PERSONS + " Missing welfare is dropped."  # review round 2: the rule names welfare, not the weight
+    assert compute(example(tmp_path, welfare_only, [(10, 1), (".", 1), (30, 1)])) == pytest.approx(fgt([(10, 1), (30, 1)], 20, 0))
+    for rows in ([(10, 1), (15, "."), (30, 1)], [(10, 1), (".", "."), (30, 1)]):
+        with pytest.raises(cwv.WorkedValueError):
+            compute(example(tmp_path, welfare_only, rows))
+    household = "One row per household; the measure is person-level. Missing welfare or weight are dropped."
+    with pytest.raises(cwv.WorkedValueError):  # a missing size, which the rule does not name
+        compute(example(tmp_path, household, [(10, 1, 2), (15, 1, "."), (30, 1, 3)], header="welfare weight hhsize"))
+    every = PERSONS + " Missing values are dropped."  # no variable named: the rule for all
+    assert compute(example(tmp_path, every, [(10, 1), (15, "."), (30, 1)])) == pytest.approx(fgt([(10, 1), (30, 1)], 20, 0))
     zero = PERSONS + " Negative welfare is set to zero."
     assert compute(example(tmp_path, zero, [(10, 1), (-5, 1), (30, 1)]), "fgt1") == pytest.approx(
         fgt([(10, 1), (0, 1), (30, 1)], 20, 1))
