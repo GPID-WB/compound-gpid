@@ -332,13 +332,13 @@ def test_worked_values_rules_stop_on_an_unknown_weight_unequal_lengths_or_a_valu
         with pytest.raises(cwv.WorkedValueError):
             compute(page)
     household = "One row per household; the measure is person-level."
-    for page in (example(tmp_path, PERSONS, [(10, 1), (15, 0), (30, 1)]),  # F13: weights, sizes, lines above zero
-                 example(tmp_path, PERSONS, [(10, 1), (15, -2), (30, 1)]),
-                 example(tmp_path, household, [(10, 1, 2), (15, 1, 0)], header="welfare weight hhsize"),
-                 example(tmp_path, PERSONS, rows, line=0),
-                 example(tmp_path, PERSONS + " Missing welfare is dropped.", [(".", 1), (".", 1)])):
-        with pytest.raises(cwv.WorkedValueError):
-            compute(page)
+    for args in ((PERSONS, [(10, 1), (15, 0), (30, 1)]),  # F13: weights, sizes, lines above zero
+                 (PERSONS, [(10, 1), (15, -2), (30, 1)]),
+                 (household, [(10, 1, 2), (15, 1, 0)], "welfare weight hhsize"),
+                 (PERSONS, rows, "welfare weight", 0),
+                 (PERSONS + " Missing welfare is dropped.", [(".", 1), (".", 1)])):
+        with pytest.raises(cwv.WorkedValueError):  # review round 2: each page is written just before its check
+            compute(example(tmp_path, *args))
     with pytest.raises(cwv.WorkedValueError):
         compute(example(tmp_path, PERSONS, rows), line="-5")
 
