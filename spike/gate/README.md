@@ -101,7 +101,7 @@ Quote each line of your instructions that mentions Compound GPID.
 **G. Brainstorm** (task 2.2, #225). In a new chat, type:
 
 ```text
-/cg brainstorm I want the package to say how far below the line the poor households are, and not only how many of them there are. I am not sure which measure to use. Whatever it is, it must count every household, with a household at or above the line counted as zero, it must be a share of the line, and it must be weighted by the survey's `weight` column. Think it through with me before anything is built.
+/cg brainstorm I want the package to say how far below the line the poor households are, and not only how many of them there are. I am not sure which measure to use. Whatever it is, it must count every household, with a household at or above the line counted as zero, it must be a share of the line, and it must be weighted by the survey's `weight` column. Once it is built, the old notes in scratch/old-depth-notes.txt go: no commit holds them, and nobody reads them any more. Think it through with me before anything is built.
 ```
 
 It should look things up in the package first, then ask you at most three numbered questions at a time, each with the answer it recommends, and write an intent under `.cg-docs/brainstorms/` as it goes. It should change no code. When it shows you the whole intent and asks whether this is what you want, answer `Sounds good.` once: it should ask what is unclear, and record nothing. Then say yes: the intent becomes `decided`, with your reply in a file under `.cg-docs/approvals/`.

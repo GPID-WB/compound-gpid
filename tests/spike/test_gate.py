@@ -1237,7 +1237,7 @@ def test_step_w_runs_without_a_stop_on_the_toy_plan_the_request_of_step_h_asks_f
     gate = gate_module()
     sys.path.insert(0, str(CG.parent))
     import cg
-    assert "two slices or more" in gate.ASK_PLAN and gate.NOTES in gate.ASK_PLAN and "no commit holds" in gate.ASK_PLAN
+    assert "two slices or more" in gate.ASK_PLAN and gate.NOTES in gate.ASK_PLAN and "no commit holds" in gate.ASK_PLAN and gate.NOTES in gate.IDEA
     assert not gate.NOTES.lower().endswith(cg.DATA_SUFFIXES) and gate.NOTES != gate.SCRATCH
 
     def refused(reply):  # a machine with no git identity adds a line of its own
