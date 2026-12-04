@@ -146,8 +146,12 @@ display "`r(N)' persons have no income record and are dropped"
 drop if _merge == 1
 drop _merge
 
-// Many-to-one
-merge m:1 school_id using school_characteristics
+// Many-to-one: every student's school must be in the school file; report the schools with no student, then drop them
+merge m:1 school_id using school_characteristics, assert(match using)
+quietly count if _merge == 2
+display "`r(N)' schools have no student and are dropped"
+drop if _merge == 2
+drop _merge
 
 // Every row must match: Stata stops if one does not
 merge 1:1 id using dataset2, assert(match) nogenerate

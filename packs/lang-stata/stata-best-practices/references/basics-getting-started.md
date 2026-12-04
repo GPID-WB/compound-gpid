@@ -129,8 +129,11 @@ gsort -age                          // Descending order
 version 19
 clear all
 append using "newdata.dta"
-merge 1:1 id using "otherdata.dta"
-merge m:1 country using "countrydata.dta"
+merge 1:1 id using "otherdata.dta", assert(match) nogenerate     // every row must match
+merge m:1 country using "countrydata.dta", assert(match using)   // every row finds its country
+count if _merge == 2                // countries with no row here: report them, then drop
+drop if _merge == 2
+drop _merge
 reshape long inc, i(id) j(year)
 compress                     // Optimize storage types
 ```

@@ -917,12 +917,13 @@ frame drop demographics income
 ### Efficient Merging
 
 ```stata
-* Pre-sort for faster merge
+* Pre-sort for faster merge; the key must be unique and every row must match
+isid id
 sort id
-merge 1:1 id using "$data/large2_sorted.dta", sorted
+merge 1:1 id using "$data/large2_sorted.dta", sorted assert(match) nogenerate
 
 * Load only needed variables from using dataset
-merge 1:1 id using "$data/large2.dta", keepusing(income education)
+merge 1:1 id using "$data/large2.dta", keepusing(income education) assert(match) nogenerate
 ```
 
 ### Parallel Processing
