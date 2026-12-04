@@ -352,9 +352,21 @@ def test_efficiency_the_files_read_for_analysis_and_no_block_repeated():
 
 # ---- C143: code blocks (R115) ----
 
+def code_block_problems(pack_text, block):
+    """What the core names in one block: repro's rules, a printed data row, and guard's `suppression-added` and
+    `test-skipped` patterns, read from cg.GUARD and applied as guard applies them: a skip outside a comment line,
+    a suppression anywhere, since a suppression is a comment."""
+    cg = pack_text.tool("cg")
+    rules = {rule: pattern for rule, pattern, *_ in cg.GUARD}
+    run = re.sub(cg.COMMENT, "", block.text, flags=re.M)
+    guarded = [rule for rule, text in (("suppression-added", block.text), ("test-skipped", run))
+               if re.search(rules[rule], text, re.M)]
+    return pack_text.repro_problems(block) + ["a printed data row"] * bool(PRINTED.search(block.text)) + guarded
+
+
 def test_code_blocks_pass_repro_and_guard(pack_text):
     found = [f"{name}:{block.start}: {rule}" for name, block in python_blocks(pack_text)
-             for rule in pack_text.repro_problems(block) + ["a printed data row"] * bool(PRINTED.search(block.text))]
+             for rule in code_block_problems(pack_text, block)]
     assert found == []
 
 
@@ -367,6 +379,12 @@ def test_code_blocks_pass_repro_and_guard_finds_each_planted_rule(pack_text):
     assert PRINTED.search(block.text) and not PRINTED.search("print(df.shape)\n")
     fine = '```python\npl.set_random_seed(20261204)\nx = df.sample(n=5, seed=20261204)\nfiles = sorted(glob.glob("*.csv"))\n```\n'
     assert [pack_text.repro_problems(b) for b in pack_text.code_blocks(fine)] == [[]]
+    silenced = ('```python\n@pytest.mark.skip(reason="slow")\ndef test_rate():\n    rate = int(x)  # type: ignore\n'
+                'try:\n    rate = int(x)\nexcept ValueError: pass\n```\n')
+    [block] = pack_text.code_blocks(silenced)
+    assert code_block_problems(pack_text, block) == ["suppression-added", "test-skipped"]
+    said = '```python\n# pytest.mark.skip would hide this test; do not\ndef test_rate():\n    assert rate == 1\n```\n'
+    assert [code_block_problems(pack_text, b) for b in pack_text.code_blocks(said)] == [[]]
 
 
 # ---- C151: fit with version 2 (R121) ----
