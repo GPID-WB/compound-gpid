@@ -178,13 +178,14 @@ def test_issues_from_plan_table_no_count_or_list_is_typed():
         assert not re.search(r"^(COUNT|NUMBERS)\b|\[\s*\d{3},", source, re.M), name
 
 
-def approval(root, name, decisions, time, digest=None):
+def approval(root, name, decisions, time, digest=None, confirms=True):
     po = load("check_pilot_order")
     report = f".cg-docs/work-reports/{name}.md"
     (root / report).parent.mkdir(parents=True, exist_ok=True)
     (root / ".cg-docs" / "approvals").mkdir(parents=True, exist_ok=True)
     (root / report).write_text(f"---\ntype: work-report\n---\n## Decisions\n\n{decisions}\n\n## Changed\n")
-    record = {"artifact": report, "hash": digest or po.cg.text_hash(decisions), "time": time}
+    record = {"artifact": report, "hash": digest or po.cg.text_hash(decisions), "time": time,
+              "kind": "final-reply", "confirms": confirms}
     (root / ".cg-docs" / "approvals" / f"{name}.1.json").write_text(json.dumps(record))
 
 
@@ -197,3 +198,8 @@ def test_acceptances_need_an_earlier_record_of_a_list_that_names_the_issue(tmp_p
     assert po.acceptance_problems({10: "2026-12-04T00:00:00Z"}, found)  # closed before the reply
     assert po.acceptance_problems({12: "2026-12-06T00:00:00Z"}, found)  # named, but not accepted
     assert po.acceptance_problems({13: "2026-12-06T00:00:00Z"}, found)  # the list changed after the reply
+    approval(tmp_path, "c", "| D1 | accept #14 |\n| D2 | not accepted: #15 |", "2026-12-05T10:00:00Z", confirms=False)
+    approval(tmp_path, "d", "| D1 | not accepted: #16 |", "2026-12-05T10:00:00Z")
+    found = po.accepted(tmp_path)
+    assert po.acceptance_problems({14: "2026-12-06T00:00:00Z"}, found)  # a reply that changes, confirming nothing
+    assert po.acceptance_problems({16: "2026-12-06T00:00:00Z"}, found)  # a line that does not accept

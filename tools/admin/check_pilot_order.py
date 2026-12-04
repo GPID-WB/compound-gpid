@@ -49,7 +49,7 @@ def problems(start, issues, closed, opened):
 
 
 def accepted(root):
-    """(time, issues accepted) of each record whose digest holds its work report's decisions list as it reads."""
+    """(time, issues accepted) of each final reply that confirms its work report's decisions list as it reads."""
     out = []
     for path in sorted((root / ".cg-docs" / "approvals").glob("*.json")):
         record = cg.record_at(path)
@@ -57,9 +57,10 @@ def accepted(root):
         if not report.startswith(".cg-docs/work-reports/") or not (root / report).is_file():
             continue
         listed = cg.section((root / report).read_text(encoding="utf-8"), "## Decisions")
-        if listed and record.get("hash") == cg.text_hash(listed):
+        confirmed = record.get("kind") == "final-reply" and record.get("confirms") is True
+        if confirmed and listed and record.get("hash") == cg.text_hash(listed):
             out.append((str(record.get("time", "")), {int(n) for line in listed.splitlines()
-                                                      if re.search(r"\baccept", line, re.I)
+                                                      if re.search(r"(?<!not )\baccept", line, re.I)
                                                       for n in re.findall(r"#(\d+)", line)}))
     return out
 
