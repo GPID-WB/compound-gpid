@@ -2,7 +2,7 @@
 
 > **Universal coding anti-patterns** (compound quote traps, `*` mid-line comments,
 > global macro misuse, etc.) are covered in
-> the `references/coding-principles.md` resource in `cg-skill-stata-best-practices`.
+> the `references/coding-principles.md` resource in `stata-best-practices`.
 > This file covers **testing-specific** anti-patterns only.
 >
 > In the examples, `ppp_<ppp_year>` is the PPP conversion factor of the vintage you use, in local currency units per PPP dollar.

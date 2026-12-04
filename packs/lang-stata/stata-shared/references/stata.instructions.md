@@ -4,12 +4,12 @@ applyTo: "**/*.do,**/*.ado"
 
 # Stata Coding Standards
 
-> **Full guidance**: Load `cg-skill-stata-best-practices` for the complete reference including coding principles,
+> **Full guidance**: Load `stata-best-practices` for the complete reference including coding principles,
 > reproducibility tools (repkit), and all Stata patterns. This file is a condensed rule-reference for common standards.
 
 Also load:
 
-- `cg-skill-stata-testing` when writing, reviewing, or debugging test blocks, assertion patterns, or reproducibility checks
+- `stata-testing` when writing, reviewing, or debugging test blocks, assertion patterns, or reproducibility checks
 
 ## Macro System
 
