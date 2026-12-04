@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "git -C /Users/acastanedaa/Library/CloudStorage/OneDrive-WBG/Documents/projects_WBG/GPID/compound-gpid archive 29b7a8720507c6a1a83686a6012004b79671ffd0 .agents/skills/cg-skill-python-best-practices .agents/instructions/python.instructions.md | tar -x -C /Users/acastanedaa/temp/cg-s19-v1-copy",
+  "command-digest": "sha256:6db718a64a10aea0d8e45239523294b884b48d7e305d6ec75b68811e3c667e21",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "0429c942",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T16:01:27Z"
+}

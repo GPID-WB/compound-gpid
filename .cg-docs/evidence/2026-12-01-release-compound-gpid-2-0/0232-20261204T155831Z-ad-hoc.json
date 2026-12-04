@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "for n in zzq-no-such-pkg-8812731 compound-gpid compound compound-commons compound-wb plumbline keystone abacus; do printf \"%s \" $n; curl -s -o /dev/null -w \"%{http_code}\\n\" https://pypi.org/pypi/$n/json; done",
+  "command-digest": "sha256:e6847b986b576999e7a5da53fcf0d61077160d3cce0338817f741d6b8d25f627",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:5952afddba5973d36c36e1db8386d3aa6891bdfdf4bbdb44bf7a5f6da70c0ce2",
+    "lines": 8,
+    "bytes": 134
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "0429c942",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T15:58:31Z"
+}

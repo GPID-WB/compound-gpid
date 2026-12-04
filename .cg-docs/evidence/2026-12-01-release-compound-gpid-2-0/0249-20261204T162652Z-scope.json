@@ -1,0 +1,2794 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "scope",
+  "check": "scope",
+  "files": 2618,
+  "added": 552415,
+  "removed": 926,
+  "listed": 103,
+  "findings": [
+    {
+      "rule": "one-caller",
+      "where": "packs/core/cg/scripts/cg.py:1907",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "packs/core/cg/scripts/cg.py:2440",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "packs/lang-stata/stata-shared/scripts/run_do.py:31",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "research_evidence/src/research_evidence/api/service.py:528",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "research_evidence/src/research_evidence/api/service.py:597",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "research_evidence/src/research_evidence/api/service.py:632",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/benchmarks.py:162",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/benchmarks.py:171",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/benchmarks.py:192",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/compatibility.py:63",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/config.py:17",
+      "fix": "the argument taken out of the function, and out of every call that passes it: int"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/config.py:17",
+      "fix": "the argument taken out of the function, and out of every call that passes it: int"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/config.py:78",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/config.py:153",
+      "fix": "the argument taken out of the function, and out of every call that passes it: PurePath"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/config.py:181",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/evidence.py:123",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/filesystem.py:11",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/hashing.py:28",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/index/lexical.py:56",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/index/lexical.py:113",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/index/lexical.py:314",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/inventory.py:119",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/inventory.py:234",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/lifecycle.py:209",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/lifecycle.py:293",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/parsers/document.py:359",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Optional"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/parsers/document.py:378",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/parsers/document.py:393",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/parsers/ocr.py:82",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/parsers/ocr.py:144",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/reproducibility.py:46",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/resources.py:164",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/resources.py:169",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/resources.py:198",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/resources.py:220",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/retrieval/profiles.py:102",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/schemas.py:164",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/schemas.py:501",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/security.py:78",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/security.py:102",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/security.py:241",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/security.py:248",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/security.py:255",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/security.py:268",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/source_records.py:87",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/source_records.py:105",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/transactions.py:318",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/transactions.py:323",
+      "fix": "the argument taken out of the function, and out of every call that passes it: str"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/transactions.py:343",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/transactions.py:370",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "research_evidence/src/research_evidence/transactions.py:370",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/transactions.py:658",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "research_evidence/src/research_evidence/ui/routes.py:83",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "research_evidence/src/research_evidence/workbench.py:315",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/editorial_theme.py:171",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/evidence.py:112",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/evidence_schema2.py:147",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/generic_cli.py:324",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/generic_cli.py:353",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/generic_parser.py:89",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/generic_parser.py:95",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/generic_parser.py:103",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/model.py:432",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:348",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:567",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:599",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:706",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:775",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:882",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/parser.py:935",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/provenance.py:35",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/artifact_views/provenance.py:310",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/provenance.py:448",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/renderer.py:298",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/artifact_views/renderer.py:317",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/renderer.py:404",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/renderer.py:417",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/renderer.py:459",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:414",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:576",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:604",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:766",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:828",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:1004",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:1042",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:1158",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/security.py:1221",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/templates.py:11",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/artifact_views/validator.py:775",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/artifact_views/writer.py:49",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/clusterer.py:159",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/clusterer.py:172",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/edge_detector.py:200",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/legacy.py:64",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/legacy.py:76",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/legacy.py:95",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/legacy.py:166",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/query.py:74",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/query.py:90",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/query.py:162",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/brain/query.py:270",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/brain/query.py:280",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/brain/query.py:285",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/brain/query.py:326",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/query.py:334",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/brain/query.py:334",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/renderer.py:102",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/renderer.py:482",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/renderer.py:545",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/scanner.py:177",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/brain/utils.py:41",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/brain/utils.py:150",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:443",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:563",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:613",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:680",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:912",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:931",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:931",
+      "fix": "the argument taken out of the function, and out of every call that passes it: _path"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:977",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1008",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1023",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1148",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1162",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1206",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1206",
+      "fix": "the argument taken out of the function, and out of every call that passes it: dict"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1206",
+      "fix": "the argument taken out of the function, and out of every call that passes it: str"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1221",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1230",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1242",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1264",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1264",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1274",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1274",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1361",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1389",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1481",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1518",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1582",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1582",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1599",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1714",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1714",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:1714",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1778",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:1797",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2002",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2228",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2228",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2273",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2294",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2402",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2402",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2451",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2451",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2524",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2524",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2596",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2596",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_audit_context.py:2644",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2644",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_audit_context.py:2679",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:70",
+      "fix": "the argument taken out of the function, and out of every call that passes it: _path"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:823",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:835",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:871",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:943",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:943",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:952",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1248",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1318",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1327",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1334",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1341",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1437",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1461",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:1475",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_context_budget.py:42",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_context_budget.py:89",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_context_budget.py:151",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:223",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:237",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:253",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:267",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:301",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:322",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:339",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:465",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:465",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:881",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_generate_targets.py:1093",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1192",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1192",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1192",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1202",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1202",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1202",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1225",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1225",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1225",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1338",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1348",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1364",
+      "fix": "the argument taken out of the function, and out of every call that passes it: list"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_generate_targets.py:1546",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1551",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1663",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_generate_targets.py:1672",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_generate_targets.py:1680",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_generate_targets.py:1685",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1711",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1724",
+      "fix": "the argument taken out of the function, and out of every call that passes it: _path"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1728",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1728",
+      "fix": "the argument taken out of the function, and out of every call that passes it: _path"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1732",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1927",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1927",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_generate_targets.py:1956",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_generate_targets.py:1956",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_help.py:51",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_help.py:84",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_help.py:103",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_help.py:145",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_import_skill.py:103",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_index.py:77",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_copy.py:47",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:142",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:243",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:324",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:333",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:363",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:406",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:487",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:498",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:852",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:863",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_kilo_preflight.py:881",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_migrate_config.py:62",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_migrate_research_layout.py:217",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_migrate_research_layout.py:412",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_migrate_research_layout.py:468",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:161",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:166",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:171",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:176",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:181",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:186",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:307",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:403",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:426",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:441",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:457",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:469",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:558",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_pr_preflight.py:563",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:610",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:619",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:731",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:748",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:969",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:1066",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_pr_preflight.py:1071",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_manifest.py:146",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_manifest.py:156",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_manifest.py:439",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_manifest.py:462",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_manifest.py:462",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_manifest.py:545",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_manifest.py:560",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_manifest.py:560",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_manifest.py:574",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_manifest.py:574",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:114",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:167",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_projection.py:167",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_project_projection.py:195",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:230",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:693",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:927",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1253",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1608",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1623",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1671",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1707",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1762",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1807",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_project_projection.py:1813",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:131",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:159",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_projection_benchmark.py:176",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:186",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:255",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:285",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:473",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_projection_benchmark.py:506",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_projection_benchmark.py:506",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_projection_benchmark.py:545",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_restore_installer_wrappers.py:41",
+      "fix": "the argument taken out of the function, and out of every call that passes it: str"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_restore_installer_wrappers.py:49",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_restore_installer_wrappers.py:85",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_retire_native_evidence.py:41",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_retire_native_evidence.py:41",
+      "fix": "the argument taken out of the function, and out of every call that passes it: object"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_retire_native_evidence.py:64",
+      "fix": "the argument taken out of the function, and out of every call that passes it: bytes"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_retire_native_evidence.py:203",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:61",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_skill.py:96",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:192",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:238",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:259",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:341",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:385",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:395",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill.py:395",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:406",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill.py:406",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:453",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill.py:522",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:778",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill.py:778",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill.py:807",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:815",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill.py:841",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill.py:841",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill_catalog.py:198",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill_catalog.py:198",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill_catalog.py:224",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill_catalog.py:224",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill_catalog.py:247",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_skill_catalog.py:258",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_skill_catalog.py:258",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:51",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:55",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:95",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:120",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:169",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:181",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:187",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:222",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:233",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:263",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:272",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:312",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:323",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:334",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:355",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:374",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:407",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_summary.py:407",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_summary.py:420",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_summary.py:461",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:86",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:180",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:443",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:520",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:556",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:573",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_validate_modules.py:591",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:616",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:632",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:647",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:808",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:867",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/cg_validate_modules.py:967",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_vendor_policy.py:87",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_vendor_policy.py:100",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_vendor_policy.py:153",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_vendor_policy.py:165",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_vendor_policy.py:165",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/cg_vendor_policy.py:233",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/cg_vendor_policy.py:288",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/conftest.py:25",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/evidence/generate_manifest.py:40",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/evidence/pre_render.py:36",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/help_catalog.py:28",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/issues/dispatch.py:60",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/issues/dispatch_client.py:73",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/dispatch_client.py:342",
+      "fix": "the argument taken out of the function, and out of every call that passes it: issue_number"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/dispatch_client.py:345",
+      "fix": "the argument taken out of the function, and out of every call that passes it: issue_number"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/dispatch_client.py:345",
+      "fix": "the argument taken out of the function, and out of every call that passes it: status"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/dispatch_client.py:348",
+      "fix": "the argument taken out of the function, and out of every call that passes it: issue_number"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/dispatch_client.py:348",
+      "fix": "the argument taken out of the function, and out of every call that passes it: body"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/issues/dispatch_project.py:168",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/fixtures.py:75",
+      "fix": "the argument taken out of the function, and out of every call that passes it: issue_number"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/fixtures.py:79",
+      "fix": "the argument taken out of the function, and out of every call that passes it: issue_number"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/issues/fixtures.py:83",
+      "fix": "the argument taken out of the function, and out of every call that passes it: issue_number"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/issues/fixtures.py:98",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/issues/gh_client.py:192",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/parsing_utils.py:98",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/research_layout.py:68",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/secure_fs.py:80",
+      "fix": "the argument taken out of the function, and out of every call that passes it: _original"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/secure_fs.py:80",
+      "fix": "the argument taken out of the function, and out of every call that passes it: _quarantine"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:226",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:287",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1109",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1163",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1191",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/secure_fs.py:1228",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1281",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1332",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1488",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1501",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1517",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/secure_fs.py:1668",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/secure_fs.py:1689",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/context.py:48",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/context.py:93",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/context.py:103",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/context.py:108",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/context.py:128",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:278",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:282",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:282",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:295",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:433",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:468",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:496",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:519",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:540",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:590",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:710",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:720",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:720",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1083",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1239",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1406",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1406",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1525",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1525",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1564",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1612",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1612",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1629",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1629",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1782",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1782",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/contracts.py:1955",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/contracts.py:1955",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:37",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:50",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:72",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:97",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:165",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:173",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/locking.py:201",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/_maintenance.py:73",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/activate.py:10",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/audit.py:12",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/create.py:30",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/deactivate.py:10",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/deprecate.py:29",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/find.py:11",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/help.py:12",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/operations/import_skill.py:30",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/import_skill.py:30",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/import_skill.py:63",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/info.py:11",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/operations/remove.py:36",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/remove.py:43",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/update.py:36",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/operations/validate.py:12",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/paths.py:99",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/paths.py:117",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/planning.py:232",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:242",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/planning.py:280",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:332",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:354",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:395",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/planning.py:395",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:424",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:530",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:668",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/planning.py:668",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:704",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:739",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/planning.py:739",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/planning.py:839",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/providers/github.py:73",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/providers/github.py:172",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/providers/github.py:173",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/admission.py:119",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/admission.py:274",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/admission.py:274",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/bundles.py:460",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/catalog.py:106",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/skill_management/services/catalog.py:374",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/config_editor.py:44",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/lifecycle.py:59",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/lifecycle.py:59",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/lifecycle.py:463",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/maintenance.py:36",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/maintenance.py:51",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/maintenance.py:51",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/maintenance.py:629",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/provenance.py:165",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/provenance.py:380",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/provenance.py:408",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:152",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:159",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:243",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:253",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:289",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:352",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/references.py:357",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/registry.py:45",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/registry.py:333",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/registry.py:429",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/registry.py:477",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/release_attestation.py:137",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/release_attestation.py:207",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/release_attestation.py:541",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/runtime.py:52",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/runtime.py:74",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/runtime.py:129",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/runtime.py:138",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/runtime.py:184",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/skill_management/services/runtime.py:189",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/runtime.py:212",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/runtime.py:241",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/skill_management/services/validation.py:68",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/team_brain/config.py:83",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/team_brain/config.py:94",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/config.py:114",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/config.py:157",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/config.py:301",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/curate.py:46",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/dedup.py:218",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/init.py:154",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/init.py:181",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/init.py:238",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/privacy.py:126",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "no-caller",
+      "where": "scripts/team_brain/privacy.py:391",
+      "fix": "the function taken out, since no line of the project outside its tests calls it"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/pull.py:287",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/pull.py:339",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/pull.py:425",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/push.py:205",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/push.py:411",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/schema.py:169",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/schema.py:280",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "unused-argument",
+      "where": "scripts/team_brain/schema.py:280",
+      "fix": "the argument taken out of the function, and out of every call that passes it: Any"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/team_brain/schema.py:427",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/validate_wb_writing_skill.py:28",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/validate_wb_writing_skill.py:123",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/validate_wb_writing_skill.py:252",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/validate_wb_writing_skill.py:378",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/validate_wb_writing_skill.py:607",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "scripts/validate_wb_writing_skill.py:637",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "spike/gate/run_cli_gate.py:613",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "spike/gate/run_cli_gate.py:877",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "spike/gate/run_cli_gate.py:1017",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/admin/check_pilot_order.py:68",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/admin/label_v2_issues.py:39",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/admin/label_v2_issues.py:49",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/admin/label_v2_issues.py:110",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/admin/label_v2_issues.py:130",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/check_method_values.py:63",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    },
+    {
+      "rule": "one-caller",
+      "where": "tools/check_method_values.py:84",
+      "fix": "the body of the function written where its one caller is, unless its name tells a reader what they need"
+    }
+  ],
+  "commit": "0429c942",
+  "state": "sha256:20ce17f4f05c467cf250b194e725f2635022ba63598e66de010f9a4a1ecd029d",
+  "time": "2026-12-04T16:26:52Z"
+}

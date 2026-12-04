@@ -1,0 +1,2806 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "repro",
+  "check": "repro",
+  "command": "",
+  "command-digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "exits": [],
+  "verdict": "inconclusive",
+  "outputs": {},
+  "findings": [
+    {
+      "rule": "network",
+      "where": ".agents/skills/cg-skill-yaml-frontmatter-lint/Invoke-YamlLint.sh:34",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": ".claude/skills/cg-skill-yaml-frontmatter-lint/Invoke-YamlLint.sh:34",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": ".github/skills/cg-skill-yaml-frontmatter-lint/Invoke-YamlLint.sh:34",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": ".github/workflows/link-check.yml:47-48",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": ".github/workflows/link-check.yml:50",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": ".kilo/skills/cg-skill-yaml-frontmatter-lint/Invoke-YamlLint.sh:34",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": ".opencode/skills/cg-skill-yaml-frontmatter-lint/Invoke-YamlLint.sh:34",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:6",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:22",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:38",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:54",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:70",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:86",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:150",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:166",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "c-research/evidence/dependency-model-inventory.yaml:182",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "home-path",
+      "where": "c-research/evidence/provenance-ledger.yaml:105",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "c-research/evidence/provenance-ledger.yaml:117",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:220",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:381",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:392",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:486",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:503",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:558",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:585",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:587",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:602",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "create-release.ps1:604",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "install.ps1:116",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "install.ps1:163",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "home-path",
+      "where": "packs/core/cg/scripts/cg.py:225",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "packs/core/cg/scripts/cg.py:3183",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "packs/core/cg/scripts/cg.py:3233",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "packs/core/cg/scripts/cg.py:3253-3254",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "clock",
+      "where": "packs/core/cg/scripts/cg.py:863",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "packs/core/cg/scripts/cg.py:1399",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "unsorted",
+      "where": "packs/core/cg/scripts/cg.py:1948",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "packs/core/cg/scripts/cg.py:2990",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "packs/lang-stata/stata-shared/scripts/run_do.py:62",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/src/research_evidence/parsers/document.py:189",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_api_service.py:105",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_browser_ui.py:42-43",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_compatibility.py:23",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_compatibility.py:106",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_format_parsers.py:47",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_format_parsers.py:54",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_inventory.py:19",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_ocr.py:23",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_ocr.py:44",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_retrieval_profiles.py:35",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_retrieval_profiles.py:65",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_runtime_contract.py:82",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_runtime_contract.py:112",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:28",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:30",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:33",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:38",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:68",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:76",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "research_evidence/tests/test_security_boundaries.py:94-95",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "research_evidence/tests/test_thin_loop.py:38",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "research_evidence/tests/test_transactions.py:28",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "research_evidence/tests/test_transactions.py:70",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "research_evidence/tests/test_transactions.py:84",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/artifact_views/cli.py:282",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/artifact_views/evidence.py:11",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/artifact_views/generic_cli.py:173",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/artifact_views/generic_cli.py:273",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/paths.py:334",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_contract.py:165",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_generic_renderer.py:61",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_generic_renderer.py:107-108",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_generic_renderer.py:120",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_generic_renderer.py:127-128",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_generic_renderer.py:161",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_generic_renderer.py:166",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_publishing_security.py:165",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_publishing_security.py:550",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_renderer.py:169-170",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_security.py:42",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/artifact_views/tests/test_security.py:57-58",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_writer.py:154",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_writer.py:182",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_writer.py:304",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_writer.py:333",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_writer.py:395",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/artifact_views/tests/test_writer.py:421",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/brain/__init__.py:178",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/brain/__init__.py:221",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/brain/legacy.py:181",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/brain/legacy.py:202",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/brain/renderer.py:652",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/brain/tests/test_renderer.py:423",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:867",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:8",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:78",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:87-88",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:143",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:170",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:407",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:423",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:459-460",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:511-512",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:566-567",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_compound_gpid_rd_registry.py:679",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_generate_targets.py:1962",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_generate_targets.py:1972",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_generate_targets.py:827",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/cg_import_skill.py:202",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/cg_import_skill.py:237",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/cg_import_skill.py:295",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/cg_import_skill.py:531",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/cg_import_skill.py:95",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_import_skill.py:365",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_kilo_copy.py:157",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_kilo_copy.py:259",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_kilo_preflight.py:148",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_kilo_preflight.py:383",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/cg_link_check_global.py:22",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_link_check_paths.py:124",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_migrate_research_layout.py:451",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_migrate_research_layout.py:607",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_migrate_research_layout.py:623",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_pr_preflight.py:734",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_project_projection.py:956",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_project_projection.py:1021",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_project_projection.py:1284",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/cg_summary.py:56",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_summary.py:275",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_summary.py:280",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/cg_vendor_policy.py:325",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/ci/upgrade-matrix.ps1:221",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/ci/upgrade-matrix.ps1:224",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/ci/upgrade-matrix.ps1:260",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/ci/upgrade-matrix.sh:181",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/ci/upgrade-matrix.sh:184",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/ci/upgrade-matrix.sh:217",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/evidence/generate_manifest.py:96",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/install.sh:153",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/install.sh:170",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/issues/gh_process.py:55",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/migrate-install.ps1:18",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/migrate-install.sh:148",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/migrate-install.sh:6",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/skill_management/context.py:14",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/contracts.py:2321",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/paths.py:167",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/planning.py:509",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/planning.py:649",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/planning.py:718",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/skill_management/providers/github.py:141",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/skill_management/providers/github.py:153",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/skill_management/providers/github.py:256",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/skill_management/services/admission.py:27",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/admission.py:350",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/bundles.py:426",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/bundles.py:439",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/bundles.py:556",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/provenance.py:500",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/provenance.py:587",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/references.py:176",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/release_attestation.py:155",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/skill_management/services/runtime.py:255",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/team_brain/actions/rebuild-index.yml:93",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/curate.py:127",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/curate.py:311",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/init.py:139",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/init.py:258",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/init.py:368",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/init.py:410",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/init.py:430",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/init.py:443",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/team_brain/pull.py:182",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/push.py:44",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/push.py:258",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/team_brain/tests/test_init.py:142",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/team_brain/tests/test_privacy.py:49",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/team_brain/tests/test_privacy.py:52",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/team_brain/tests/test_privacy.py:56",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/team_brain/tests/test_privacy.py:132",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/team_brain/tests/test_privacy.py:376",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/team_brain/tests/test_privacy.py:380",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/tests/test_privacy.py:105",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/tests/test_privacy.py:113",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/team_brain/tests/test_pull.py:131",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "scripts/team_brain/tests/test_pull.py:278",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/tests/test_push.py:604",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/tests/test_push.py:606",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/team_brain/tests/test_push.py:621",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:44",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:204",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:367-368",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:371-372",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:375-376",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:379-380",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:383-384",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:398",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:400-411",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:413-427",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:458",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:476-480",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:514",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:530",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:563",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:586",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:594",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:600-603",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:639",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:671",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:697",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:714",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:721",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:730",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:760",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:766",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:796",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:806",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:823",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:864",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:873",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:882",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:913",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:940",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:953",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1126-1127",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1169",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1189",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1213",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1232",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1254",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1274",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1296",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1322",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1359",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1382",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1408",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1430",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1453",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1476",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1488-1489",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1492",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1497",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1502",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1522",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1563",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1580",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1607",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1663",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1684",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1710",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1735",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1765",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1793",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1817",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1840",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1879",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1909",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1938",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1973",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2006",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2028",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2046",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2051",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2103",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2131",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2153",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2170",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2197",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2218",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2248",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2304",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2319",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2451",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2507",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2824",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3585",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3720",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3759",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3797",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3816",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3842",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3859",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3885-3886",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3890",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3901",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3916",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3932",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:3948",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:1980",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_compound_gpid_rd_registry.py:2223",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_generate_targets.py:1287",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_generate_targets.py:1326",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_generate_targets.py:1868",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_generate_targets.py:1253",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_generate_targets.py:1259",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_generate_targets.py:1265",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_generate_targets.py:1279",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_generate_targets.py:1314",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_generate_targets.py:1343",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_help.py:200",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_help.py:207",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_help_launchers.py:33",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cg_help_review.py:80",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_help_review.py:41",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_help_review.py:57",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_link_check.py:268",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cg_link_check.py:532",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_baseline.py:46",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_baseline.py:107",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_baseline.py:127-128",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_cr_ml_skill.py:423",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_ml_skill.py:334",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_ml_skill.py:364",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_ml_skill.py:373",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_ml_skill.py:398",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_cr_ml_skill.py:420",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:44-45",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:67",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:189",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:195",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:201",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:314",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:437",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:453",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:466",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:481",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:488",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:502",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:505",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:512",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:519",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:526",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:538",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:591",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:635",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:653",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:671",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_import_skill.py:684",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_issue_dispatch.py:289",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_issue_dispatch.py:1225",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_issue_readiness.py:618",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_issue_readiness.py:1271",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_issue_readiness.py:1430",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_kilo_coexistence.py:230",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_kilo_copy.py:302",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "home-path",
+      "where": "scripts/tests/test_migrate_install_sh.py:211",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_migrate_install_sh.py:84",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_migrate_install_sh.py:154",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:141",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:146",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:178",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:201",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:259",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:309",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:318",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_migrate_install_sh.py:335",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_model_advisory.py:15-16",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_model_advisory.py:41-43",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_native_retirement_entrypoints.py:342",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_project_projection.py:416",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_project_projection.py:440",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_project_projection.py:442",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_project_projection.py:453",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_project_projection.py:478",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_project_projection.py:956",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_project_skill_registry.py:120",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_quick_upgrade_guide.py:18",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_quick_upgrade_guide.py:342",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_quick_upgrade_guide.py:372",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_rebuild_migration.py:640",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_rebuild_migration.py:722",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:294",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:378",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:420",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:498",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:507",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:708",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:713",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:753",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:770",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:852",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:862",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_migration.py:952",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_residue.py:74",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_residue.py:115",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_rebuild_update_sh.py:81-82",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_release_gate_targets.py:43",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_release_gate_targets.py:67",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_retired_assets.py:87",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_retired_assets.py:285",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_secure_fs.py:100",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_secure_fs.py:180",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_audit.py:129",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_audit.py:141",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_completeness.py:203",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_completeness.py:368",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_contracts.py:76",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_contracts.py:275",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_contracts.py:305",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_contracts.py:409",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_contracts.py:422",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_create.py:91",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_create.py:211",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_dispatch.py:766",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_dispatch.py:815",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_dispatch.py:854",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_dispatch.py:873",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_dispatch.py:907",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:56-57",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:60-63",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:74",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:77",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:90",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:103",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:112",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:158",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:181",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:194",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:199",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:204",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:216",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_github_provider.py:242",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_planning.py:173",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_planning.py:198",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_planning.py:241",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:49",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:65",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:229",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:236",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:326",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:385",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_project_lifecycle.py:108-110",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_release_attestation.py:89",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_removal.py:75",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_removal.py:412",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_skill_management_removal.py:380",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_security.py:54",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_security.py:101",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_update.py:66",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_update.py:95",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_update.py:339",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:27",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:38",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:87",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:120",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:152",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:182",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_skill_management_vendor.py:242",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_claude.py:39",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_claude.py:45",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_claude.py:59-60",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_closure.py:123",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:35",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:41",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:47",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:55",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:61",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:66",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:71",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_codex.py:79-80",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_drift.py:315",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_drift.py:324",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_drift.py:538",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_target_kilo.py:109",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_kilo.py:50",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_kilo.py:56",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_kilo.py:67",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_kilo.py:73",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_kilo.py:90",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_kilo.py:101-102",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_mapping.py:145",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_target_opencode.py:110",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_opencode.py:51",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_opencode.py:57",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_opencode.py:68",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_opencode.py:74",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_opencode.py:91",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_opencode.py:102-103",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_ownership.py:120",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_ownership.py:186",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_ownership.py:339",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_ownership.py:374",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_packaging.py:103",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_packaging.py:145",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "scripts/tests/test_target_path_safety.py:176",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_validate_wb_writing_skill.py:42-43",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_validate_wb_writing_skill.py:48",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_validate_wb_writing_skill.py:55",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/tests/test_validate_wb_writing_skill.py:213",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/update.ps1:88",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/update.ps1:238",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/update.sh:192",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/update.sh:201",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "scripts/update.sh:323",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "spike/gate/run_cli_gate.py:465",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "spike/gate/run_cli_gate.py:482",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "spike/gate/run_cli_gate.py:693",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "spike/gate/run_cli_gate.py:855",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "spike/gate/run_cli_gate.py:991",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "clock",
+      "where": "tests/core/test_determinism.py:126",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "clock",
+      "where": "tests/core/test_determinism.py:134",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "tests/core/test_determinism.py:376",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_determinism.py:131",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_determinism.py:341",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_no_stops.py:64",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_review.py:37",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_review.py:237",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_verifiers.py:468",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_work.py:135",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_work.py:231",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_work.py:234",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_work.py:264",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/core/test_work.py:327",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:236",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:239",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:245",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:257",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:260",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:266",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:339",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:370",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:415",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:422",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:729",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:748",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:814",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:864",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:955",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/create-release.Tests.ps1:1001",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/hub/test_admin_v2.py:104",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/hub/test_admin_v2.py:117",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/link.Tests.ps1:1230",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "home-path",
+      "where": "tests/packs/test_lang_r.py:173",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "clock",
+      "where": "tests/packs/test_lang_r.py:173",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "tests/packs/test_lang_r.py:174",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "home-path",
+      "where": "tests/packs/test_lang_stata.py:358",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "clock",
+      "where": "tests/packs/test_lang_stata.py:358",
+      "fix": "the date passed in as an input, and no clock in an output that is compared"
+    },
+    {
+      "rule": "network",
+      "where": "tests/packs/test_lang_stata.py:358",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/packs/test_lang_stata.py:34",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "unsorted",
+      "where": "tests/packs/test_lang_stata.py:116",
+      "fix": "sorted() around the listing"
+    },
+    {
+      "rule": "network",
+      "where": "tests/prompt-tools.Tests.ps1:4156",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:290-291",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1252",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1274",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1296",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1312",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1328",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1344",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1353",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1360",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1376",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1392",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1422",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "network",
+      "where": "tests/roadmap.Tests.ps1:1445",
+      "fix": "a copy of the download saved in the project and read from there, with its date and source in the data register"
+    },
+    {
+      "rule": "home-path",
+      "where": "tests/spike/test_gate.py:158-159",
+      "fix": "a path from the project root, such as here::here(\"data\", \"survey.csv\") in R, or a path from the folder of the script in Python; for data that its rule keeps outside the project, a folder that each machine sets, such as Sys.getenv(\"SURVEY_DIR\")"
+    },
+    {
+      "rule": "unpinned",
+      "where": "renv.lock",
+      "fix": "renv::init() and renv::snapshot(), with renv.lock committed"
+    },
+    {
+      "rule": "unpinned",
+      "where": "uv.lock",
+      "fix": "uv init --bare, uv add <each package the code imports> and uv lock, with pyproject.toml and uv.lock committed; or each package pinned with == in requirements.txt"
+    },
+    {
+      "rule": "no-run",
+      "where": ".cg-docs/verification.md",
+      "fix": "one command on one line under Run in .cg-docs/verification.md that makes every output from the inputs, such as Rscript run.R or Rscript -e \"targets::tar_make()\""
+    }
+  ],
+  "wrote": [],
+  "commit": "0429c942",
+  "state": "sha256:20ce17f4f05c467cf250b194e725f2635022ba63598e66de010f9a4a1ecd029d",
+  "time": "2026-12-04T16:23:38Z"
+}

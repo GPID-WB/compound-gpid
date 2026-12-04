@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "cd /Users/acastanedaa/temp/cg-wt-s19 && python3 tools/admin/check_worked_values.py --compute packs/lang-python/python-testing/workflows/testing-pytest.md 'Testing an Estimate' --measure fgt0 --unit person",
+  "command-digest": "sha256:f0aaa3c18c18ae6262f5458956ec2ff7a522f02fb03c460963d95d07a3bd8f08",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:aad816ea07062223f75fb606f5c0d42dfaa51388c7f56625c3109025bb90112f",
+    "lines": 1,
+    "bytes": 4
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "0429c942",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T16:26:23Z"
+}
