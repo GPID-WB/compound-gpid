@@ -22,8 +22,11 @@ The `binsreg` package (Cattaneo, Crump, Farrell, Feng) implements modern binscat
 
 ## Installation
 
+Install it once, interactively, into the project's ado folder (see `repkit.md`, `repado`):
+`net install binsreg, from(https://raw.githubusercontent.com/nppackages/binsreg/master/stata) replace`.
+An analysis do-file does not install it. Then check it:
+
 ```stata
-net install binsreg, from(https://raw.githubusercontent.com/nppackages/binsreg/master/stata) replace
 which binsreg
 help binsreg
 ```
@@ -45,13 +48,16 @@ binsreg depvar xvar [controls] [if] [in] [weight] [, options]
 - `binspos(es|qs)` - Evenly-spaced or quantile-spaced bins
 - `binsmethod(dpi|rot)` - Bin selection method (direct plug-in or rule-of-thumb)
 
-**Polynomial Options (all take `(p v)` = polynomial degree, derivative order):**
-- `dots(p v)` - Dots (use `dots(0,0)` for canonical binscatter)
-- `line(p v)` - Smooth line connecting bins
-- `ci(p v)` - Pointwise confidence intervals
-- `cb(p v)` - Uniform confidence bands
+**Polynomial Options (all take `(p s)` = polynomial degree, number of smoothness constraints):**
+- `dots(p s)` - Dots (use `dots(0,0)` for canonical binscatter)
+- `line(p s)` - Smooth line connecting bins
+- `ci(p s)` - Pointwise confidence intervals
+- `cb(p s)` - Uniform confidence bands
 - `polyreg(#)` - Global polynomial overlay of specified degree
 - `deriv(#)` - Plot derivative of specified order
+
+In the examples below, `<degree>` and `<smoothness>` are your own choices of `p` and `s`; they are
+not defaults to copy.
 
 **Inference Options:**
 - `level(#)` - Confidence level (default: 95)
@@ -109,8 +115,8 @@ binsprobit depvar xvar [controls] [, nolink options]
 
 ```stata
 * Employment probability by age
-binslogit employed age education, nolink ci(3,3)
-binsprobit employed age education, nolink cb(3,3)
+binslogit employed age education, nolink ci(<degree>,<smoothness>)
+binsprobit employed age education, nolink cb(<degree>,<smoothness>)
 ```
 
 ---
@@ -125,8 +131,10 @@ binsqreg depvar xvar [controls] [, quantile(#) options]
 - Bootstrap recommended for inference: `vce(bootstrap, reps(100))`
 
 ```stata
-binsqreg wage education, quantile(0.5) ci(3,3)
-binsqreg wage education experience, quantile(0.75) ci(3,3) vce(bootstrap, reps(100))
+version 19
+set seed 20261204    // the bootstrap below draws at random
+binsqreg wage education, quantile(0.5) ci(<degree>,<smoothness>)
+binsqreg wage education experience, quantile(0.75) ci(<degree>,<smoothness>) vce(bootstrap, reps(100))
 ```
 
 ---
@@ -217,7 +225,7 @@ binsreg wage education
 
 * With controls, CI, and polynomial overlay
 binsreg wage education experience age, ///
-    dots(0,0) line(3,3) ci(3,3) polyreg(2) ///
+    dots(0,0) line(<degree>,<smoothness>) ci(<degree>,<smoothness>) polyreg(2) ///
     title("Wage-Education Relationship") ///
     xtitle("Years of Education") ytitle("Hourly Wage ($)")
 
@@ -233,7 +241,7 @@ binstest wage education experience age, testshaper(0) deriv(1)
 ```stata
 * Visual comparison by union status
 binsreg wage education experience, ///
-    by(union) dots(0,0) line(3,3) ci(3,3) ///
+    by(union) dots(0,0) line(<degree>,<smoothness>) ci(<degree>,<smoothness>) ///
     legend(order(1 "Non-Union" 2 "Union"))
 
 * Formal pairwise test
@@ -244,7 +252,7 @@ binspwc wage education experience, by(union) vce(robust)
 
 ```stata
 * Logit binscatter (probability scale)
-binslogit employed age education, nolink ci(3,3) ///
+binslogit employed age education, nolink ci(<degree>,<smoothness>) ///
     title("Employment Probability by Age") ytitle("Pr(Employed)")
 
 * Test monotonicity
@@ -270,7 +278,7 @@ foreach q in 0.25 0.5 0.75 {
 ```stata
 * Step 1: Visualize with linear overlay
 binsreg wage education experience age, ///
-    line(3,3) cb(3,3) polyreg(1)
+    line(<degree>,<smoothness>) cb(<degree>,<smoothness>) polyreg(1)
 
 * Step 2: Test linearity
 binstest wage education experience age, testmodelpoly(1)
@@ -289,8 +297,8 @@ binstest wage education experience age, testshaper(1) deriv(2)  // Concave
 ### Derivative Plot
 
 ```stata
-* Marginal return to education
-binsreg wage education, deriv(1) line(2,2) cb(2,2) ///
+* Marginal return to education; with deriv(1), <degree> is at least 1
+binsreg wage education, deriv(1) line(<degree>,<smoothness>) cb(<degree>,<smoothness>) ///
     title("Marginal Return to Education")
 ```
 
@@ -309,8 +317,8 @@ twoway (scatter bins_fit bins_x) ///
 
 ```stata
 binsreg wage education experience age, ///
-    nbins(20) dots(0,0) line(3,3) ///
-    ci(3,3) cb(3,3) polyreg(2) ///
+    nbins(20) dots(0,0) line(<degree>,<smoothness>) ///
+    ci(<degree>,<smoothness>) cb(<degree>,<smoothness>) polyreg(2) ///
     title("Returns to Education", size(medium)) ///
     xtitle("Years of Education", size(small)) ///
     ytitle("Hourly Wage ($)", size(small)) ///
@@ -330,10 +338,10 @@ binscatter wage education, nquantiles(20) ///
 
 * NEW (binsreg) -- with proper covariate adjustment and inference:
 binsreg wage education experience age, ///
-    nbins(20) binspos(qs) absorb(state) ci(3,3) cb(3,3)
+    nbins(20) binspos(qs) absorb(state) ci(<degree>,<smoothness>) cb(<degree>,<smoothness>)
 
 * Or with automatic bin selection:
-binsreg wage education experience age, absorb(state) ci(3,3)
+binsreg wage education experience age, absorb(state) ci(<degree>,<smoothness>)
 ```
 
 | Feature | binscatter | binsreg |
