@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 spike/gate/run_cli_gate.py --only codex,kilo,kilo-panel --kilo-model openai/gpt-6-luna --out .cg-docs/gate-m1/rerun-27",
+  "command-digest": "sha256:38439cc17afdc9caf2d14ed0ce8771fdc430bee04683af4f6d1013ceff26b0f3",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:629ae6137cdcf854bf7486eb09d52afbb3ced02c4dd11c4a6fc4b1f9117e5063",
+    "lines": 211,
+    "bytes": 15658
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "7233ce24",
+  "state": "sha256:f602a9463545b9e15a741c7aab2471b12afa5f702cde51b12b14bf13b4e63fab",
+  "time": "2026-12-04T23:39:24Z"
+}
