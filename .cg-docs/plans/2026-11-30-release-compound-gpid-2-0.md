@@ -5,7 +5,7 @@ title: "Release Compound GPID 2.0"
 date: 2026-11-30
 status: in-progress
 intent: .cg-docs/brainstorms/2026-11-30-release-compound-gpid-2-0.md
-approval: .cg-docs/approvals/2026-11-30-release-compound-gpid-2-0.6a9bcb7892720310.3.json
+approval: .cg-docs/approvals/2026-11-30-release-compound-gpid-2-0.cafbc640680734e9.4.json
 ---
 
 # Release Compound GPID 2.0
