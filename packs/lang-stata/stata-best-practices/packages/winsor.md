@@ -25,34 +25,42 @@ help winsor2
 
 ```stata
 * Syntax
-winsor varname [if] [in], gen(newvar) p(#)
+winsor varname [if] [in], gen(newvar) {p(#) | h(#)} [highonly | lowonly]
 
 * Options:
-*   p(#)   - Fraction for each tail (0.01 = 1%/99%, 0.05 = 5%/95%)
-*   gen()  - Name for new variable (required)
-*   h(#)   - High-tail fraction (asymmetric)
-*   l(#)   - Low-tail fraction (asymmetric)
+*   gen()     - Name for new variable (required)
+*   p(#)      - Fraction of the observations changed in each tail (0.01 = 1%/99%, 0.05 = 5%/95%)
+*   h(#)      - Number of observations changed in each tail (a count, not a fraction)
+*   highonly  - Change only the upper tail
+*   lowonly   - Change only the lower tail
+* Give p() or h(), not both. There is no option for the lower tail alone: one p() or h() applies to both tails.
 ```
+
+`p()` sets the count h = integer part of p × n, where n is the number of non-missing values, and h must be at least 1. With the 74 cars of `auto.dta`, `p(0.01)` gives h = 0, so the examples below use `p(0.02)` or more, or `h()`. For different fractions in the two tails, run `winsor` twice, with `highonly` and then `lowonly`.
 
 ### Examples
 
 ```stata
 sysuse auto, clear
 
-* Symmetric: 1% each tail
-winsor price, gen(price_w1) p(0.01)
+* Symmetric: 1 value in each tail (1% of 74 is below 1 value, so p(0.01) cannot be used here)
+winsor price, gen(price_w1) h(1)
 
 * Symmetric: 5% each tail
 winsor price, gen(price_w5) p(0.05)
 
-* Asymmetric cutoffs
-winsor price, gen(price_asym) l(0.01) h(0.05)
+* Asymmetric cutoffs: 5% upper tail, then 2% lower tail, in two runs
+winsor price, gen(price_hi) p(0.05) highonly
+winsor price_hi, gen(price_asym) p(0.02) lowonly
 
 * Only upper tail
-winsor price, gen(price_upper) l(0) h(0.05)
+winsor price, gen(price_upper) p(0.05) highonly
 
 * Only lower tail
-winsor price, gen(price_lower) l(0.05) h(1)
+winsor price, gen(price_lower) p(0.05) lowonly
+
+* A count instead of a fraction: the 3 highest and the 3 lowest values
+winsor price, gen(price_h3) h(3)
 ```
 
 **Limitation:** Only handles one variable at a time. Use a loop for multiple:
@@ -100,6 +108,8 @@ preserve
 winsor2 price mpg weight, cuts(1 99) replace
 restore
 ```
+
+**Weights:** neither `winsor` nor `winsor2` takes weights (their `syntax` lines have none), so the cut-offs are unweighted percentiles of the sample. On survey data with sampling weights, the weighted percentiles differ. Compute them with `_pctile x [pweight = w], p(1 99)`, which takes weights, and cap the values with `replace` at `r(r1)` and `r(r2)`. Report which cut-offs you used.
 
 ### By-Group Winsorizing
 
@@ -259,9 +269,10 @@ ssc install winsor
 ssc install winsor2
 
 * winsor: single variable, fraction-based
-winsor price, gen(price_w) p(0.01)           // 1%/99%
+winsor price, gen(price_w) p(0.01)           // 1%/99% (needs n of 100 or more)
 winsor price, gen(price_w) p(0.05)           // 5%/95%
-winsor price, gen(price_w) l(0.01) h(0.05)   // Asymmetric
+winsor price, gen(price_w) h(3)              // 3 values in each tail (a count)
+winsor price, gen(price_w) p(0.05) highonly  // Upper tail only (lowonly: lower tail only)
 
 * winsor2: multiple variables, percentile-based
 winsor2 price mpg weight, cuts(1 99) suffix(_w)
@@ -270,7 +281,7 @@ winsor2 roa roe, cuts(1 99) suffix(_w) by(industry)
 winsor2 price, cuts(1 99) trim               // Trim instead
 
 * Related commands
-help _pctile   // Calculate percentiles manually
+help _pctile   // Percentiles, with weights if needed
 help rreg      // Robust regression (alternative to winsorizing)
 help qreg      // Quantile regression (alternative)
 ```
