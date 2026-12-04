@@ -291,6 +291,34 @@ def test_worked_values_rules_stop_on_missing_nan_or_negative_unless_a_rule_is_st
         fgt([(10, 1), (0, 1), (30, 1)], 20, 1))
 
 
+def test_worked_values_rules_stop_on_an_unknown_weight_unequal_lengths_or_a_value_at_or_below_zero(tmp_path):
+    cwv = loaded("check_worked_values")
+    rows = [(10, 1), (15, 4), (30, 1), (40, 2)]
+    with pytest.raises(cwv.WorkedValueError):  # F3 and record 0256: never equal weights in silence
+        compute(example(tmp_path, PERSONS, rows, header="welfare wt"))
+    unknown = example(tmp_path, PERSONS, rows, header="welfare pop_weight")
+    with pytest.raises(cwv.WorkedValueError):
+        compute(unknown)
+    assert compute(unknown, weight="pop_weight") == pytest.approx(fgt(rows, 20, 0))
+    with pytest.raises(cwv.WorkedValueError):  # --weight names a column the example does not hold
+        compute(example(tmp_path, PERSONS, rows), weight="hh_weight")
+    for vectors in ("welfare = c(10, 15, 30), weight = c(1, 4)", "welfare = c(10, 15), weight = c(1, 4, 2)"):
+        page = tmp_path / "short.md"  # F4: no unit cut from the numerator and the denominator
+        page.write_text(f"## Worked example\n\n{PERSONS}\n\n```r\nd <- data.table({vectors})\nline <- 20\n```\n")
+        with pytest.raises(cwv.WorkedValueError):
+            compute(page)
+    household = "One row per household; the measure is person-level."
+    for page in (example(tmp_path, PERSONS, [(10, 1), (15, 0), (30, 1)]),  # F13: weights, sizes, lines above zero
+                 example(tmp_path, PERSONS, [(10, 1), (15, -2), (30, 1)]),
+                 example(tmp_path, household, [(10, 1, 2), (15, 1, 0)], header="welfare weight hhsize"),
+                 example(tmp_path, PERSONS, rows, line=0),
+                 example(tmp_path, PERSONS + " Missing welfare is dropped.", [(".", 1), (".", 1)])):
+        with pytest.raises(cwv.WorkedValueError):
+            compute(page)
+    with pytest.raises(cwv.WorkedValueError):
+        compute(example(tmp_path, PERSONS, rows), line="-5")
+
+
 def test_worked_values_rules_rerun_each_row_of_a_work_report(tmp_path):
     cwv = loaded("check_worked_values")
     rows = [(10, 1), (15, 4), (30, 1), (40, 2)]

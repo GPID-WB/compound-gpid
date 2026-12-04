@@ -2,7 +2,7 @@
 
 Usage:
   python tools/admin/check_worked_values.py --compute FILE ANCHOR --measure fgt0|fgt1|fgt2 [--line Z]
-         [--unit household|person] [--level person|household] [--size COL] [--welfare COL] [--weight COL]
+         [--unit household|person] [--level person|household] [--size COL] [--weight COL]
   python tools/admin/check_worked_values.py [--project PATH]
 
 --compute reads the example that ANCHOR names (the line that holds it, down to the next heading of the same
@@ -11,6 +11,8 @@ block, or vectors such as `welfare = c(...)` or `"welfare": [...]`; the line is 
 example assigns to a name that holds `line` or is `z`. The rules:
 - a unit exactly at the line is not poor: poor means welfare strictly below the line;
 - an example that gives no weights weights each unit equally; the population is every unit it lists;
+- these stop with an error: a column other than welfare, size or a known weight that --weight does not name,
+  vectors of unequal length, a weight, size or line at or below zero, and no unit left;
 - the row unit comes from --unit or the example ("one row per household" or "one row per person"), and the
   error is to state neither; on rows of households the example or --level says whether the measure is
   person-level or household-level;
@@ -35,7 +37,7 @@ HUB = Path(__file__).resolve().parents[2]
 TYPES = {"byte", "int", "long", "float", "double", "strl"}
 COLUMNS = {"welfare": ("welfare", "income", "consumption", "y"), "weight": ("weight", "wgt", "w", "hhweight", "pw"),
            "size": ("hhsize", "hh_size", "household_size", "size")}
-OPTIONS = ("line", "unit", "level", "size", "welfare", "weight")
+OPTIONS = ("line", "unit", "level", "size", "weight")
 
 
 class WorkedValueError(ValueError):
@@ -82,13 +84,14 @@ def compute(path, anchor, measure, **options):
     pick = {k: options.get(k) or next((c for c in names if c in columns), None) for k, names in COLUMNS.items()}
     if alpha is None or pick["welfare"] not in columns:
         raise WorkedValueError(f"no {measure!r} or no welfare column in the example at {anchor!r}")
+    if pick["weight"] not in columns and (options.get("weight") or set(columns) - {pick["welfare"], pick["size"]}):
+        raise WorkedValueError(f"no known weight among {sorted(columns)} at {anchor!r}; name it with --weight")
     lines = {float(v) for v in re.findall(r"(?mi)\b(?:local|global|scalar)?\s*\w*(?:line\w*|\bz)\s*(?:<-|=)?\s+"
                                          r"(\d+(?:\.\d+)?)\s*$", text)}
     if options.get("line") is None and len(lines) != 1:
         raise WorkedValueError(f"the example at {anchor!r} gives {len(lines)} lines; give one with --line")
     line = float(options.get("line") or lines.pop())
-    unit = options.get("unit") or next((u for u in ("household", "person")
-                                         if stated(text, rf"one row per {u}")), None)
+    unit = options.get("unit") or next((u for u in ("household", "person") if stated(text, rf"one row per {u}")), None)
     level = options.get("level") or next((v for v in ("person", "household") if stated(text, rf"{v}-level")), None)
     if unit is None or (unit == "household" and level is None):
         raise WorkedValueError("state the row unit (one row per household or per person) and, on rows of "
@@ -96,8 +99,10 @@ def compute(path, anchor, measure, **options):
     if unit == "household" and level == "person" and pick["size"] not in columns:
         raise WorkedValueError("a person-level measure on rows of households needs the household size (--size)")
     welfare = columns[pick["welfare"]]
-    weight = columns.get(pick["weight"]) or [1.0] * len(welfare)
+    weight = columns[pick["weight"]] if pick["weight"] in columns else [1.0] * len(welfare)
     size = columns[pick["size"]] if unit == "household" and level == "person" else [1.0] * len(welfare)
+    if len({*map(len, (welfare, weight, size))}) > 1 or min([line] + [v for v in weight + size if v is not None]) <= 0:
+        raise WorkedValueError("welfare, weight and size of unequal lengths, or a weight, size or line <= 0")
     units = []
     for y, w, n in zip(welfare, weight, size):
         gone = any(v is None or math.isnan(v) for v in (y, w, n))
@@ -110,6 +115,8 @@ def compute(path, anchor, measure, **options):
             y = 0.0 if rule.group(1).lower() == "set to zero" else None if rule.group(1).lower() == "dropped" else y
         if not gone and y is not None:
             units.append((y, w * n))
+    if not units:
+        raise WorkedValueError(f"no unit is left in the example at {anchor!r}")
     return sum(w * ((line - y) / line) ** alpha for y, w in units if y < line) / sum(w for _, w in units)
 
 
