@@ -435,7 +435,7 @@ Decision tree:
 ```stata
 // r(111) only says that no program of that name was defined yet
 capture program drop diagnostic_suite
-if _rc != 0 & _rc != 111 exit _rc
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define diagnostic_suite
     syntax varlist(min=2) [if] [in]
     gettoken depvar indepvars : varlist
@@ -517,7 +517,7 @@ diagnostic_suite mpg weight length foreign
 ```stata
 // r(111) only says that no program of that name was defined yet
 capture program drop panel_diagnostics
-if _rc != 0 & _rc != 111 exit _rc
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define panel_diagnostics
     // lags(): the largest lag of the Driscoll-Kraay SE, your choice
     syntax varlist [if] [in], Panel(varname) Time(varname) Lags(integer)

@@ -382,7 +382,7 @@ foreach var of local vars {
 ```stata
 * r(111) only says that no program of that name was defined yet
 capture program drop mytable
-if _rc != 0 & _rc != 111 exit _rc
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define mytable
     syntax using/, [format(string)]
     if "`format'" == "tex" {

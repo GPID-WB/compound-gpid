@@ -269,7 +269,7 @@ foreach lev of local levels {
 * Reusable report program
 * r(111) only says that no program of that name was defined yet
 capture program drop make_report
-if _rc != 0 & _rc != 111 exit _rc
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program make_report
     syntax varlist using/, date(string)
     asdoc, text(AUTOMATED REPORT) save(`using') replace

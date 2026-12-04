@@ -128,7 +128,7 @@ Requires: Stata 19, repkit, estout, outreg2, reghdfe
 clear all
 macro drop _all
 set varabbrev off              // Require full variable names
-capture log close _all
+log close _all                 // returns 0 when no log is open
 
 * Start the timer
 timer clear 1
@@ -201,6 +201,7 @@ estimates table spec1 spec2 spec3, star stats(N r2 r2_a)
 
 ```stata
 capture program drop make_regtable
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define make_regtable
     syntax varlist, DEPvar(varname) [OUTfile(string) TITle(string)]
 
@@ -500,6 +501,7 @@ egen ses_index = rowmean(income_z educ_z occupation_z)
 
 ```stata
 capture program drop validate_data
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define validate_data
 
     * Check for duplicate IDs
@@ -582,6 +584,7 @@ mvdecode income hours_worked, mv(-99 = .a \ -98 = .b \ -97 = .c)
 
 ```stata
 capture program drop run_tests
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define run_tests
     local tests 0
     local passed 0
@@ -777,7 +780,7 @@ set rmsg off
 | `r(2000)` | no observations | All obs excluded by `if` | Check conditions with `count if ...` |
 | `r(109)` | type mismatch | String vs numeric confusion | `describe var` then `destring var, replace force` |
 | `r(5)` | not sorted | `by:` requires sorted data | Use `bysort` instead of `by` |
-| `r(110)` | already defined | Variable already exists | `capture drop var` before `generate` |
+| `r(110)` | already defined | Variable already exists | `capture drop var`, then `if _rc & _rc != 111 exit _rc` (111: not found), before `generate` |
 
 ### Debugging a Merge
 
@@ -1046,8 +1049,8 @@ version 19
 **12. Forgetting to close log files**
 ```stata
 version 19
-* Then capture log close, to handle previously unclosed logs
-capture log close
+* Close any log left open; log close _all returns 0 when none is open
+log close _all
 log using "analysis.log", replace
 * ... work ...
 log close
@@ -1124,6 +1127,7 @@ For winsorizing, do not write your own program: use `winsor2` (see `packages/win
 * lib/team_functions.do -- source this in master do-file
 
 capture program drop export_regression
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define export_regression
     syntax using/, [TITle(string) replace append]
     outreg2 using "`using'", excel label title("`title'") dec(3) `replace' `append'

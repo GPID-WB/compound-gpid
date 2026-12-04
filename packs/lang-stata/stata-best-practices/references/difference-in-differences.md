@@ -403,6 +403,9 @@ foreach unit of local control_units {
     capture synth outcome outcome(1990) outcome(1995) x1 x2, ///
         trunit(`unit') trperiod(treatment_year) ///
         keep(placebo_`unit', replace)
+    if _rc {
+        display as error "placebo for unit `unit' failed with r(" _rc ")"
+    }
 }
 
 * In-time placebo: Fake treatment date

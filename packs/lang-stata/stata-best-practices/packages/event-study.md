@@ -263,6 +263,7 @@ estimates store sa_notyet
 
 ```stata
 capture program drop create_sa_dummies
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define create_sa_dummies
     syntax, cohort_var(varname) time_var(varname) ///
             rel_time_var(varname) ///

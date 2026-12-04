@@ -324,6 +324,7 @@ estimates restore _ivreg2_wage         // Reduced-form
 
 ```stata
 capture program drop iv_diagnostics
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define iv_diagnostics
     syntax, tau(integer) [title(string)]
     if "`title'" != "" display "`title'"

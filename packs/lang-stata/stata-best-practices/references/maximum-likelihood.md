@@ -240,9 +240,9 @@ ml init lnsigma:_cons = ln(`r(sd)')
 
 * 3. Grid search
 forvalues p = -2(0.5)2 {
-    capture ml model lf myprog (y = x1 x2)
+    ml model lf myprog (y = x1 x2)
     ml init b0:_cons = `p'
-    ml maximize
+    capture noisily ml maximize
     if _rc == 0 {
         continue, break
     }
@@ -455,6 +455,7 @@ e(sample)      // Marks estimation sample
 
 ```stata
 capture program drop myols
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define myols
     version 19
     args lnf xb lnsigma
@@ -490,6 +491,7 @@ regress price mpg weight foreign
 
 ```stata
 capture program drop myprobit
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define myprobit
     version 19
     args lnf xb
@@ -515,6 +517,7 @@ probit expensive mpg weight foreign
 
 ```stata
 capture program drop myprobit_d1
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define myprobit_d1
     version 19
     args todo b lnf g
@@ -546,6 +549,7 @@ ml maximize
 
 ```stata
 capture program drop mytobit
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define mytobit
     version 19
     args lnf xb lnsigma
@@ -574,6 +578,7 @@ ml maximize
 
 ```stata
 capture program drop mypoisson
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define mypoisson
     version 19
     args lnf xb
@@ -596,6 +601,7 @@ ml maximize
 
 ```stata
 capture program drop mynbreg
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define mynbreg
     version 19
     args lnf xb lnalpha
@@ -625,6 +631,7 @@ nlcom (alpha: exp([lnalpha]_cons))
 
 ```stata
 capture program drop myheckman
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define myheckman
     version 19
     args lnf xb1 xb2 lnsigma athrho

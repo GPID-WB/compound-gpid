@@ -68,7 +68,7 @@ Also load:
 ## Do-file Organization
 
 - Every do-file has a standard header block: project, filename, date, author, purpose, inputs, outputs.
-- Open a log at the start: `capture log close` then `` log using `"${project_root}/output/logs/${dofile_name}.log"', replace text `` (use a global-rooted path, not a bare filename).
+- Open a log at the start: `log close _all` (it returns 0 when no log is open) then `` log using `"${project_root}/output/logs/${dofile_name}.log"', replace text `` (use a global-rooted path, not a bare filename).
 - Use section delimiters: `* ---- 1. Section name -----`.
 - Keep do-files under 300 lines. Split by responsibility.
 - Master do-file contains zero analysis code — only globals, `repado`, and `do` calls.
