@@ -2,26 +2,26 @@
 
 ## Overview
 
-**nprobust** provides kernel density estimation and local polynomial regression with robust bias-corrected confidence intervals and automatic bandwidth selection.
+**nprobust** provides density estimation with a weighting function (the `kernel()` option) and local polynomial regression with robust bias-corrected confidence intervals and automatic bandwidth selection.
 
 "Robust bias-corrected" means the package addresses coverage distortions that arise when standard bias-correction is used -- conventional bias-corrected CIs can have incorrect coverage; nprobust fixes this.
 
 ### Main Commands
 
-1. **kdrobust** - Kernel density estimation with robust inference
-2. **kdbwselect** - Bandwidth selection for kernel density estimation
+1. **kdrobust** - Density estimation (weighted by `kernel()`) with robust inference
+2. **kdbwselect** - Bandwidth selection for that density estimation
 3. **lprobust** - Local polynomial regression with robust inference
 4. **lpbwselect** - Bandwidth selection for local polynomial regression
 
 ## Installation
 
-```stata
-net install nprobust, from(https://raw.githubusercontent.com/nppackages/nprobust/master/stata) replace
-```
+Install it once, interactively, into the project's ado folder (see `repkit.md`, `repado`):
+`net install nprobust, from(https://raw.githubusercontent.com/nppackages/nprobust/master/stata) replace`.
+An analysis do-file does not install it.
 
 ---
 
-## kdrobust: Kernel Density Estimation
+## kdrobust: Density Estimation with a Weighting Function
 
 ### Syntax
 
@@ -321,12 +321,15 @@ twoway (scatter y x, msize(tiny) mcolor(gs12)) ///
 ### Heterogeneous Treatment Effects
 
 ```stata
-// Estimate conditional means for treated and control
-lprobust y x if treatment==1, genvars
-rename lprobust_tau_bc y1_fit
-rename lprobust_eval x_grid
+// Estimate conditional means for treated and control on one shared grid,
+// so that row k of each fit is at the same point x_grid[k]
+summarize x
+range x_grid `r(min)' `r(max)' 30
 
-lprobust y x if treatment==0, genvars
+lprobust y x if treatment==1, eval(x_grid) genvars
+rename lprobust_tau_bc y1_fit
+
+lprobust y x if treatment==0, eval(x_grid) genvars
 rename lprobust_tau_bc y0_fit
 
 // Treatment effect function
