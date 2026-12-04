@@ -10,6 +10,9 @@
 | dBASE | `import dbase` | `export dbase` |
 | ODBC | `odbc load` | `odbc insert` |
 | SAS XPORT | `import sasxport5` | `export sasxport5` |
+| SPSS (.sav) | `import spss` | `export spss` |
+| SAS (.sas7bdat) | `import sas` | none |
+| Parquet | `import parquet` | none |
 
 ---
 
@@ -80,7 +83,7 @@ use "data/mydata.dta", clear
 use id name age income using "data/mydata.dta", clear
 
 // Load subset of observations
-use "data/mydata.dta" if age > 18, clear
+use "data/mydata.dta" if age > 18 & !missing(age), clear
 
 // Describe file without loading
 describe using "data/mydata.dta"
@@ -152,22 +155,19 @@ odbc exec("UPDATE employees SET salary = salary * 1.05 WHERE dept = 'Sales'"), d
 
 ## Web Data Import
 
+Do not read a web address in the do-file that makes your results: the file behind it can change, or vanish. Download it once, outside the analysis run (for example with `copy` at the console), keep the copy in the project as a snapshot, and write down its source address and the day you downloaded it. The do-file then reads the snapshot.
+
 ```stata
-// Import CSV from URL
-import delimited "https://example.com/data/mydata.csv", clear
+// Read the saved snapshots, not the web addresses
+import delimited "data/raw/mydata.csv", clear
+import excel "data/raw/data.xlsx", firstrow clear
 
 // Stata's webuse for example datasets
 webuse auto, clear
 webuse nlswork, clear
 
-// Download then import Excel
-copy "https://example.com/data.xlsx" "temp_data.xlsx", replace
-import excel "temp_data.xlsx", firstrow clear
-erase "temp_data.xlsx"
-
-// JSON via third-party command
-ssc install jsonio
-jsonio kv, file("data.json") flatten
+// JSON via a community command, installed once with repado (see ../packages/repkit.md)
+jsonio kv, file("data/raw/data.json") flatten
 ```
 
 ---
@@ -212,9 +212,11 @@ format date_var %td
 generate date_var = date(string_date, "MDY")   // "01/15/2023"
 format date_var %td
 
-generate datetime_var = clock(string_datetime, "YMDhms")
+generate double datetime_var = clock(string_datetime, "YMDhms")
 format datetime_var %tc
 ```
+
+Store date-times as `double`: a `float` holds about 7 digits, so a `clock()` value stored as float loses seconds (10:30:45 becomes 10:30:39). The same holds for IDs above 16,777,216 and for money: use `generate double` (or `long` for whole numbers), or `set type double` at the top of the do-file, and run `isid` after building any key.
 
 ### Excel Merged Cells
 ```stata
@@ -266,17 +268,19 @@ import delimited "data.csv", rowrange(1:1000) clear  // Try importing in chunks
 describe                  // Variable types and labels
 summarize                 // Summary statistics
 codebook, compact         // Detailed variable info
-list in 1/10              // First 10 observations
 count                     // Number of observations
 misstable summarize       // Missing value patterns
 duplicates report id      // Check for duplicates
 ```
 
-## User-Written Import Extensions
+## Built-in Import of Other Formats
+
+SPSS, SAS and Parquet files need no community command: `import spss`, `import sas` and `import parquet` are built in, and `use` reads datasets saved by older Stata releases.
 
 ```stata
-ssc install jsonio          // JSON import/export
-ssc install usespss         // SPSS file import
-ssc install import_sas      // SAS file import
-ssc install use13           // Older Stata format converter
+import spss using "data/raw/survey.sav", clear
+import sas using "data/raw/survey.sas7bdat", clear
+import parquet using "data/raw/survey.parquet", clear
 ```
+
+For JSON, the community command `jsonio` is installed once, at the console, into the project's ado folder that `repado` sets; never with `ssc install` inside a do-file.
