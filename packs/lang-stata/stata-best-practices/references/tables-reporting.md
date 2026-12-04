@@ -358,11 +358,11 @@ putexcel B2:F`row', nformat(number_d2)
 regress price mpg weight foreign
 putexcel set "regression_results.xlsx", replace
 
-* Extract coefficients and SEs from e() matrices
+* Extract coefficients from e(b); Stata's matrix language has no element-wise
+* sqrt() or division, so the SEs and p-values come from Mata
 matrix b = e(b)'
-matrix se = vecdiag(e(V))'
-matrix se = sqrt(se)
-matrix pval = 2*ttail(e(df_r), abs(b ./se))
+mata: st_matrix("se", sqrt(diagonal(st_matrix("e(V)"))))
+mata: st_matrix("pval", 2*ttail(st_numscalar("e(df_r)"), abs(st_matrix("b") :/ st_matrix("se"))))
 
 local row = 4
 local vars "mpg weight foreign _cons"
@@ -409,14 +409,15 @@ putexcel B3:D6, nformat("$#,##0")
 ### Multiple Sheets
 
 ```stata
-putexcel set "multi_sheet.xlsx", replace
-
-* First sheet (created with set)
-putexcel A1 = "Summary Statistics", sheet("Summary")
+* The sheet is chosen by putexcel set; a cell assignment takes no sheet()
+putexcel set "multi_sheet.xlsx", sheet("Summary") replace
+putexcel A1 = "Summary Statistics"
 
 * Additional sheets require modify
-putexcel A1 = "Regression Results", sheet("Regression") modify
-putexcel A1 = "Correlation Matrix", sheet("Correlations") modify
+putexcel set "multi_sheet.xlsx", sheet("Regression") modify
+putexcel A1 = "Regression Results"
+putexcel set "multi_sheet.xlsx", sheet("Correlations") modify
+putexcel A1 = "Correlation Matrix"
 ```
 
 ---
@@ -440,7 +441,7 @@ putdocx text ("This report presents descriptive statistics.")
 putdocx save "report.docx", replace
 ```
 
-### Adding Tables Manually
+### Adding Tables Cell by Cell
 
 ```stata
 putdocx begin
@@ -498,13 +499,15 @@ putdocx begin, font("Times New Roman", 11)
 * Page breaks
 putdocx pagebreak
 
-* Data table from dataset variables
-putdocx table sumtbl = data("price mpg weight length"), ///
-    varnames border(all) ///
-    title("Table 1: Descriptive Statistics")
+* Summary table from the variables; data() would copy raw rows into the report (P12)
+quietly tabstat price mpg weight length, statistics(n mean sd min max) save
+matrix S = r(StatTotal)'
+putdocx table sumtbl = matrix(S), rownames colnames nformat(%9.2f) ///
+    border(all) title("Table 1: Descriptive Statistics")
 
 * Inline dynamic values
-count
+quietly count
+putdocx paragraph
 putdocx text ("`r(N)' automobiles"), bold
 
 * Inline formatted return values
@@ -730,7 +733,12 @@ estout using "multi_panel.tex", ///
 
 ### Basic Automation Template
 
+The report names the period it covers, passed as an argument, and not the date it was run: a date read from
+the clock makes each run's output differ.
+
 ```stata
+version 19
+args period                          // run as: do monthly_report.do <period>
 clear all
 set more off
 global datapath "/path/to/data"
@@ -744,16 +752,17 @@ putdocx paragraph, style(Title)
 putdocx text ("Monthly Sales Report")
 
 putdocx paragraph
-putdocx text ("Report Generated: "), bold
-putdocx text ("`c(current_date)'")
+putdocx text ("Period: "), bold
+putdocx text ("`period'")
 
-putdocx save "$outpath/monthly_report_`c(current_date)'.docx", replace
+putdocx save "$outpath/monthly_report_`period'.docx", replace
 ```
 
 ### Parameterized Report Program
 
 ```stata
 capture program drop generate_report
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define generate_report
     syntax varlist using/
 
@@ -762,12 +771,11 @@ program define generate_report
     putdocx paragraph, style(Title)
     putdocx text ("Automated Analysis Report")
 
-    putdocx paragraph
-    putdocx text ("Generated: `c(current_date)' `c(current_time)'")
-
     putdocx paragraph, style(Heading1)
     putdocx text ("1. Descriptive Statistics")
-    putdocx table tbl1 = data("`varlist'"), varnames border(all)
+    quietly tabstat `varlist', statistics(n mean sd min max) save
+    matrix S = r(StatTotal)'
+    putdocx table tbl1 = matrix(S), rownames colnames nformat(%9.2f) border(all)
 
     putdocx paragraph, style(Heading1)
     putdocx text ("2. Correlation Matrix")
@@ -801,9 +809,11 @@ foreach group in `groups' {
     putdocx paragraph, style(Title)
     putdocx text ("`gname' Cars Analysis")
 
-    putdocx table tbl = data("price mpg weight length"), varnames border(all)
+    quietly tabstat price mpg weight length, statistics(n mean sd min max) save
+    matrix S = r(StatTotal)'
+    putdocx table tbl = matrix(S), rownames colnames nformat(%9.2f) border(all)
 
-    quietly regress price mpg weight
+    regress price mpg weight                 // etable needs a displayed estimation table
     putdocx table regtbl = etable
 
     putdocx save "report_`gname'.docx", replace
@@ -814,16 +824,16 @@ foreach group in `groups' {
 ### Complete Multi-Output Workflow
 
 ```stata
+version 19
 clear all
 set more off
 global project "/path/to/project"
 global output "$project/output"
-global date = subinstr("`c(current_date)'", " ", "_", .)
 
 use "$project/data/analysis_data.dta", clear
 
 * --- 1. Excel Summary ---
-putexcel set "$output/summary_tables_$date.xlsx", replace sheet("Summary")
+putexcel set "$output/summary_tables.xlsx", replace sheet("Summary")
 putexcel A1 = "Overall Summary Statistics"
 putexcel A1:F1, merge bold
 
@@ -843,7 +853,7 @@ eststo m2: quietly regress price mpg weight
 eststo m3: quietly regress price mpg weight foreign
 eststo m4: quietly regress price mpg weight foreign length, robust
 
-esttab m1 m2 m3 m4 using "$output/regression_$date.tex", ///
+esttab m1 m2 m3 m4 using "$output/regression.tex", ///
     b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) ///
     label booktabs ///
     title("Regression Analysis: Determinants of Price") ///
@@ -855,26 +865,27 @@ esttab m1 m2 m3 m4 using "$output/regression_$date.tex", ///
 putdocx begin
 putdocx paragraph, style(Title) halign(center)
 putdocx text ("Comprehensive Analysis Report")
-putdocx paragraph, halign(center)
-putdocx text ("Generated: `c(current_date)'")
 putdocx pagebreak
 
-putdocx table desc = data("price mpg weight length"), varnames border(all)
+quietly tabstat price mpg weight length, statistics(n mean sd min max) save
+matrix S = r(StatTotal)'
+putdocx table desc = matrix(S), rownames colnames nformat(%9.2f) border(all)
 
 graph matrix price mpg weight, half
-graph export "$output/matrix_$date.png", replace width(2000)
+graph export "$output/matrix.png", replace width(2000)
 putdocx paragraph
-putdocx image "$output/matrix_$date.png", width(6)
+putdocx image "$output/matrix.png", width(6)
 
 estimates restore m4
+regress                                  // replay: etable needs a displayed estimation table
 putdocx table regtbl = etable
-putdocx save "$output/full_report_$date.docx", replace
+putdocx save "$output/full_report.docx", replace
 
 * --- 4. PDF Summary ---
 putpdf begin
 putpdf paragraph, style(Title) halign(center)
 putpdf text ("Analysis Summary")
-putpdf save "$output/summary_$date.pdf", replace
+putpdf save "$output/summary.pdf", replace
 ```
 
 ---
