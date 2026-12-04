@@ -180,7 +180,7 @@ The kind of work: analysis, build, bug, writing, understand.
 The risk level of a piece of work, computed by code from declared facts.
 
 **Hard stop**:
-A point where the agent ends its turn and waits for the human: the intent, the plan's approval, an action that cannot be undone, and the final report.
+A point where the agent ends its turn and waits for the human: the intent, the plan's approval, quick work's short contract at tier elevated, an action that cannot be undone, and the final report.
 
 **Sign-off**:
 The human's statement that they can explain the work, given after reading the defend-it brief and the conformance record.
