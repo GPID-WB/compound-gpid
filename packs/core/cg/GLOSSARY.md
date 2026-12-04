@@ -159,7 +159,7 @@ _Avoid_: command (for a playbook), prompt (for a playbook), workflow (for a play
 The agent the human starts for `/cg work`. It runs every slice of the approved plan in one run, dispatches worker agents, option agents and verifiers, decides each choice the plan leaves open within its goal and limits, and ends with the final report.
 
 **Worker agent**:
-An agent the coordinator starts, with a kickoff that begins with `worker.md`, to build one slice or one piece of it. It sends each choice back to the coordinator with its options and a recommendation, and never does an action that cannot be undone.
+An agent the coordinator starts, with a kickoff that begins with `worker.md`, to build one slice or one piece of it.
 
 **Option agent**:
 An agent the coordinator starts to try one of several approaches, when choices compete or a check will not pass, so that the coordinator can pick one by the plan's goal and limits.
@@ -180,7 +180,7 @@ The kind of work: analysis, build, bug, writing, understand.
 The risk level of a piece of work, computed by code from declared facts.
 
 **Hard stop**:
-A point where the agent ends its turn and waits for the human: plan approval, and sign-off.
+A point where the agent ends its turn and waits for the human: the intent, the plan's approval, an action that cannot be undone, and the final report.
 
 **Sign-off**:
 The human's statement that they can explain the work, given after reading the defend-it brief and the conformance record.
@@ -192,7 +192,10 @@ What the agent presents at sign-off: what changed, why, how it was verified and 
 The choices the agent made that the plan did not settle, numbered D1, D2 and so on, its decisions on the review's findings included: each with what was decided, the options, the choice, why, and how to undo it. The work report holds it under `## Decisions`, and the human confirms or changes it in the reply to the final report.
 
 **Final report**:
-What the coordinator gives the human at the end of `/cg work`; it is the sign-off. It holds what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, and the actions that cannot be undone, numbered A1, A2 and so on. It asks one question, which the human answers with one reply.
+What the coordinator gives the human at the end of `/cg work`, and what the human signs off on. It holds what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, and the actions that cannot be undone, numbered A1, A2 and so on. It asks one question, which the human answers with one reply.
+
+**Final reply**:
+The human's one reply to the final report, which `cg.py approve` records word for word.
 
 **Conformance record**:
 The file holding the verdicts of the verifiers on one artifact, such as a plan or a work report. Code adds a line for each verdict and keeps every one, and the newest verdict of each verifier at each stage is the one that counts.

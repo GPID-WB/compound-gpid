@@ -37,7 +37,7 @@ Finding facts is the agent's job. The human takes the important decisions in bra
 
 ### Sign-off: the final report
 
-- The final report is the sign-off. It holds the defend-it brief: what changed, why, how it was verified and validated, what could still be wrong, what was not checked. Use the project's glossary terms.
+- The human signs off on the final report. It holds the defend-it brief: what changed, why, how it was verified and validated, what could still be wrong, what was not checked. Use the project's glossary terms.
 - With the brief, give the decisions list, numbered D1, D2 and so on, and the actions that cannot be undone, numbered A1, A2 and so on, and ask one question, which one reply answers.
 - When the work is outside the human's field, say which parts a qualified colleague should check.
 
