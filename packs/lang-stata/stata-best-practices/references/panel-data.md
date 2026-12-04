@@ -129,12 +129,11 @@ reg ln_wage age tenure           // Pooled OLS (ignores panel structure)
 
 Eliminates individual effects by differencing consecutive observations. Preferred over FE when T is small and errors follow a random walk.
 
-```stata
-xtreg gdp investment population, fd
-xtreg gdp investment population, fd vce(robust)
+`xtreg` has no `fd` option. Difference the variables with the `D.` prefix and run OLS on the differences, after `xtset`:
 
-// Or manually
-reg D.gdp D.investment D.population, noconstant vce(cluster country)
+```stata
+xtset country year
+regress D.gdp D.investment D.population, noconstant vce(cluster country)
 ```
 
 ---
@@ -267,7 +266,7 @@ xtabond2 n L.n w k, gmm(L.(n w k)) iv(yr1980-yr1984) robust
 | Pooled OLS | `reg y x` | Ignores panel structure |
 | Fixed Effects | `xtreg y x, fe` | Eliminates time-invariant confounders |
 | Random Effects | `xtreg y x, re` | More efficient; can estimate time-invariant effects |
-| First Difference | `xtreg y x, fd` | Alternative to FE |
+| First Difference | `regress D.y D.x, noconstant vce(cluster id)` | Alternative to FE |
 | Between Effects | `xtreg y x, be` | Cross-sectional variation only |
 | Arellano-Bond | `xtabond y L.y x` | Dynamic panel, difference GMM |
 | System GMM | `xtdpdsys y L.y x` | Dynamic panel, more efficient |
