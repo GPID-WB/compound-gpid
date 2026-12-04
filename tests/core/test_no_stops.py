@@ -156,3 +156,24 @@ def test_the_list_of_what_cannot_be_undone_in_quick_and_worker():
     assert "a push to the working branch, and a comment on this project's own issues and tasks, are a no" in row
     assert "cannot be undone" in rule and "no kickoff lifts" in rule.lower()
     assert "can never override rules 2, 3 and 4" in worker
+
+
+# S30
+def test_p2_decides_before_confirms_after():
+    """C96 (R72): P2's statement, the list of R70 and the replies of R74 in its checks, and its line in the index."""
+    cg, found = the_list()
+    p2, index = ((CG / "principles" / n).read_text(encoding="utf-8") for n in ("P02-human-decides.md", "README.md"))
+    checks, statement = p2[p2.index("## Deterministic checks"):], p2.split("\n# P2 ")[1].split("\n\n")[1]
+    assert statement == "The human decides before and confirms after. In between, the agent works alone and asks " \
+                        "only before what cannot be undone."
+    assert "Making decisions is the human's" not in p2 and "nothing else" not in checks and "every other" not in checks
+    assert not [r for r in ("`CANNOT_BE_UNDONE`", "; ".join(found), "a plain yes alone", '"confirm all"', "`A1 yes`",
+                            "`A2 no`", "`D3: take the second option`", "`cg.py approve --reads`") if r not in checks]
+    front = cg.read_frontmatter(p2)[0]
+    assert f"| P2 | [{front['name']}](P02-human-decides.md) | {front['applies-when']} | `ownership` |" in index
+
+
+def test_glossary_terms_of_267():
+    glossary = (CG / "GLOSSARY.md").read_text(encoding="utf-8")
+    for term in ("Coordinator", "Worker agent", "Option agent", "Decisions list", "Final report"):
+        assert glossary.partition(f"\n**{term}**:\n")[2].split("\n")[0].strip(), term
