@@ -11,7 +11,7 @@
 - [Binning Endpoints](#binning-endpoints)
 - [Heterogeneous Treatment Effects](#heterogeneous-treatment-effects)
 - [Standard Errors and Clustering](#standard-errors-and-clustering)
-- [Integration with did_multiplegt](#integration-with-did_multiplegt)
+- [Integration with did_multiplegt_dyn](#integration-with-did_multiplegt_dyn)
 - [Integration with csdid](#integration-with-csdid)
 - [Comparison of Event Study Approaches](#comparison-of-event-study-approaches)
 - [Publication-Quality Plots](#publication-quality-plots)
@@ -25,10 +25,10 @@
 
 | Package | Developer | Purpose |
 |---------|-----------|---------|
-| **eventdd** | Borusyak, Jaravel | Automated event study plots + dynamic treatment effects. Integrates with reghdfe. |
+| **eventdd** | Clarke, Tapia | Automated event study plots + dynamic treatment effects. Integrates with reghdfe. |
 | **eventstudyinteract** | Sun, Abraham | Interaction-weighted estimator robust to heterogeneous effects with staggered adoption. Addresses TWFE bias. |
 | **event_plot** | (supporting) | Flexible event study plotting from stored estimates |
-| **did_multiplegt** | de Chaisemartin, D'Haultfoeuille | Heterogeneity-robust dynamic effects estimator |
+| **did_multiplegt_dyn** | de Chaisemartin, D'Haultfoeuille | Heterogeneity-robust dynamic effects estimator |
 | **csdid** | Callaway, Sant'Anna | Group-time ATTs with doubly-robust estimation |
 | **did_imputation** | Borusyak, Jaravel, Spiess | Imputation-based event study |
 
@@ -42,7 +42,7 @@ ssc install eventdd
 ssc install eventstudyinteract
 ssc install reghdfe
 ssc install ftools
-ssc install did_multiplegt
+ssc install did_multiplegt_dyn
 ssc install csdid
 ssc install drdid
 ssc install avar
@@ -63,6 +63,7 @@ which event_plot
 ### Testing Installation
 
 ```stata
+version 19
 webuse nlswork, clear
 xtset idcode year
 
@@ -166,6 +167,8 @@ test _eq2_lead_5 _eq2_lead_4 _eq2_lead_3 _eq2_lead_2
 ### Bootstrap and Balanced Panels
 
 ```stata
+version 19
+set seed 20261204
 // Bootstrap standard errors
 eventdd outcome, timevar(rel_time) baseline(-1) leads(5) lags(5) ///
     method(hdfe, absorb(unit_id year)) ///
@@ -459,12 +462,9 @@ eventdd outcome, timevar(rel_time) ///
 
 ```stata
 // Rule of thumb: Bin when sample size drops below threshold
-preserve
-keep if !missing(treatment_year)
-collapse (count) n=outcome, by(rel_time)
-list rel_time n, sep(0)
-restore
-// Bin where n drops substantially
+// Count the treated observations with an outcome at each event time
+tabulate rel_time if !missing(treatment_year) & !missing(outcome)
+// Bin where the count drops substantially
 ```
 
 ### Labeling Binned Endpoints in Plots
@@ -500,24 +500,27 @@ scatter bd_estimate bd_weight, ///
 ### Solution 1: Callaway & Sant'Anna (csdid)
 
 ```stata
+// gvar is 0 for never-treated units: csdid drops a row whose gvar is missing
+gen gvar = cond(missing(treatment_year), 0, treatment_year)
 csdid outcome controls, ///
-    ivar(unit_id) time(year) gvar(treatment_year) ///
-    method(dripw) notyet
+    ivar(unit_id) time(year) gvar(gvar) ///
+    method(dr) notyet rseed(20261204)
+display "Pre-trend p-value: " e(wald_pvalue)
 
-estat event, window(-5 10) estore(cs_event)
-estat pretrend
+estat event, window(-5 10) post
+estimates store cs_event
 
 event_plot cs_event, default_look ///
     stub_lag(Tp#) stub_lead(Tm#) together ///
     graph_opt(title("Callaway-Sant'Anna Event Study"))
 ```
 
-### Solution 2: did_multiplegt
+### Solution 2: did_multiplegt_dyn
 
 ```stata
-did_multiplegt outcome unit_id year treatment, ///
-    robust_dynamic dynamic(10) placebo(5) ///
-    breps(100) cluster(unit_id)
+did_multiplegt_dyn outcome unit_id year treatment, ///
+    effects(11) placebo(5) ///
+    cluster(unit_id) _no_updates
 ```
 
 ### Solution 3: Imputation (Borusyak, Jaravel, Spiess)
@@ -544,7 +547,7 @@ foreach cohort of local cohorts {
     use original_data, clear
     keep if treatment_year == `cohort' | missing(treatment_year)
     gen cohort = `cohort'
-    gen cohort_unit_id = unit_id * 10000 + `cohort'
+    gen double cohort_unit_id = unit_id * 10000 + `cohort'
     gen rel_time_cohort = year - `cohort'
 
     if `first' {
@@ -558,6 +561,7 @@ foreach cohort of local cohorts {
 }
 
 use `stacked', clear
+isid cohort_unit_id year   // the stacked key is unique
 forvalues k = 5(-1)2 {
     gen lead`k' = (rel_time_cohort == -`k')
 }
@@ -599,6 +603,8 @@ reghdfe outcome lead5-lead2 lag0-lag10, ///
 ### Wild Cluster Bootstrap (for Few Clusters)
 
 ```stata
+version 19
+set seed 20261204
 ssc install boottest
 
 reghdfe outcome lead5-lead2 lag0-lag10, ///
@@ -611,12 +617,15 @@ boottest lag1, cluster(state_id) boottype(wild) reps(999)
 
 ### Spatial Correlation
 
-```stata
-ssc install ols_spatial_HAC
+`acreg` (SSC) corrects standard errors for spatial correlation within a distance cutoff, in kilometres when it reads latitude and longitude, and for serial correlation within a time lag; `pfe1()` and `pfe2()` absorb the two sets of fixed effects.
 
-ols_spatial_HAC outcome lead5-lead2 lag0-lag10 i.unit_id i.year, ///
-    lat(latitude) lon(longitude) time(year) ///
-    distcutoff(500) lagcutoff(5)
+```stata
+ssc install acreg
+
+acreg outcome lead5-lead2 lag0-lag10, ///
+    id(unit_id) time(year) spatial ///
+    latitude(latitude) longitude(longitude) ///
+    dist(500) lag(5) pfe1(unit_id) pfe2(year)
 ```
 
 ### Exporting Results
@@ -634,39 +643,45 @@ esttab main_spec using "event_study_results.tex", ///
 
 ---
 
-## Integration with did_multiplegt
+## Integration with did_multiplegt_dyn
+
+The SSC `did_multiplegt` is now a wrapper that needs a mode, `did_multiplegt (dyn) Y G T D`, and stops with "Invalid syntax" on the old form; its authors do not recommend the old mode. Call `did_multiplegt_dyn` directly. Its standard errors are analytical, so it takes no bootstrap replications. Without `_no_updates` it reinstalls itself from SSC in about 1 run in 100, and the draw that decides this changes Stata's random-number state; pin its version with `repado` (from `repkit`) instead.
 
 ### Basic Usage
 
 ```stata
-// Treatment must be binary (0/1)
+// A binary (0/1) treatment here; did_multiplegt_dyn also takes non-binary ones
 gen treated_binary = (year >= treatment_year) if !missing(treatment_year)
 replace treated_binary = 0 if missing(treatment_year)
 
-did_multiplegt outcome unit_id year treated_binary, ///
-    robust_dynamic dynamic(10) placebo(5) ///
-    breps(100) cluster(unit_id)
+did_multiplegt_dyn outcome unit_id year treated_binary, ///
+    effects(11) placebo(5) ///
+    cluster(unit_id) _no_updates
 
-// Results: Placebo_5..Placebo_1 (pre), Effect (t=0), Dynamic_1..Dynamic_10 (post)
+// Results: Placebo_1..Placebo_5 (pre), Effect_1 (first treated period)..Effect_11 (post)
 ```
 
 ### Extracting and Plotting Results
 
+`did_multiplegt_dyn` draws this graph itself; `graphoptions()` passes options to it and `graph_off` turns it off. To draw your own, build a dataset of the results:
+
 ```stata
 preserve
 clear
-matrix effects = e(effect)
-matrix se = e(se)
-matrix lb = e(lower_bound)
-matrix ub = e(upper_bound)
-
-svmat effects
-svmat lb
-svmat ub
-gen period = _n - 6  // Adjust for 5 placebos + 1 baseline
-rename effects1 estimate
-rename lb1 ci_lower
-rename ub1 ci_upper
+set obs 16           // 5 placebos, then 11 effects
+gen period = _n - 6  // -5..-1 placebos, 0..10 effects
+gen estimate = .
+gen se = .
+forvalues k = 1/5 {
+    replace estimate = e(Placebo_`k') in `=6 - `k''
+    replace se = e(se_placebo_`k') in `=6 - `k''
+}
+forvalues k = 1/11 {
+    replace estimate = e(Effect_`k') in `=5 + `k''
+    replace se = e(se_effect_`k') in `=5 + `k''
+}
+gen ci_lower = estimate - 1.96 * se
+gen ci_upper = estimate + 1.96 * se
 
 twoway (scatter estimate period, mcolor(navy)) ///
        (rcap ci_lower ci_upper period, lcolor(navy)), ///
@@ -679,10 +694,11 @@ restore
 ### Pre-Trend Test
 
 ```stata
-did_multiplegt outcome unit_id year treated_binary, ///
-    robust_dynamic dynamic(5) placebo(5) ///
-    breps(100) cluster(unit_id) jointtestplacebo
+did_multiplegt_dyn outcome unit_id year treated_binary, ///
+    effects(6) placebo(5) ///
+    cluster(unit_id) _no_updates
 
+// Reported when two or more placebos are asked for
 display "Joint placebo test p-value: " e(p_jointplacebo)
 // p > 0.10: Cannot reject parallel trends
 ```
@@ -694,23 +710,30 @@ display "Joint placebo test p-value: " e(p_jointplacebo)
 ### Basic Usage
 
 ```stata
-// gvar = year when first treated; missing for never-treated
+// gvar = year when first treated, and 0 for never-treated units
+// (csdid drops a row whose gvar is missing)
+gen gvar = cond(missing(treatment_year), 0, treatment_year)
+bysort unit_id (gvar): assert gvar[1] == gvar[_N]   // one gvar per unit
 csdid outcome, ///
-    ivar(unit_id) time(year) gvar(treatment_year) ///
-    method(dripw) notyet
+    ivar(unit_id) time(year) gvar(gvar) ///
+    method(dr) notyet rseed(20261204)
 
-// Options:
-// - method(): dripw (doubly-robust, recommended), drimp, reg, ipw
-// - notyet: not-yet-treated as control; long2: never-treated only
+// Options (csdid 2.0):
+// - method(): dr (doubly robust, the default), reg, ipw; version 1's dripw maps to dr, drimp is refused
+// - notyet: not-yet-treated as control (the default); nevertreated: never-treated only
+// - base_period(universal|varying): how pre-treatment periods are compared;
+//   long and long2 are deprecated aliases of base_period(universal)
 // - anticipation(#): allow effects # periods before gvar
-// - balanced: require units observed in all periods
+// - bal(full), the default: keep units observed in all periods
+// - rseed(#): seed of the bootstrap, which is the default
 ```
 
 ### Aggregations
 
 ```stata
-// Event study
-estat event, window(-5 10) estore(cs_event)
+// Pre-trend test: csdid prints it below the ATT(g,t) table
+display "Pre-trend p-value: " e(wald_pvalue)
+// Also stored: the Wald statistic e(wald_stat) and its e(wald_df)
 
 // Overall ATT
 estat simple
@@ -721,9 +744,9 @@ estat group
 // By calendar time
 estat calendar
 
-// Pre-trend test
-estat pretrend
-// Reports chi-squared stat and p-value
+// Event study, posted in e(b) and e(V) and stored for event_plot
+estat event, window(-5 10) post
+estimates store cs_event
 ```
 
 ### Plotting
@@ -739,15 +762,17 @@ event_plot cs_event, default_look ///
 ### Comparing Control Groups
 
 ```stata
-// Never-treated
-csdid outcome, ivar(unit_id) time(year) gvar(treatment_year) ///
-    method(dripw) long2
-estat event, window(-5 10) estore(cs_never)
+// Never-treated (gvar is 0 for never-treated units)
+csdid outcome, ivar(unit_id) time(year) gvar(gvar) ///
+    method(dr) nevertreated rseed(20261204)
+estat event, window(-5 10) post
+estimates store cs_never
 
-// Not-yet-treated
-csdid outcome, ivar(unit_id) time(year) gvar(treatment_year) ///
-    method(dripw) notyet
-estat event, window(-5 10) estore(cs_notyet)
+// Not-yet-treated, the default
+csdid outcome, ivar(unit_id) time(year) gvar(gvar) ///
+    method(dr) notyet rseed(20261204)
+estat event, window(-5 10) post
+estimates store cs_notyet
 
 event_plot cs_never cs_notyet, ///
     stub_lag(Tp#) stub_lead(Tm#) ///
@@ -764,7 +789,7 @@ event_plot cs_never cs_notyet, ///
 | **TWFE** | reghdfe | Single treatment timing, homogeneous effects | Biased with staggered + heterogeneity |
 | **Sun & Abraham** | eventstudyinteract | Staggered, cohort heterogeneity | Manual dummy creation |
 | **Callaway & Sant'Anna** | csdid | Staggered, flexible aggregation | Computational intensity |
-| **did_multiplegt** | did_multiplegt | Staggered, simple syntax | Binary treatment required |
+| **did_multiplegt_dyn** | did_multiplegt_dyn | Staggered, simple syntax | Updates itself from SSC unless `_no_updates` |
 | **Imputation** | did_imputation | Staggered, many periods | Newer, less tested |
 
 ### Plotting All Methods Together
@@ -783,7 +808,7 @@ event_plot twfe sun_abraham callaway_santanna imputation, ///
 ### When to Use Each Method
 
 - **Not staggered**: Standard TWFE (simplest)
-- **Staggered**: Check Bacon decomposition for negative weights. If problematic, use CS, SA, or did_multiplegt and compare results across methods
+- **Staggered**: Check Bacon decomposition for negative weights. If problematic, use CS, SA, or did_multiplegt_dyn and compare results across methods
 - **Few clusters (<30)**: Add wild cluster bootstrap
 
 ---
@@ -858,6 +883,7 @@ parmest, saving("event_study_data.dta", replace)
 ## Complete Workflow Example
 
 ```stata
+version 19
 /*==============================================================================
 Event Study: State Minimum Wage -> Teen Employment
 ==============================================================================*/
@@ -876,12 +902,9 @@ replace rel_time = -999 if missing(treatment_year)
 encode state, gen(state_id)
 xtset state_id year
 
-// Step 2: Check sample sizes
-preserve
-keep if !missing(treatment_year)
-collapse (count) n=teen_employment, by(rel_time)
-list if inrange(rel_time, -10, 10), sep(0)
-restore
+// Step 2: Check sample sizes (counts of treated observations by event time)
+tabulate rel_time if !missing(treatment_year) & !missing(teen_employment) ///
+    & inrange(rel_time, -10, 10)
 
 // Step 3: TWFE event study (bin at -8/+8)
 gen rel_time_binned = rel_time
@@ -906,13 +929,15 @@ local p_pretrend_twfe = r(p)
 // Step 4: Bacon decomposition
 bacondecomp teen_employment, ddetail
 
-// Step 5: Callaway & Sant'Anna
+// Step 5: Callaway & Sant'Anna; gvar is 0 for never-treated states
+gen gvar = cond(missing(treatment_year), 0, treatment_year)
 csdid teen_employment gdp_growth population_growth, ///
-    ivar(state_id) time(year) gvar(treatment_year) ///
-    method(dripw) notyet
+    ivar(state_id) time(year) gvar(gvar) ///
+    method(dr) notyet rseed(20261204)
+display "Pre-trend p-value: " e(wald_pvalue)
 estat simple
-estat event, window(-8 8) estore(cs_event)
-estat pretrend
+estat event, window(-8 8) post
+estimates store cs_event
 
 // Step 6: Sun & Abraham
 quietly: levelsof treatment_year if !missing(treatment_year), local(cohorts)
@@ -974,8 +999,8 @@ test lead5 lead4 lead3 lead2
 // WRONG: TWFE with staggered adoption (potentially biased)
 gen post = (year >= treatment_year)
 reghdfe outcome post, absorb(unit_id year)
-// RIGHT: Use heterogeneity-robust estimators
-csdid outcome, ivar(unit_id) time(year) gvar(treatment_year)
+// RIGHT: Use heterogeneity-robust estimators (gvar is 0 for never-treated units)
+csdid outcome, ivar(unit_id) time(year) gvar(gvar) rseed(20261204)
 
 // WRONG: No clustering
 reghdfe outcome lead5-lead2 lag0-lag10, absorb(unit_id year)
@@ -990,20 +1015,9 @@ forvalues k = 5(-1)1 {
 forvalues k = 5(-1)2 {
     gen lead`k' = (rel_time == -`k')
 }
-
-// WRONG: Pure event-time dummies with uniform treatment timing
-// When all treated units share the same treatment_year, these are
-// perfectly collinear with year FEs — coefficients are dropped or wrong.
-gen lead5 = (rel_time == -5)   // collinear with year FE
-gen lead4 = (rel_time == -4)   // collinear with year FE
-reghdfe outcome lead5 lead4 lead3 lead2 lag0 lag1, absorb(unit_id year)
-// RIGHT: Interact event-time with treatment group indicator
-gen treated = !missing(treatment_year)
-reghdfe outcome ib(-1).rel_time#1.treated, ///
-    absorb(unit_id year) vce(cluster unit_id)
-// This only matters for uniform timing; staggered designs break the
-// collinearity because rel_time maps to different calendar years per cohort.
 ```
+
+When never-treated units are in the sample, event-time dummies are not collinear with year effects, even when all treated units start together. When every unit is treated at some point, omit a second period or bin the endpoints. See [Choosing the Reference Period](../references/difference-in-differences.md#choosing-the-reference-period).
 
 ### Quick Reference: Package Syntax
 
@@ -1018,16 +1032,17 @@ eventstudyinteract outcome treat_* [controls], ///
     cohort(treatment_year) control_cohort(never_treated) ///
     absorb(fe1 fe2) vce(cluster clustervar)
 
-// csdid
+// csdid (gvar 0 for never-treated units)
 csdid outcome [controls], ///
-    ivar(unit_id) time(year) gvar(treatment_year) ///
-    method(dripw) notyet
-estat event, window(-5 10) estore(results)
+    ivar(unit_id) time(year) gvar(gvar) ///
+    method(dr) notyet rseed(#)
+estat event, window(-5 10) post
+estimates store results
 
-// did_multiplegt
-did_multiplegt outcome unit_id year treatment, ///
-    robust_dynamic dynamic(#) placebo(#) ///
-    breps(100) cluster(clustervar)
+// did_multiplegt_dyn
+did_multiplegt_dyn outcome unit_id year treatment, ///
+    effects(#) placebo(#) ///
+    cluster(clustervar) _no_updates
 
 // event_plot
 event_plot results, ///
