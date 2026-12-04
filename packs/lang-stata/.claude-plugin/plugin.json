@@ -1,7 +1,7 @@
 {
   "name": "lang-stata",
   "version": "1.99.0.9000",
-  "description": "Stata skills: the version setting, base rules for do-files, and a check that reads the Stata log.",
+  "description": "Stata skills: the version setting, base rules for do-files, a check that reads the Stata log, a reference by topic and by community package, and testing and reproducibility checks.",
   "author": {
     "name": "GPID-WB",
     "url": "https://github.com/GPID-WB"
@@ -9,6 +9,8 @@
   "repository": "https://github.com/GPID-WB/compound-gpid",
   "license": "MIT",
   "skills": [
-    "./stata-shared"
+    "./stata-shared",
+    "./stata-best-practices",
+    "./stata-testing"
   ]
 }

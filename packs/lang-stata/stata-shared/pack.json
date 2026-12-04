@@ -3,7 +3,9 @@
   "version": "1.99.0.9000",
   "requires-core": "1.99.0.9000",
   "skills": [
-    "stata-shared"
+    "stata-shared",
+    "stata-best-practices",
+    "stata-testing"
   ],
   "lenses": [],
   "tracks": []
