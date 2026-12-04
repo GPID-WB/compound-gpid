@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/check_budgets.py",
+  "command-digest": "sha256:4685b74b787ec09e7411af2416af606c56b82c1c766cd79220fcbda5ccaf3645",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:1883cb42a33baeb784f2a53e3cffc3dd0441229b109335216b3652c956d68640",
+    "lines": 6,
+    "bytes": 291
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "c45934c6",
+  "state": "sha256:f602a9463545b9e15a741c7aab2471b12afa5f702cde51b12b14bf13b4e63fab",
+  "time": "2026-12-04T21:36:30Z"
+}
