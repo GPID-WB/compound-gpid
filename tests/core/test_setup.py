@@ -1,6 +1,7 @@
 """Tests for `cg.py setup`, which makes setup's file edits by code (#219, finding 2)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -159,3 +160,23 @@ def test_setup_takes_no_contacts(env):
     """The maintainer removed contacts from setup (#223, decision 2)."""
     code, out = env["cg"]("setup", "--packs", "core", "--contact", "ai-use=someone")
     assert code == 2 and files(env["project"]) == {}
+
+
+def test_setup_asks_the_proposal_and_the_data_rules_in_one_question():
+    """Follow-up (c) of #260 (item 65 of the handoff): in gate reruns 25 and 26, `kilo-panel` asked for the
+    data decisions first and then for a second yes to the proposal, and the turns ran out before setup was
+    written. The proposal and the data rules are one question, and one reply settles both."""
+    text = (CG / "playbooks" / "setup.md").read_text(encoding="utf-8")
+    propose = text[text.index("## 2. Propose"):text.index("## 3. Confirm")]
+    confirm = text[text.index("## 3. Confirm"):text.index("## 4. Write")]
+    data = propose[propose.index("4. **Data rules**"):propose.index("5. **Every file")]
+    # The data rules ask no question of their own: no sentence of their item starts with "Ask".
+    assert not re.search(r"(^|[.:;]\s+)Ask\b", data, re.M), data
+    # The proposal closes on one question that asks for the yes and the data rules together,
+    # with an example reply that holds both.
+    close = next(line for line in propose.splitlines() if "end your turn" in line)
+    assert "one question" in close and "data rules" in close and "one reply settles both" in close, close
+    example = re.findall(r"`([^`]+)`", close)
+    assert any(e.startswith("yes;") and "=Public" in e for e in example), close
+    # A yes that gives the data rules is the approval: the agent writes, and asks for no second yes.
+    assert "data rules" in confirm and "ask no second yes" in confirm, confirm
