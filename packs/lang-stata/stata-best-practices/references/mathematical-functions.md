@@ -43,6 +43,7 @@ Constant: `_pi` = 3.1415927
 Always set seed for reproducibility: `set seed 12345`
 
 ```stata
+version 19
 set seed 12345
 runiform()          // Uniform [0,1)
 runiform(a, b)      // Uniform [a,b)
@@ -61,6 +62,7 @@ rexponential(b)     // Exponential
 **Gotcha -- SD vs. variance in `rnormal()`:** Mathematical notation writes N(mu, sigma^2) where the second parameter is variance. Stata's `rnormal(m, s)` takes **standard deviation**, not variance. For N(0, 4) errors, use `rnormal(0, 2)` since SD = sqrt(4) = 2.
 
 ```stata
+version 19
 set seed 12345
 
 // CORRECT: generate N(0, 4) errors — SD = sqrt(4) = 2
@@ -72,6 +74,7 @@ generate e = rnormal(0, 4)
 
 **Practical patterns:**
 ```stata
+version 19
 set seed 1234
 gen dice_roll = runiformint(1, 6)
 gen test_score = rnormal(75, 10)

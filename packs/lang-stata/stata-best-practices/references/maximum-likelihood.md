@@ -319,6 +319,7 @@ ml model lf myprog (y = x1 x2), vce(cluster clustervar)
 ### Bootstrap Standard Errors
 
 ```stata
+version 19
 program define myboot, rclass
     ml model lf myprog (y = x1 x2)
     ml maximize

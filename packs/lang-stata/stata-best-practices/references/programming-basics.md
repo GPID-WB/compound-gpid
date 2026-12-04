@@ -8,7 +8,9 @@
 // Running
 do "path/to/analysis.do"
 quietly do "path/to/analysis.do"
+```
 
+```stata
 // Best practice template
 version 19
 clear all

@@ -346,6 +346,7 @@ log close
 ### Seeding Random Number Generators
 
 ```stata
+version 19
 set seed 20251123
 
 * Document seed in bootstrap/simulation code
@@ -667,6 +668,7 @@ drop resid cooksd
 ### K-Fold Cross-Validation
 
 ```stata
+version 19
 set seed 20251123
 local k = 10
 
@@ -928,6 +930,7 @@ merge 1:1 id using "$data/large2.dta", keepusing(income education)
 `parallel` is pinned with `repado`, like any package. Give each child process its own fixed seed with `seeds()`; without it, `parallel` draws the seeds itself.
 
 ```stata
+version 19
 which parallel
 parallel initialize 4
 
@@ -1015,6 +1018,7 @@ restore
 
 Wrong: a draw such as `runiform()` with no `set seed` above it gives other numbers at each run. Right:
 ```stata
+version 19
 set seed 20251123
 generate random_sample = runiform()
 ```

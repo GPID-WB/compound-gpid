@@ -10,6 +10,7 @@ bootstrap exp_list [, options]: command
 ### Basic Usage
 
 ```stata
+version 19
 set seed 20261204
 bootstrap meanMPG=r(mean): summarize mpg
 bootstrap r(p50), reps(1000): summarize mpg, detail
@@ -32,6 +33,7 @@ bootstrap, reps(200): qreg price weight length foreign
 ### Custom Bootstrap Programs
 
 ```stata
+version 19
 program define topQuartileMean, rclass
     xtile quartile = mpg, nq(4)
     summarize weight if quartile == 4
@@ -48,6 +50,7 @@ bootstrap tqm=r(tqm), reps(500): topQuartileMean
 ### Panel Data Bootstrap
 
 ```stata
+version 19
 set seed 20261204
 bootstrap, cluster(idcode) idcluster(newid) reps(200): xtreg y x1 x2, fe
 ```
@@ -62,6 +65,7 @@ simulate exp_list, reps(#) [options]: command
 ```
 
 ```stata
+version 19
 set seed 98765
 
 program define simreg, rclass
@@ -81,6 +85,7 @@ summarize b1 se1
 ### Using postfile for Complex Simulations
 
 ```stata
+version 19
 set seed 20261204
 postfile buffer beta se reject using simresults, replace
 
@@ -114,6 +119,7 @@ permute permvar exp_list, reps(#) [options]: command
 Randomly shuffles `permvar` to build a null distribution for the test statistic.
 
 ```stata
+version 19
 set seed 1234
 permute treatment diff=r(mu_2)-r(mu_1), reps(1000): ///
     ttest outcome, by(treatment)
@@ -129,6 +135,7 @@ permute female x2=e(chi2), reps(10000) nodots: ///
 ## Monte Carlo: Heteroskedasticity Example
 
 ```stata
+version 19
 set seed 54321
 
 program define sim_hetero, rclass
@@ -161,6 +168,7 @@ display "SD of b1: " sd_b1[1] "   mean SE: " mean_se1[1]   // Compare actual SD 
 ### Power Analysis via Simulation
 
 ```stata
+version 19
 set seed 999
 
 program define sim_power, rclass
@@ -196,6 +204,7 @@ twoway line power delta, yline(0.8, lpattern(dash)) ///
 **DON'T:** Reset seed inside loops or multiple times within a simulation.
 
 ```stata
+version 19
 set seed 98765
 simulate ..., reps(10000): simprogram
 
@@ -242,6 +251,7 @@ estat bootstrap, all
 ### Saving and Analyzing Bootstrap Distribution
 
 ```stata
+version 19
 set seed 20261204
 bootstrap median=r(p50), reps(2000) saving(bootdist, replace): ///
     summarize price, detail
@@ -256,6 +266,7 @@ centile median, centile(2.5 97.5)   // Manual percentile CI
 ## Bootstrap SEs for Complex Statistics
 
 ```stata
+version 19
 set seed 20261204
 
 // Median

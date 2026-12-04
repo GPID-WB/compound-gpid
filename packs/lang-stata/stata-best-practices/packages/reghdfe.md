@@ -287,6 +287,7 @@ coefplot, drop(_cons) xline(0) title("Wage Determinants")
 ### boottest (Wild Bootstrap)
 
 ```stata
+version 19
 set seed 20261204           // Fixes the random draws below
 * Installed once, interactively, into repado (see stata-shared): boottest
 reghdfe outcome treatment controls, absorb(firm_id year) cluster(state)
