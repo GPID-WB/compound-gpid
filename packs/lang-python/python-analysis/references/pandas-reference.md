@@ -26,21 +26,27 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
-def stop_on_missing(df: pd.DataFrame, columns: list[str]) -> None:
-    """Raise when a column holds a missing value: isna() finds None, NaN and pd.NA alike."""
+def stop_on_missing(df: pd.DataFrame, columns: list[str], welfare: str = "welfare", weight: str = "weight") -> None:
+    """Raise when a column holds a missing value (isna() finds None, NaN and pd.NA alike); then when the welfare,
+    if listed, is negative, or the weight, if listed, is zero or negative."""
     for name in columns:
         missing = int(df[name].isna().sum())
         if missing:
             raise ValueError(f"{name}: {missing} missing or NaN values; an estimate needs none")
+    if welfare in columns and (negative := int((df[welfare] < 0).sum())):
+        raise ValueError(f"{welfare}: {negative} negative values; an estimate needs welfare >= 0")
+    if weight in columns and (not_positive := int((df[weight] <= 0).sum())):
+        raise ValueError(f"{weight}: {not_positive} values <= 0; an estimate needs weight > 0")
 ```
 
-Where the user's plan names a rule to drop rows with a missing welfare, warn with their count and their share of the weight first:
+Where the user's plan names a rule to drop rows with a missing welfare, warn with their count and their share first; here on rows of households, the share is of the weight times the household size, the share of people:
 
 ```python
-stop_on_missing(df, ["weight"])
+stop_on_missing(df, ["weight", "hh_size"])  # one row per household
+person_weight = df["weight"] * df["hh_size"]
 missing = df["welfare"].isna()
-share = df.loc[missing, "weight"].sum() / df["weight"].sum()
-logger.warning("dropping %d rows with a missing welfare, a share of the weight of %.4f", int(missing.sum()), share)
+share = person_weight[missing].sum() / person_weight.sum()
+logger.warning("dropping %d households with a missing welfare, a share of people of %.4f", int(missing.sum()), share)
 df = df.loc[~missing]
 ```
 
