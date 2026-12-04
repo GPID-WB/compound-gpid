@@ -144,10 +144,10 @@ def test_grilling_names_every_reply_that_code_refuses_and_so_do_p2_and_setup():
     assert len(set(cg.NOT_A_YES.values())) == 2 and set(cg.NOT_A_YES.values()) <= set(cg.KINDS)
     # The replies P2 and the setup playbook name are examples from the one list.
     principle = (CG / "principles" / "P02-human-decides.md").read_text(encoding="utf-8")
-    hard_stops = principle[principle.index("### Hard stops"):principle.index("### Sign-off")]
+    clear_yes = next(line for line in principle.splitlines() if line.startswith("- Treat only a clear yes"))
     confirm = (CG / "playbooks" / "setup.md").read_text(encoding="utf-8")
     confirm = confirm[confirm.index("## 3. Confirm"):confirm.index("## 4. Write")]
-    named = re.findall(r'"([^"]+)"', hard_stops + confirm)
+    named = re.findall(r'"([^"]+)"', clear_yes + confirm)
     assert len(named) == 5 and all(reply.lower() in cg.NOT_A_YES for reply in named), named
 
 

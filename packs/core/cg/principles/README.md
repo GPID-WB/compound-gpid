@@ -11,7 +11,7 @@ Read the full file for any principle you apply. Cite a principle in a reply only
 | ID | Principle | Applies when | Verifier |
 |---|---|---|---|
 | P1 | [Specify before generating](P01-specify-before-generating.md) | before anything consequential is produced, and when judging whether the output matches | `contract` |
-| P2 | [The human decides and can explain it](P02-human-decides.md) | a choice changes behavior, scope, risk or method; at sign-off | `ownership` |
+| P2 | [The human decides and can explain it](P02-human-decides.md) | a choice changes behavior, scope, risk or method; before an action that cannot be undone; and at the final report | `ownership` |
 | P3 | [Deterministic by default](P03-deterministic-by-default.md) | any output or check that code could produce | `determinism` |
 | P4 | [Prove it works](P04-prove-it-works.md) | after each slice and before declaring done | `verification` |
 | P5 | [Adversarial by default](P05-adversarial-by-default.md) | at each transition between phases, and when fixes keep failing | `adversary` |
