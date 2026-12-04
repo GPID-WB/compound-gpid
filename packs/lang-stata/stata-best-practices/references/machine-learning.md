@@ -308,8 +308,8 @@ predict price_lasso
 
 // For classification
 lasso logit foreign mpg weight length
-predict prob_foreign          // Probability
-predict class_foreign, pr     // Classification
+predict prob_foreign, pr      // Probability that foreign == 1 (pr is the default after lasso logit)
+generate byte class_foreign = prob_foreign >= 0.5 if !missing(prob_foreign)   // Class at a 0.5 cut-off
 ```
 
 ### Evaluation Metrics

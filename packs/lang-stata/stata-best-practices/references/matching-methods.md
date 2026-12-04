@@ -573,6 +573,9 @@ sort sortkey
 psmatch2 treatment, pscore(pscore) outcome(earnings) ///
     neighbor(1) caliper(0.05) common
 local att_nn1 = r(att)
+* Each psmatch2 call drops and remakes _weight and _support: keep those of NN(1) for step 7
+generate double weight_nn1 = _weight
+generate byte support_nn1 = _support
 
 * STEP 4: Balance assessment
 pstest age education income married, both graph
@@ -593,9 +596,9 @@ psmatch2 treatment, pscore(pscore) outcome(earnings) ///
     llr kerneltype(epan) bwidth(0.06) common
 local att_llr = r(att)
 
-* STEP 7: Bias-corrected regression
+* STEP 7: Bias-corrected regression, on the NN(1) matches kept in step 3
 regress earnings treatment age education income ///
-    if _support==1 [aweight=_weight], vce(robust)
+    if support_nn1==1 [aweight=weight_nn1], vce(robust)
 local att_reg = _b[treatment]
 
 * STEP 8: Report the ATT of each method

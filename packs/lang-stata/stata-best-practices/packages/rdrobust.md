@@ -64,7 +64,7 @@ rdrobust depvar runvar [if] [in] [, options]
 | `nnmatch(#)` | Nearest neighbors for variance estimation |
 | `level(#)` | Confidence level (default: 95) |
 | `masspoints(check\|adjust\|off)` | Mass points handling |
-| `all` | Report all bandwidth selectors |
+| `all` | Report three rows: the conventional estimate with the conventional variance, the bias-corrected estimate with the conventional variance, and the bias-corrected estimate with the robust variance |
 
 ### Basic Usage
 

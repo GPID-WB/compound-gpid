@@ -937,30 +937,23 @@ estat simple
 estat event, window(-8 8) post
 estimates store cs_event
 
-// Step 6: Sun & Abraham
-quietly: levelsof treatment_year if !missing(treatment_year), local(cohorts)
-foreach g of local cohorts {
-    forvalues k = -8/8 {
-        if `k' != -1 {
-            if `k' < 0 {
-                gen treat_`g'_lead`=-`k'' = (treatment_year == `g' & rel_time_binned == `k')
-            }
-            else {
-                gen treat_`g'_lag`k' = (treatment_year == `g' & rel_time_binned == `k')
-            }
-        }
-    }
-}
+// Step 6: Sun & Abraham, on the relative-time indicators of step 3; a never-treated state
+// has a missing cohort() value, and covariates go in covariates() (help eventstudyinteract)
 gen never_treated = missing(treatment_year)
 
-eventstudyinteract teen_employment treat_* gdp_growth population_growth, ///
+eventstudyinteract teen_employment lead8-lead2 lag0-lag8, ///
     cohort(treatment_year) control_cohort(never_treated) ///
+    covariates(gdp_growth population_growth) ///
     absorb(state_id year) vce(cluster state_id)
+// The estimates are in e(b_iw) and e(V_iw): post them so that estimates store keeps them
+matrix b_sa = e(b_iw)
+matrix V_sa = e(V_iw)
+ereturn post b_sa V_sa
 estimates store sa
 
 // Step 7: Compare methods
 event_plot twfe cs_event sa, ///
-    stub_lag(lag# Tp# treat_#_lag#) stub_lead(lead# Tm# treat_#_lead#) ///
+    stub_lag(lag# Tp# lag#) stub_lead(lead# Tm# lead#) ///
     plottype(scatter) ciplottype(rcap) ///
     together perturb(-0.25(0.25)0.25) ///
     graph_opt(xtitle("Years to Minimum Wage Increase") ///
@@ -974,7 +967,9 @@ reghdfe adult_employment lead8-lead2 lag0-lag8 ///
     absorb(state_id year) vce(cluster state_id)
 
 // Step 9: Export
+// csdid's estat event, post names its effects Tp# and Tm# (help csdid_estat): rename them to match
 esttab twfe cs_event sa using "minwage_results.tex", ///
+    rename(Tp0 lag0 Tp1 lag1 Tp2 lag2 Tp3 lag3 Tp4 lag4 Tp5 lag5) ///
     keep(lag0 lag1 lag2 lag3 lag4 lag5) ///
     se star(* 0.10 ** 0.05 *** 0.01) ///
     label replace booktabs ///

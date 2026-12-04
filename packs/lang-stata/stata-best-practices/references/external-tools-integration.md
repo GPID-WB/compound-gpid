@@ -457,7 +457,8 @@ program define excel_dashboard
     putexcel B5:B7, nformat(#,##0.00) fpattern(solid, "lightyellow") border(all)
 
     putexcel A10 = "Detailed Data", bold
-    export excel A11:E100, firstrow(variables)
+    * export excel takes the file with using and the corner with cell(); "export excel A11:E100" writes a file named A11:E100.xlsx
+    export excel using "`using'", sheet("Sheet1", modify) cell(A11) firstrow(variables)
 end
 ```
 
@@ -564,17 +565,15 @@ end
 ### Reusable API Wrapper
 
 ```stata
-capture program drop api_get
-if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
-program define api_get
-    version 19
-    syntax, url(string) [tokenenv(string) params(string)]
+* The first "end" inside "program define" ends the program, so a python: block cannot sit
+* in it. Define the Python function first, at the left margin, with a blank line before
+* "end"; the program then calls it in the __main__ module.
+python:
+import os
+import requests
+from sfi import Macro
 
-    python:
-    import os
-    import requests
-    from sfi import Macro
-
+def api_get():
     url = Macro.getLocal("url")
     token_var = Macro.getLocal("tokenenv")
     params_str = Macro.getLocal("params")
@@ -595,7 +594,15 @@ program define api_get
         print(f"Success: Retrieved {len(data)} records")
     else:
         print(f"Error: {response.status_code}")
-    end
+
+end
+
+capture program drop api_get
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
+program define api_get
+    version 19
+    syntax, url(string) [tokenenv(string) params(string)]
+    python: import __main__; __main__.api_get()
 end
 
 local api_url "<api_url>"
@@ -949,12 +956,11 @@ display "Stata version: `c(stata_version)'"
 ```
 
 ### Error Handling Across Tools
+
+A `python:` block cannot sit inside `capture { }`: Stata stops the block with r(7102) even when the Python code is fine. Put the Python code in a file and capture `python script`, which returns 7103 when the script raises an error:
+
 ```stata
-capture {
-    python:
-    # Python code
-    end
-}
+capture noisily python script "code/step.py"
 if _rc {
     display as error "Python execution failed"
     exit _rc

@@ -341,28 +341,29 @@ Interaction-weighted estimator avoiding negative weights.
 ```stata
 * Installed once, interactively, into repado (see stata-shared): eventstudyinteract
 
-* Create interaction terms for each cohort x relative-time
-levelsof treatment_year if treatment_year > 0, local(cohorts)
-foreach g of local cohorts {
-    forvalues k = -5/10 {
-        if `k' != -1 {
-            if `k' < 0 {
-                generate treat_`g'_lead`=-`k'' = (treatment_year == `g' & rel_time == `k')
-            }
-            else {
-                generate treat_`g'_lag`k' = (treatment_year == `g' & rel_time == `k')
-            }
-        }
-    }
+* eventstudyinteract reads a never-treated unit from a missing cohort() value (help
+* eventstudyinteract), while treatment_year here is 0 for such a unit, as csdid needs
+generate first_treat = treatment_year if treatment_year > 0
+generate rel_time = year - first_treat            // missing when the unit is never treated
+generate byte never_treated = missing(first_treat)
+
+* Relative-time indicators, as in the TWFE event study; event time -1 is the omitted base.
+* eventstudyinteract interacts them with the cohorts itself.
+forvalues k = 5(-1)2 {
+    generate byte lead`k' = (rel_time == -`k')
+}
+forvalues k = 0/10 {
+    generate byte lag`k' = (rel_time == `k')
 }
 
-eventstudyinteract outcome treat_*, ///
+eventstudyinteract outcome lead5-lead2 lag0-lag10, ///
     absorb(unit_id year) ///
-    cohort(treatment_year) ///
+    cohort(first_treat) ///
     control_cohort(never_treated) ///
     vce(cluster unit_id)
 
-event_plot, default_look ///
+* The estimates are in e(b_iw) and e(V_iw), not e(b)
+event_plot e(b_iw)#e(V_iw), default_look stub_lag(lag#) stub_lead(lead#) ///
     graph_opt(xtitle("Event Time") ytitle("Effect"))
 ```
 

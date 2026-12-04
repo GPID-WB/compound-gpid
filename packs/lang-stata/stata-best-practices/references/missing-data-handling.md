@@ -175,8 +175,8 @@ mi impute regress wage age grade hours i.race i.married, ///
 mi impute pmm wage age grade hours i.race i.married, ///
     add(20) rseed(12345) knn(5)
 
-* knn(#) = number of nearest neighbors to draw from
-* knn(3) more variable; knn(10) less variable; default knn(1)
+* knn(#) = number of nearest neighbors to draw from; it is required, with no default
+* knn(10) gives more variable imputations than knn(3); knn(1) makes the imputations nearly identical
 ```
 PMM imputes actual observed values -- no normality assumption needed, preserves distribution, handles non-linearity.
 

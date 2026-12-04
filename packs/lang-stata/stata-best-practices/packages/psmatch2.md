@@ -387,9 +387,9 @@ pstest age education income married children, both graph
 logit treatment age education income married children urban
 local r2_before = e(r2_p)
 
-// After matching (on matched sample)
+// After matching (on matched sample); _weight is not a whole number, so use iweight, as pstest does
 logit treatment age education income married children urban ///
-    if _support==1 [weight=_weight]
+    if _support==1 [iweight=_weight]
 local r2_after = e(r2_p)
 
 // Pseudo R-squared should drop substantially (ideally near 0)

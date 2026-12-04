@@ -276,9 +276,9 @@ matrix W = e(W_weights)
 
 preserve
 clear
-svmat W, names(weight)
-generate state_id = _n
-generate weight = weight1
+* e(W_weights) has two columns: the unit number and the unit's weight (help synth)
+svmat W, names(w)
+rename (w1 w2) (state_id weight)
 
 * Every donor must find its name; stop if one does not
 merge 1:1 state_id using state_names.dta, assert(match using) keep(match) nogenerate

@@ -406,9 +406,10 @@ estat effects
 * Example: if Deff=1.5 and n=1000, n_eff = 667
 
 svy: mean bpsystol
+local n = e(N)
 estat effects
-count
-display "Effective N = " r(N) / 1.503   // Using Deff from estat effects
+matrix D = r(deff)                        // DEFF of each estimate, from estat effects
+display "Effective N = " `n' / D[1,1]
 ```
 
 ### Design Effects by Subgroup
