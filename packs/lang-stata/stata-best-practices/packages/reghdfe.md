@@ -102,10 +102,10 @@ reghdfe log_wage experience, absorb(occupation) ///
 
 ```stata
 reghdfe log_wage experience, absorb(firm_id) vce(robust)
-reghdfe log_wage experience, absorb(firm_id) vce(bootstrap, reps(1000))
-reghdfe log_wage experience, absorb(firm_id) vce(jackknife)
 reghdfe log_wage experience, absorb(firm_id) vce(ols)
 ```
+
+The options `vce(bootstrap)` and `vce(jackknife)` are not supported in version 6 of `reghdfe`: its help lists `vce()` as unadjusted, robust, cluster or dkraay, and lists a bootstrap option under "Missing Features". For bootstrap inference, run `boottest` after the regression (see below).
 
 **Gotcha**: With few clusters (<30), inference may be unreliable. Consider wild cluster bootstrap (`boottest`).
 
@@ -144,7 +144,7 @@ ivreghdfe log_wage (education = distance) experience, ///
 ## Comparison with Other Commands
 
 ```stata
-// DON'T: create dummies manually
+// DON'T: create one dummy per firm yourself
 tab firm_id, gen(firm_dummy)
 reg wage experience firm_dummy1-firm_dummy10000
 
@@ -176,12 +176,12 @@ reghdfe wage experience, absorb(firm_id)
 ## Post-Estimation
 
 ```stata
-reghdfe log_wage experience education, absorb(firm_id year) cluster(firm_id)
+reghdfe log_wage experience education, absorb(firm_id year) cluster(firm_id) residuals
 
-// Predictions
+// Predictions (d and xbd need the residuals option above)
 predict resid, residuals
 predict xb, xb              // excluding FEs
-predict xbd, xbd            // including FEs
+predict double xbd, xbd     // including FEs
 
 // Tests
 test experience = education
@@ -282,6 +282,7 @@ coefplot, drop(_cons) xline(0) title("Wage Determinants")
 ### boottest (Wild Bootstrap)
 
 ```stata
+set seed 20261204           // Fixes the random draws below
 ssc install boottest
 reghdfe outcome treatment controls, absorb(firm_id year) cluster(state)
 boottest treatment, cluster(state) boottype(wild) reps(10000)
