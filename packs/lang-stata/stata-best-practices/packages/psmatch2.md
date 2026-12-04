@@ -5,7 +5,7 @@
 `psmatch2` is a widely-used Stata package for propensity score matching (PSM), developed by Edwin Leuven and Barbara Sianesi. It estimates average treatment effects by matching treated and control units on propensity scores or covariate distances.
 
 **Key advantages over `teffects psmatch`:**
-- Multiple matching algorithms (nearest neighbor, kernel, local linear, radius)
+- Multiple matching algorithms (nearest neighbor, weighted average with `kernel`, local linear, radius)
 - Mahalanobis distance matching option
 - Handles multiple outcomes simultaneously
 - Detailed matching diagnostics (individual match info via created variables)
@@ -25,7 +25,7 @@
 - [Balance Assessment (pstest)](#balance-assessment-pstest)
 - [Comparison: psmatch2 vs teffects psmatch](#comparison-psmatch2-vs-teffects-psmatch)
 - [Saving Matched Samples](#saving-matched-samples)
-- [Bootstrap Standard Errors](#bootstrap-standard-errors)
+- [Standard Errors](#standard-errors)
 - [Complete Analysis Template](#complete-analysis-template)
 - [DiD-PSM Example](#did-psm-example)
 - [Common Pitfalls](#common-pitfalls)
@@ -53,7 +53,7 @@ psmatch2 mbsmoke, outcome(bweight) pscore(pscore) neighbor(1)
 ## Syntax
 
 ```stata
-psmatch2 treatvar [varlist] [if] [in] [weight], ///
+psmatch2 treatvar [varlist] [if] [in], ///
     outcome(varlist) ///
     [pscore(varname) | logit probit] ///
     [neighbor(#) caliper(#) radius kernel llr] ///
@@ -68,12 +68,13 @@ psmatch2 treatvar [varlist] [if] [in] [weight], ///
 - `caliper(#)`: Maximum propensity score distance
 - `common`: Restrict to common support
 - `noreplacement`: Match without replacement
-- `kernel`: Use kernel matching
-- `kerneltype(epan|normal|biweight|tricube|uniform)`: Kernel function
-- `bwidth(#)`: Bandwidth for kernel/LLR matching
+- `kernel`: Match each treated unit to a weighted average of controls
+- `kerneltype(epan|normal|biweight|tricube|uniform)`: Weighting function
+- `bwidth(#)`: Bandwidth for `kernel` and `llr` matching
 - `llr`: Local linear regression matching
 - `radius`: Radius matching (match to ALL controls within caliper)
 - `mahal(varlist)`: Mahalanobis distance matching on specified variables
+- `ai(#)`: Abadie-Imbens standard errors for nearest-neighbour matching, with # neighbours for the variance (see [Standard Errors](#standard-errors))
 
 ## Variables Created by psmatch2
 
@@ -88,8 +89,8 @@ psmatch2 treatvar [varlist] [if] [in] [weight], ///
 // _pdif     : Absolute propensity score difference
 // _id       : Observation identifier
 
-// Examine matched pairs
-list treatment earnings pscore _pscore _weight _pdif if treatment==1 in 1/10
+// Summarize the matched pairs
+summarize _pscore _weight _pdif if treatment==1
 ```
 
 ## Returned Results
@@ -110,6 +111,7 @@ local att_earn = r(att)[1,1]
 ## Basic Workflow
 
 ```stata
+version 19
 // STEP 1: Estimate Propensity Score
 logit treatment age c.age#c.age education income married children i.region
 predict pscore, pr
@@ -118,7 +120,11 @@ predict pscore, pr
 summarize pscore, detail
 by treatment, sort: summarize pscore, detail
 
-// STEP 2: Perform Matching
+// STEP 2: Perform Matching, with the rows in a random order after a fixed seed
+// (psmatch2 breaks ties by row order; set seed alone does not change that order)
+set seed 12345
+generate double sortkey = runiform()
+sort sortkey
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) common
 
 display "ATT: " r(att)
@@ -129,7 +135,7 @@ pstest age education income married, both graph
 psgraph
 
 // STEP 4: Examine matches
-list treatment earnings pscore _pscore _weight if _support==1 in 1/20
+summarize _pscore _weight _pdif if _support==1
 ```
 
 ### Propensity Score Estimation
@@ -172,13 +178,17 @@ foreach i of numlist 1/3 {
 ### Nearest Neighbor Matching
 
 ```stata
+version 19
 // With replacement (default) -- controls can be reused
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1)
 tab _weight if treatment==0   // check reuse frequency
 
 // Without replacement -- each control used at most once
-// NOTE: order-dependent; set seed for reproducibility
+// NOTE: results depend on the order of the rows; set seed alone does not change it,
+// so sort the rows in a random order after a fixed seed
 set seed 12345
+generate double sortkey = runiform()
+sort sortkey
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) noreplacement
 ```
 
@@ -232,7 +242,7 @@ psmatch2 treatment, outcome(earnings) pscore(pscore) ///
     radius caliper(0.05) common
 ```
 
-### Kernel Matching
+### Weighted-Average Matching
 
 ```stata
 // Epanechnikov kernel (default, theoretically optimal)
@@ -396,13 +406,13 @@ hotelling age education income if _support==1, by(treatment)
 |---------|----------|------------------|
 | Source | User-written (SSC) | Built-in Stata |
 | Propensity score | External or internal | Internal only |
-| Matching algorithms | NN, kernel, LLR, radius | NN only |
+| Matching algorithms | NN, weighted average (`kernel`), LLR, radius | NN only |
 | Common support | Flexible control | Automatic |
 | Balance testing | `pstest` | `tebalance` commands |
 | Variables created | _pscore, _weight, _pdif, etc. | Standard `predict` |
-| Post-estimation | Limited | Full teffects suite |
-| Standard errors | Analytic (no AI correction) | Abadie-Imbens automatic |
-| Survey weights | Manual | Built-in (`[pweight=]`) |
+| Post-estimation | Limited | `predict`, `tebalance`, `teffects overlap` |
+| Standard errors | Approximate by default; Abadie-Imbens with `ai(#)` in recent SSC versions | Abadie-Imbens automatic |
+| Survey weights | Not used in the match; applied after matching to the matched outcomes (`help psmatch2`, Weights) | Not allowed: only `fweight`; `teffects ipw` and `teffects aipw` accept `pweight` |
 
 **Equivalent analysis with both:**
 
@@ -420,9 +430,9 @@ tebalance summarize
 teffects overlap
 ```
 
-**Use psmatch2 when:** need kernel/LLR/radius matching, multiple outcomes, Mahalanobis distance, or detailed match-level diagnostics.
+**Use psmatch2 when:** need weighted-average (`kernel`), LLR or radius matching, multiple outcomes, Mahalanobis distance, or detailed match-level diagnostics.
 
-**Use teffects when:** NN matching suffices, want integrated post-estimation (`predict`, `margins`), proper variance estimation, or survey weights.
+**Use teffects when:** NN matching suffices, want integrated post-estimation (`predict`, `margins`) or proper variance estimation. Neither command takes survey weights in the match.
 
 ### Using psmatch2 Weights in Regression
 
@@ -453,77 +463,19 @@ keep if _support==1
 export delimited using "matched_data.csv", replace
 ```
 
-## Bootstrap Standard Errors
+## Standard Errors
 
-psmatch2's analytic SEs do not account for propensity score estimation uncertainty. Bootstrap is recommended.
+psmatch2's default standard errors treat the matching weights as fixed and do not account for the estimation of the propensity score. Do not bootstrap them for nearest-neighbour matching: the bootstrap is not valid for nearest-neighbour matching estimators (Abadie and Imbens 2008), and `help psmatch2` advises against it. Instead:
 
-**Using Stata's bootstrap command:**
-
-```stata
-capture program drop psmatch_boot
-program define psmatch_boot, rclass
-    quietly logit treatment age education income married
-    quietly predict ps_temp, pr
-    quietly psmatch2 treatment, outcome(earnings) pscore(ps_temp) ///
-        neighbor(1) common
-    return scalar att = r(att)
-    drop ps_temp
-end
-
-bootstrap r(att), reps(1000) seed(12345): psmatch_boot
-```
-
-**Stratified bootstrap (preserves treatment proportions):**
-
-```stata
-capture program drop psmatch_boot_strat
-program define psmatch_boot_strat, rclass
-    preserve
-        bsample, strata(treatment)
-        quietly logit treatment age education income married
-        quietly predict ps_temp, pr
-        quietly psmatch2 treatment, outcome(earnings) pscore(ps_temp) ///
-            neighbor(1) common
-        return scalar att = r(att)
-        drop ps_temp
-    restore
-end
-
-bootstrap r(att), reps(1000) seed(12345): psmatch_boot_strat
-```
-
-**Cluster bootstrap:**
-
-```stata
-bootstrap r(att), reps(1000) seed(12345) cluster(school_id): psmatch_boot
-```
-
-**Bootstrap with multiple outcomes:**
-
-```stata
-capture program drop psmatch_boot_multi
-program define psmatch_boot_multi, rclass
-    quietly logit treatment age education income married
-    quietly predict ps_temp, pr
-    quietly psmatch2 treatment, pscore(ps_temp) ///
-        outcome(earnings employment wage) neighbor(1) common
-    matrix att_vec = r(att)
-    return scalar att_earnings = att_vec[1,1]
-    return scalar att_employment = att_vec[1,2]
-    return scalar att_wage = att_vec[1,3]
-    drop ps_temp
-end
-
-bootstrap r(att_earnings) r(att_employment) r(att_wage), ///
-    reps(1000) seed(12345): psmatch_boot_multi
-```
+- use psmatch2's `ai(#)` option, where # is the number of neighbours used to estimate the conditional outcome variance. When psmatch2 estimates the propensity score itself (not with `pscore()`), `ai(#)` also applies the Abadie-Imbens (2016) correction for the estimated score, unless `caliper`, `ties`, `noreplacement`, `samplevar` or `altvariance` is given; or
+- use `teffects psmatch`, whose standard errors account for the estimated propensity score.
 
 ## Complete Analysis Template
 
 ```stata
+version 19
 clear all
 set more off
-version 17
 set seed 20231123
 log using "psm_analysis.log", replace text
 
@@ -548,7 +500,10 @@ count if pscore < 0.01 | pscore > 0.99
 quietly summarize pscore
 local caliper = 0.25 * r(sd)
 
-// 4. MATCHING (try multiple methods)
+// 4. MATCHING (try multiple methods), with the rows in a random order:
+// psmatch2 breaks ties by row order, and the seed above decides this order
+generate double sortkey = runiform()
+sort sortkey
 
 // NN(1:1)
 psmatch2 `treatment', outcome(`outcome') pscore(pscore) ///
@@ -586,18 +541,9 @@ psgraph
 regress `outcome' `treatment' `covariates' ///
     if _support==1 [aweight=_weight], vce(robust)
 
-// 7. BOOTSTRAP SE
-capture program drop psmatch_boot
-program define psmatch_boot, rclass
-    quietly logit `treatment' `covariates' c.age#c.age c.income#c.income
-    quietly predict ps_temp, pr
-    quietly psmatch2 `treatment', outcome(`outcome') pscore(ps_temp) ///
-        neighbor(1) caliper(`caliper') common
-    return scalar att = r(att)
-    drop ps_temp
-end
-
-bootstrap r(att), reps(1000) seed(12345): psmatch_boot
+// 7. STANDARD ERRORS: Abadie-Imbens, not the bootstrap (see Standard Errors)
+teffects psmatch (`outcome') (`treatment' `covariates' c.age#c.age c.income#c.income, logit), ///
+    atet nn(1) caliper(`caliper')
 
 // 8. SENSITIVITY ANALYSIS
 foreach c of numlist 0.01 0.025 0.05 0.075 0.1 {
@@ -647,12 +593,13 @@ regress employment treated post treat_post ///
 2. **Ignoring common support** -- always use `common` option and check `psgraph`
 3. **Not checking balance** -- always run `pstest` after matching
 4. **Over-fitting propensity score** -- goal is balance, not prediction
-5. **Trusting analytic SEs** -- bootstrap to account for pscore estimation
+5. **Trusting the default SEs** -- use `ai(#)` or `teffects psmatch`; do not bootstrap nearest-neighbour matching
 6. **Not testing sensitivity** to caliper, K, and specification
-7. **Order dependency with `noreplacement`** -- always `set seed` before
+7. **Order dependency** (ties, `noreplacement`) -- sort the rows in a random order after a fixed seed before matching
 
 ## Key References
 
 - `help psmatch2` / `help pstest` / `help teffects`
 - Caliendo & Kopeinig (2008): practical PSM guidance
 - Abadie & Imbens (2006, 2016): matching standard errors
+- Abadie & Imbens (2008): the bootstrap is not valid for nearest-neighbour matching
