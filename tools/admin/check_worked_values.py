@@ -1,0 +1,165 @@
+"""Compute the worked values of a pack's examples, and rerun the work reports' `## Worked values` tables (R113).
+
+Usage:
+  python tools/admin/check_worked_values.py --compute FILE ANCHOR --measure fgt0|fgt1|fgt2 [--line Z]
+         [--unit household|person] [--level person|household] [--size COL] [--welfare COL] [--weight COL]
+  python tools/admin/check_worked_values.py [--project PATH]
+
+--compute reads the example that ANCHOR names (the line that holds it, down to the next heading of the same
+or a higher level) and computes the FGT measure of its welfare values. The data are a Stata `input ... end`
+block, or vectors such as `welfare = c(...)` or `"welfare": [...]`; the line is --line or the one number the
+example assigns to a name that holds `line` or is `z`. The rules:
+- a unit exactly at the line is not poor: poor means welfare strictly below the line;
+- an example that gives no weights weights each unit equally; the population is every unit it lists;
+- the row unit comes from --unit or the example ("one row per household" or "one row per person"), and the
+  error is to state neither; on rows of households the example or --level says whether the measure is
+  person-level or household-level;
+- a person-level measure on rows of households weights each household by its weight times its size (--size,
+  or a column hhsize, hh_size, household_size or size) and stops with an error when there is no size; a measure
+  on rows of persons, or a household-level one, uses the weight as it is;
+- a missing or NaN welfare or weight, or a negative welfare, stops with an error, unless the example states
+  its rule: "missing welfare or weight are dropped", "negative welfare is set to zero", "is kept", "is dropped".
+With no option, each row of each `## Worked values` table under `.cg-docs/work-reports/` (columns File, Anchor
+text, Measure, Value, Record) is rerun: its record must exist, exit 0 and hold this script's --compute on the
+row's file and anchor; the rerun must give the row's value at its decimals, and the value must show in the
+example. Exit code 1 on any problem or when no work report holds such a table; 2 on a --compute error.
+"""
+import json
+import math
+import re
+import shlex
+import sys
+from pathlib import Path
+
+HUB = Path(__file__).resolve().parents[2]
+TYPES = {"byte", "int", "long", "float", "double", "strl"}
+COLUMNS = {"welfare": ("welfare", "income", "consumption", "y"), "weight": ("weight", "wgt", "w", "hhweight", "pw"),
+           "size": ("hhsize", "hh_size", "household_size", "size")}
+OPTIONS = ("line", "unit", "level", "size", "welfare", "weight")
+
+
+class WorkedValueError(ValueError):
+    pass
+
+
+def example(path, anchor):
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    start = next((n for n, line in enumerate(lines) if anchor in line), None)
+    if start is None:
+        raise WorkedValueError(f"{path} holds no line with {anchor!r}")
+    level = len(re.match(r"#*", lines[start]).group(0)) or 7
+    end = next((n for n in range(start + 1, len(lines)) if re.match(r"#{1,%d} " % min(level, 6), lines[n])), len(lines))
+    return "\n".join(lines[start:end])
+
+
+def number(text):
+    text = text.strip().strip("'\"")
+    if text in (".", "NA", "None", "null", "") or re.fullmatch(r"\.[a-z]", text):
+        return None
+    return math.nan if text.lower() in ("nan", "nan_real_", "float('nan')", "np.nan") else float(text)
+
+
+def data(text):
+    """Each column of the example's data, by name."""
+    columns = {}
+    for head, body in re.findall(r"(?m)^\s*input\s+(.+)\n((?:.*\n)*?)\s*end\s*$", text):
+        names = [n for n in head.split() if n.lower() not in TYPES and not re.fullmatch(r"str\d+", n)]
+        rows = [row.split() for row in body.splitlines() if row.strip()]
+        columns.update({name: [number(row[i]) for row in rows] for i, name in enumerate(names)})
+    for name, values in re.findall(r"[\"']?(\w+)[\"']?\s*[=:]\s*(?:c\(|\[)([^\])]*)[\])]", text):
+        columns.setdefault(name, [number(v) for v in values.split(",")])
+    return columns
+
+
+def stated(text, pattern):
+    return re.search(pattern, text, re.I) is not None
+
+
+def compute(path, anchor, measure, **options):
+    text = example(path, anchor)
+    alpha = {"fgt0": 0, "fgt1": 1, "fgt2": 2}.get(measure)
+    columns = data(text)
+    pick = {k: options.get(k) or next((c for c in names if c in columns), None) for k, names in COLUMNS.items()}
+    if alpha is None or pick["welfare"] not in columns:
+        raise WorkedValueError(f"no {measure!r} or no welfare column in the example at {anchor!r}")
+    lines = {float(v) for v in re.findall(r"(?mi)\b(?:local|global|scalar)?\s*\w*(?:line\w*|\bz)\s*(?:<-|=)?\s+"
+                                         r"(\d+(?:\.\d+)?)\s*$", text)}
+    if options.get("line") is None and len(lines) != 1:
+        raise WorkedValueError(f"the example at {anchor!r} gives {len(lines)} lines; give one with --line")
+    line = float(options.get("line") or lines.pop())
+    unit = options.get("unit") or next((u for u in ("household", "person")
+                                         if stated(text, rf"one row per {u}")), None)
+    level = options.get("level") or next((v for v in ("person", "household") if stated(text, rf"{v}-level")), None)
+    if unit is None or (unit == "household" and level is None):
+        raise WorkedValueError("state the row unit (one row per household or per person) and, on rows of "
+                               "households, whether the measure is person-level or household-level")
+    if unit == "household" and level == "person" and pick["size"] not in columns:
+        raise WorkedValueError("a person-level measure on rows of households needs the household size (--size)")
+    welfare = columns[pick["welfare"]]
+    weight = columns.get(pick["weight"]) or [1.0] * len(welfare)
+    size = columns[pick["size"]] if unit == "household" and level == "person" else [1.0] * len(welfare)
+    units = []
+    for y, w, n in zip(welfare, weight, size):
+        gone = any(v is None or math.isnan(v) for v in (y, w, n))
+        if gone and not stated(text, r"missing [^.\n]*\b(?:is|are) dropped"):
+            raise WorkedValueError("a missing or NaN welfare, weight or size, and the example states no rule for it")
+        if not gone and y < 0:
+            rule = re.search(r"negative welfare (?:is|are) (set to zero|kept|dropped)", text, re.I)
+            if not rule:
+                raise WorkedValueError("a negative welfare, and the example states no rule for it")
+            y = 0.0 if rule.group(1).lower() == "set to zero" else None if rule.group(1).lower() == "dropped" else y
+        if not gone and y is not None:
+            units.append((y, w * n))
+    return sum(w * ((line - y) / line) ** alpha for y, w in units if y < line) / sum(w for _, w in units)
+
+
+def command_options(command):
+    words = shlex.split(command)
+    at = next(n for n, w in enumerate(words) if w.endswith("check_worked_values.py"))
+    path, anchor, words = words[at + 2], words[at + 3], words[at + 4:]
+    given = dict(zip(words[::2], words[1::2]))
+    return path, anchor, given.get("--measure"), {k: given.get(f"--{k}") for k in OPTIONS if f"--{k}" in given}
+
+
+def rerun(project):
+    """Each problem of each row of the `## Worked values` tables of the work reports."""
+    project, problems, rows = Path(project), [], []
+    for report in sorted((project / ".cg-docs" / "work-reports").glob("*.md")):
+        part = re.split(r"(?m)^## Worked values\s*$", report.read_text(encoding="utf-8"), maxsplit=1)[1:]
+        for line in part[0].split("\n## ", 1)[0].splitlines() if part else []:
+            cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+            if len(cells) == 5 and cells[0] != "File" and not set(cells[0]) <= set("-: "):
+                rows.append((report.name, *cells))
+    for name, file, anchor, measure, value, record in rows:
+        where = f"{name}: {file} at {anchor!r}"
+        try:
+            ran = json.loads((project / record).read_text(encoding="utf-8"))
+            path, said, measured, options = command_options(ran.get("command", ""))
+            if ran.get("exit") != 0 or (path, said, measured) != (file, anchor, measure):
+                problems.append(f"{where}: its record did not exit 0 or is not --compute on this file and anchor")
+                continue
+            got, places = compute(project / file, anchor, measure, **options), len(value.split(".")[-1])
+            if abs(got - float(value)) > 0.5 * 10 ** -places or value not in example(project / file, anchor):
+                problems.append(f"{where}: the rerun gives {got:.{places}f}, or {value} is not in the example")
+        except (OSError, ValueError, StopIteration, IndexError) as error:
+            problems.append(f"{where}: {error}")
+    return problems if rows else ["no work report under .cg-docs/work-reports holds a ## Worked values table"]
+
+
+def main(argv):
+    if argv[:1] == ["--compute"]:
+        path, anchor, measure, options = command_options(shlex.join(["check_worked_values.py", *argv]))
+        try:
+            print(compute(path, anchor, measure, **options))
+        except (OSError, WorkedValueError) as error:
+            print(f"ERROR {error}")
+            return 2
+        return 0
+    problems = rerun(Path(argv[argv.index("--project") + 1]) if "--project" in argv else HUB)
+    for problem in problems:
+        print(f"ERROR {problem}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
