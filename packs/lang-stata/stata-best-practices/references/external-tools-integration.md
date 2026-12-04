@@ -151,9 +151,11 @@ stata.run("""
 
 ### The rcall Package
 
+Install the `github` command once, from its page (haghish.github.io/github), and then `rcall` with it; the
+do-file of the analysis installs nothing.
+
 ```stata
-* Install from GitHub
-net install github, from("https://haghish.github.io/github/")
+* Once, before the analysis
 github install haghish/rcall
 
 * Execute R command
@@ -316,7 +318,7 @@ texdoc close
 
 ```stata
 program define latex_report
-    version 16
+    version 19
     syntax using/, dataset(string) outcome(string) predictors(string)
 
     use "`dataset'", clear
@@ -508,15 +510,18 @@ odbc load, ///
 
 ### JDBC Connections (Stata 15+)
 
+The user name and password come from environment variables that the user sets outside the project, never
+from the do-file.
+
 ```stata
 set java_heapmax 1g
 
-jdbc connect jdbc:mysql://localhost:3306/mydb, ///
-    user(username) password(password)
+local db_user : env DB_USER
+local db_pass : env DB_PASSWORD
+jdbc connect, jar("<driver_jar>") driverclass("<driver_class>") ///
+    url("<database_url>") user("`db_user'") password("`db_pass'")
 
 jdbc load, exec("SELECT * FROM sales WHERE year = 2023") clear
-
-jdbc disconnect
 ```
 
 ---
@@ -526,21 +531,26 @@ jdbc disconnect
 ### Simple Downloads with copy
 
 ```stata
-copy "https://example.com/data.csv" "local_data.csv", replace
+local source "<data_url>"              // the address of the file to download
+copy "`source'" "local_data.csv", replace
 import delimited "local_data.csv", clear
 ```
 
 ### API Integration with Python
 
+The access token comes from an environment variable, never from the code; the address is a Stata local.
+
 ```stata
+local api_url "<api_url>"
 python:
+import os
 import requests
-import json
 from sfi import Data, Macro
 
-url = "https://api.example.com/data"
-params = {'key': 'YOUR_API_KEY', 'format': 'json'}
-response = requests.get(url, params=params)
+url = Macro.getLocal("api_url")
+auth = os.environ["DATA_API_TOKEN"]
+response = requests.get(url, headers={'Authorization': f'Bearer {auth}'}, params={'format': 'json'})
+response.raise_for_status()
 
 data = response.json()
 ids = [item['id'] for item in data['results']]
@@ -556,21 +566,23 @@ end
 
 ```stata
 capture program drop api_get
+if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define api_get
-    version 16
-    syntax, url(string) [key(string) params(string)]
+    version 19
+    syntax, url(string) [tokenenv(string) params(string)]
 
     python:
+    import os
     import requests
     from sfi import Macro
 
     url = Macro.getLocal("url")
-    api_key = Macro.getLocal("key")
+    token_var = Macro.getLocal("tokenenv")
     params_str = Macro.getLocal("params")
 
     headers = {}
-    if api_key:
-        headers['Authorization'] = f'Bearer {api_key}'
+    if token_var:
+        headers['Authorization'] = f'Bearer {os.environ[token_var]}'
 
     params = {}
     if params_str:
@@ -587,23 +599,24 @@ program define api_get
     end
 end
 
-api_get, url("https://api.example.com/data") ///
-    key("your_api_key") params("limit=100,offset=0")
+local api_url "<api_url>"
+api_get, url("`api_url'") tokenenv("DATA_API_TOKEN") params("limit=100,offset=0")
 ```
 
 ### Automated Data Updates from Web
 
 ```stata
 program define update_from_web
-    version 16
+    version 19
     syntax, source(string) destination(string)
 
     copy "`source'" "temp_download.csv", replace
     import delimited "temp_download.csv", clear
     assert _N > 0
 
-    generate download_date = clock("`c(current_date)' `c(current_time)'", "DMY hms")
-    format download_date %tc
+    * No time stamp from the clock: it would make each run's data differ.
+    * Record the source instead.
+    label data "Downloaded from `source'"
 
     save "`destination'", replace
     erase "temp_download.csv"
@@ -726,13 +739,13 @@ Inline expressions in dyndoc: `` `s c(current_date)' ``, `` `%6.2f _b[mpg]' ``
 
 ```stata
 program define markdown_report
-    version 16
+    version 19
     syntax using/, dataset(string) outcome(string) predictors(string)
 
     file open md using "`using'", write replace
 
     file write md "# Automated Analysis Report" _n _n
-    file write md "**Date**: `c(current_date)'" _n _n
+    file write md "**Data**: `dataset'" _n _n
 
     use "`dataset'", clear
 
@@ -766,6 +779,8 @@ end
 
 ```stata
 file open gitignore using ".gitignore", write replace
+file write gitignore "*.dta" _n              // data stay out of git (P12)
+file write gitignore "data/" _n
 file write gitignore "*.log" _n
 file write gitignore "*.smcl" _n
 file write gitignore "*.dta~" _n
@@ -779,33 +794,26 @@ file close gitignore
 
 ### Git Commands from Stata
 
+Commit code, not data: stage files by name, and leave `git add .`, a commit of a `.dta` file and a push to the
+terminal, where you see what each one takes. From a do-file, only read the state of the repository.
+
 ```stata
-! git init
-! git add .
-! git commit -m "Initial commit"
-! git checkout -b analysis-update
 ! git status
-! git pull origin main
-! git push origin main
+! git diff --stat
+! git log --oneline -5
 ```
 
-### Automated Git Save Program
+### Saving Data and Committing Code
 
-```stata
-program define git_save
-    syntax using/, message(string)
-    save "`using'", replace
-    ! git add "`using'"
-    ! git commit -m "`message'"
-    display "File saved and committed: `using'"
-end
-```
+`save` writes the data; git holds the do-files that make them. A program that saves a dataset and commits it
+puts data into the history, where it stays even after a later commit deletes it. Commit the do-file instead,
+from the terminal.
 
 ### Versioned Analysis Pipeline
 
 ```stata
 program define versioned_analysis
-    version 16
+    version 19
     syntax, project(string) [branch(string)]
 
     cd "`project'"
@@ -814,20 +822,18 @@ program define versioned_analysis
         ! git checkout -b `branch'
     }
 
+    * Each step commits its do-file only; the data it writes stay out of git
     do "code/01_import.do"
-    ! git add "code/01_import.do" "data/imported.dta"
+    ! git add "code/01_import.do"
     ! git commit -m "Data import completed"
 
     do "code/02_clean.do"
-    ! git add "code/02_clean.do" "data/clean.dta"
+    ! git add "code/02_clean.do"
     ! git commit -m "Data cleaning completed"
 
     do "code/03_analysis.do"
-    ! git add "code/03_analysis.do" "output/*"
+    ! git add "code/03_analysis.do"
     ! git commit -m "Analysis completed"
-
-    local date = subinstr("`c(current_date)'", " ", "-", .)
-    ! git tag -a "analysis-`date'" -m "Analysis completed on `c(current_date)'"
 end
 ```
 
@@ -864,8 +870,9 @@ ado describe estout        // describe specific package
 
 ### GitHub Package Installation
 
+Install the `github` command once, from its page (haghish.github.io/github):
+
 ```stata
-net install github, from("https://haghish.github.io/github/")
 github install haghish/markdoc
 github install gtools-econ/stata-gtools
 github update markdoc
@@ -879,7 +886,7 @@ github install user/package, version("abc123def")  // specific commit
 ```stata
 * File: mypackage.ado
 program define mypackage
-    version 16.0
+    version 19
     syntax varlist [if] [in], [options]
     display "Running mypackage"
     summarize `varlist' `if' `in'
