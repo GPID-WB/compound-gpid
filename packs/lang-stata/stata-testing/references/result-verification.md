@@ -22,12 +22,12 @@ assert _b[1.urban] > 0
 For complex specifications, store coefficients in locals for readable assertions:
 
 ```stata
-local b_income = _b[log_income]
-local se_income = _se[log_income]
+local b_elast = _b[log_income]
+local se_elast = _se[log_income]
 
-assert `b_income' > 0
-assert `b_income' < 2.0
-assert `se_income' < 0.5    // standard error not unreasonably large
+assert `b_elast' > 0
+assert `b_elast' < 2.0
+assert `se_elast' < 0.5    // standard error not unreasonably large
 ```
 
 ## Precision-Aware Comparison with `reldif`
@@ -45,7 +45,7 @@ assert reldif(_b[treatment], 0.0342) < 1e-6
 assert abs(_b[treatment] - 0.0342) < 0.0001
 ```
 
-Use `reldif` when the expected value is well away from zero; use `abs()` tolerance when the value may be near zero (to avoid division by near-zero in `reldif`).
+Use `reldif` when the expected value is well away from zero. Near zero, `reldif` acts as an absolute difference, since it divides by `|b| + 1`, which is then close to 1; use `abs()` with a tolerance you choose when that is what you mean.
 
 ## Statistical Significance Checks
 
@@ -121,23 +121,31 @@ FGT indices must satisfy mathematical properties:
 
 ```stata
 * After computing poverty measures
-* Requires: ssc install povdeco (or equivalent). Return names (head_count, poverty_gap,
-* poverty_severity) are povdeco-specific. Other packages: r(p0)/r(FGT0), r(p1), r(p2) — check help.
-poverty welfare [aw=weight], line(`poverty_line')
+* Requires povdeco (SSC), which returns r(fgt0), r(fgt1) and r(fgt2).
+* The poverty command (SSC) sets no r() results: checks on it compare missing values and pass.
+* <lower_line>: <ppp_year> PPP dollars per person per day
+povdeco welfare [aw=weight], pline(<lower_line>)
+local fgt0 = r(fgt0)
+local fgt1 = r(fgt1)
+local fgt2 = r(fgt2)
+
+* Assert each result is there: a missing value passes every comparison below
+assert !missing(`fgt0', `fgt1', `fgt2')
 
 * Assert FGT0 (headcount) is a proportion
-assert inrange(r(head_count), 0, 1)
+assert inrange(`fgt0', 0, 1)
 
-* Assert FGT1 (poverty gap) ≤ FGT0 (poverty gap ≤ headcount always)
-assert r(poverty_gap) <= r(head_count)
+* Assert FGT1 (poverty gap) ≤ FGT0 (true when no welfare is negative)
+assert `fgt1' <= `fgt0'
 
-* Assert FGT2 (squared gap) ≤ FGT1
-assert r(poverty_severity) <= r(poverty_gap)
+* Assert FGT2 (squared gap) ≤ FGT1 (true when no welfare is negative)
+assert `fgt2' <= `fgt1'
 
 * Assert monotonicity: higher line → higher headcount
-local hc_190 = r(head_count)
-poverty welfare [aw=weight], line(3.20)
-assert r(head_count) >= `hc_190'
+* <upper_line>, above <lower_line>: <ppp_year> PPP dollars per person per day
+povdeco welfare [aw=weight], pline(<upper_line>)
+assert !missing(r(fgt0))
+assert r(fgt0) >= `fgt0'
 ```
 
 ## Checking Scalar Results from Stored Returns

@@ -16,6 +16,7 @@ Examples focus on **testing the analysis**, not on performing it. Adapt the plac
 **Test goal**: Verify FGT0/FGT1/FGT2 satisfy mathematical properties and are reproducible.
 
 ```stata
+version 19
 /* ============================================================
    TEST: FGT Poverty Indices
    File: tests/test_poverty_indices.do
@@ -38,46 +39,87 @@ assert welfare >= 0
 // ---- 2. EXECUTE ----
 preserve
 
-local poverty_line = 2.15    // 2017 USD/day
+* <lower_line>, below <upper_line>: <ppp_year> PPP dollars per person per day
+local lower_line <lower_line>
+* <upper_line>, above <lower_line>: <ppp_year> PPP dollars per person per day
+local upper_line <upper_line>
 
-quietly poverty welfare [aw=weight], line(`poverty_line')
-local fgt0 = r(head_count)
-local fgt1 = r(poverty_gap)
-local fgt2 = r(poverty_severity)
+* povdeco (SSC) returns r(fgt0) to r(fgt2); the poverty command (SSC) sets no r() results
+quietly povdeco welfare [aw=weight], pline(`lower_line')
+local fgt0 = r(fgt0)
+local fgt1 = r(fgt1)
+local fgt2 = r(fgt2)
+
+* A missing result would pass every comparison below: stop on it first
+assert !missing(`fgt0', `fgt1', `fgt2')
 
 // ---- 3. VERIFY ----
 
 * FGT0: headcount rate is a proportion
 capture assert inrange(`fgt0', 0, 1)
-if _rc { local ++tests_failed ; display as error "FAIL: FGT0 = `fgt0' not in [0,1]" }
-else   { local ++tests_passed ; display as text  "PASS: FGT0 in [0,1]" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: FGT0 = `fgt0' not in [0,1]"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: FGT0 in [0,1]"
+}
 
-* FGT1 ≤ FGT0 (poverty gap ≤ headcount — mathematical property)
+* FGT1 ≤ FGT0 (poverty gap ≤ headcount when no welfare is negative, as SETUP asserts)
 capture assert `fgt1' <= `fgt0'
-if _rc { local ++tests_failed ; display as error "FAIL: FGT1 (`fgt1') > FGT0 (`fgt0')" }
-else   { local ++tests_passed ; display as text  "PASS: FGT1 ≤ FGT0" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: FGT1 (`fgt1') > FGT0 (`fgt0')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: FGT1 ≤ FGT0"
+}
 
-* FGT2 ≤ FGT1 (severity ≤ gap — mathematical property)
+* FGT2 ≤ FGT1 (severity ≤ gap when no welfare is negative)
 capture assert `fgt2' <= `fgt1'
-if _rc { local ++tests_failed ; display as error "FAIL: FGT2 (`fgt2') > FGT1 (`fgt1')" }
-else   { local ++tests_passed ; display as text  "PASS: FGT2 ≤ FGT1" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: FGT2 (`fgt2') > FGT1 (`fgt1')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: FGT2 ≤ FGT1"
+}
 
 * Monotonicity: higher line → weakly higher headcount
-quietly poverty welfare [aw=weight], line(3.65)
-local fgt0_365 = r(head_count)
+quietly povdeco welfare [aw=weight], pline(`upper_line')
+local fgt0_upper = r(fgt0)
 
-capture assert `fgt0_365' >= `fgt0'
-if _rc { local ++tests_failed ; display as error "FAIL: headcount(3.65) < headcount(2.15)" }
-else   { local ++tests_passed ; display as text  "PASS: monotonicity holds" }
+capture assert !missing(`fgt0_upper') & `fgt0_upper' >= `fgt0'
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: headcount at the upper line below the headcount at the lower line"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: monotonicity holds"
+}
 
 * Headcount is plausible for this context (not 0% or 100%)
 capture assert `fgt0' > 0.01
-if _rc { local ++tests_failed ; display as error "FAIL: FGT0 suspiciously low (`fgt0')" }
-else   { local ++tests_passed }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: FGT0 suspiciously low (`fgt0')"
+}
+else {
+    local ++tests_passed
+}
 
 capture assert `fgt0' < 0.99
-if _rc { local ++tests_failed ; display as error "FAIL: FGT0 suspiciously high (`fgt0')" }
-else   { local ++tests_passed }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: FGT0 suspiciously high (`fgt0')"
+}
+else {
+    local ++tests_passed
+}
 
 restore
 
@@ -97,6 +139,7 @@ assert `tests_failed' == 0
 **Test goal**: Verify PPP conversion factors are aligned to correct vintage and conversion produces valid welfare values.
 
 ```stata
+version 19
 /* ============================================================
    TEST: PPP Conversion
    File: tests/test_ppp_conversion.do
@@ -110,41 +153,66 @@ use "${root_data}/raw/survey_lcu.dta", clear
 
 * Input validation
 isid welfare_id
-confirm numeric variable welfare_lcu weight ppp_2017
+* ppp_<ppp_year>: PPP conversion factor of <ppp_year>, local currency units per PPP dollar
+confirm numeric variable welfare_lcu weight ppp_<ppp_year>
 assert !missing(welfare_lcu) if !missing(weight)
-assert !missing(ppp_2017)
+assert !missing(ppp_<ppp_year>)
 
 // ---- 2. EXECUTE ----
 preserve
 
 * Apply PPP conversion
-* welfare_lcu must be ANNUAL (LCU per year); / ppp_2017 converts to 2017 USD; / 365 gives daily
-gen welfare_ppp = welfare_lcu / ppp_2017 / 365
+* welfare_lcu must be ANNUAL (LCU per year); / ppp_<ppp_year> converts to <ppp_year> PPP dollars; / 365 gives daily
+gen welfare_ppp = welfare_lcu / ppp_<ppp_year> / 365
 assert welfare_ppp < 500 if !missing(welfare_ppp)    // plausibility: < $500/day
 
 // ---- 3. VERIFY ----
 
 * PPP factors are positive and in plausible range
-count if ppp_2017 <= 0
+count if ppp_<ppp_year> <= 0
 capture assert r(N) == 0
-if _rc { local ++tests_failed ; display as error "FAIL: non-positive PPP factors found" }
-else   { local ++tests_passed ; display as text  "PASS: all PPP factors positive" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: non-positive PPP factors found"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: all PPP factors positive"
+}
 
-capture assert inrange(ppp_2017, 0.01, 10000)
-if _rc { local ++tests_failed ; display as error "FAIL: PPP outside [0.01, 10000]" }
-else   { local ++tests_passed ; display as text  "PASS: PPP in plausible range" }
+capture assert inrange(ppp_<ppp_year>, 0.01, 10000)
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: PPP outside [0.01, 10000]"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: PPP in plausible range"
+}
 
 * Converted welfare is non-negative
 count if welfare_ppp < 0
 capture assert r(N) == 0
-if _rc { local ++tests_failed ; display as error "FAIL: `r(N)' negative welfare_ppp values" }
-else   { local ++tests_passed ; display as text  "PASS: no negative welfare_ppp" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: `r(N)' negative welfare_ppp values"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: no negative welfare_ppp"
+}
 
 * No missing welfare_ppp where welfare_lcu is present
 count if missing(welfare_ppp) & !missing(welfare_lcu)
 capture assert r(N) == 0
-if _rc { local ++tests_failed ; display as error "FAIL: missing welfare_ppp where lcu present" }
-else   { local ++tests_passed ; display as text  "PASS: no unexpected missing in welfare_ppp" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: missing welfare_ppp where lcu present"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: no unexpected missing in welfare_ppp"
+}
 
 * Row count unchanged (conversion must not drop rows)
 local n_before = _N
@@ -170,6 +238,7 @@ assert `tests_failed' == 0
 **Test goal**: Verify survey design is correctly specified and weighted estimates are plausible.
 
 ```stata
+version 19
 /* ============================================================
    TEST: Survey-Weighted Mean Income
    File: tests/test_survey_estimates.do
@@ -195,29 +264,56 @@ svy: mean welfare
 
 local mean_est  = e(b)[1,1]
 local mean_se   = sqrt(e(V)[1,1])
-local deff      = e(deff)[1,1]    // [1,1] = first variable; e(deff) is a matrix for multi-variable svy: mean
+
+* svy: mean stores no design effect; estat effects computes it and returns it in r(deff)
+estat effects
+local deff      = el(r(deff), 1, 1)    // (1,1) = first variable
 
 // ---- 3. VERIFY ----
 
 * Mean is positive
 capture assert `mean_est' > 0
-if _rc { local ++tests_failed ; display as error "FAIL: non-positive mean welfare" }
-else   { local ++tests_passed ; display as text  "PASS: mean welfare positive" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: non-positive mean welfare"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: mean welfare positive"
+}
 
 * Standard error is smaller than mean (CV < 100%)
 capture assert `mean_se' < `mean_est'
-if _rc { local ++tests_failed ; display as error "FAIL: SE >= mean (CV ≥ 100%)" }
-else   { local ++tests_passed ; display as text  "PASS: SE < mean" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: SE >= mean (CV ≥ 100%)"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: SE < mean"
+}
 
 * Design effect is plausible (between 1 and 20)
 capture assert inrange(`deff', 0.5, 30)    // DEFF < 1 is valid for calibrated/post-stratified weights
-if _rc { local ++tests_failed ; display as error "FAIL: DEFF = `deff' outside [0.5,30]" }
-else   { local ++tests_passed ; display as text  "PASS: DEFF in plausible range" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: DEFF = `deff' outside [0.5,30]"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: DEFF in plausible range"
+}
 
 * Sample size is adequate
 capture assert e(N) >= 100
-if _rc { local ++tests_failed ; display as error "FAIL: sample too small (N = `e(N)')" }
-else   { local ++tests_passed ; display as text  "PASS: N = `e(N)'" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: sample too small (N = `e(N)')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: N = `e(N)'"
+}
 
 restore
 
@@ -239,6 +335,7 @@ assert `tests_failed' == 0
 **Test goal**: Verify pre-treatment parallel trends and bound treatment effect magnitude.
 
 ```stata
+version 19
 /* ============================================================
    TEST: DiD Specification
    File: tests/test_did.do
@@ -278,8 +375,14 @@ testparm i.treated#i.year
 local p_pretrend = r(p)
 
 capture assert `p_pretrend' > 0.05
-if _rc { local ++tests_failed ; display as error "FAIL: pre-trends p = `p_pretrend' (parallel trends violated)" }
-else   { local ++tests_passed ; display as text  "PASS: pre-trends p = `p_pretrend'" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: pre-trends p = `p_pretrend' (parallel trends violated)"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: pre-trends p = `p_pretrend'"
+}
 
 restore
 
@@ -294,24 +397,48 @@ local se_did = _se[1.treated#1.post_period]
 
 * Treatment effect sign is positive (program expected to increase outcome)
 capture assert `b_did' > 0
-if _rc { local ++tests_failed ; display as error "FAIL: treatment effect negative (`b_did')" }
-else   { local ++tests_passed ; display as text  "PASS: treatment effect positive" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: treatment effect negative (`b_did')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: treatment effect positive"
+}
 
 * Treatment effect is statistically significant at 10%
 test 1.treated#1.post_period = 0
 capture assert r(p) < 0.10
-if _rc { local ++tests_failed ; display as error "FAIL: treatment effect not significant (p = `r(p)')" }
-else   { local ++tests_passed ; display as text  "PASS: treatment significant at 10%" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: treatment effect not significant (p = `r(p)')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: treatment significant at 10%"
+}
 
 * Magnitude is plausible (< 50 pp for a binary outcome)
 capture assert abs(`b_did') < 0.50
-if _rc { local ++tests_failed ; display as error "FAIL: implausibly large effect (`b_did')" }
-else   { local ++tests_passed ; display as text  "PASS: effect magnitude plausible" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: implausibly large effect (`b_did')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: effect magnitude plausible"
+}
 
 * Sufficient observations
 capture assert e(N) >= 200
-if _rc { local ++tests_failed ; display as error "FAIL: N too small (N = `e(N)')" }
-else   { local ++tests_passed ; display as text  "PASS: N = `e(N)'" }
+if _rc {
+    local ++tests_failed
+    display as error "FAIL: N too small (N = `e(N)')"
+}
+else {
+    local ++tests_passed
+    display as text  "PASS: N = `e(N)'"
+}
 
 restore
 
