@@ -149,12 +149,30 @@ OPEN_MARK = (r"(?<![\"'])\b[A-Z0-9_-]*(TBD|TODO|FIXME|XXX|PENDING|PLACEHOLDER)[A
 NO_SOURCE = (r"(none|no source|nowhere|not (found|checked|looked up|verified)|guess(ed)?|my guess|"
              r"assum(ed|ption)|(from )?memory|(general|common) knowledge|i think|i believe|presumably|"
              r"ninguna|ninguno|sin fuente)(?!\w)")
+# The actions that cannot be undone (R70): D2 of #267's intent, the database or the store of Q19 and the push of
+# R112. It is the meaning of the fact irreversible, the rule of repro on writing over an output reads it, and
+# quick.md and rule 3 of worker.md write each item as it reads here. A commit or a push to the working branch, and
+# a comment on this project's own issues and tasks, are not on it (D2, D12).
+CANNOT_BE_UNDONE = (
+    "deleting or overwriting data or a file that no commit or copy holds",
+    "a merge or a push into main or into another shared branch that is not the working branch",
+    "a tag or a release",
+    "publishing a package, a dataset, a report, a site or an announcement",
+    "an email or a message to people, a comment on another project's tracker included",
+    "rewriting shared git history",
+    "changing access or credentials",
+    "a transfer or a rename of the repository",
+    "reading a dataset that no data rule and no data register of the plan clears",
+    "changing a database or a store outside the project, other than this project's own issues, labels, comments and "
+    "ClickUp tasks and dates",
+    "a push that cg.py check-push fails on",
+)
 # What the agent declares about a piece of work, each with what a yes means. tier adds what code
 # can work out: whether this coding agent may read each data file, and the number of files.
 FACTS = {
     "number": "it computes a number someone will read, or can change one",
     "personal": "it touches personal data, credentials or access rights",
-    "irreversible": "it deletes or overwrites data, or does something that cannot be undone",
+    "irreversible": "it does an action that cannot be undone: " + "; ".join(CANNOT_BE_UNDONE),
     "interface": "it adds or upgrades a dependency, or alters something other code or other people rely on",
     "choice": "it needs a choice between real alternatives that the human has not made",
     "no-check": "no check would fail if the change were wrong",
@@ -2180,8 +2198,10 @@ def cmd_repro(args) -> int:
     if unnamed or loose and not (tier[1].get("facts", {}).get("irreversible") == "yes"  # stop rule 1, its yes for
                                  and "repro" not in kinds[len(kinds) - kinds[::-1].index("tier"):]):  # one run (#230)
         return say([f"the runs would write over outputs that no commit holds as they now are and that no recorded run "
-                    f"of this work wrote: {', '.join(unnamed or loose)}. That is section 5, rule 1 of the work "
-                    f"playbook: commit them if the human asks for it, or declare the overwrite with tier and "
+                    f"of this work wrote: {', '.join(unnamed or loose)}. That is "
+                    f"{next(a for a in CANNOT_BE_UNDONE if 'overwriting' in a)}, an action that cannot be undone, and "
+                    f"section 5, rule 1 of the work playbook: commit them if the human asks for it, or declare the "
+                    f"overwrite with tier and "
                     f"irreversible=yes, name each of them by its path under '## Risk', ask, and run repro again after "
                     f"their recorded yes"])
     if command is None:
