@@ -144,7 +144,7 @@ ANCHORS = {
            r"Never-treated \(time-invariant control\)\n[^\n]*\blong2\b"],
     "R2": [r"(?:0 or missing|0 or \.|missing) for never-treated"],
     "R3": [r"\brobust_dynamic\b"],
-    "R4": [r"didregress[^\n]*(?:\baipw\b|Stata 18)"],
+    "R4": [r"\bdidregress[^\n]*(?:\baipw\b|Stata 18)"],
     "R5": [r"\btable\b[^\n]*contents\("],
     "R6": [r"^\s*version 17\b"],
     "R7": [r"ssc install (?:usespss|import_sas|use13)\b"],
