@@ -4,7 +4,7 @@
 1. [Propensity Score Estimation](#propensity-score-estimation)
 2. [Nearest Neighbor Matching](#nearest-neighbor-matching)
 3. [Caliper Matching](#caliper-matching)
-4. [Kernel and Local Linear Matching](#kernel-and-local-linear-matching)
+4. [Weighted-Average and Local Linear Matching](#weighted-average-and-local-linear-matching)
 5. [The teffects psmatch Command](#the-teffects-psmatch-command)
 6. [The psmatch2 User-Written Command](#the-psmatch2-user-written-command)
 7. [Balance Assessment](#balance-assessment)
@@ -85,8 +85,8 @@ teffects psmatch (outcome) (treatment age education income), ///
 ssc install psmatch2
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) common
 
-* View matches
-list treatment earnings pscore _pscore _weight if _support==1 in 1/20
+* Summarize the matches
+summarize _pscore _weight _pdif if _support==1
 ```
 
 ### Matching With vs Without Replacement
@@ -153,11 +153,11 @@ foreach c of numlist 0.01 0.025 0.05 0.1 {
 
 ---
 
-## Kernel and Local Linear Matching
+## Weighted-Average and Local Linear Matching
 
-### Kernel Matching
+### Weighted-Average Matching
 
-Each treated unit matched to weighted average of all controls; weights based on distance. Kernel types: Epanechnikov (default), Gaussian, biweight, tricube.
+Each treated unit matched to weighted average of all controls; weights based on distance (psmatch2's `kernel` option). Weighting functions (`kerneltype()`): Epanechnikov (default), Gaussian (`normal`), biweight, tricube.
 
 ```stata
 * Epanechnikov kernel
@@ -190,7 +190,7 @@ display "Optimal bandwidth: `bw_opt'"
 
 ### Local Linear Matching
 
-Better boundary properties and more robust to bandwidth choice than kernel matching.
+Better boundary properties and more robust to bandwidth choice than weighted-average matching.
 
 ```stata
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
@@ -229,23 +229,25 @@ tebalance density mage    // Density plot
 ### Generate Variables After Estimation
 
 ```stata
-teffects psmatch (earnings) (training age education income), att
-predict te, te          // Individual treatment effects
-predict po0, po         // Potential outcome control
-predict po1, po tlevel  // Potential outcome treated
-predict ps, ps          // Propensity score
+* predict after psmatch needs generate(), which saves the row numbers of the nearest neighbours
+teffects psmatch (earnings) (training age education income), att generate(nn)
+predict te, te              // Individual treatment effects
+predict po0 po1, po         // Potential outcomes: control, treated
+predict ps, ps tlevel(1)    // Propensity score of the treated level
 ```
 
 ### Weights
 
-```stata
-* Sampling weights
-teffects psmatch (earnings) (training age education income) ///
-    [pweight=sampweight], att nn(1)
+`teffects psmatch` and `teffects nnmatch` accept only frequency weights (`fweight`); they refuse sampling weights (`pweight`). With survey weights, use an estimator that accepts them, such as `teffects ipw` or `teffects aipw`.
 
+```stata
 * Frequency weights
 teffects psmatch (earnings) (training age education income) ///
     [fweight=freq], att nn(1)
+
+* Survey weights: an estimator that accepts pweight
+teffects ipw (earnings) (training age education income) ///
+    [pweight=sampweight], atet
 ```
 
 ---
@@ -254,14 +256,20 @@ teffects psmatch (earnings) (training age education income) ///
 
 ### Installation and Basic Workflow
 
+`psmatch2` breaks ties in the propensity score by the order of the rows, and `set seed` alone does not change that order. Before nearest-neighbour matching, sort the rows in a random order after a fixed seed, as Step 2 does.
+
 ```stata
+version 19
 ssc install psmatch2
 
 * Step 1: Estimate propensity score
 logit treatment age education income married
 predict pscore, pr
 
-* Step 2: Perform matching
+* Step 2: Perform matching, with the rows in a random order
+set seed 12345
+generate double sortkey = runiform()
+sort sortkey
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) common
 
 * Step 3: Check balance
@@ -533,6 +541,7 @@ regress earnings treatment age education income [pweight=ipw], vce(robust)
 ### Workflow 1: Basic PSM Analysis
 
 ```stata
+version 19
 use "program_evaluation.dta", clear
 
 * Check for missing data
@@ -557,9 +566,13 @@ gen common_support = (pscore >= max(`min_treat', `min_control') & ///
 tab treatment common_support, row
 keep if common_support==1
 
-* STEP 3: Matching
+* STEP 3: Matching, with the rows in a random order (psmatch2 breaks ties by row order)
+set seed 12345
+generate double sortkey = runiform()
+sort sortkey
 psmatch2 treatment, pscore(pscore) outcome(earnings) ///
     neighbor(1) caliper(0.05) common
+local att_nn1 = r(att)
 
 * STEP 4: Balance assessment
 pstest age education income married, both graph
@@ -570,27 +583,26 @@ summarize _pdif if _support==1, detail
 tab _support treatment, row
 
 * STEP 6: Sensitivity - multiple algorithms
-estimates store nn1
+* psmatch2 returns its results in r(), not e(): keep r(att), since estimates store would not hold them
 psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(3) caliper(0.05) common
-estimates store nn3
+local att_nn3 = r(att)
 psmatch2 treatment, pscore(pscore) outcome(earnings) ///
     kernel kerneltype(epan) bwidth(0.06) common
-estimates store kernel
+local att_kernel = r(att)
 psmatch2 treatment, pscore(pscore) outcome(earnings) ///
     llr kerneltype(epan) bwidth(0.06) common
-estimates store llr
+local att_llr = r(att)
 
 * STEP 7: Bias-corrected regression
 regress earnings treatment age education income ///
     if _support==1 [aweight=_weight], vce(robust)
-estimates store matched_reg
+local att_reg = _b[treatment]
 
-* STEP 8: Report
-esttab nn1 nn3 kernel llr matched_reg, ///
-    title("Treatment Effect Estimates") ///
-    mtitles("NN(1)" "NN(3)" "Kernel" "LLR" "Reg Adj") ///
-    stats(N, labels("Observations")) ///
-    b(%9.2f) se(%9.2f) star(* 0.10 ** 0.05 *** 0.01)
+* STEP 8: Report the ATT of each method
+matrix att = (`att_nn1' \ `att_nn3' \ `att_kernel' \ `att_llr' \ `att_reg')
+matrix rownames att = nn1 nn3 kernel llr reg_adj
+matrix colnames att = ATT
+matrix list att, format(%9.2f)
 ```
 
 ### Workflow 2: Subgroup and Quantile Analysis
@@ -695,6 +707,8 @@ ivregress 2sls earnings (treatment = instrument) ///
 ### Machine Learning Propensity Scores
 
 ```stata
+version 19
+set seed 12345
 lasso logit treatment age education income married children ///
     urban i.region i.industry, selection(cv)
 predict pscore_lasso, pr
@@ -736,7 +750,7 @@ predict pscore_ml, pr
 ### Recommended Workflow
 1. Always check balance: `pstest` or `tebalance summarize`
 2. Visualize common support: `psgraph` or `teffects overlap`
-3. Try multiple matching methods (NN, kernel, local linear)
+3. Try multiple matching methods (nearest neighbour, weighted average with `kernel`, local linear)
 4. Report sensitivity to caliper, neighbors, covariates
 5. Use regression adjustment for bias correction
 6. Compare with IPW and doubly robust estimators
