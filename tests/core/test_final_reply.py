@@ -43,7 +43,7 @@ def act(n, record):
 
 
 def replies(env):
-    return [json.loads(p.read_text()) for p in sorted((env["project"] / ".cg-docs" / "approvals").glob("*.final.*.json"))]
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((env["project"] / ".cg-docs" / "approvals").glob("*.final.*.json"))]
 
 
 def waits(env):
@@ -157,7 +157,7 @@ def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_a
            act(1, a1))
     sign(env)
     path = env["project"] / REPORT  # the final report cites O1 too (R7 of #233's review)
-    path.write_text(path.read_text(encoding="utf-8").replace("E1: about", "O1 is yours, under D1. E1: about"))
+    path.write_text(path.read_text(encoding="utf-8").replace("E1: about", "O1 is yours, under D1. E1: about"), encoding="utf-8")
     assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
 
 

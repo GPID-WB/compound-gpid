@@ -143,7 +143,7 @@ def test_route_at_sign_off_refuses_the_coordinators_decision_on_an_ownership_fla
     out = env["cg"]("validate", "--strict", REPORT)[1]
     assert "O1, a flag of ownership, is not cited in '## Final report'" in out and "K1 (P1, record) is not cited in" in out
     path = env["project"] / REPORT
-    path.write_text(path.read_text(encoding="utf-8").replace("E1: about", "O1 and K1 are yours, under D1. E1: about"))
+    path.write_text(path.read_text(encoding="utf-8").replace("E1: about", "O1 and K1 are yours, under D1. E1: about"), encoding="utf-8")
     assert "Final report" not in env["cg"]("validate", "--strict", REPORT)[1]
     assert env["cg"]("approve", REPORT, "--reply", "confirm all")[0] == 0
 
@@ -179,11 +179,11 @@ def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can
     code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
     assert code == 0 and replies(env)[-1]["confirms"] and status(env) == "in-progress", out
     plan = env["project"] / PLAN
-    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-28: C1 computes the share\n")
+    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-28: C1 computes the share\n", encoding="utf-8")
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
     assert env["cg"]("route", REPORT, "--decide", "F1 fix")[0] == 0 and status(env, REPORT) == "in-progress"
     assert all(env["cg"]("evidence", cid, "--report", REPORT)[0] == 0 for cid in ("C1", "C2"))
-    path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed", 1))
+    path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed", 1), encoding="utf-8")
     for row, state in (("| D3 | C2 on an empty survey too, a proposed amendment | now or later; later | drop it |",
                         "in-progress"), ("| D3 | the README | as it is | none |", "completed")):
         decide(env, D1, amend, row)
