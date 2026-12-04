@@ -102,7 +102,7 @@ def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_
     assert code == 1 and "data: secret/x.csv" in out, out
 
 
-def test_a_completed_work_report_of_a_plan_needs_confirmation_of_its_decisions_as_they_read(env):
+def test_a_work_report_of_a_plan_completed_needs_confirmation_of_its_decisions_as_they_read(env):
     """R76 (C100): no plain yes or "confirm all", numbered changes only, or a list changed after the reply fail
     validate --strict; a report written before S31, and a quick work report, keep today's rule."""
     fill(working(env) / REPORT, status="completed")
