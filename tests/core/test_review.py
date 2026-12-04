@@ -143,58 +143,55 @@ def test_review_of_2_9_a_priority_is_the_one_its_fix_follows_and_a_reply_decides
     assert code == 1 and "dropped" in out and len(answered(env)) == 1, out
 
 
-def decide(env, *refused, ok, status="in-progress"):
-    """The coordinator's decisions through --decide (#267): each refused one records nothing, then ok is recorded."""
+def decide(env, *said, status="in-progress"):
+    """(code, out) of each of the coordinator's decisions through --decide (#267), on the four findings of FOUND."""
     project = working(env)
     review(env)
     fill(project / REPORT, status)
-    for said in refused:
-        code, out = env["cg"]("route", REPORT, "--decide", said)
-        assert code == 1 and "refused" in out and not answered(env), (said, out)
-    code, out = env["cg"]("route", REPORT, "--decide", ok)
-    assert code == 0 and "for the maintainer's confirmation" in out, out
-    return answered(env)[-1], {f["id"]: f for f in route(env)[1]["findings"]}
+    return [env["cg"]("route", REPORT, "--decide", one) for one in said]
 
 
 def test_agent_triage_recorded(env):
-    """C102 (R78): route records the coordinator's decisions as the agent's, never under the maintainer's name, each
-    accept or drop with a written reason; the maintainer's own reply, later, still decides a finding."""
-    ok = "F1 fix; F2 fix; F3 accept: the share is computed by the step after; F4 drop: the record is named in the log"
-    last, found = decide(env, "F1 fix; F2 fix; F3 accept; F4 drop: x", "F1 fix; F2 fix; F3 accept: y; F4 drop", ok=ok)
+    """C102 (R78): the coordinator's decisions are recorded as the agent's, under no name, for the maintainer's
+    confirmation, each accept or drop with a written reason; the maintainer's reply still decides a finding."""
+    ok = "F1 fix; F2 fix; F3 accept: computed by the step after; F4 drop: named in the log"
+    assert [run[0] for run in decide(env, "F1 fix; F3 accept", "F4 drop", ok)] == [1, 1, 0] and len(answered(env)) == 1
+    last = answered(env)[0]
     assert (last["decide"], last["by"]) == (ok, "agent") and not {"reply", "name", "email"} & set(last), last
-    assert [(d["id"], d["decision"], d["by"]) for d in last["decisions"]] == [
-        ("F1", "fix", "agent"), ("F2", "fix", "agent"), ("F3", "accept", "agent"), ("F4", "drop", "agent")]
-    assert last["decisions"][3]["reason"] == "the record is named in the log" and found["F3"]["by"] == "agent"
+    assert [(d["decision"], d["reason"], d["by"]) for d in last["decisions"]][2:] == [
+        ("accept", "computed by the step after", "agent"), ("drop", "named in the log", "agent")]
+    assert "accept: computed by the step after (the coordinator's, for the maintainer's confirmation)" in env["cg"](
+        "route", REPORT)[1]
     assert env["cg"]("route", REPORT, "--reply", "F3 drop")[0] == 0 and route(env)[1]["findings"][2]["by"] == "human"
 
 
 def test_agent_cannot_accept_p0_or_p1(env):
-    """C103 (R79): the coordinator fixes each P0 and P1; route refuses its accept or drop of one, all of them included."""
-    last, _ = decide(env, "F1 accept: the line is right", "F2 drop: a dummy token", "all drop: none is a fault",
-                     ok="F1 fix; F2 fix")
-    assert [d["decision"] for d in last["decisions"]] == ["fix", "fix"]
+    """C103 (R79): route refuses the coordinator's accept or drop of a P0 or a P1, through all too."""
+    runs = decide(env, "F1 accept: the line is right", "F2 drop: a dummy token", "all drop: no fault")
+    assert all(c == 1 and "only the maintainer accepts or drops one" in o for c, o in runs) and not answered(env), runs
 
 
 def test_agent_fix_needs_no_amendment(env):
-    """C104 (R80): a fix the coordinator decides sends the work back within the plan's slices and checks, not to
+    """C104 (R80): a fix the coordinator decides goes back to the work within the plan's slices and checks, not to
     /cg plan for an amendment as route said before #267."""
-    _, found = decide(env, ok="F1 fix; F2 fix; F3 drop: no fault; F4 drop: no fault", status="completed")
-    assert "/cg plan" not in found["F1"]["next"] and "within the plan's slices and checks" in found["F1"]["next"]
-    assert "status: in-progress" in (env["project"] / REPORT).read_text(encoding="utf-8")
+    assert decide(env, "F1 fix", status="completed")[0][0] == 0
+    step, report = route(env)[1]["findings"][0]["next"], (env["project"] / REPORT).read_text(encoding="utf-8")
+    assert "/cg plan" not in step and "within the plan's slices and checks" in step and "status: in-progress" in report
 
 
 # ---------------------------------------------------------------- the text
 
-def test_the_review_playbook_dispatches_the_review_shows_both_parts_and_ends_in_the_humans_decision(env):
+def test_the_review_playbook_dispatches_the_review_shows_both_parts_and_records_the_coordinators_decision(env):
     """#232: one review step in place of version 1's /cg-review, /cg-fix-triage and /cg-verify-pr. It takes the
-    dispatch of the review stage from the close of the work, shows every finding in its part and by priority, and
-    stops for the human's decision, a question in the reply and never an approval prompt. Its lines run as written."""
+    dispatch of the review stage from the close of the work and shows every finding in its part and by priority; since
+    #267 the coordinator decides on each with no stop, and the human's reply still decides. Its lines run as written."""
     text, work = ((CG / "playbooks" / name).read_text(encoding="utf-8") for name in ("review.md", "work.md"))
     lines = lines_run(text)
-    assert [line.split()[0] for line in lines] == ["route", "verifiers", "route"], lines
-    for words in ("You own the review", "hard stop", "end your turn", "approval settings", "against the contract",
-                  "against the standards", "P0", "No finding is a valid result", "fix", "accept", "drop", "plain answer",
-                  "`gh pr checks`", "/cg plan", "`missing: none`", "given on an earlier text", '"Verifiers"'):
+    assert [line.split()[0] for line in lines] == ["route", "verifiers", "route", "route"], lines
+    for words in ("You own the review", "The coordinator decides", "end your turn", "approval settings", "against the "
+                  "contract", "against the standards", "P0", "No finding is a valid result", "fix", "accept", "drop",
+                  "plain answer", "`gh pr checks`", "with no amendment", "`missing: none`", "given on an earlier text",
+                  '"Verifiers"'):
         assert words in text, words
     assert "PLACEHOLDER" not in text + work and "--playbook review" in work[work.index("## 6."):]
     assert "verifiers" not in " ".join(lines_run(work)) and "--stage review" not in work
@@ -203,7 +200,8 @@ def test_the_review_playbook_dispatches_the_review_shows_both_parts_and_ends_in_
     assert "P0 to P3" in (CG / "verifier.md").read_text(encoding="utf-8")
     project = working(env)
     review(env)
-    values = {"the work report": REPORT, "the human's reply, word for word": "all drop"}
+    values = {"the work report": REPORT, "the human's reply, word for word": "all drop",
+              "the coordinator's decisions": "F1 fix; F2 fix; F3 accept: it is computed later; F4 drop: it is logged"}
     assert run_line(env, lines[0], **values)[0] == 1 and "\nwaiting: F1, F2, F3, F4\n" in run_line(env, lines[0], **values)[1]
     assert "\nverifiers: contract (P1); " in run_line(env, lines[1], **values)[1]
     assert run_line(env, lines[2], **values)[0] == 0 and run_line(env, lines[0], **values)[0] == 0

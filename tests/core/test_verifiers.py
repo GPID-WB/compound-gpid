@@ -432,7 +432,8 @@ def test_the_playbooks_have_code_say_which_verifiers_run_and_name_none():
     steps = plan[plan.index("## 6."):plan.index("## 7.")], work[work.index("## 2."):work.index("## 3.")]  # #232
     for step, stage, artifact in zip(steps, ("plan", "review"), ("<the plan>", "<the work report>")):
         assert f'verifiers "{artifact}" --stage {stage}' in " ".join(lines_run(step)), stage
-        for words in ("`missing: none`", '"Verifiers"', "`then`", "the human decides"):
+        who = "human" if stage == "plan" else "coordinator"  # since #267 the coordinator decides in the review
+        for words in ("`missing: none`", '"Verifiers"', "`then`", f"the {who} decides"):
             assert words in step, (stage, words)
         assert "PLACEHOLDER: written in task 2.5" not in step and "self-review" not in step
         assert not re.search(r"`(contract|determinism|simplicity|governance|verification|claims)`|\bP\d+ and P\d+", step)

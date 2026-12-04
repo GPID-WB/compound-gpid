@@ -181,8 +181,7 @@ def test_glossary_terms_of_267():
 
 # S32
 def test_review_decided_by_the_coordinator():
-    """C108 (R84): review.md, verifier.md and the review template have the coordinator decide each finding, fix each
-    P0 and P1 and accept or drop each P2 and P3 with a written reason, where the human decided at a hard stop."""
+    """C108 (R84): the coordinator decides each finding, where the human decided at a hard stop before #267."""
     review, verifier, template = ((CG / n).read_text(encoding="utf-8") for n in (
         "playbooks/review.md", "verifier.md", "templates/review.md"))
     decides = review[review.index("## 4."):review.index("## 5.")]
@@ -193,9 +192,7 @@ def test_review_decided_by_the_coordinator():
 
 
 def test_decision_record_of_267():
-    """C121 (R97): the decision record names #267, states its rule, each action of the list cg.py holds, as it
-    reads there, and the approaches set aside."""
-    _, found = the_list()
+    """C121 (R97): the record names #267, its rule, each action of the list cg.py holds and the approaches set aside."""
     adr = (CG.parents[2] / "docs" / "adr" / "0014-work-and-review-without-stops.md").read_text(encoding="utf-8")
     assert "#267" in adr and "decides before and confirms after" in adr and "\n## Approaches set aside\n" in adr
-    assert [item for item in found if item not in adr] == []
+    assert [item for item in the_list()[1] if item not in adr] == []
