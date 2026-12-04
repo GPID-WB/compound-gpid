@@ -152,15 +152,15 @@ def decide(env, *said, status="in-progress"):
 
 
 def test_agent_triage_recorded(env):
-    """C102 (R78): the coordinator's decisions are recorded as the agent's, under no name, for the maintainer's
-    confirmation, each accept or drop with a written reason; the maintainer's reply still decides a finding."""
+    """C102 (R78): the coordinator's decisions are recorded as the agent's, under no name, for the human's
+    confirmation, each accept or drop with a written reason; the human's reply still decides a finding."""
     ok = "F1 fix; F2 fix; F3 accept: computed by the step after; F4 drop: named in the log"
     assert [run[0] for run in decide(env, "F1 fix; F3 accept", "F4 drop", ok)] == [1, 1, 0] and len(answered(env)) == 1
     last = answered(env)[0]
     assert (last["decide"], last["by"]) == (ok, "agent") and not {"reply", "name", "email"} & set(last), last
     assert [(d["decision"], d["reason"], d["by"]) for d in last["decisions"]][2:] == [
         ("accept", "computed by the step after", "agent"), ("drop", "named in the log", "agent")]
-    assert "accept: computed by the step after (the coordinator's, for the maintainer's confirmation)" in env["cg"](
+    assert "accept: computed by the step after (the coordinator's, for the human's confirmation)" in env["cg"](
         "route", REPORT)[1]
     assert env["cg"]("route", REPORT, "--reply", "F3 drop")[0] == 0 and route(env)[1]["findings"][2]["by"] == "human"
 
@@ -168,7 +168,7 @@ def test_agent_triage_recorded(env):
 def test_agent_cannot_accept_p0_or_p1(env):
     """C103 (R79): route refuses the coordinator's accept or drop of a P0 or a P1, through all too."""
     runs = decide(env, "F1 accept: the line is right", "F2 drop: a dummy token", "all drop: no fault")
-    assert all(c == 1 and "only the maintainer accepts or drops one" in o for c, o in runs) and not answered(env), runs
+    assert all(c == 1 and "only the human accepts or drops one" in o for c, o in runs) and not answered(env), runs
 
 
 def test_agent_fix_needs_no_amendment(env):

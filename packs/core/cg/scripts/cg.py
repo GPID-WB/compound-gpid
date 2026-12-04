@@ -2955,7 +2955,7 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
 def cmd_route(args) -> int:
     """List the findings of the review of a work report, the contract's apart from the standards', each by priority,
     with the decision on each and where it goes; or record the coordinator's decisions (--decide, #267), marked as the
-    agent's for the maintainer's confirmation, or the human's from their reply (#232). Exit code 1 while a verifier of
+    agent's for the human's confirmation, or the human's from their reply (#232). Exit code 1 while a verifier of
     the review stage gave no verdict or a finding waits for a decision."""
     project = project_from(args.project)
     a = staged(project, args.report, "review") if project else None
@@ -2976,7 +2976,7 @@ def cmd_route(args) -> int:
                   "nothing to decide: no verifier found anything in this work")
             return 1 if missing else 0
         decided, refused, name, email = the_answer(project, said, [f["id"] for f in found], waiting, agent)
-        refused += [f"{f['id']} is a {f['priority']}: the coordinator fixes each P0 and P1, and only the maintainer accepts "
+        refused += [f"{f['id']} is a {f['priority']}: the coordinator fixes each P0 and P1, and only the human accepts "
                     f"or drops one, in the final reply" for f in found if agent and decided.get(f["id"], ("fix",))[0]
                     != "fix" and f["priority"] not in ("P2", "P3")]  # R79
         if refused:
@@ -2991,7 +2991,7 @@ def cmd_route(args) -> int:
         back = a["status"] == "completed" and any(d["decision"] == "fix" for d in record["decisions"])
         print("".join(f"recorded: {d['id']} {d['decision']}{': ' + d['reason'] if d['reason'] else ''}\n"
                       for d in record["decisions"]) + f"record: {write_record(project, target, record)}\nby: " + (
-                          "the coordinator, for the maintainer's confirmation" if agent else f"{name} <{email}>"))
+                          "the coordinator, for the human's confirmation" if agent else f"{name} <{email}>"))
         if back:  # a finding the human sends back to the work reopens it
             set_front(project / a["path"], {"status": "in-progress"})
             print(f"work report: {a['path']} is in-progress again, since a finding goes back to the work")
@@ -3008,14 +3008,14 @@ def cmd_route(args) -> int:
         lines += [f"{f['id']} {f['priority']} {f['verifier']} ({f['principle']}): {f['where'] or 'no proof'}: {f['what']}"
                   + ", given on an earlier state of the change" * f["earlier"] + "\n  decision: " + (
                       f"{f['decision']}{': ' + f['reason'] if f['reason'] else ''}" + " (the coordinator's, for the "
-                      "maintainer's confirmation)" * (f["by"] == "agent") if f["decision"] else "none yet")
+                      "human's confirmation)" * (f["by"] == "agent") if f["decision"] else "none yet")
                   + f"; next: {f['next']}" for f in shown if f["part"] == part]
     print("\n".join(lines + [f"waiting: {', '.join(waiting) or 'none'}", "next: " + (
         "start each verifier under missing, as the review playbook says" if missing else
         "the coordinator decides on each finding under waiting, as the review playbook says, and route records it with "
         "--decide" if waiting else "the work goes back for each finding to fix" if any(f["decision"] == "fix" for f in
                                                                                          found) else
-        "nothing waits; the final report puts the coordinator's decisions to the maintainer")]))
+        "nothing waits; the final report puts the coordinator's decisions to the human")]))
     return 1 if missing or waiting else 0
 
 
