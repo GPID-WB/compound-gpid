@@ -4,7 +4,7 @@ waits (R77), and grilling.md lists the replies (R93). The decisions list is the 
 import json
 import re
 
-from test_artifacts import CG, env, load_cg  # noqa: F401  (env is a fixture)
+from test_artifacts import CG, env, load_cg
 from test_review import review
 from test_verifiers import give, working
 from test_work import CODE, REPORT, STOPS, fill, yes
