@@ -24,12 +24,9 @@ if _rc == 111 {
 }
 ```
 
-To install a specific older version from GitHub:
-```stata
-local tag "v4.0"
-net install repkit, ///
-    from("https://raw.githubusercontent.com/worldbank/repkit/`tag'/src")
-```
+To install a specific older version, such as `v4.0`, install it once, interactively, from GitHub:
+`net install repkit, from("https://raw.githubusercontent.com/worldbank/repkit/<tag>/src")`, with `<tag>` the
+release tag.
 
 ---
 
@@ -74,12 +71,12 @@ When `repado` is active:
 Before repado:
   [1] BASE   "C:\Stata18\ado\base/"
   [2] SITE   "C:\Stata18\ado\site/"
-  [3] PLUS   "C:\Users\user\ado\plus/"
+  [3] PLUS   "<home>\ado\plus/"
   ...
 
 After repado using "${root}/code/ado":
   [1] BASE   "C:\Stata18\ado\base/"
-  [2] PLUS   "C:\Users\user\project\code/ado/"   ← project folder
+  [2] PLUS   "<project_root>\code/ado/"   ← project folder
 ```
 
 ### Setup (do once per project)
@@ -88,7 +85,7 @@ After repado using "${root}/code/ado":
 * Create the ado folder inside code/
 * Then in master.do, at the very top:
 
-global root "C:/Users/myname/project"
+global root "<project_root>"
 
 * Activate project ado folder
 repado using "${root}/code/ado"
@@ -104,15 +101,20 @@ repado using "${root}/code/ado"
 Commit `code/ado/` to git so collaborators and replicators have identical
 package files.
 
+This is the one rule of this skill for community-contributed packages: install each one interactively, once,
+into the project ado folder while `repado` is active; commit that folder and the `repadolog` output. A do-file
+never installs a package at run time, and never updates installed packages (`adoupdate` with its `update`
+option); an update is a deliberate, interactive change to the project ado folder, committed like any other.
+
 ### Usage in master.do
 
 ```stata
-version 17
+version 19
 set more off
 clear all
 macro drop _all
 
-global root "C:/Users/myname/project"
+global root "<project_root>"
 
 * FIRST: activate project ado folder
 repado using "${root}/code/ado"
@@ -158,7 +160,7 @@ If distributing code to users who cannot install repkit, replicate `repado`'s
 strict mode directly:
 
 ```stata
-global root "C:/Users/myname/project"
+global root "<project_root>"
 
 * Set PLUS to the project ado folder
 sysdir set PLUS "${root}/code/ado"
@@ -176,15 +178,17 @@ while (`morepaths' == 1) {
 ### Custom Graph Schemes in Strict Mode
 
 In strict mode, Stata's PERSONAL folder (default scheme install location) is
-removed. Install custom schemes directly into the project ado folder:
+removed. Install custom schemes directly into the project ado folder: download the scheme file once, for example
+`scheme-uncluttered.scheme` from
+`https://github.com/graykimbrough/uncluttered-stata-graphs/raw/master/schemes/scheme-uncluttered.scheme`, save it in
+the project ado folder and commit it; a do-file does not download it.
 
 ```stata
 global root "/path/to/project/"
 repado using "${root}/ado"
 
 * Download scheme into project ado folder
-local url "https://github.com/graykimbrough/uncluttered-stata-graphs/raw/master/schemes/scheme-uncluttered.scheme"
-copy "`url'" "${root}/ado/scheme-uncluttered.scheme", replace
+* scheme-uncluttered.scheme, downloaded once into "${root}/ado/" (see the note above)
 
 set scheme uncluttered, perm
 ```
@@ -265,8 +269,8 @@ macros automatically — no manual per-user configuration in the do-file.
 ```yaml
 recursedepth: 4
 paths:
-    - "C:/Users/myname/github"
-    - "C:/Users/myname/OneDrive/work"
+    - "<home>/github"
+    - "<home>/OneDrive/work"
 skipdirs:
     - ".git"
 ```
@@ -299,8 +303,8 @@ root_name:    "data"
 ```stata
 reproot, project("my-project") roots("code" "data")
 * Stata now has:
-*   ${root_code} = "C:/Users/myname/github/my-project"
-*   ${root_data} = "C:/Users/myname/OneDrive/work/my-project-data"
+*   ${root_code} = "<home>/github/my-project"
+*   ${root_data} = "<home>/OneDrive/work/my-project-data"
 * These paths are correct for every user — no manual setup needed
 ```
 
@@ -377,6 +381,8 @@ Example output (failure on line 3):
 | Date/time functions (`clock()`, `now()`) | Avoid in computed variables; use a fixed reference date |
 
 ```stata
+version 19
+
 * Fix for missing seed
 set seed 20240301
 gen random_group = runiform() < 0.5
@@ -513,7 +519,7 @@ If `lint` fails with Python-related errors on Windows with IT restrictions:
 
 ```stata
 * master.do — complete reproducible setup
-version 17
+version 19
 set more off
 clear all
 macro drop _all
@@ -526,7 +532,7 @@ if _rc == 111 {
 }
 
 * 2. Set root paths (use reproot for multi-user projects)
-global root "C:/Users/myname/project"
+global root "<project_root>"
 * reproot, project("my-project") roots("code" "data")   // alternative
 
 * 3. Activate project ado folder (pins package versions)
