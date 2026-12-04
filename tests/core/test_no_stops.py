@@ -50,9 +50,10 @@ def test_check_push_finds_a_file_the_data_rules_name(env):
 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
-def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line):
-    code, out = pushed(env, "notes/readme.md", f"one\n{line}\n")
-    assert code == 1 and f"notes/readme.md:2: {kind}" in out, out
+@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md"])  # git ends a name with a space with a tab
+def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line, name):
+    code, out = pushed(env, name, f"one\n{line}\n")
+    assert code == 1 and f"{name}:2: {kind}" in out, out
     assert EMAIL not in out and TOKEN not in out and "ghp_" not in out
 
 
@@ -65,8 +66,7 @@ def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no
     assert "@" in json.loads(record.read_text(encoding="utf-8"))["email"]  # the record holds an address by design
     git(env["project"], "add", "-A")
     git(env["project"], "commit", "-q", "-m", "the approval")
-    code, out = env["cg"]("check-push", "--against", "base")
-    assert code == 0, out
+    assert (run := env["cg"]("check-push", "--against", "base"))[0] == 0, run
     code, out = env["cg"]("check-push")  # no upstream branch to compare with
     assert code == 2 and "--against" in out, out
 

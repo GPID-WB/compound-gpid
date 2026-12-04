@@ -2464,7 +2464,7 @@ def cmd_check_push(args) -> int:
         elif hunk:
             at, left = int(hunk[1]), int(hunk[2] or 1)
         elif line.startswith("+++ "):
-            name = line[6:] if line.startswith("+++ b/") else None
+            name = line[6:].rstrip("\t") if line.startswith("+++ b/") else None  # a tab ends a name with a space
     print("\n".join(found) or f"ok: {len(names)} files the push adds, none of data, no address, no token")
     return 1 if found else 0
 
