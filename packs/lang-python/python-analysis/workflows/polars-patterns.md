@@ -64,9 +64,13 @@ df = df.with_columns(
 )
 ```
 
-A plain comparison keeps a missing welfare missing: its result is null, not false (measured). `pl.when(...).then(True).otherwise(False)` puts a missing welfare in the `otherwise` branch, so it counts as not poor. For bands, send the missing values to null first:
+A plain comparison keeps a missing welfare missing: its result is null, not false (measured). `pl.when(...).then(True).otherwise(False)` puts a missing welfare in the `otherwise` branch, so it counts as not poor. For bands, send the missing values to null first. The chain needs its lines in ascending order, since each `when` takes only the rows that the ones above it left; check the order before the chain:
 
 ```python
+# <lowest_line> < <middle_line> < <highest_line>, each in <ppp_year> PPP dollars per person per day
+lines = [<lowest_line>, <middle_line>, <highest_line>]
+if lines != sorted(set(lines)):
+    raise ValueError(f"the band lines must be strictly ascending: {lines}")
 band = (
     pl.when(pl.col("welfare").is_null()).then(None)
     .when(pl.col("welfare") < <lowest_line>).then(pl.lit("below the lowest line"))  # <ppp_year> PPP dollars per person per day
