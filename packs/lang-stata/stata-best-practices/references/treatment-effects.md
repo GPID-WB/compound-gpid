@@ -62,6 +62,9 @@ teffects estimator (outcome_model) (treatment_model) [if] [in] [weight], statist
 ### General Options
 
 ```stata
+version 19
+set seed 12345
+
 * Display potential outcomes means
 teffects ra (wage education age) (training), ate pomeans
 
@@ -190,8 +193,11 @@ teffects psmatch (bweight) ///
 ### Visualizing Propensity Scores
 
 ```stata
-* Generate propensity scores
-teffects psmatch (wage) (training age education), ate generate(ps)
+* Propensity scores
+* generate(nn) saves the row numbers of the nearest neighbours (nn1, nn2, ...), not scores;
+* predict after psmatch needs it. ps with tlevel(1) is the score of the treated level
+teffects psmatch (wage) (training age education), ate generate(nn)
+predict ps, ps tlevel(1)
 
 * Plot distribution
 twoway (histogram ps if training==0, color(blue%30)) ///
@@ -253,15 +259,16 @@ teffects ipw (wage) (training c.age##c.age c.education##i.region), ate
 ```stata
 * After IPW estimation, check for extreme weights
 teffects ipw (wage) (training age education), ate
-predict pscore, ps
+predict pscore, ps tlevel(1)    // score of the treated level; with no tlevel() it is the control level's
 summarize pscore, detail
 
 * Create and examine weights
 generate weight_ate = training/pscore + (1-training)/(1-pscore)
 tabstat weight_ate, statistics(min p1 p5 p25 p50 p75 p95 p99 max)
 
-* Identify problematic observations
-list id training pscore weight_ate if weight_ate > 20
+* Count problematic observations
+generate byte extreme_weight = (weight_ate > 20)
+count if extreme_weight
 
 * Trimmed analysis for extreme propensity scores
 teffects ipw (wage) (training age education) if inrange(pscore, 0.1, 0.9), ate
@@ -337,8 +344,11 @@ teffects aipw (wage age education outcome_predictor) ///
 teffects overlap
 teffects overlap, ptlevel(1)
 
-* Manual overlap plot
-teffects psmatch (wage) (training age education), ate generate(ps)
+* Overlap plot by hand
+* generate(nn) saves the row numbers of the nearest neighbours (nn1, nn2, ...), not scores;
+* predict after psmatch needs it. ps with tlevel(1) is the score of the treated level
+teffects psmatch (wage) (training age education), ate generate(nn)
+predict ps, ps tlevel(1)
 twoway (histogram ps if training==0, width(0.05) color(blue%30)) ///
        (histogram ps if training==1, width(0.05) color(red%30)), ///
        xlabel(0(0.1)1) ///
@@ -349,7 +359,7 @@ twoway (histogram ps if training==0, width(0.05) color(blue%30)) ///
 ### Identifying Overlap Problems
 
 ```stata
-predict ps_estimated, ps
+predict ps_estimated, ps tlevel(1)
 bysort training: summarize ps_estimated, detail
 tabstat ps_estimated, by(training) stats(min max)
 
@@ -421,7 +431,7 @@ foreach var of varlist age education income {
 
 ```stata
 teffects ipw (wage) (training age education), ate
-predict ps, ps
+predict ps, ps tlevel(1)
 generate ipw = training/ps + (1-training)/(1-ps)
 
 foreach var of varlist age education {
@@ -487,13 +497,16 @@ coefplot spec1 spec2 spec3 spec4, ///
 ### Placebo Tests
 
 ```stata
+version 19
+set seed 12345
+
 * Effect on outcome that should NOT be affected
 teffects ra (earnings_before_training age education) ///
     (training), ate
 * Should be close to zero if no selection bias
 
 * Placebo treatment test on non-participants
-generate placebo_treatment = uniform() < 0.5 if training == 0
+generate placebo_treatment = runiform() < 0.5 if training == 0
 teffects ra (wage age education) (placebo_treatment), ate
 ```
 
@@ -759,7 +772,7 @@ tebalance box varname           // Box plots
 teffects overlap                // Propensity score overlap
 
 * Post-estimation
-predict pscore, ps              // Propensity scores
+predict pscore, ps tlevel(1)    // Propensity score of the treated level
 predict te, te                  // Individual treatment effects
 estat summarize                 // Summary of estimation sample
 ```
@@ -776,7 +789,7 @@ estat summarize                 // Summary of estimation sample
 | `vce(bootstrap)` | Bootstrap standard errors |
 | `nn(#)` | Number of neighbors for matching |
 | `caliper(#)` | Maximum distance for matches |
-| `generate(newvar)` | Save propensity scores |
+| `generate(stub)` | Save the row numbers of the nearest neighbours (`psmatch`, `nnmatch`); `predict` after matching needs it. Scores come from `predict newvar, ps tlevel(1)` |
 
 ---
 
