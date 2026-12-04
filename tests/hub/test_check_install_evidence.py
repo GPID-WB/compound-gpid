@@ -98,6 +98,14 @@ def test_a_missing_step_fails(tmp_path, capsys):
     assert "no record: step 4: git push origin v2" in capsys.readouterr().out
 
 
+def test_a_step_is_named_by_its_number_in_the_checklist(tmp_path, capsys):
+    root = complete(project(tmp_path), skip={"git push origin v2"})
+    text = checklist().replace("4. A step.", "4. Look; no command.\n\n5. A step.")
+    (root / ".cg-docs" / "windows-install-checklist.md").write_text(text, encoding="utf-8")
+    assert run(root) == 1
+    assert "no record: step 5: git push origin v2" in capsys.readouterr().out
+
+
 def test_a_non_zero_exit_fails(tmp_path, capsys):
     page = cie.wrap("git --version")
     assert run(complete(project(tmp_path), exits={page: 1})) == 1

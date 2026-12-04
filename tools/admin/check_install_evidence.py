@@ -39,6 +39,17 @@ def code_lines(text):
             yield line.strip()
 
 
+def step_numbers(text):
+    """For each step, the number of the item of the checklist's list that holds it, so the output names it so."""
+    numbers, number, inside = [], "", False
+    for line in text.splitlines():
+        inside ^= line.lstrip().startswith(("```", "~~~"))
+        held = re.match(r"(\d+)\. ", line)
+        number = held[1] if held and not inside else number
+        numbers += [number or str(len(numbers) + 1)] * bool(inside and STEP.match(line.strip()))
+    return numbers
+
+
 def page_commands(text):
     return list(code_lines(text))
 
@@ -98,8 +109,9 @@ def check(project, lines=False):
     out += [f"the steps name more than one work report: {', '.join(sorted(others | {report}))}"] * bool(others)
     newest = {r.get("command-digest"): r for _, r in cg.records(project, {"name": Path(report).name}, "check")
               if r.get("report") == report} if report else {}
-    for label, items in (("step", steps), ("page command", [wrap(c) for c in commands])):
-        for n, command in enumerate(items, 1):
+    for label, items, numbers in (("step", steps, step_numbers(text)),
+                                  ("page command", [wrap(c) for c in commands], range(1, len(commands) + 1))):
+        for n, command in zip(numbers, items):
             held = newest.get(cg.sha_of(command))
             if held is None or held.get("exit") != 0:
                 out.append(f"{'no record' if held is None else 'exit ' + str(held.get('exit'))}: {label} {n}: {command}")
