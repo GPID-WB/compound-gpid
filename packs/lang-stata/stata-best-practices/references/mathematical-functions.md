@@ -15,7 +15,7 @@ x^n              // Exponentiation
 
 max(x1, x2, ...) // Maximum (ignores missing unless all missing)
 min(x1, x2, ...) // Minimum
-mod(x, y)        // Modulus (remainder): x - y*trunc(x/y)
+mod(x, y)        // Modulus: x - y*floor(x/y), for y > 0; mod(-7, 3) is 2
 ```
 
 **Precision note:** Use `ln1p(x)` instead of `ln(1+x)` and `expm1(x)` instead of `exp(x)-1` when x is close to 0.
@@ -43,6 +43,7 @@ Constant: `_pi` = 3.1415927
 Always set seed for reproducibility: `set seed 12345`
 
 ```stata
+set seed 12345
 runiform()          // Uniform [0,1)
 runiform(a, b)      // Uniform [a,b)
 runiformint(a, b)   // Uniform integer [a,b] inclusive
@@ -60,6 +61,8 @@ rexponential(b)     // Exponential
 **Gotcha -- SD vs. variance in `rnormal()`:** Mathematical notation writes N(mu, sigma^2) where the second parameter is variance. Stata's `rnormal(m, s)` takes **standard deviation**, not variance. For N(0, 4) errors, use `rnormal(0, 2)` since SD = sqrt(4) = 2.
 
 ```stata
+set seed 12345
+
 // CORRECT: generate N(0, 4) errors — SD = sqrt(4) = 2
 generate e = rnormal(0, 2)
 
@@ -212,10 +215,11 @@ round(17, 2)       // 18
 round(value, 0.01) // Two decimal places
 ```
 
-**Gotcha:** `round()` uses round-to-even for .5 values:
+**Gotcha:** `round()` rounds a value exactly halfway up, to the larger value, so a negative half goes toward zero. It works on the stored binary number, so a value such as 0.15, which has no exact binary form, can round down:
 ```stata
-display round(2.5, 1)   // 2
-display round(3.5, 1)   // 4
+display round(2.5, 1)     // 3
+display round(-2.5, 1)    // -2
+display round(0.15, 0.1)  // .1, not .2
 ```
 
 ### Practical Rounding Patterns

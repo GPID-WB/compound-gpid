@@ -68,14 +68,14 @@ format datetime_var %tc
 ## Operators
 
 ### Arithmetic
-| Operator | Description |
+| Symbol | Description |
 |----------|-------------|
 | `+`, `-`, `*`, `/` | Basic arithmetic |
 | `^` | Exponentiation |
 | `-` (prefix) | Negation |
 
 ### Relational
-| Operator | Description |
+| Symbol | Description |
 |----------|-------------|
 | `==` | Equal to |
 | `!=` or `~=` | Not equal to |
@@ -84,28 +84,31 @@ format datetime_var %tc
 Returns 1 if true, 0 if false.
 
 ### Logical
-| Operator | Description |
+| Symbol | Description |
 |----------|-------------|
 | `&` | AND |
 | `|` | OR |
 | `!` or `~` | NOT |
 
-### Operator Precedence (highest to lowest)
+### Order of Evaluation (first to last)
 1. Parentheses `( )`
-2. Negation: `-`, `!`, `~`
-3. `^`
-4. `*`, `/`
-5. `+`, `-`
-6. Relational: `>`, `>=`, `<`, `<=`, `==`, `!=`
-7. `&`
-8. `|`
+2. Logical not: `!` or `~`
+3. Power: `^`
+4. Negation: prefix `-`
+5. `/`, `*`
+6. `-` (subtraction), `+`
+7. Relational: `!=` (or `~=`), `>`, `<`, `<=`, `>=`, `==`
+8. `&`
+9. `|`
+
+This is the order that `help operator` gives. Power comes before negation, so `-2^2` is -4. Write `(-2)^2` for 4.
 
 **Key:** `&` binds tighter than `|`. Use parentheses for clarity:
 ```stata
 gen flag = (age > 18 & income > 50000) | (student == 1)
 ```
 
-### String Operator
+### Joining Strings
 `+` concatenates strings: `gen fullname = firstname + " " + lastname`
 
 ## Missing Values
@@ -117,13 +120,13 @@ Stata has 27 missing values: `.`, `.a` through `.z`
 **Missing values are treated as larger than any number.** This affects conditional statements:
 
 ```stata
-// WRONG - includes missing values!
-list if age > 60
+// WRONG - counts missing values too!
+count if age > 60
 
 // CORRECT
-list if age > 60 & !missing(age)
+count if age > 60 & !missing(age)
 // or
-list if age > 60 & age < .
+count if age > 60 & age < .
 ```
 
 ### Common Patterns
@@ -146,7 +149,7 @@ bysort id (date): replace value = value[_n-1] if missing(value)
 summarize income if age > 25
 count if age >= 18 & age <= 65
 gen eligible = 1 if (age >= 18 & citizen == 1) | (age >= 21 & resident == 1)
-list if inlist(state, 1, 2, 5, 10)
+count if inlist(state, 1, 2, 5, 10)
 count if inrange(age, 18, 65)
 ```
 
@@ -154,9 +157,9 @@ count if inrange(age, 18, 65)
 
 ### in Qualifier
 ```stata
-list in 1/10          // First 10
-list in -10/l         // Last 10 ('l' = last)
-list in f             // First observation
+summarize age in 1/10       // First 10
+summarize age in -10/l      // Last 10 ('l' = last)
+summarize age in f          // First observation
 ```
 
 When combined, `in` is evaluated first, then `if`.
