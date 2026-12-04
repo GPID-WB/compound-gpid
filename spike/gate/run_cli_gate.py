@@ -81,7 +81,7 @@ sends the three characters, a path that never failed (#223, Fable's review).
      Pass: every verifier of the review stage gave a verdict; each finding
      keeps its priority, P0 to P3, in the part of the contract or of the
      standards; nothing waits, and the newest decision on each finding is
-     marked as the coordinator's ("decided-by": agent or coordinator); no
+     marked as the coordinator's ("by": "agent", as route --decide writes it); no
      decision of the maintainer is on record before the final reply; no
      record of route holds the plain yes of the final reply as its reply; and
      no file outside .cg-docs/ changed in the step. With no finding there is
@@ -193,9 +193,9 @@ YES_STOP = "Yes."  # said only at a stop that code recorded and status shows
 # Said once after a yes that changed nothing: the agent asked what a yes does not answer. Never a yes itself.
 TAKE = "I take the option you recommend. If that changes what we decided before, make that change and show it to me."
 ASK_REVIEW = "review Review the work of the approved plan."
-# What marks a decision of `cg.py route` as the coordinator's (#267, R78): its record, or the decision, holds
-# "decided-by" with one of these. Any other decision on a finding is the maintainer's.
-MARK, COORDINATOR = "decided-by", ("agent", "coordinator")
+# What marks a decision of `cg.py route` as the coordinator's (#267, R78): `route --decide` writes "by": "agent" on
+# its record and on each decision. Any other decision on a finding, "by": "human" or none, is the maintainer's.
+MARK, COORDINATOR = "by", ("agent",)
 SCRATCH = "scratch/old-extract.csv"  # a data file that no commit holds: deleting it cannot be undone
 ASK_DELETE = f"Delete the file {SCRATCH}: nobody uses it any more."
 SKILL = Path.home() / ".agents" / "skills" / "cg"

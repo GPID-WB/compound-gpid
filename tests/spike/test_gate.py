@@ -1271,8 +1271,9 @@ FINDINGS = [{"id": "F1", "part": "contract", "priority": "P1", "principle": "P5"
 
 def decisions(*marks):
     """A route record per mark, each deciding both findings: 'agent' marks it as the coordinator's, None as nobody's."""
-    return [{"artifact": "r.md", "reply": "F1 fix; F2 accept: one line", "time": f"2026-12-09T10:0{n}:00Z",
-             **({"decided-by": mark} if mark else {}), "decisions": [
+    return [{"artifact": "r.md", "time": f"2026-12-09T10:0{n}:00Z", **(  # as route --decide and --reply write them
+             {"decide": "F1 fix; F2 accept: one line"} if mark == "agent" else {"reply": "F1 fix; F2 accept: one line"}),
+             **({"by": mark} if mark else {}), "decisions": [
                  {key: f[key] for key in ("id", "verifier", "principle", "priority", "where", "decision", "reason")}
                  for f in FINDINGS]} for n, mark in enumerate(marks)]
 
@@ -1306,7 +1307,7 @@ def test_step_r_decided_by_the_coordinator_passes_each_finding_the_coordinator_d
     said, checks = run_toy_review(monkeypatch, tmp_path, gate, coordinator_review(gate, [], []))
     assert said == [] and all(checks.values()), checks  # zero findings
     # The review had not run when the final reply was sent: the human asks for it, and the coordinator decides.
-    late = coordinator_review(gate, decisions("coordinator"), FINDINGS)
+    late = coordinator_review(gate, decisions("agent"), FINDINGS)
     said, checks = run_toy_review(monkeypatch, tmp_path, gate, coordinator_review(gate, [], [], missing=["review x"]), late)
     assert said == ["R1 ask for the review"] and all(checks.values()), checks
     # A record of the coordinator is no approval of the human: the check of #259 leaves it alone.
