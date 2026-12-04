@@ -31,8 +31,9 @@ NAMED = {"C7", "C11", "C12", "C15"}  # the inferred items R58 names
 PORTED = [".agents/skills/cg-skill-python-best-practices", ".agents/instructions/python.instructions.md"]
 LAYOUT = {PORTED[0]: "python-best-practices", PORTED[1]: "python-shared/references/python.instructions.md"}
 V1_LINES_READ = 594  # E2 of the review: what version 1 had an agent read for analysis work (R59)
-BLOCK = r"```python\n(?:(?![^\n]*```)(?![^\n]*(?:{clear}))[^\n]*\n)*?(?![^\n]*(?:{clear}))[^\n]*(?:{found})"
-NO_NAN_TO_END = r"[^\n]*\n(?:(?![^\n]*```)(?![^\n]*(?:is_nan|fill_nan|isna|isnan))[^\n]*\n)*[^\n]*```"
+# A clearing word counts only in code: `[^\n#]*` stops at a `#`, so a comment line or a trailing comment clears nothing.
+BLOCK = r"```python\n(?:(?![^\n]*```)(?![^\n#]*(?:{clear}))[^\n]*\n)*?(?![^\n#]*(?:{clear}))[^\n]*(?:{found})"
+NO_NAN_TO_END = r"[^\n]*\n(?:(?![^\n]*```)(?![^\n#]*(?:is_nan|fill_nan|isna|isnan))[^\n]*\n)*[^\n]*```"
 ANCHORS = {
     "R2": [r"streaming=True"],
     "R3": [r"(?:read|scan)_parquet\([^)\n]*schema_overrides"],
@@ -41,7 +42,7 @@ ANCHORS = {
     "C1": [r"pl\.col\(\"is_poor\"\)\.mean\(\)", r"pl\.col\(\"welfare\"\)\.mean\(\)\.alias\(\"mean_welfare\"\)"],
     "C2": [BLOCK.format(clear=r"```|raise|is_not_null|is_null|null_count|is_nan|isna",
                         found=r"\* pl\.col\(\"\w*weight\w*\"\)\)\.sum\(\) / pl\.col\(\"\w*weight\w*\"\)\.sum\(\)")],
-    "C3": [r"pl\.when\(pl\.col\(\"(?:income|welfare)\w*\"\) <[^\n]*\n(?:(?![^\n]*is_null)[^\n]*\n){0,8}?[^\n]*\.otherwise\("],
+    "C3": [r"pl\.when\(pl\.col\(\"(?:income|welfare)\w*\"\) <[^\n]*\n(?:(?![^\n#]*is_null)[^\n]*\n){0,8}?[^\n]*\.otherwise\("],
     "C4": [BLOCK.format(clear=r"is_nan|fill_nan|isna|isnan", found=r"\.null_count\(\)|\.drop_nulls\(") + NO_NAN_TO_END],
     "C5": [r"\.(?:shift|pct_change|cum_sum|diff)\([^)]*\)\.over\((?![^)]*order_by)[^)]*\)"],
     "C6": [r"\.group_by\((?![^)\n]*maintain_order)[^)\n]*\)\s*\.agg\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)"
@@ -51,8 +52,8 @@ ANCHORS = {
     "C9": [r"diagonal_relaxed"],
     "C10": [r"(?<!sorted\()\bglob\.glob\("],
     "C11": [r"one row per individual/household"],
-    "C12": [r"\.join\((?![^\n]*coalesce=True)[^\n]*how=\"full\"",
-            r"\.join\((?![^\n]*validate)[^\n]*how=\"(?:left|inner)\"[^\n]*\n(?:(?![^\n]*(?:anti|unmatched|raise))[^\n]*\n){2}"],
+    "C12": [r"\.join\((?![^\n#]*coalesce=True)[^\n]*how=\"full\"",
+            r"\.join\((?![^\n#]*validate)[^\n]*how=\"(?:left|inner)\"[^\n]*\n(?:(?![^\n#]*(?:anti|unmatched|raise))[^\n]*\n){2}"],
     "C13": [r"pivot\([^)\n]*aggregate_function="],
     "C14": [r"SCHEMA\w*: dict\[str, pl\.DataType\] = \{\n(?:(?![^\n]*\"\w*(?:id|code)\")[^\n]*\n)*?\}"],
     "C15": [r"assert result\[\"value\"\]\.null_count\(\) == 0", r"#\s*deduplicated"],
@@ -60,7 +61,7 @@ ANCHORS = {
             r"(?!extra=|exc_info=|stack_info=|stacklevel=)\w+=", r"logger\.info\(\"msg\", key=val\)"],
     "C18": [r"intercepts it automatically"],
     "C19": [r"identical API to `requests`",
-            r"client\.get\((?!\s*f?\"/)[^\n]*\n(?:(?![^\n]*raise_for_status)[^\n]*\n){0,8}?[^\n]*\b\w*resp\w*\.json\(\)"],
+            r"client\.get\((?!\s*f?\"/)[^\n]*\n(?:(?![^\n#]*raise_for_status)[^\n]*\n){0,8}?[^\n]*\b\w*resp\w*\.json\(\)"],
 }
 SHARED_WORDS = ["household size", "one row per household", "missing", "raise", "share of the weight"]  # R58, Q24
 V1_NAMES = ["cg-code-quality", "cg-performance", "cg-architecture", "Copilot", "compound-gpid.local.md", "Pester",
@@ -176,17 +177,40 @@ def as_columns(text):
     return re.sub(r"\bpl\.col\(\s*\"(\w+)\"\s*\)|\b\w+\[\"(\w+)\"\]", lambda m: m.group(1) or m.group(2), text)
 
 
+def code_only(text):
+    """Python text with each `#` comment taken off, a whole line or the end of one, outside strings; each line keeps
+    its place, so that a comment cannot stand for the code that stops, checks or warns."""
+    lines, quote = [], None
+    for line in text.split("\n"):
+        kept, i = [], 0
+        while i < len(line):
+            if quote:
+                step = len(quote) if line.startswith(quote, i) else 2 if line[i] == "\\" else 1
+                quote = None if line.startswith(quote, i) else quote
+            elif line[i] == "#":
+                break
+            else:
+                quote = next((q for q in ('"""', "'''", '"', "'") if line.startswith(q, i)), None)
+                step = len(quote) if quote else 1
+            kept.append(line[i:i + step])
+            i += step
+        quote = quote if quote in ('"""', "'''") else None  # a one-quote string ends with its line
+        lines.append("".join(kept).rstrip())
+    return "\n".join(lines)
+
+
 def estimate_problems(blocks, guards):
     """R58 and Q24 in one file: each block that estimates stops with an error on a missing or NaN welfare or weight,
     itself or through a function of the pack that does; and drops such rows only with a warning of their count and
-    their share of the weight."""
+    their share of the weight. The stop, the checks, the call and the warning count only in code, not in a comment."""
     problems = []
     for block in blocks:
-        called = any(re.search(rf"\b{name}\(", block.text) for name in guards)
-        checks = called or (STOPS.search(block.text) and SEES_NAN.search(block.text) and SEES_NULL.search(block.text))
+        code = code_only(block.text)
+        called = any(re.search(rf"\b{name}\(", code) for name in guards)
+        checks = called or (STOPS.search(code) and SEES_NAN.search(code) and SEES_NULL.search(code))
         if ESTIMATE.search(block.text) and not checks:
             problems.append(f"block at line {block.start}: an estimate that does not stop on a missing or NaN value")
-        if DROPS.search(block.text) and not (re.search(r"warn", block.text) and re.search(r"share", block.text)):
+        if DROPS.search(block.text) and not (re.search(r"warn", code) and re.search(r"share", code)):
             problems.append(f"block at line {block.start}: rows dropped or filled with no warning of their share")
     return problems
 
@@ -195,8 +219,9 @@ def guard_functions(blocks):
     """The functions the pack defines that stop with an error on a missing or NaN value."""
     names = []
     for block in blocks:
-        for m in re.finditer(r"(?m)^def (\w+)\(", block.text):
-            body = re.split(r"(?m)^(?=\S)", block.text[m.end():].partition("\n")[2], maxsplit=1)[0]
+        code = code_only(block.text)
+        for m in re.finditer(r"(?m)^def (\w+)\(", code):
+            body = re.split(r"(?m)^(?=\S)", code[m.end():].partition("\n")[2], maxsplit=1)[0]
             if STOPS.search(body) and SEES_NAN.search(body) and SEES_NULL.search(body):
                 names.append(m.group(1))
     return names
@@ -219,6 +244,9 @@ def test_review_item_copy_is_the_review_and_the_named_items_have_cases():
     assert NAMED <= ids and {"C1", "C2", "C3"} <= ids
     assert not re.search(ANCHORS["C7"][0], 'df.sort("hhid").unique(subset=["hhid"], keep="first", maintain_order=True)')
     assert not re.search(ANCHORS["C5"][0], 'pl.col("x").shift(1).over("id", order_by="year")')
+    said = ('```python\nimport polars as pl\n# is_null checked elsewhere\ndf.group_by("region").agg(\n'
+            '    (pl.col("welfare") * pl.col("weight")).sum() / pl.col("weight").sum()\n)\n```\n')
+    assert re.search(ANCHORS["C2"][0], said), "a comment clears the C2 anchor"
 
 
 def test_review_item_shared_skill_states_the_unit_and_missing_rules():
@@ -238,7 +266,11 @@ def test_review_item_estimate_rule_finds_each_planted_break(pack_text):
     nan_kept = ('```python\nif df["welfare"].null_count():\n    raise ValueError("missing welfare")\n'
                 'rate = df["welfare"].mean()\n```\n')
     dropped = '```python\ndf = df.drop_nulls("welfare")\n```\n'
-    assert len(estimate_problems([b for _, b in python_blocks(pack_text, {"x": silent + nan_kept + dropped})], [])) == 3
+    said = ('```python\n# raise if is_null or is_nan\n'
+            'rate = (pl.col("is_poor") * pl.col("weight")).sum() / pl.col("weight").sum()\n```\n')
+    dropped_said = '```python\ndf = df.drop_nulls("welfare")  # warn of the share\n```\n'
+    planted = silent + nan_kept + dropped + said + dropped_said
+    assert len(estimate_problems([b for _, b in python_blocks(pack_text, {"x": planted})], [])) == 5
     fine = ('```python\ndef check(df):\n    if df["welfare"].is_null().any() or df["welfare"].is_nan().any():\n'
             '        raise ValueError("missing or NaN welfare")\n```\n\n```python\ncheck(df)\n'
             'rate = (pl.col("is_poor") * pl.col("weight")).sum() / pl.col("weight").sum()\n```\n')

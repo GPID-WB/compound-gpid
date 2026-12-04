@@ -100,6 +100,8 @@ by_region = (
 )
 ```
 
+A missing welfare or weight raises; a drop rule warns with the count and the share of the weight (see `python-shared`).
+
 `group_by` returns its groups in a different order each run. The `.sort()` after it (or `maintain_order=True`) makes the table the same each run, which `cg.py repro` and a test that compares tables need.
 
 ## Joins
