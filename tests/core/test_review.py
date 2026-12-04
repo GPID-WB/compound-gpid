@@ -143,6 +143,46 @@ def test_review_of_2_9_a_priority_is_the_one_its_fix_follows_and_a_reply_decides
     assert code == 1 and "dropped" in out and len(answered(env)) == 1, out
 
 
+def decide(env, *refused, ok, status="in-progress"):
+    """The coordinator's decisions through --decide (#267): each refused one records nothing, then ok is recorded."""
+    project = working(env)
+    review(env)
+    fill(project / REPORT, status)
+    for said in refused:
+        code, out = env["cg"]("route", REPORT, "--decide", said)
+        assert code == 1 and "refused" in out and not answered(env), (said, out)
+    code, out = env["cg"]("route", REPORT, "--decide", ok)
+    assert code == 0 and "for the maintainer's confirmation" in out, out
+    return answered(env)[-1], {f["id"]: f for f in route(env)[1]["findings"]}
+
+
+def test_agent_triage_recorded(env):
+    """C102 (R78): route records the coordinator's decisions as the agent's, never under the maintainer's name, each
+    accept or drop with a written reason; the maintainer's own reply, later, still decides a finding."""
+    ok = "F1 fix; F2 fix; F3 accept: the share is computed by the step after; F4 drop: the record is named in the log"
+    last, found = decide(env, "F1 fix; F2 fix; F3 accept; F4 drop: x", "F1 fix; F2 fix; F3 accept: y; F4 drop", ok=ok)
+    assert (last["decide"], last["by"]) == (ok, "agent") and not {"reply", "name", "email"} & set(last), last
+    assert [(d["id"], d["decision"], d["by"]) for d in last["decisions"]] == [
+        ("F1", "fix", "agent"), ("F2", "fix", "agent"), ("F3", "accept", "agent"), ("F4", "drop", "agent")]
+    assert last["decisions"][3]["reason"] == "the record is named in the log" and found["F3"]["by"] == "agent"
+    assert env["cg"]("route", REPORT, "--reply", "F3 drop")[0] == 0 and route(env)[1]["findings"][2]["by"] == "human"
+
+
+def test_agent_cannot_accept_p0_or_p1(env):
+    """C103 (R79): the coordinator fixes each P0 and P1; route refuses its accept or drop of one, all of them included."""
+    last, _ = decide(env, "F1 accept: the line is right", "F2 drop: a dummy token", "all drop: none is a fault",
+                     ok="F1 fix; F2 fix")
+    assert [d["decision"] for d in last["decisions"]] == ["fix", "fix"]
+
+
+def test_agent_fix_needs_no_amendment(env):
+    """C104 (R80): a fix the coordinator decides sends the work back within the plan's slices and checks, not to
+    /cg plan for an amendment as route said before #267."""
+    _, found = decide(env, ok="F1 fix; F2 fix; F3 drop: no fault; F4 drop: no fault", status="completed")
+    assert "/cg plan" not in found["F1"]["next"] and "within the plan's slices and checks" in found["F1"]["next"]
+    assert "status: in-progress" in (env["project"] / REPORT).read_text(encoding="utf-8")
+
+
 # ---------------------------------------------------------------- the text
 
 def test_the_review_playbook_dispatches_the_review_shows_both_parts_and_ends_in_the_humans_decision(env):
