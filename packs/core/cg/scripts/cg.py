@@ -196,9 +196,10 @@ GUARD = (
                           r"\b(filterwarnings|simplefilter)\s*\(|\bwarn\s*=\s*-\s*\d|\bsilent\s*=\s*T(RUE)?\b|"
                           r"@ts-(ignore|nocheck|expect-error)|eslint-disable|\|\|\s*(true\b|:)|\bset\s+\+e\b|"
                           r"\bexcept\b[^:\n]*:\s*(pass|\.\.\.)\s*$|\berror\s*=\s*function\s*\([^)]*\)\s*(NULL|NA\b|\{\s*\})|"
-                          # unless a later line, before the next capture and outside a comment, reads its _rc (#239)
+                          # unless a later line, before the next capture and outside a comment or a string, reads its _rc (#239)
                           r"\bcap(t|tu|tur|ture)?\s+(noi(sily)?\s+)?(assert|confirm)\b(?!.*\n((?![ \t]*cap(t|tu|tur|ture)?\b)"
-                          r".*\n)*?(?![ \t]*(cap(t|tu|tur|ture)?\b|\*|//)).*\b_rc\b)", False, True),
+                          r".*\n)*?(?![ \t]*(cap(t|tu|tur|ture)?\b|\*|//))"
+                          r'([^"/\n]|/(?![/*])|"[^"\n]*"|/\*.*?\*/)*\b_rc\b)', False, True),
 )
 # A line that is only a comment holds no test, assertion or skip: # in R, Python and the shell, * and // in Stata.
 COMMENT = r"^[ \t]*(#|//|\*).*$"
