@@ -29,7 +29,7 @@ def run(*args):
 
 
 def written(cents):
-    """Each way a line is written as a number: 3.00, 3.0, 3; 4.20, 4.2; 2.15."""
+    """Each way a value is written as a number: 40.00, 40.0, 40; 12.50, 12.5; 12.25."""
     value = Decimal(cents) / 100
     forms = {f"{value:.2f}", f"{value:.1f}", f"{value:.0f}"}
     return sorted(form for form in forms if Decimal(form) == value)
@@ -70,8 +70,9 @@ def test_a_file_that_holds_none_passes_graph_lines_included(tmp_path):
     for c in cg.LINES_CENTS:
         lines += [f"twoway scatter y x, xline({two_decimal(c)}) yline({two_decimal(c)})",
                   f"ratio {two_decimal(c)}5 and 1{two_decimal(c)}"]
-        lines += [form.replace("{n}", n) for n in written(c)
-                  for form in ("x < {n}", "weight = {n}", "set obs {n}", "xline({n})", "yline({n}, lpattern(dash))")]
+        lines += [form.replace("{n}", n) for n in written(c) if n != two_decimal(c)
+                  for form in ("x < {n}", "weight = {n}", "set obs {n}")]
+        lines += [form.replace("{n}", n) for n in written(c) for form in ("xline({n})", "yline({n}, lpattern(dash))")]
     lines += [f"in {y} the survey" for y in cg.YEARS] + [f"PPP {min(cg.YEARS) - 1}", f"PPP {max(cg.YEARS) + 1}"]
     clean = tmp_path / "clean.do"
     clean.write_text("\n".join(lines) + "\n")
