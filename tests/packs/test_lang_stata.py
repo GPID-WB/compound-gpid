@@ -6,6 +6,7 @@ With CG_REQUIRE_STATA=1, a test that needs Stata fails when Stata is not found;
 without it, that test is skipped.
 """
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -186,7 +187,7 @@ ANCHORS = {
     "C29": [r"(?m)^(?![ \t]*\*)[^\n`|]*[\w)][ \t]{2,}\* \w", r"`small` correction brings them",
             r"Windmeijer-corrected \| `robust twostep small`"],
     "C30": [r"lasso linear price foreign \("],
-    "C31": [r"knn\(\d", r"estat moran \w+[^\n]*, weight\(", r"estat geary", r"estat lmsar", r"\blisa\(",
+    "C31": [r"spmatrix create[^\n]*\bknn\(", r"estat moran \w+[^\n]*, weight\(", r"estat geary", r"estat lmsar", r"\blisa\(",
             r"texas_counties"],
     "C32": [r"propagate missing values silently", r"symeigenvalues\([^\n]*// Ascending"],
     "C33": [r"round-to-even", r"x - y\*trunc\(x/y\)", r"2\. Negation: `-`"],
