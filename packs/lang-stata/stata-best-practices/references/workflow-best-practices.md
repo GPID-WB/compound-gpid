@@ -44,39 +44,29 @@ MyProject/
 
 ### Creating the Structure
 
-```stata
-local project_root "C:/Projects/MyProject"
+Run it once from the project folder, so that every path is relative to it:
 
+```stata
 foreach dir in data code output documentation {
-    mkdir "`project_root'/`dir'"
+    mkdir "`dir'"
 }
 foreach subdir in raw intermediate final {
-    mkdir "`project_root'/data/`subdir'"
+    mkdir "data/`subdir'"
 }
 foreach subdir in tables figures logs {
-    mkdir "`project_root'/output/`subdir'"
+    mkdir "output/`subdir'"
 }
 ```
 
 ### Path Management with Global Macros
 
-**00_setup.do**
+**00_setup.do**, called by the master do-file (`clear all` stays in the master: here it would delete the master's globals):
 ```stata
-clear all
-set more off
-set maxvar 10000
+version 19
 
-* Per-user project root
-if "`c(username)'" == "johndoe" {
-    global project "C:/Users/johndoe/Projects/MyProject"
-}
-else if "`c(username)'" == "janedoe" {
-    global project "/Users/janedoe/Research/MyProject"
-}
-else {
-    display as error "Unknown user: `c(username)'. Add your path to 00_setup.do"
-    exit
-}
+* Project root: reproot finds it on each computer from the project's reproot.yaml
+* file and the computer's reproot-env.yaml file (see packages/repkit.md)
+reproot, project("my_project") roots("project")
 
 * Define subdirectories
 global data       "$project/data"
@@ -99,11 +89,14 @@ foreach dir in project data raw intermediate final code output tables figures lo
 }
 ```
 
+Without `reproot`, a team writes one branch per user on `c(username)`, each with that user's path. The last branch, for a user the file does not know, must stop the run with an error code, `exit 198`: a bare `exit` ends the setup file with no error, and the master goes on with empty paths.
+
 ### Output Versioning
 
+Do not put the date in an output's name: a date from the clock makes two runs of the same code write different files, and git already keeps each version.
+
 ```stata
-local today = string(date(c(current_date), "DMY"), "%tdCCYY-NN-DD")
-export excel using "output/tables/table1_`today'.xlsx", replace
+export excel using "output/tables/table1.xlsx", replace
 ```
 
 ### Using profile.do
@@ -111,19 +104,11 @@ export excel using "output/tables/table1_`today'.xlsx", replace
 Create a `profile.do` in your Stata installation directory -- it runs automatically when Stata starts:
 
 ```stata
-set more off, permanently
 set maxvar 10000, permanently
 set scrollbufsize 500000, permanently
-
-global dropbox "C:/Users/YourName/Dropbox"
-global projects "C:/Projects"
-
-* Auto-install common packages
-quietly {
-    capture which estout
-    if _rc ssc install estout, replace
-}
 ```
+
+Keep project paths and package installs out of `profile.do`: it runs only on your computer, so a project that needs it does not run on another. Paths come from `reproot`, and packages from the project's folder that `repado` points to.
 
 ---
 
@@ -132,36 +117,35 @@ quietly {
 ### Master Do-File Template
 
 ```stata
+version 19
 /*******************************************************************************
 MASTER DO-FILE: Project Title
 Author: Your Name | Date: 2025-11-23
 Description: Runs the complete analysis pipeline.
-Requires: Stata 17+, estout, outreg2, reghdfe
+Requires: Stata 19, repkit, estout, outreg2, reghdfe
 *******************************************************************************/
 
-version 17
 clear all
 macro drop _all
-set more off
 set varabbrev off              // Require full variable names
 capture log close _all
 
-* Record start time
-local start_time = clock(c(current_time), "hms")
+* Start the timer
+timer clear 1
+timer on 1
 
 * Define project paths
+which repkit
 do "code/00_setup.do"
 
-* Install required packages
-local packages estout outreg2 reghdfe ftools
-foreach pkg of local packages {
-    capture which `pkg'
-    if _rc ssc install `pkg', replace
+* Read packages only from the project's ado folder, where they are pinned
+repado using "$code/ado"
+foreach pkg in estout outreg2 reghdfe ftools {
+    which `pkg'
 }
 
 * Create master log
-local today = string(date(c(current_date), "DMY"), "%tdCCYY-NN-DD")
-log using "$logs/master_`today'.log", replace text name(master)
+log using "$logs/master.log", replace text name(master)
 
 * Execute pipeline with verification
 foreach step in 01_import 02_clean 03_construct 04_analysis 05_tables {
@@ -178,9 +162,8 @@ if `run_robustness' {
 }
 
 * Report runtime
-local end_time = clock(c(current_time), "hms")
-local runtime_min = round((`end_time' - `start_time')/60000, 0.1)
-display as result "Total runtime: `runtime_min' minutes"
+timer off 1
+timer list 1
 
 log close master
 beep
@@ -331,13 +314,14 @@ DEPENDS: estout (ssc install estout)
 - All file paths use global macros (no hard-coded paths)
 - All random number generators seeded
 - `version` specified at top of every do-file
-- All user-written packages documented and auto-installed
+- All community packages pinned in the project's folder that `repado` points to, with that folder and the `repadolog` output committed; no package installed at run time
 - All data sources documented with access dates
 - All sample restrictions justified and documented
 
 ### Recording the Research Environment
 
 ```stata
+version 19
 log using "$output/logs/system_info.log", replace text
 
 about
@@ -374,26 +358,23 @@ set seed 20251124
 generate random2 = runiform()
 ```
 
-### Package Installation Script
+### Pinning Packages
+
+Install each package once, by a person at the Stata prompt, into the project's ado folder that `repado` points to; then commit that folder and the `repadolog` output. A do-file never installs a package: an install at run time takes whatever version SSC holds that day, so two runs can use two versions. `which` without `capture` stops the run when a package is missing.
 
 ```stata
-local packages estout outreg2 reghdfe ftools winsor2 coefplot
-
-foreach pkg of local packages {
-    capture which `pkg'
-    if _rc {
-        display as result "Installing `pkg'..."
-        ssc install `pkg', replace
-    }
+repado using "$code/ado"
+repadolog, save
+foreach pkg in estout outreg2 reghdfe ftools winsor2 coefplot {
+    which `pkg'
 }
 ```
 
 ### Codebook Export
 
 ```stata
-* Using codebookout
-capture which codebookout
-if _rc ssc install codebookout, replace
+* Using codebookout, pinned with repado
+which codebookout
 codebookout using "$documentation/codebook.xlsx", replace
 
 * Manual alternative: export variable metadata
@@ -406,9 +387,9 @@ restore
 ### Dynamic Documents
 
 ```stata
-* markstat: Stata Markdown
-ssc install markstat, replace
-ssc install whereis, replace
+* markstat: Stata Markdown (markstat and whereis pinned with repado)
+which markstat
+which whereis
 dyndoc "analysis_report.md", replace
 ```
 
@@ -533,7 +514,6 @@ program define validate_data
     quietly count if !inrange(age, 0, 120) & !missing(age)
     if r(N) > 0 {
         display as error "`r(N)' observations with invalid age"
-        list id age if !inrange(age, 0, 120) & !missing(age)
         error 459
     }
 
@@ -554,8 +534,8 @@ isid id  // ID must uniquely identify observations
 * Custom assertion with informative error
 capture assert income > 0 if employed == 1
 if _rc {
-    display as error "Found employed individuals with zero income"
-    list id income employed if income <= 0 & employed == 1
+    quietly count if income <= 0 & employed == 1
+    display as error "`r(N)' employed individuals with zero or negative income"
     error 459
 }
 ```
@@ -587,17 +567,18 @@ mi impute chained (regress) income (regress) education = age gender, ///
 
 ### Standardize Missing Value Codes
 
+Read the codebook first: which variables use which codes, and whether a code such as 999 is also a real value of some variable. Then turn each code into its own extended missing value (`.a`, `.b`, `.c`), on the named numeric variables only, so that the reason for each missing value is kept. A loop over every variable would stop on the first string variable and erase real values that equal a code.
+
 ```stata
-foreach var of varlist _all {
-    quietly replace `var' = . if inlist(`var', -99, -98, -97, 999)
-}
+codebook income hours_worked, compact
+mvdecode income hours_worked, mv(-99 = .a \ -98 = .b \ -97 = .c)
 ```
 
 ---
 
 ## Testing and Validation
 
-### Test Suite Pattern
+### Test Harness Pattern
 
 ```stata
 capture program drop run_tests
@@ -686,7 +667,8 @@ drop resid cooksd
 set seed 20251123
 local k = 10
 
-generate fold = mod(_n, `k') + 1
+* Random folds of equal size; folds from mod(_n, `k') follow the row order, not the seed
+splitsample, generate(fold) nsplit(`k')
 matrix results = J(`k', 2, .)
 matrix colnames results = rmse r2
 
@@ -815,8 +797,8 @@ duplicates report id
 use "$data/dataset1.dta", clear
 merge 1:1 id using "$data/dataset2.dta", generate(_merge_debug)
 tabulate _merge_debug
-list id if _merge_debug == 1       // Only in master
-list id if _merge_debug == 2       // Only in using
+count if _merge_debug == 1        // Only in master
+count if _merge_debug == 2        // Only in using
 ```
 
 ---
@@ -940,12 +922,16 @@ merge 1:1 id using "$data/large2.dta", keepusing(income education)
 
 ### Parallel Processing
 
-```stata
-ssc install parallel, replace
-parallel setclusters 4
+`parallel` is pinned with `repado`, like any package. Give each child process its own fixed seed with `seeds()`; without it, `parallel` draws the seeds itself.
 
-* Parallel bootstrap
-parallel bootstrap r(mean), reps(1000): summarize income
+```stata
+which parallel
+parallel initialize 4
+
+* Parallel bootstrap, one fixed seed for each of the 4 child processes
+set seed 20251123
+parallel bs, expression(r(mean)) reps(1000) seeds(20251123 20251124 20251125 20251126): ///
+    summarize income
 ```
 
 ---
@@ -955,11 +941,9 @@ parallel bootstrap r(mean), reps(1000): summarize income
 ### Top Gotchas
 
 **1. Missing values are treated as +infinity in comparisons**
-```stata
-* WRONG: Missing income becomes 1!
-generate high_income = (income > 50000)
 
-* RIGHT:
+Wrong: `(income > 50000)` is true for a missing income, so `generate high_income = (income > 50000)` sets 1 for each missing income. Right:
+```stata
 generate high_income = (income > 50000) if !missing(income)
 ```
 
@@ -1025,22 +1009,17 @@ restore
 ```
 
 **8. Not setting seed**
-```stata
-* WRONG: Not reproducible
-generate random_sample = runiform()
 
-* RIGHT:
+Wrong: a draw such as `runiform()` with no `set seed` above it gives other numbers at each run. Right:
+```stata
 set seed 20251123
 generate random_sample = runiform()
 ```
 
 **9. Ignoring return codes from capture**
-```stata
-* WRONG:
-capture some_command
-* Continue regardless
 
-* RIGHT:
+Wrong: `capture some_command` with no test of `_rc` after it goes on as if the command had worked. Right:
+```stata
 capture some_command
 if _rc != 0 {
     display as error "Command failed: " _rc
@@ -1061,12 +1040,13 @@ generate mean_income = r(mean)
 **11. Not specifying version**
 ```stata
 * At top of every do-file:
-version 17
+version 19
 ```
 
 **12. Forgetting to close log files**
 ```stata
-* Start with capture log close to handle previously unclosed logs
+version 19
+* Then capture log close, to handle previously unclosed logs
 capture log close
 log using "analysis.log", replace
 * ... work ...
@@ -1123,42 +1103,25 @@ egen age_group=cut(age),at(18,25,35,45,55,65,100) label
 ### Team Setup File
 
 ```stata
-* Each team member's path
-if "`c(username)'" == "alice" {
-    global project "C:/Users/alice/Research/TeamProject"
-}
-else if "`c(username)'" == "bob" {
-    global project "/Users/bob/Projects/TeamProject"
-}
+* Each team member's root: reproot reads it from the project's reproot.yaml file
+* and the computer's reproot-env.yaml file (see packages/repkit.md)
+reproot, project("team_project") roots("project")
 
-* Auto-install required packages
-local packages estout outreg2 reghdfe ftools
-foreach pkg of local packages {
-    capture which `pkg'
-    if _rc ssc install `pkg', replace
+* Packages: read only from the project's ado folder, where they are pinned
+repado using "${project}/code/ado"
+foreach pkg in estout outreg2 reghdfe ftools {
+    which `pkg'
 }
 
 set varabbrev off, permanently
-set more off, permanently
 ```
 
 ### Shared Utility Functions
 
+For winsorizing, do not write your own program: use `winsor2` (see `packages/winsor.md`; it takes no weights, so its cut-offs on survey data are unweighted), or compute the cut-offs with `_pctile`, which stores any percentile in `r(r1)`, `r(r2)`. `summarize, detail` stores only the 1st, 5th, 10th, 25th, 50th, 75th, 90th, 95th and 99th percentiles, so a program that reads another one, such as the 2nd, gets a missing value and sets every value to missing.
+
 ```stata
 * lib/team_functions.do -- source this in master do-file
-
-capture program drop winsorize
-program define winsorize
-    syntax varname [if] [in], Percentile(real 5)
-    marksample touse
-    quietly {
-        summarize `varlist' if `touse', detail
-        local p_low = `percentile'
-        local p_high = 100 - `percentile'
-        replace `varlist' = r(p`p_low') if `varlist' < r(p`p_low') & `touse'
-        replace `varlist' = r(p`p_high') if `varlist' > r(p`p_high') & `touse'
-    }
-end
 
 capture program drop export_regression
 program define export_regression
@@ -1179,7 +1142,7 @@ export excel using "$documentation/data_dictionary.xlsx", firstrow(variables) re
 
 ## Running Stata from the Command Line
 
-StataCopilot can execute Stata code by running `.do` files in batch mode from the terminal. This is how to run Stata non-interactively.
+A coding agent can execute Stata code by running `.do` files in batch mode from the terminal. This is how to run Stata non-interactively.
 
 ### Finding the Stata Binary
 
@@ -1209,28 +1172,29 @@ stata-mp -b do analysis.do
 
 - `-b` = batch mode (non-interactive, no GUI)
 - Output (everything Stata would display) is written to `analysis.log` in the working directory
-- Exit code is 0 on success, non-zero on error
-- The log file contains all output, including error messages — check it after execution
+- The exit code is 0 even when the do-file stops on an error (measured in StataNow 19.5, and with `exit _rc, STATA clear` too), so it says nothing about success
+- The log file contains all output, including error messages: an error line is `r(<code>);` at the start of a line. A check runs the do-file through `scripts/run_do.py` of `stata-shared`, which reads the log and exits 1 on such a line
 
 ### Running Inline Stata Code
 
-To run a quick Stata snippet without creating a `.do` file:
+To run a quick Stata snippet, write it to a scratch `.do` file:
 
 ```bash
-# Write a temp .do file and run it
-cat > /tmp/stata_run.do << 'EOF'
+# Write a scratch .do file in the working folder and run it; its log is written to the working folder
+cat > stata_run.do << 'EOF'
+version 19
 sysuse auto, clear
 summarize price mpg
 EOF
-stata-mp -b do /tmp/stata_run.do
-cat /tmp/stata_run.log
+stata-mp -b do stata_run.do
+cat stata_run.log
 ```
 
 ### Checking Results
 
 ```bash
-# Check if it succeeded
-stata-mp -b do tests/run_tests.do && echo "SUCCESS" || echo "FAILED"
+# Batch Stata exits 0 even on an error: fail when the log holds an error line
+stata-mp -b do tests/run_tests.do && ! grep -qE "^r\([0-9]+\);" run_tests.log
 
 # Search the log for pass/fail
 grep -E "PASS|FAIL|error|r\\([0-9]+\\)" run_tests.log
@@ -1238,8 +1202,7 @@ grep -E "PASS|FAIL|error|r\\([0-9]+\\)" run_tests.log
 
 ### Tips
 
-- **`clear all` at the top of batch scripts** — batch mode starts with a fresh Stata session, but `clear all` ensures no stale state from prior runs in the same session.
-- **`set more off`** — prevents Stata from pausing for `--more--` prompts (fatal in batch mode).
+- **`clear all` at the top of the master do-file** — batch mode starts with a fresh Stata session, but `clear all` ensures no stale state from prior runs in the same session. Not in a do-file that the master calls: there it deletes the master's globals.
+- **No `set more off`** — `more` is already off by default, in batch mode too, so the line is not needed.
 - **Log files overwrite silently** — `analysis.do` always writes to `analysis.log` in the current directory. If you run multiple `.do` files, check the right log.
-- **Working directory** — Stata's working directory is wherever you run the command from, not where the `.do` file lives. Use `cd` in the `.do` file or absolute paths if needed.
-```
+- **Working directory** — Stata's working directory is wherever you run the command from, not where the `.do` file lives. Run it from the project folder, or set the root with `reproot`; an absolute path breaks on another computer.
