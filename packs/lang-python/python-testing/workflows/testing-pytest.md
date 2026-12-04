@@ -1,6 +1,6 @@
 # Testing with pytest
 
-## Project Setup
+## Layout
 
 ```
 project/
@@ -9,10 +9,10 @@ project/
 │       ├── __init__.py
 │       └── module.py
 ├── tests/
-│   ├── conftest.py           # Shared fixtures
+│   ├── conftest.py           # shared fixtures
 │   ├── test_module.py
 │   └── fixtures/
-│       └── sample_data.csv   # Small test data
+│       └── sample_data.csv   # small made-up data
 └── pyproject.toml
 ```
 
@@ -66,7 +66,7 @@ def empty_data():
 
 def test_aggregation(sample_data):
     result = aggregate_by_region(sample_data)
-    assert result.filter(pl.col("region") == "SSA")["mean_income"][0] == 2000.0
+    assert result.filter(pl.col("region") == "SSA")["mean_income"][0] == pytest.approx(2000.0)
 ```
 
 ## Parametrize
@@ -81,20 +81,6 @@ def test_aggregation(sample_data):
 def test_categorize_income(input_val, expected):
     result = categorize_income(input_val)
     assert result == expected
-```
-
-## Testing Exceptions
-
-```python
-def test_invalid_input_raises():
-    with pytest.raises(ValueError, match="must be a DataFrame"):
-        my_function("not a dataframe")
-
-
-def test_missing_column_raises():
-    df = pl.DataFrame({"wrong_col": [1, 2, 3]})
-    with pytest.raises(KeyError):
-        my_function(df)
 ```
 
 ## Temporary Files
@@ -125,47 +111,47 @@ def test_transformation():
     assert_frame_equal(result, expected)
 ```
 
-## Testing FastAPI Endpoints
+When the order of the rows is not part of the result, such as after a `group_by` without `maintain_order=True`, compare with `assert_frame_equal(result, expected, check_row_order=False)`, or sort both on their keys first.
+
+## Testing an Estimate
+
+Compare the estimate with a worked example: a small made-up frame, and its value worked out step by step in the test. Compare floats with `pytest.approx`, never with `==`.
 
 ```python
-# conftest.py
-import pytest
-from fastapi.testclient import TestClient
-from your_api.main import create_app
-
-@pytest.fixture(scope="session")
-def client():
-    app = create_app()
-    with TestClient(app) as c:
-        yield c
-
-@pytest.fixture
-def auth_headers():
-    return {"X-API-Key": "test-key"}
+def test_headcount_matches_the_worked_example():
+    # one row per person; a made-up line, strictly inside the welfare values
+    poverty_line = 40
+    df = pl.DataFrame({"welfare": [12.0, 30.0, 55.0, 80.0], "weight": [1.0, 2.0, 1.0, 1.0]})
+    # worked example: the people below the line weigh 1 + 2 = 3 of 5
+    assert headcount(df, "welfare", "weight", poverty_line) == pytest.approx(0.6)
 ```
 
+## Testing Errors
+
+Bad input must stop the code with an error. The test expects that error; it never expects the bad rows to disappear without a word.
+
 ```python
-# test_routes.py
-from fastapi import status
+def test_invalid_input_raises():
+    with pytest.raises(ValueError, match="must be a DataFrame"):
+        my_function("not a dataframe")
 
-def test_health_returns_200(client):
-    response = client.get("/health")
-    assert response.status_code == status.HTTP_200_OK
 
-def test_endpoint_requires_auth(client):
-    response = client.post("/poverty/estimate", json={...})
-    assert response.status_code == status.HTTP_403_FORBIDDEN
+def test_missing_weight_raises():
+    df = pl.DataFrame({"welfare": [12.0, 55.0], "weight": [1.0, None]})
+    with pytest.raises(ValueError, match="weight"):
+        headcount(df, "welfare", "weight", poverty_line=40)
 
-def test_valid_request_returns_expected_shape(client, auth_headers):
-    response = client.post(
-        "/poverty/estimate",
-        json={"country": "ETH", "year": 2022},
-        headers=auth_headers,
-    )
-    assert response.status_code == status.HTTP_200_OK
-    body = response.json()
-    assert "data" in body
-    assert 0 <= body["data"]["headcount_ratio"] <= 1
+
+def test_nan_welfare_raises():
+    df = pl.DataFrame({"welfare": [12.0, float("nan")], "weight": [1.0, 1.0]})
+    with pytest.raises(ValueError, match="welfare"):
+        headcount(df, "welfare", "weight", poverty_line=40)
+
+
+def test_duplicate_household_ids_raise():
+    df = pl.DataFrame({"hhid": [1, 1, 2], "welfare": [10.0, 20.0, 30.0]})
+    with pytest.raises(ValueError, match="duplicate"):
+        merge_rosters(df, roster)
 ```
 
 ## Edge Cases to Always Test
@@ -175,91 +161,45 @@ def test_empty_dataframe(empty_data):
     result = my_function(empty_data)
     assert result.shape[0] == 0
 
+
 def test_single_row():
     df = pl.DataFrame({"id": [1], "value": [42.0]})
     result = my_function(df)
     assert result.shape[0] == 1
-
-def test_null_values():
-    df = pl.DataFrame({"id": [1, 2], "value": [1.0, None]})
-    result = my_function(df)
-    assert result["value"].null_count() == 0
-
-def test_duplicate_keys():
-    df = pl.DataFrame({"id": [1, 1, 2], "value": [10, 20, 30]})
-    result = my_function(df)
-    assert result.shape[0] == 2  # deduplicated
 ```
+
+## Checking a Logged Warning
+
+pytest captures the standard `logging` module by itself and shows its messages when a test fails, so tests need no setup to silence logs. The `caplog` fixture checks that a warning was logged, such as the warning of a drop rule that the user's plan names:
+
+```python
+import logging
+
+
+def test_drop_rule_warns_with_the_share(caplog):
+    df = pl.DataFrame({"welfare": [12.0, None, 55.0], "weight": [1.0, 1.0, 2.0]})
+    with caplog.at_level(logging.WARNING):
+        apply_drop_rule(df)
+    assert "share of the weight" in caplog.text
+```
+
+`caplog` does not see loguru; `python-technical`'s Logging and Errors says what to do in an application that uses loguru.
 
 ## Running Tests
 
 ```bash
-pytest                        # Run all tests
-pytest tests/test_module.py   # Run specific file
-pytest -k "test_aggregation"  # Run by name pattern
-pytest -v --tb=long           # Verbose with full tracebacks
-pytest --cov=src --cov-report=html   # With coverage report
-uv run pytest                 # Via uv
+uv run pytest                         # all tests
+uv run pytest tests/test_module.py    # one file
+uv run pytest -k "test_aggregation"   # by name pattern
+uv run pytest -v --tb=long            # full tracebacks
+uv run pytest --cov=src --cov-report=html   # with a coverage report (pytest-cov)
 ```
 
 ---
 
-## Suppressing loguru in Tests
+## API Tests
 
-Prevent loguru from emitting output during test runs. Add once to `conftest.py`:
-
-```python
-# conftest.py
-import pytest
-from loguru import logger
-
-@pytest.fixture(autouse=True)
-def suppress_logging():
-    """Suppress loguru output during tests."""
-    logger.remove()
-    yield
-```
-
----
-
-## Async Endpoint Testing
-
-For async FastAPI endpoints, configure `pytest-asyncio` and use
-`httpx.AsyncClient` with `httpx.ASGITransport` for a proper async test transport.
-
-> **Requirement**: `pytest-asyncio>=0.23` must be installed as a dev dependency
-> (see [Project Setup](project-setup.md)) and `asyncio_mode = "auto"` set in `pyproject.toml`.
-
-In `pyproject.toml`:
-```toml
-[tool.pytest.ini_options]
-asyncio_mode = "auto"   # required for async tests
-```
-
-```python
-import httpx
-import pytest
-from your_api.main import create_app
-
-
-@pytest.fixture
-async def async_client():
-    app = create_app()
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app),
-        base_url="http://test",
-    ) as client:
-        yield client
-
-
-async def test_async_endpoint(async_client):
-    response = await async_client.post(
-        "/poverty/estimate",
-        json={"country": "ETH", "year": 2022},
-        headers={"X-API-Key": "test-key"},
-    )
-    assert response.status_code == 200
-```
+The tests of a FastAPI app, with the `client` fixture over `TestClient`, the key header and the status codes, are in `python-technical`, API Patterns, section "Testing FastAPI Endpoints"; they are not repeated here. `TestClient` also calls `async def` endpoints. A test that must itself `await` uses `httpx.AsyncClient(transport=httpx.ASGITransport(app=app))`, with `pytest-asyncio` as a dev dependency (see Project Setup in `python-technical`) and `asyncio_mode = "auto"` under `[tool.pytest.ini_options]`.
 
 ---
 
