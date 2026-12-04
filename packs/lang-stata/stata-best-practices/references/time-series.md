@@ -29,9 +29,9 @@ tsset quarter
 
 ---
 
-## Time Series Operators
+## Lags, Leads and Differences
 
-After `tsset`, four operators are available in expressions and commands.
+After `tsset`, four prefixes are available in expressions and commands.
 
 ### L (Lag), F (Forward), D (Difference), S (Seasonal Difference)
 

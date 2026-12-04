@@ -1,4 +1,4 @@
-# Variables and Operators in Stata
+# Variables and Symbols in Stata
 
 ## Variable Types
 
@@ -65,7 +65,7 @@ format datetime_var %tc
 - Cannot use reserved words (`if`, `in`, `using`)
 - Use lowercase with underscores for readability
 
-## Operators
+## Symbols
 
 ### Arithmetic
 | Symbol | Description |

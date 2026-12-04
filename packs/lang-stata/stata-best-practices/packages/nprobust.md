@@ -76,7 +76,7 @@ twoway (line kdrobust_f_bc kdrobust_eval, lcolor(navy)) ///
         fcolor(navy%20) lcolor(none)), ///
        legend(order(1 "Density" 2 "95% CI"))
 
-// Compare kernels
+// Compare weighting functions
 kdrobust price, kernel(epanechnikov) genvars
 rename kdrobust_f_bc f_epa
 kdrobust price, kernel(triangular) genvars

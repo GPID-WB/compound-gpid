@@ -1092,7 +1092,7 @@ regress income age [aweight = cell_size]
 * Indent: 4 spaces (not tabs)
 * Max line length: 80 chars, use /// for continuation
 * Blank line between sections
-* Space after commas, around operators
+* Space after commas, around symbols such as + and =
 
 * GOOD:
 egen age_group = cut(age), ///

@@ -156,7 +156,7 @@ issymmetric(A)
 
 ---
 
-## Operators
+## Symbols
 
 ### Arithmetic
 

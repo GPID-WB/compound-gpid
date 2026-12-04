@@ -251,7 +251,7 @@ psmatch2 treatment, outcome(earnings) pscore(pscore) ///
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
     kernel kerneltype(epan) bwidth(0.06) common
 
-// Other kernels: normal, biweight, tricube, uniform
+// Other weighting functions: normal, biweight, tricube, uniform
 // Usually little difference in practice
 ```
 

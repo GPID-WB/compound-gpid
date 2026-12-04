@@ -19,9 +19,9 @@ xtset                        // Check current settings
 
 ---
 
-## Time-Series Operators in Panel Data
+## Lags, Leads and Differences in Panel Data
 
-After `xtset`, these operators work within panels:
+After `xtset`, these prefixes work within panels:
 
 ```stata
 L.variable      // First lag (t-1)

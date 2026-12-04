@@ -211,7 +211,7 @@ rangestat (mean) lag3_wage=ln_wage, interval(year -3 -1) by(idcode)
 
 ```stata
 * rangestat can be slow with wide windows on large data
-* For simple MA on regular time series, tssmooth or lag operators are faster:
+* For simple MA on regular time series, tssmooth or the L. prefix is faster:
 tssmooth ma value_ma5 = value, window(5)
 generate ma5_manual = (value + L1.value + L2.value + L3.value + L4.value)/5
 ```

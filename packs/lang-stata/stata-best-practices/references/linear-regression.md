@@ -241,7 +241,7 @@ testnl _b[x1]/_b[x2] = 1            // H0: ratio = 1
 
 ## Interaction Terms
 
-### Factor Variable Operators
+### Factor-Variable Notation
 ```stata
 i.varname       // Categorical indicators
 c.varname       // Continuous (explicit)

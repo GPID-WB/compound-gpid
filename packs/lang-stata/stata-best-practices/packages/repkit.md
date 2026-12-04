@@ -487,7 +487,7 @@ Always diff the corrected file and verify it produces identical output.
 #### Style issues detected (not auto-corrected):
 - One-letter index names in for-loops (use descriptive names)
 - Non-standard indentation after `{`, `}`, `///`
-- Missing whitespaces around operators (`+`, `=`, `<`, `>`)
+- Missing whitespaces around symbols such as `+`, `=`, `<` and `>`
 - `if var` instead of `if var == 1` (implicit logic)
 - Global macros referenced without `${}` braces (use `${global}` not `$global`)
 - Conditions like `var != 0` that include missings (use `!missing(var)` explicitly)

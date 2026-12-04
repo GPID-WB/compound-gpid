@@ -82,7 +82,7 @@ rdrobust outcome running_var, bwselect(cerrd)
 * Two different bandwidths on each side
 rdrobust outcome running_var, bwselect(msetwo)
 
-* Different polynomial orders / kernels
+* Different polynomial orders / weighting functions
 rdrobust outcome running_var, p(2) q(3)
 rdrobust outcome running_var, kernel(epanechnikov)
 ```
