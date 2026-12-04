@@ -1,12 +1,13 @@
 ---
-name: cg-skill-stata-best-practices
-description: "Comprehensive Stata best-practices reference for writing correct .do files. Covers universal coding principles (compound quotes, macro expansion traps, stored results, survey subpopulations, clustering), data management, econometrics, causal inference, graphics, Mata programming, reproducibility tools (repkit: repado, reprun, reproot, lint, repscan), and 21 community packages (reghdfe, estout, did, rdrobust, etc.). Covers syntax, options, gotchas, and idiomatic patterns. ALWAYS load this skill when writing, reviewing, or debugging any Stata code."
+name: stata-best-practices
+description: "Stata reference by topic and by package, for writing correct .do files; read stata-shared first, for the base rules. Covers universal coding principles (compound quotes, macro expansion traps, stored results, survey subpopulations, clustering), data management, econometrics, causal inference, graphics, Mata programming, reproducibility tools (repkit: repado, reprun, reproot, lint, repscan), and 21 community packages (reghdfe, estout, did, rdrobust, etc.). Covers syntax, options, gotchas, and idiomatic patterns. Load it after stata-shared when writing, reviewing, or debugging Stata code that needs a topic or a package."
 ---
 
 # Stata Best-Practices Skill
 
 You have access to comprehensive Stata reference files. **Do not load all files.**
 Read only the 1-3 files relevant to the user's current task using the routing table below.
+The base rules that every do-file follows (the first lines, storage types, missing values, merges, sorts and seeds, survey weights, pinned packages, the log check) are in `stata-shared`; read it first.
 
 ---
 
@@ -45,7 +46,7 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | `references/treatment-effects.md` | `teffects ra/ipw/ipwra/aipw`, `stteffects`, ATE/ATT/ATET |
 | `references/difference-in-differences.md` | DiD, parallel trends, event studies, staggered adoption |
 | `references/regression-discontinuity.md` | Sharp/fuzzy RD, bandwidth selection, `rdplot` |
-| `references/matching-methods.md` | PSM, nearest neighbor, kernel matching, `teffects nnmatch` |
+| `references/matching-methods.md` | PSM, nearest neighbor, matching with a weighting function (`kernel`), `teffects nnmatch` |
 | `references/sample-selection.md` | `heckman`, `heckprobit`, treatment models, exclusion restrictions |
 
 ### Advanced Methods
@@ -96,13 +97,13 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | `packages/did.md` | Modern DiD: `csdid`, `did_multiplegt`, `did_imputation` (Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille, Borusyak-Jaravel-Spiess) |
 | `packages/event-study.md` | `eventstudyinteract`, `eventdd` — event study estimators |
 | `packages/rdrobust.md` | Robust RD estimation with optimal bandwidth (`rdrobust`, `rdplot`, `rdbwselect`) |
-| `packages/psmatch2.md` | Propensity score matching (nearest neighbor, kernel, radius) |
+| `packages/psmatch2.md` | Propensity score matching (nearest neighbor, weighting function (`kernel`), radius) |
 | `packages/synth.md` | Synthetic control method (`synth`, `synth_runner`) |
 | `packages/ivreg2.md` | Enhanced IV/2SLS: `ivreg2`, `xtivreg2` with additional diagnostics |
 | `packages/xtabond2.md` | Dynamic panel GMM (Arellano-Bond/Blundell-Bond) |
 | `packages/binsreg.md` | Binned scatter plots with CI (`binsreg`, `binstest`) |
-| `packages/nprobust.md` | Nonparametric kernel estimation and inference |
+| `packages/nprobust.md` | Nonparametric estimation with a weighting function (`kernel`), and inference |
 | `packages/diagnostics.md` | `bacondecomp`, `xttest3`, collinearity, heteroskedasticity tests |
 | `packages/winsor.md` | Winsorizing and trimming: `winsor2`, `winsor` |
 | `packages/data-manipulation.md` | `gtools` (fast collapse/egen), `rangestat`, `egenmore` |
-| `packages/package-management.md` | `ssc install`, `net install`, `ado update`, finding packages |
+| `packages/package-management.md` | `ssc install`, `net install`, `ado update`, finding packages (pin versions with `repado`, as `stata-shared` says) |
