@@ -296,10 +296,12 @@ mi estimate: ivregress 2sls wage age (educ = parent_educ)
 ```stata
 mi estimate, mcerror: regress wage age grade      // Monte Carlo error
 mi estimate, vartable: regress wage age grade     // Show variance components
-mi estimate, post: regress wage age grade         // Enable post-estimation
-margins, dydx(*)                                  // Works after post
+mi estimate, post: regress wage age grade         // Post MI estimates to e(b), e(V)
 mi estimate, saving(miresults): regress wage age grade
 ```
+
+`post` lets `estimates store`, `test` and `lincom` use the MI estimates; `margins` still fails after it
+(r(322)), since it does not combine results across imputations. Use `mimrgns`, below.
 
 ### Examining Individual Imputations
 
@@ -313,20 +315,22 @@ mi xeq: summarize wage age grade      // Run on all
 
 ### Post-Estimation After MI
 
+`margins` fails after `mi estimate`, also with `post`. `mimrgns` (on SSC; install it once, outside the
+analysis do-file) runs `margins` in each imputation and combines the results by Rubin's rules. Give the
+prediction in `predict()`.
+
 ```stata
-* Most post-estimation doesn't work directly after mi estimate
-* Solution: Use post option
-mi estimate, post: regress wage age grade hours i.race
-margins, dydx(age)
-margins race
-margins, at(age=(20(5)60))
+mi estimate: regress wage age grade hours i.race
+mimrgns, dydx(age) predict(xb)
+mimrgns race, predict(xb)
+mimrgns, at(age=(20(5)60)) predict(xb)
 
-* mi predictnl for predictions
-mi estimate: regress wage age grade
-mi predictnl wage_pred = predict(), label(Predicted wage)
+* mi predict and mi predictnl read the results saved by mi estimate, saving()
+mi estimate, saving(miest_wage, replace): regress wage age grade
+mi predictnl wage_pred = predict() using miest_wage
 
-mi estimate: logit employed age wage
-mi predictnl p_emp = predict(pr), label(Pr(Employed))
+mi estimate, saving(miest_emp, replace): logit employed age wage
+mi predictnl p_emp = predict(pr) using miest_emp
 ```
 
 ### Testing After MI Estimation
@@ -519,14 +523,16 @@ mi xeq 1/5: summarize wage, detail
 mi estimate: regress wage age grade hours
 mi estimate, vartable: regress wage age grade hours
 
-* 6. Post-estimation
+* 6. Post-estimation: margins does not combine imputations; mimrgns (SSC) does
+mi estimate: regress wage age grade hours
+mimrgns, dydx(*) predict(xb)
 mi estimate, post: regress wage age grade hours
-margins, dydx(*)
+estimates store mi_results
 
 * 7. Sensitivity: compare to complete case
 regress wage age grade hours
 estimates store complete_case
-estimates table mi_results complete_case, b(%9.3f) se star stats(N)
+estimates table mi_results complete_case, b(%9.3f) se stats(N)
 ```
 
 ### Workflow 2: Chained Equations (Multiple Incomplete Variables)
