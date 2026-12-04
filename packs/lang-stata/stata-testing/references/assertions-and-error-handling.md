@@ -55,7 +55,7 @@ else if _rc != 0 {
 Use `error` to stop the do-file when a critical validation fails; the log then shows the code as `r(<code>);`.
 Stata in batch mode still exits 0 when a do-file stops on an error, so a check whose command only runs the do-file
 passes on a failed `assert` or `error 459`. Run a test do-file with `scripts/run_do.py` of
-[`stata-shared`](../../stata-shared/SKILL.md), which reads the log and fails when it holds an error line.
+`stata-shared`, which reads the log and fails when it holds an error line.
 
 ```stata
 * error N: halts and displays Stata error N
