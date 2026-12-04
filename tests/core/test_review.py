@@ -75,7 +75,7 @@ def test_findings_against_the_contract_and_against_the_standards_are_reported_ap
 
 
 def test_the_human_triages_each_finding_and_zero_findings_is_a_valid_result(env):
-    """Done when (#232): the human triages; zero findings is a valid result. No decision is the agent's: `route`
+    """Done when (#232): the human triages; zero findings is a valid result. The coordinator decides first (#267); `route`
     records the human's reply word for word, under their name, and only when it names findings and one decision for
     each, fix, accept with the reason, or drop, as `approve` records only a plain yes. A fix sends the work back, and
     it waits again when a verifier finds it once more on a later state of the change. With no finding nothing waits."""
@@ -103,7 +103,7 @@ def test_the_human_triages_each_finding_and_zero_findings_is_a_valid_result(env)
         ("F2", "accept", "P0"), ("F3", "drop", "P2"), ("F4", "drop", "P3")]
     assert last["decisions"][0]["reason"].startswith("the token is a dummy") and "what" not in last["decisions"][0]
     decided = {f["id"]: (f["decision"], f["next"]) for f in route(env)[1]["findings"]}
-    assert decided["F1"][0] == "fix" and "/cg plan" in decided["F1"][1] and decided["F2"][0] == "accept"
+    assert decided["F1"][0] == "fix" and "with no amendment" in decided["F1"][1] and decided["F2"][0] == "accept"
     # The change moves, and the contract's verifier finds the same fault again: the fix did not take, and it waits.
     (project / CODE).write_text("headcount <- function(dt) 0.25\n", encoding="utf-8")
     assert give(env, REPORT, "review", "contract", "FLAG", "independent", "--finding", FOUND[0][1])[0] == 0
