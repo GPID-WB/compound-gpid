@@ -75,10 +75,10 @@ estimates store model2
 estimates table model1 model2, se stats(N r2 r2_a)
 ```
 
-**`estimates table` valid options:** `b()` (format coefficients), `se()` (format SEs),
+**`estimates table` common options:** `b()` (format coefficients), `se()` (format SEs),
 `star()` (significance stars, e.g. `star(.05 .01 .001)`), `stats()` (scalar statistics),
-`modelwidth()` (column width). That is the complete set — `title()` is NOT a valid option
-for `estimates table`. Use `esttab` from the `estout` package for richer formatting:
+`modelwidth()` (column width) and `title()` (a title above the table). Use `esttab` from the
+`estout` package for richer formatting:
 
 ```stata
 // esttab equivalent with title and more (requires: ssc install estout)
@@ -188,12 +188,14 @@ ivregress gmm wage experience (education = parent_ed), wmatrix(robust)  // Effic
 ```stata
 ivregress 2sls wage experience (education = parent_ed sibling_ed), first
 
-estat firststage       // First-stage F-stat (F > 10 = strong instruments)
+estat firststage       // First-stage F and Stock-Yogo values (homoskedastic errors only)
 estat endogenous       // Durbin-Wu-Hausman test (H0: variable is exogenous)
 estat overid           // Sargan/Hansen test (H0: all instruments valid; requires overidentification)
 ```
 
-**Don't manually do 2SLS** (first-stage predict then second-stage regress) -- standard errors will be wrong.
+The old rule "F above 10 means strong instruments" assumes homoskedastic errors. With robust or clustered errors, use the effective F of Montiel Olea and Pflueger (2013) from `weakivtest` (SSC; one endogenous regressor; runs after `ivregress` or `ivreg2`), and for a t-test on the IV coefficient the tF adjustment of Lee et al. (2022): at 5%, the usual 1.96 holds only when F is above 104.7. See `packages/ivreg2.md`.
+
+**Don't run 2SLS as two separate regressions** (first-stage predict then second-stage regress) -- standard errors will be wrong.
 
 ---
 
@@ -331,7 +333,7 @@ gen high_lev = leverage > 2*e(rank)/e(N)    // Rule of thumb
 
 predict rstud, rstudent
 gen outlier = abs(rstud) > 2                // ~5% expected
-list make price mpg if abs(rstud) > 3       // Serious outliers
+count if abs(rstud) > 3                     // Serious outliers: count them, print no rows
 
 dfbeta                                       // Influence on individual coefficients
 ```
@@ -371,7 +373,7 @@ dfbeta                                       // Influence on individual coeffici
 - Ignoring heteroskedasticity (invalid inference)
 - Not clustering with grouped data (understated SEs)
 - Interpreting interaction coefficients directly (use `margins`)
-- Manually doing 2SLS (wrong standard errors)
+- Running 2SLS as two separate regressions (wrong standard errors)
 - Excluding exogenous variables in IV specification
 - Over-interpreting R-squared (fit does not equal good model)
 - Assuming causality without identification strategy

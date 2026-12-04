@@ -50,7 +50,8 @@ tobit hours age grade south, ll(0)
 predict ystar, xb                           // Predicted latent variable
 predict yexp, ystar(0,.)                    // Expected value of censored DV
 predict prob_positive, pr(0,.)              // Pr(uncensored)
-margins, dydx(*) predict(ystar(0,.))        // Marginal effects on E[Y|Y>0]
+margins, dydx(*) predict(ystar(0,.))        // Marginal effects on E[y], y censored at 0
+margins, dydx(*) predict(e(0,.))            // Marginal effects on E[y | y > 0]
 ```
 
 ---
@@ -230,7 +231,7 @@ estimates table model1 model2 model3, stats(N ll aic bic)
 // Residuals
 predict pearson, rstandard
 predict deviance, deviance
-list if abs(pearson) > 3              // Outliers
+count if abs(pearson) > 3             // Outliers: count them, print no rows
 ```
 
 ---
