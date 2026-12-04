@@ -48,10 +48,11 @@ import polars as pl
 
 @pytest.fixture
 def sample_data():
-    """Create minimal sample data for testing."""
+    """Minimal sample data: one row per person, and a weight that counts people."""
     return pl.DataFrame({
         "id": [1, 2, 3],
         "income": [1000.0, 2000.0, 3000.0],
+        "weight": [1.0, 1.0, 3.0],
         "region": ["SSA", "EAP", "SSA"],
     })
 
@@ -60,13 +61,15 @@ def sample_data():
 def empty_data():
     """Create empty DataFrame with expected schema."""
     return pl.DataFrame(
-        schema={"id": pl.Int64, "income": pl.Float64, "region": pl.String}
+        schema={"id": pl.Int64, "income": pl.Float64, "weight": pl.Float64, "region": pl.String}
     )
 
 
 def test_aggregation(sample_data):
     result = aggregate_by_region(sample_data)
-    assert result.filter(pl.col("region") == "SSA")["mean_income"][0] == pytest.approx(2000.0)
+    # the weighted mean of SSA, worked out from its two rows: unequal weights, so not the plain mean
+    expected = (1000.0 * 1.0 + 3000.0 * 3.0) / (1.0 + 3.0)
+    assert result.filter(pl.col("region") == "SSA")["mean_income"][0] == pytest.approx(expected)
 ```
 
 ## Parametrize
@@ -119,7 +122,9 @@ Compare the estimate with a worked example: a small made-up frame, and its value
 
 ```python
 def test_headcount_matches_the_worked_example():
-    # one row per person; a made-up line, strictly inside the welfare values
+    # one row per person; made-up line 40, strictly inside the welfare values, in the welfare's own units
+    # (in real code <poverty_line> in <ppp_year> PPP dollars per person per day);
+    # a person exactly at the line is not poor (poor means strictly below)
     poverty_line = 40
     df = pl.DataFrame({"welfare": [12.0, 30.0, 55.0, 80.0], "weight": [1.0, 2.0, 1.0, 1.0]})
     # worked example: the people below the line weigh 1 + 2 = 3 of 5
@@ -131,6 +136,11 @@ def test_headcount_matches_the_worked_example():
 Bad input must stop the code with an error. The test expects that error; it never expects the bad rows to disappear without a word.
 
 ```python
+# made-up line 40, in the welfare's own units (in real code <poverty_line> in <ppp_year> PPP dollars per person per day);
+# a person exactly at the line is not poor (poor means strictly below). These tests expect an error, not an estimate.
+LINE = 40
+
+
 def test_invalid_input_raises():
     with pytest.raises(ValueError, match="must be a DataFrame"):
         my_function("not a dataframe")
@@ -139,13 +149,13 @@ def test_invalid_input_raises():
 def test_missing_weight_raises():
     df = pl.DataFrame({"welfare": [12.0, 55.0], "weight": [1.0, None]})
     with pytest.raises(ValueError, match="weight"):
-        headcount(df, "welfare", "weight", poverty_line=40)
+        headcount(df, "welfare", "weight", poverty_line=LINE)
 
 
 def test_nan_welfare_raises():
     df = pl.DataFrame({"welfare": [12.0, float("nan")], "weight": [1.0, 1.0]})
     with pytest.raises(ValueError, match="welfare"):
-        headcount(df, "welfare", "weight", poverty_line=40)
+        headcount(df, "welfare", "weight", poverty_line=LINE)
 
 
 def test_duplicate_household_ids_raise():
