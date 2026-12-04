@@ -44,8 +44,8 @@
 ### if and in Qualifiers
 
 ```stata
-summarize income if age > 30
-list in 1/10              // First 10 observations
+summarize income if age > 30 & !missing(age)
+summarize income in 1/10  // First 10 observations
 summarize income in 20/50 // Observations 20 through 50
 ```
 
@@ -100,17 +100,17 @@ describe                      // All variables
 describe, short               // Brief summary
 summarize                     // All numeric variables
 summarize age, detail         // Detailed stats (percentiles, etc.)
-list in 1/10                  // First 10 observations
-browse age income             // Data browser (read-only)
 codebook, compact             // Compact variable info
 tabulate gender               // One-way frequency table
 tab gender married, row col   // Two-way cross-tabulation
 ```
 
+`list` and `browse` show rows of the data. Use them at the console only, never in a do-file or a log you share or commit.
+
 ### Data Modification
 ```stata
 generate age_squared = age^2
-generate high_income = (income > 50000)
+generate high_income = (income > 50000) if !missing(income)  // missing counts as larger than any number
 replace income = income * 1.03
 replace age = . if age < 0          // Set invalid ages to missing
 rename oldname newname
@@ -118,7 +118,7 @@ rename (old1 old2) (new1 new2)      // Multiple renames
 drop age                            // Drop a variable
 drop if income < 0                  // Drop observations
 keep age income education           // Keep only these variables
-keep if age >= 18
+keep if age >= 18 & !missing(age)
 recode age (0/17=1 "Child") (18/64=2 "Adult") (65/max=3 "Senior"), gen(age_group)
 sort age
 gsort -age                          // Descending order
@@ -126,6 +126,7 @@ gsort -age                          // Descending order
 
 ### Data Management
 ```stata
+version 19
 clear all
 append using "newdata.dta"
 merge 1:1 id using "otherdata.dta"
@@ -144,6 +145,7 @@ ttest income, by(gender)
 
 ### System and File Management
 ```stata
+version 19
 cd "/path/to/project"
 pwd
 dir *.dta
@@ -187,9 +189,9 @@ MyProject/
 help summarize               // Help for specific command
 search "panel data"          // Search for topics
 findit "robust regression"   // Search including user-written programs
-ssc install commandname      // Install user-written commands
-adoupdate, update            // Update all packages
 ```
+
+Install a community command once, at the console, into the project's own ado folder that `repado` sets, and record the versions with `repadolog` (see [repkit](../packages/repkit.md)). Never install or update packages inside a do-file, and do not update every package at once with `adoupdate`: the results would change with the day the code runs.
 
 ---
 
@@ -225,8 +227,8 @@ restore                     // Returns to original state
 | `.a` to `.z` | Extended missing (27 types) |
 | `""` | String missing |
 
-### Operators Reference
-| Operator | Meaning |
+### Symbols Reference
+| Symbol | Meaning |
 |----------|---------|
 | `==` | Equal |
 | `!=` or `~=` | Not equal |
