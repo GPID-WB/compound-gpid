@@ -10,35 +10,29 @@ When in doubt, default to the simpler option and upgrade when you hit its limits
 | Situation | Use |
 |-----------|-----|
 | Any tabular data (rows × columns) | `polars` |
-| Linear algebra, matrix operations | `numpy` |
-| Array math on non-tabular data | `numpy` |
-| Library forces it (`statsmodels`, `sklearn`) | `pandas` (convert at boundary only) |
-| Legacy code that uses `pandas` | `pandas` (don't mix in new functions) |
-| Streaming / larger-than-RAM datasets | `polars` lazy + `sink_parquet` |
+| Linear algebra, arrays of 3 or more dimensions, FFT | `numpy` |
+| The project's `dataframes` setting is `pandas` | `pandas`, with [pandas Forms](pandas-reference.md) |
+| A library needs pandas (`statsmodels`) | convert at the call only |
+| Larger-than-memory data | `polars` lazy + `sink_parquet` |
 
-**Never use `pandas` for new code.** If a library requires `pandas`, convert at
-the function boundary: `polars_df.to_pandas()` going in, `pl.from_pandas(pd_df)`
-coming out. Keep the conversion localized so it can be removed if the library
-adds polars support.
-
-**When `numpy` instead of polars:**
-- You need `linalg` operations (eigenvalues, matrix decomposition, dot products)
-- You're working with multi-dimensional arrays (3D+), not tables
-- You're doing signal processing, FFT, or convolution
-- The computation is purely mathematical with no row/column semantics
+`polars` is the default; `pandas` is a setting, not a fault (`python-shared`).
+In a polars project, a library that needs pandas gets `df.to_pandas()` going in
+and `pl.from_pandas(result)` coming out, at the call. `pl.from_pandas` turns
+NaN into null.
 
 ```python
-# numpy is right here — this is linear algebra, not tabular data
 import numpy as np
-
-weights = np.array([0.3, 0.5, 0.2])
-values  = np.array([100, 200, 150])
-weighted_sum = weights @ values   # dot product
-
-# polars is right here — this is tabular aggregation
 import polars as pl
-df.group_by("region").agg(
-    (pl.col("welfare") * pl.col("weight")).sum() / pl.col("weight").sum()
+
+# numpy: linear algebra on a matrix
+gram = X.T @ X
+
+# polars: a table grouped by region; one row per person, the weight counts people
+stop_on_missing(df, ["welfare", "weight"])  # raises on a null or a NaN
+mean_by_region = (
+    df.group_by("region")
+    .agg(((pl.col("welfare") * pl.col("weight")).sum() / pl.col("weight").sum()).alias("mean_welfare"))
+    .sort("region")
 )
 ```
 
@@ -56,13 +50,6 @@ df.group_by("region").agg(
 
 **`plotnine` is the default** because the team knows ggplot2 from R. The
 grammar is identical: `ggplot() + geom_*() + scale_*() + theme()`.
-
-**Use `seaborn` when:** you want a quick distribution plot, regression plot, or
-pair plot during EDA and don't need publication formatting. `seaborn` is faster
-to write for exploratory work.
-
-**Use `matplotlib` directly when:** you need subplots with complex layouts,
-custom tick formatters, or insets that plotnine/seaborn can't produce cleanly.
 
 ```python
 # plotnine — publication quality, ggplot2-identical grammar
@@ -96,8 +83,7 @@ sns.histplot(df.to_pandas(), x="welfare", hue="region", bins=50)
 | Script called by another script | No HTTP — direct function call |
 | Internal CLI tool | No HTTP — use `argparse` or `typer` |
 
-Always `FastAPI` for new APIs. The automatic OpenAPI spec generation, pydantic
-integration, and native async support make it the clear choice.
+`FastAPI` for a new API: it gives the OpenAPI page and pydantic checks.
 
 ---
 
@@ -121,7 +107,9 @@ from pydantic import BaseModel, Field
 class SurveyConfig(BaseModel):
     country: str
     year: int = Field(ge=1990, le=2030)
-    poverty_line: float = Field(gt=0, default=2.15)
+    # no default: the plan gives <poverty_line> in <ppp_year> PPP dollars per person per day
+    poverty_line: float = Field(gt=0)
+    ppp_year: int
 
 # plain Python for internal validation
 def aggregate_welfare(df: pl.DataFrame, weight_col: str) -> pl.DataFrame:
@@ -132,30 +120,25 @@ def aggregate_welfare(df: pl.DataFrame, weight_col: str) -> pl.DataFrame:
 
 ---
 
-## Logging: `loguru` vs stdlib `logging` vs `print()`
+## Logging: `logging` vs `loguru` vs `print()`
 
-**Always `loguru`.** Never `print()` in production code. Never configure stdlib
-`logging` directly (loguru intercepts it automatically).
+| Situation | Use |
+|-----------|-----|
+| A package or a script | the standard `logging` module |
+| An application (an API, a command-line tool) | `loguru` is allowed |
+| A command-line tool's own output | `print()` |
 
-```python
-# WRONG — can't filter, can't redirect, can't add context
-print(f"Processing {country} for year {year}")
-
-# WRONG — verbose configuration, less ergonomic
-import logging
-logging.getLogger(__name__).info("Processing %s for year %d", country, year)
-
-# RIGHT — loguru: zero config, structured, contextual
-from loguru import logger
-logger.info("Processing survey", country=country, year=year)
-```
+Put the values in the message, so that they show in the log:
+`logger.info("read %d rows for %s %d", n, country, year)`. loguru does not
+receive standard `logging` records unless a handler sends them; the forms of
+both are in `python-technical/workflows/logging-and-errors.md`.
 
 ---
 
 ## Environment Management: `uv` vs `poetry` vs `pip`
 
-**Default: `uv`** — it is significantly faster than poetry and pip, and the
-lockfile and API are compatible with the team's workflow.
+**Default: `uv`**: it is fast and writes `uv.lock`, which `uv sync --locked`
+checks against `pyproject.toml`.
 
 **Use `poetry` only if:** a project already uses it and migration isn't worth
 the cost. New projects always use `uv`.
@@ -166,7 +149,7 @@ without pinned versions creates non-reproducible environments.
 ```bash
 # uv — preferred
 uv add polars            # add dependency + update uv.lock
-uv sync                  # install from uv.lock (reproducible)
+uv sync --locked         # install from uv.lock; fails when it is stale
 uv run pytest            # run in project venv
 
 # poetry — only for existing poetry projects
@@ -181,23 +164,25 @@ poetry run pytest
 
 | Situation | Use |
 |-----------|-----|
-| Inside a FastAPI async endpoint | `httpx` async (`AsyncClient`) |
-| Script or sync context | `httpx` sync (`Client`) — same API |
-| Legacy code | `requests` (don't introduce in new code) |
+| Inside a FastAPI async endpoint | `httpx.AsyncClient` |
+| Script or sync context | `httpx.Client` |
+| Code that already uses `requests` | `requests` |
 
-`httpx` has an identical API to `requests` but supports async natively. Use it
-everywhere so async and sync contexts use the same library.
+`httpx` is close to `requests` and also async, but it does not follow
+redirects unless told to (`follow_redirects=True`). Check the status, so that
+an error page stops the run instead of being read as data. A download is saved
+once in the project, with its date and source in the data register, and the
+analysis reads that copy.
 
 ```python
-# sync context
+from pathlib import Path
+
 import httpx
 
-with httpx.Client() as client:
-    response = client.get("https://api.example.org/data")
-    data = response.json()
 
-# async context (inside FastAPI endpoint)
-async with httpx.AsyncClient() as client:
-    response = await client.get("https://api.example.org/data")
-    data = response.json()
+def download(url: str, target: Path) -> None:
+    with httpx.Client(follow_redirects=True, timeout=60) as client:
+        response = client.get(url)
+        response.raise_for_status()
+    target.write_bytes(response.content)
 ```
