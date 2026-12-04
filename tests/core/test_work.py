@@ -102,8 +102,7 @@ def test_evidence_runs_only_the_checks_the_approved_plan_declares_and_labels_any
     for name in ("C9", "c1", "C1 --easy"):
         code, out = env["cg"]("evidence", name, "--report", REPORT)
         assert code == 1 and f"refused: {name} is not a check of the approved plan" in out and "--run" in out, out
-    assert env["cg"]("evidence", "C1", "--run", f"{PY} check1.py", "--report", REPORT)[0] == 2
-    assert len(held(env)) == count
+    assert env["cg"]("evidence", "C1", "--run", f"{PY} check1.py", "--report", REPORT)[0] == 2 and len(held(env)) == count
     code, out = env["cg"]("evidence", "--run", f"{PY} check1.py", "--report", REPORT)
     assert code == 0 and "(ad hoc)" in out and held(env)[-1]["label"] == "ad hoc" and "plan" not in held(env)[-1], out
     assert "S1: C1 inconclusive; C2 not verified" in env["cg"]("evidence", "--report", REPORT)[1]  # ad hoc is no C1
@@ -111,8 +110,7 @@ def test_evidence_runs_only_the_checks_the_approved_plan_declares_and_labels_any
     plan = project / PLAN
     plan.write_text(plan.read_text().replace("check2.py", "check1.py"), encoding="utf-8")
     code, out = env["cg"]("evidence", "C2", "--report", REPORT)
-    assert code == 1 and "is not approved as it now reads" in out and "amendment" in out, out
-    assert len(held(env)) == count + 1
+    assert code == 1 and "is not approved as it now reads" in out and "amendment" in out and len(held(env)) == count + 1, out
 
 
 def test_evidence_stores_a_bounded_digest_and_never_what_a_check_printed(env):
@@ -200,8 +198,7 @@ def test_guard_holds_a_slice_to_its_files_and_to_evidence_on_the_files_as_they_n
     assert "FAIL no-evidence: check C1" in env["cg"]("guard", "--report", REPORT)[1]  # ad hoc is no C1
     # Run again in the middle of a slice, tier does not take the agent's own change for what was there before.
     (project / "R" / "other.R").write_text("other <- 1\n")
-    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
-    assert "FAIL outside: R/other.R" in env["cg"]("guard", "--report", REPORT)[1]
+    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0 and "FAIL outside: R/other.R" in env["cg"]("guard", "--report", REPORT)[1]
     for args, words in ((["--slice", "S9"], "'S9' is no slice of the plan"), (["--touches", CODE], "give --slice")):
         code, out = env["cg"]("tier", *ALL_NO, *args, "--reads", "none", "--report", REPORT)
         assert code == 2 and words in out, out
@@ -291,8 +288,7 @@ def test_work_starts_on_a_plan_approved_as_it_now_reads_and_is_completed_only_on
     code, out = env["cg"]("validate", REPORT)
     assert code == 1 and "check C2 of the plan has no verified evidence" in out and "check C1" not in out, out
     (project / CODE).write_text(FIXED)
-    assert env["cg"]("evidence", "C2", "--report", REPORT)[0] == 0
-    assert env["cg"]("validate", REPORT) == (0, CLEAN)
+    assert env["cg"]("evidence", "C2", "--report", REPORT)[0] == 0 and env["cg"]("validate", REPORT) == (0, CLEAN)
 
 
 def test_quick_work_stops_at_any_reason_and_its_record_is_the_evidence(env):
@@ -320,8 +316,7 @@ def test_quick_work_stops_at_any_reason_and_its_record_is_the_evidence(env):
     code, out = env["cg"]("validate", REPORT)
     assert code == 1 and "no check is verified" in out, out
     assert env["cg"]("evidence", "--run", f"{PY} check2.py", "--report", REPORT)[0] == 0
-    assert env["cg"]("guard", "--report", REPORT) == (0, "guard: clean\n")
-    assert env["cg"]("validate", REPORT) == (0, CLEAN)
+    assert env["cg"]("guard", "--report", REPORT) == (0, "guard: clean\n") and env["cg"]("validate", REPORT) == (0, CLEAN)
     # A tier that is low stops nothing, and there is nothing to say yes to.
     assert "\nstop: none\n" in env["cg"]("tier", *ALL_NO, *QUICK)[1]
     code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
@@ -336,8 +331,7 @@ def test_completion_counts_a_run_only_under_its_own_plan_and_the_command_it_decl
     project = start(env)
     other = ".cg-docs/plans/2026-11-25-other.md"
     env["put"]("plan", front("plan", "draft") + BODY.replace("check2.py", "check1.py"), "2026-11-25-other.md")
-    assert env["cg"]("approve", other, "--reply", "Yes.")[0] == 0
-    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
+    assert env["cg"]("approve", other, "--reply", "Yes.")[0] == 0 and env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
     report = project / REPORT
     text = report.read_text()
     report.write_text(text.replace(f"plan: {PLAN}", f"plan: {other}"))
@@ -448,13 +442,10 @@ def test_guard_sees_a_test_commented_out_a_skip_by_condition_and_a_silenced_erro
 @pytest.mark.parametrize("then, clean", [("* a note\nif _rc exit 9\n", True), ("* if _rc\ncap drop z\nif _rc exit 9\n", False)],
                          ids=["capture_rc_used", "capture_rc_unused"])
 def test_guard_takes_a_capture_assert_or_confirm_for_a_silenced_check_only_when_its_rc_goes_unread(env, then, clean):
-    """S11 (#239, R12, R13): capture sets _rc, and a line after it that reads _rc, before the next capture and
-    outside a comment, acts on the check. With no such line the check is silenced, and guard fails it."""
-    project = env["project"]
-    git(project, "init", "-q")
-    git(project, "commit", "-q", "--allow-empty", "-m", "base")
+    """S11 (#239, R12, R13): a capture whose _rc a later line reads, before the next capture and outside a comment."""
+    git(env["project"], "init", "-q")  # no commit: guard compares with the empty tree
     for command in ("capture assert w > 0\n", "cap noi confirm variable w\n"):
-        (project / "a.do").write_text(command + then)
+        (env["project"] / "a.do").write_text(command + then)
         code, out = env["cg"]("guard")
         assert (code, "FAIL suppression-added: a.do" in out) == ((0, False) if clean else (1, True)), (command, out)
 
@@ -465,8 +456,7 @@ def test_the_tier_record_names_no_file_the_work_does_not_declare(env):
     project = start(env)
     (project / "data" / "interviews").mkdir(parents=True)
     (project / "data" / "interviews" / "jane_roe.csv").write_text("id,answer\n1,42\n")
-    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
-    assert "jane_roe" not in json.dumps(held(env, "tier"))
+    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0 and "jane_roe" not in json.dumps(held(env, "tier"))
     (project / "data" / "interviews" / "jane_roe.csv").write_text("id,answer\n1,43\n")
     assert "FAIL outside: data/interviews/jane_roe.csv" in env["cg"]("guard", "--report", REPORT)[1]
 
@@ -543,8 +533,7 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     assert "\nstop: none\n" in run_line(env, quick[1].replace(' --agent "<this coding agent>"', ""), **values)[1]
     code, out = run_line(env, quick[6], **values)
     assert code == 0 and "(ad hoc)" in out and "--run" in quick[6], out
-    assert run_line(env, guard, **values) == (0, "guard: clean\n")
-    assert (project / values["the work report"]).is_file()
+    assert run_line(env, guard, **values) == (0, "guard: clean\n") and (project / values["the work report"]).is_file()
 
 
 def test_the_texts_hold_what_the_review_of_task_2_4_found_in_their_wording_and_worker_md_is_read_first():
