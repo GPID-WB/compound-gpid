@@ -10,7 +10,7 @@ do "path/to/analysis.do"
 quietly do "path/to/analysis.do"
 
 // Best practice template
-version 17
+version 19
 clear all
 set more off
 log using "analysis_log.log", replace
@@ -28,7 +28,7 @@ Ado-files extend Stata's functionality and are auto-loaded when called.
 ```stata
 * mysumm.ado
 program define mysumm
-    version 17
+    version 19
     syntax varlist [if] [in]
     marksample touse
     foreach var of local varlist {
@@ -74,7 +74,7 @@ local third : word 3 of `mylist'
 Persist throughout the session. Referenced with `$name`.
 
 ```stata
-global datadir "/home/user/data"
+global datadir "`c(pwd)'/data"     // set in the master do-file, run from the project folder
 use "$datadir/myfile.dta", clear
 
 global controls "age gender education income"
@@ -170,8 +170,9 @@ else {
     local category "Senior"
 }
 
-// capture for error handling
-capture drop newvar
+// capture for error handling, always followed by a check of _rc
+capture confirm variable newvar
+if !_rc drop newvar
 generate newvar = oldvar * 2
 
 capture confirm file "mydata.dta"
@@ -191,7 +192,7 @@ else {
 
 ```stata
 program define programname
-    version 17
+    version 19
     syntax [varlist] [if] [in] [, options]
     // Program code
 end
@@ -201,7 +202,7 @@ end
 
 ```stata
 program define myreg
-    version 17
+    version 19
     syntax varlist(min=2) [if] [in] [, Robust CLuster(varname)]
 
     local depvar : word 1 of `varlist'
@@ -226,7 +227,7 @@ myreg price mpg weight, robust
 ```stata
 *! version 1.0.0
 program define mystats, rclass
-    version 17
+    version 19
     syntax varname [if] [in] [, Detail]
     marksample touse
 
@@ -298,7 +299,7 @@ end
 ```stata
 preserve
 collapse (mean) avg_price=price, by(foreign)
-list
+summarize avg_price
 restore
 // Original data unchanged
 
@@ -315,7 +316,7 @@ preserve
     drop if missing(rep78)
     preserve
         collapse (mean) price, by(foreign)
-        list
+        summarize price
     restore
     // Back to non-missing rep78 data
 restore
@@ -365,31 +366,37 @@ if _rc {
 
 ### Data Cleaning Program
 
+Name the variables to check. A program that loops over `_all` also trims IDs
+and weights, and one that drops after each variable moves the mean and SD of
+the next. Missing counts as larger than any number, so exclude it with
+`!missing()`, or every row with a missing value is dropped. Flag first, drop
+once, and report the count.
+
 ```stata
-program define clean_data, rclass
-    version 17
-    syntax [, Outliers(real 3)]
-    local n_original = _N
-    quietly {
-        foreach var of varlist _all {
-            capture confirm numeric variable `var'
-            if !_rc {
-                summarize `var', detail
-                drop if abs(`var' - r(mean)) > `outliers' * r(sd)
-            }
-        }
+program define drop_outliers, rclass
+    version 19
+    syntax varlist(numeric) [, Outliers(real 3)]
+    tempvar out
+    quietly generate byte `out' = 0
+    foreach var of local varlist {
+        quietly summarize `var'
+        quietly replace `out' = 1 if abs(`var' - r(mean)) > `outliers' * r(sd) & !missing(`var')
     }
-    local n_dropped = `n_original' - _N
+    quietly count if `out'
+    local n_dropped = r(N)
+    drop if `out'
     return scalar n_dropped = `n_dropped'
-    display as text "Dropped: " as result `n_dropped'
+    display as text "Dropped: " as result `n_dropped' as text " of " as result _N + `n_dropped'
 end
+
+drop_outliers price mpg, outliers(3)      // never IDs or weights
 ```
 
 ### Data Validation
 
 ```stata
 program define validate_data
-    version 17
+    version 19
     syntax [, REQuired(varlist) POSitive(varlist) UNIque(varlist)]
     local errors = 0
 
@@ -422,9 +429,9 @@ end
 
 ### Best Practices
 
-1. **Version control:** `version 17`
+1. **Version control:** `version 19`, the team's Stata release
 2. **Document:** `*! version 1.0.0  Author`
 3. **Validate inputs:** `marksample touse` + `count if `touse''`
 4. **Return results:** `program define ..., rclass`
-5. **Handle errors:** `capture confirm file ...`
+5. **Handle errors:** `capture confirm file ...`, then a check of `_rc`
 6. **Modular design:** Separate programs for load, clean, analyze
