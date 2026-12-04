@@ -68,6 +68,7 @@ def empty_data():
 def test_aggregation(sample_data):
     result = aggregate_by_region(sample_data)
     # the weighted mean of SSA, worked out from its two rows: unequal weights, so not the plain mean
+    # kept a formula from the fixture: check_worked_values computes FGT measures only, not a mean
     expected = (1000.0 * 1.0 + 3000.0 * 3.0) / (1.0 + 3.0)
     assert result.filter(pl.col("region") == "SSA")["mean_income"][0] == pytest.approx(expected)
 ```
