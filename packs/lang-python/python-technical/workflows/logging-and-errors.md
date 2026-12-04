@@ -171,9 +171,10 @@ def compute_poverty_rate(
         poverty_line: In the unit of welfare, such as <ppp_year> PPP dollars per person per day.
 
     Raises:
-        ValueError: A column is absent or holds a null or NaN, or poverty_line <= 0.
+        ValueError: A column is absent or holds a null or NaN, a welfare is negative, a weight is
+            not positive, or poverty_line <= 0.
         InsufficientSampleError: Fewer than 100 households.
-        DataQualityError: A weight or a size that is not positive.
+        DataQualityError: A household size that is not positive.
     """
     absent = [c for c in (welfare_col, weight_col, size_col) if c not in df.columns]
     if absent:
@@ -182,11 +183,10 @@ def compute_poverty_rate(
         raise ValueError(f"poverty_line must be positive, got {poverty_line}")
     if df.height < 100:
         raise InsufficientSampleError(n=df.height, minimum=100)
-    stop_on_missing(df, [welfare_col, weight_col, size_col])
-    for name in (weight_col, size_col):
-        n_bad = df.filter(pl.col(name) <= 0).height
-        if n_bad:
-            raise DataQualityError(f"{name!r} is not positive", n_failing=n_bad)
+    stop_on_missing(df, [welfare_col, weight_col, size_col], welfare=welfare_col, weight=weight_col)
+    n_bad = df.filter(pl.col(size_col) <= 0).height
+    if n_bad:
+        raise DataQualityError(f"{size_col!r} is not positive", n_failing=n_bad)
 
     person_weight = pl.col(weight_col) * pl.col(size_col)
     rate = df.select(
