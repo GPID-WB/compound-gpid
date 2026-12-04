@@ -3,6 +3,7 @@
 The made-up tasks and plans below stand for no real ClickUp task; each expected date is read from the
 made-up table by the test, never typed twice.
 """
+import functools
 import importlib.util
 import json
 import re
@@ -203,3 +204,141 @@ def test_acceptances_need_an_earlier_record_of_a_list_that_names_the_issue(tmp_p
     found = po.accepted(tmp_path)
     assert po.acceptance_problems({14: "2026-12-06T00:00:00Z"}, found)  # a reply that changes, confirming nothing
     assert po.acceptance_problems({16: "2026-12-06T00:00:00Z"}, found)  # a line that does not accept
+
+
+# tools/admin/check_worked_values.py (R113, C148) and tools/admin/review_items.py (R17, R58, R117), S13.
+# Each expected value is computed here from the made-up rows by FGT's own formula, never typed.
+def fgt(rows, line, alpha):
+    """rows: (welfare, weight); a unit at the line is not poor."""
+    return sum(w * ((line - y) / line) ** alpha for y, w in rows if y < line) / sum(w for _, w in rows)
+
+
+def example(tmp_path, body, rows, header="welfare weight", line=20):
+    data = "\n".join(" ".join(str(v) for v in row) for row in rows)
+    text = (f"# Made-up page\n\n## Worked example\n\n{body}\n\n```stata\nversion 19\nclear\ninput double {header}\n"
+            f"{data}\nend\nlocal line {line}\n```\n\n## Next section\n\n```stata\nlocal line 99\n```\n")
+    (tmp_path / "page.md").write_text(text)
+    return tmp_path / "page.md"
+
+
+@functools.lru_cache(maxsize=None)
+def loaded(name):
+    return load(name)
+
+
+def compute(path, measure="fgt0", **options):
+    return loaded("check_worked_values").compute(path, "## Worked example", measure, **options)
+
+
+PERSONS = "One row per person, in made-up dollars per person per day."
+
+
+def test_worked_values_rules_a_unit_exactly_at_the_line_is_not_poor(tmp_path):
+    rows = [(10, 1), (20, 1), (30, 1), (40, 1)]
+    page = example(tmp_path, PERSONS, rows)
+    assert compute(page) == pytest.approx(fgt(rows, 20, 0))
+    assert compute(page) != pytest.approx(sum(1 for y, _ in rows if y <= 20) / len(rows))
+    for alpha in (1, 2):
+        assert compute(page, f"fgt{alpha}") == pytest.approx(fgt(rows, 20, alpha))
+
+
+def test_worked_values_rules_unequal_weights_change_the_value(tmp_path):
+    rows = [(10, 1), (15, 4), (30, 1), (40, 2)]
+    weighted = compute(example(tmp_path, PERSONS, rows))
+    assert weighted == pytest.approx(fgt(rows, 20, 0))
+    assert weighted != pytest.approx(compute(example(tmp_path, PERSONS, [(y, 1) for y, _ in rows])))
+    no_weights = example(tmp_path, PERSONS, [(y,) for y, _ in rows], header="welfare")
+    assert compute(no_weights) == pytest.approx(fgt([(y, 1) for y, _ in rows], 20, 0))
+
+
+def test_worked_values_rules_person_measure_on_household_rows_weights_by_size(tmp_path):
+    rows = [(10, 1, 6), (15, 2, 2), (30, 1, 2), (40, 2, 3)]
+    stated = "One row per household; the measure is person-level, in made-up dollars per person per day."
+    page = example(tmp_path, stated, rows, header="welfare weight hhsize")
+    assert compute(page) == pytest.approx(fgt([(y, w * n) for y, w, n in rows], 20, 0))
+    assert compute(page) != pytest.approx(fgt([(y, w) for y, w, _ in rows], 20, 0))
+    household = compute(page, level="household")
+    assert household == pytest.approx(fgt([(y, w) for y, w, _ in rows], 20, 0))
+    by_argument = example(tmp_path, "In made-up dollars per person per day.", rows, header="welfare weight size_hh")
+    assert compute(by_argument, unit="household", level="person", size="size_hh") == pytest.approx(
+        fgt([(y, w * n) for y, w, n in rows], 20, 0))
+
+
+def test_worked_values_rules_stop_without_a_unit_or_a_size(tmp_path):
+    cwv = loaded("check_worked_values")
+    rows = [(10, 1), (30, 2)]
+    for body, options in (("No unit is stated here.", {}),
+                          ("One row per household; the measure is person-level.", {}),
+                          ("One row per household.", {})):
+        with pytest.raises(cwv.WorkedValueError):
+            compute(example(tmp_path, body, rows), **options)
+
+
+def test_worked_values_rules_stop_on_missing_nan_or_negative_unless_a_rule_is_stated(tmp_path):
+    cwv = loaded("check_worked_values")
+    for rows in ([(10, 1), (".", 1), (30, 1)], [(10, 1), (-5, 1), (30, 1)], [(10, 1), (15, "."), (30, 1)]):
+        with pytest.raises(cwv.WorkedValueError):
+            compute(example(tmp_path, PERSONS, rows))
+    page = tmp_path / "nan.md"
+    page.write_text("## Worked example\n\nOne row per person.\n\n```r\nd <- data.table(welfare = c(10, NaN, 30), "
+                    "weight = c(1, 1, 1))\nline <- 20\n```\n")
+    with pytest.raises(cwv.WorkedValueError):
+        compute(page)
+    dropped = PERSONS + " Rows with missing welfare or weight are dropped."
+    assert compute(example(tmp_path, dropped, [(10, 1), (".", 1), (30, 1)])) == pytest.approx(fgt([(10, 1), (30, 1)], 20, 0))
+    zero = PERSONS + " Negative welfare is set to zero."
+    assert compute(example(tmp_path, zero, [(10, 1), (-5, 1), (30, 1)]), "fgt1") == pytest.approx(
+        fgt([(10, 1), (0, 1), (30, 1)], 20, 1))
+
+
+def test_worked_values_rules_rerun_each_row_of_a_work_report(tmp_path):
+    cwv = loaded("check_worked_values")
+    rows = [(10, 1), (15, 4), (30, 1), (40, 2)]
+    page = example(tmp_path, PERSONS, rows)
+    value = f"{compute(page):.4f}"
+    page.write_text(page.read_text().replace("```\n\n## Next", f"```\n\nThe headcount is {value}.\n\n## Next"))
+    command = f"python3 tools/admin/check_worked_values.py --compute page.md '## Worked example' --measure fgt0"
+    (tmp_path / ".cg-docs" / "evidence").mkdir(parents=True)
+    record = {"command": command, "exit": 0}
+    (tmp_path / ".cg-docs" / "evidence" / "0001-ad-hoc.json").write_text(json.dumps(record))
+    (tmp_path / ".cg-docs" / "work-reports").mkdir()
+    report = tmp_path / ".cg-docs" / "work-reports" / "r.md"
+    row = f"| page.md | ## Worked example | fgt0 | {value} | .cg-docs/evidence/0001-ad-hoc.json |"
+    head = "## Worked values\n\n| File | Anchor text | Measure | Value | Record |\n|---|---|---|---|---|\n"
+    report.write_text(head + row + "\n")
+    assert cwv.rerun(tmp_path) == []
+    for wrong in (row.replace(value, "0.9999"), row.replace("0001-ad-hoc", "0002-missing")):
+        report.write_text(head + wrong + "\n")
+        assert cwv.rerun(tmp_path)
+    report.write_text(head + row + "\n")
+    (tmp_path / ".cg-docs" / "evidence" / "0001-ad-hoc.json").write_text(json.dumps(dict(record, exit=1)))
+    assert cwv.rerun(tmp_path)
+    report.write_text("## Changed\n")
+    assert cwv.rerun(tmp_path)  # no table at all
+
+
+def test_review_items_reads_the_tables_and_the_headings(tmp_path):
+    ri = load("review_items")
+    table = ("## 2. Correctness\n\n| # | Pri | Where | What is wrong | Fix | Evidence |\n|---|---|---|---|---|---|\n"
+             "| C1 | P0 | `a.md:3` | Says `x || y` works. | Use `z`. | measured (ran): r(198) |\n"
+             "| C2 | P2 | various | Small errors (`b.md:4`, measured). | Correct. | as stated |\n"
+             "| C3 | P1 | `c.md:9` | Drops rows. | Count first. | inferred |\n\n"
+             "## 4. Gaps\n\n| # | Pri | Gap | What the pack needs | Evidence |\n|---|---|---|---|---|\n"
+             "| G1 | P1 (rule) / P2 (full reference) | No weights. | `svy` and `subpop()`. | measured (tool) |\n")
+    (tmp_path / "s.md").write_text(table)
+    items = {i["id"]: i for i in ri.items(tmp_path / "s.md")}
+    assert list(items) == ["C1", "C2", "C3", "G1"]
+    assert items["C1"]["what"] == "Says `x || y` works." and items["C1"]["fix"] == "Use `z`."
+    assert [items[k]["measured"] for k in items] == [True, True, False, True]
+    assert items["G1"]["priority"] == "P1" and items["G1"]["fix"] == "`svy` and `subpop()`."
+    assert items["G1"]["section"].startswith("## 4.")
+    headings = ("## 2. Correctness\n\n**C1. P0. Weights are dropped.** *Measured.*\n\nMore text.\n\n"
+                "**C2. P1, and P0 with NaN. NaN is missed.** *Inferred* by reading.\n\n"
+                "**C3. P2. Merges.**\n\n*Measured:* a count.\n")
+    (tmp_path / "p.md").write_text(headings)
+    items = {i["id"]: i for i in ri.items(tmp_path / "p.md")}
+    assert [(k, i["priority"], i["measured"]) for k, i in items.items()] == [
+        ("C1", "P0", True), ("C2", "P1", False), ("C3", "P2", True)]
+    (tmp_path / "none.md").write_text("# Nothing here\n")
+    with pytest.raises(ri.ReviewError):
+        ri.items(tmp_path / "none.md")
