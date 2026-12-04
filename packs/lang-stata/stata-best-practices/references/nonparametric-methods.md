@@ -1,7 +1,7 @@
 # Nonparametric Methods in Stata
 
 ## Table of Contents
-- [Kernel Density Estimation](#kernel-density-estimation)
+- [Density Estimation with kdensity](#density-estimation-with-kdensity)
 - [Nonparametric Tests for Paired Data](#nonparametric-tests-for-paired-data)
 - [Nonparametric Tests for Independent Samples](#nonparametric-tests-for-independent-samples)
 - [Nonparametric Correlations](#nonparametric-correlations)
@@ -14,7 +14,7 @@
 
 ---
 
-## Kernel Density Estimation
+## Density Estimation with kdensity
 
 ### kdensity Command
 
@@ -207,7 +207,7 @@ lpoly yvar xvar [if] [in] [weight] [, options]
 
 **Key Options:**
 - `degree(#)` - Polynomial degree (0, 1, 2, 3; default 0)
-- `kernel(kernel)` - Kernel function
+- `kernel(kernel)` - Weighting function, as in `kdensity`
 - `bwidth(#)` - Bandwidth
 - `generate(newvar_y newvar_x)` - Save fitted values
 - `ci` - Add confidence interval
@@ -250,6 +250,7 @@ margins, dydx(weight length)       // Marginal effects
 ### Bootstrap Estimation
 
 ```stata
+set seed #
 bootstrap [exp_list] [, options] : command
 ```
 
@@ -474,5 +475,5 @@ regress price mpg weight foreign
 qreg price mpg weight foreign
 
 // 6. Bootstrap inference
-bootstrap, reps(500): regress price mpg weight
+bootstrap, reps(500) seed(12345): regress price mpg weight
 ```

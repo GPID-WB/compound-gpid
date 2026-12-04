@@ -259,7 +259,7 @@ regress price mpg weight foreign, robust
 outreg2 using robust.doc, append label dec(3) ctitle(Robust SE) ///
     addtext(SE, Robust, Sample, Full)
 
-bootstrap, reps(500): regress price mpg weight foreign
+bootstrap, reps(500) seed(12345): regress price mpg weight foreign
 outreg2 using robust.doc, append label dec(3) ctitle(Bootstrap) ///
     addtext(SE, Bootstrap, Sample, Full)
 

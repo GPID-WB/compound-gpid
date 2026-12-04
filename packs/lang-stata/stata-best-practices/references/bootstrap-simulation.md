@@ -3,12 +3,14 @@
 ## Bootstrap Command
 
 ```stata
+set seed #
 bootstrap exp_list [, options]: command
 ```
 
 ### Basic Usage
 
 ```stata
+set seed 20261204
 bootstrap meanMPG=r(mean): summarize mpg
 bootstrap r(p50), reps(1000): summarize mpg, detail
 bootstrap: regress mpg weight foreign       // All coefficients from e(b)
@@ -37,6 +39,7 @@ program define topQuartileMean, rclass
     drop quartile
 end
 
+set seed 20261204
 bootstrap tqm=r(tqm), reps(500): topQuartileMean
 ```
 
@@ -45,6 +48,7 @@ bootstrap tqm=r(tqm), reps(500): topQuartileMean
 ### Panel Data Bootstrap
 
 ```stata
+set seed 20261204
 bootstrap, cluster(idcode) idcluster(newid) reps(200): xtreg y x1 x2, fe
 ```
 
@@ -53,10 +57,13 @@ bootstrap, cluster(idcode) idcluster(newid) reps(200): xtreg y x1 x2, fe
 ## Simulate Command
 
 ```stata
+set seed #
 simulate exp_list, reps(#) [options]: command
 ```
 
 ```stata
+set seed 98765
+
 program define simreg, rclass
     drop _all
     set obs 200
@@ -67,13 +74,14 @@ program define simreg, rclass
     return scalar se1 = _se[x]
 end
 
-simulate b1=r(b1) se1=r(se1), reps(1000) seed(98765): simreg
+simulate b1=r(b1) se1=r(se1), reps(1000): simreg
 summarize b1 se1
 ```
 
 ### Using postfile for Complex Simulations
 
 ```stata
+set seed 20261204
 postfile buffer beta se reject using simresults, replace
 
 forvalues i = 1/2000 {
@@ -99,6 +107,7 @@ mean reject                     // Should be ~0.05 under true null
 ## Permute Command
 
 ```stata
+set seed #
 permute permvar exp_list, reps(#) [options]: command
 ```
 
@@ -120,6 +129,8 @@ permute female x2=e(chi2), reps(10000) nodots: ///
 ## Monte Carlo: Heteroskedasticity Example
 
 ```stata
+set seed 54321
+
 program define sim_hetero, rclass
     syntax, n(integer) [beta1(real 3)]
     drop _all
@@ -137,19 +148,21 @@ program define sim_hetero, rclass
 end
 
 simulate b1=r(b1) se1=r(se1) reject=r(reject) cover=r(cover), ///
-    reps(2000) seed(54321): sim_hetero, n(100)
+    reps(2000): sim_hetero, n(100)
 
 summarize
 mean reject                     // Rejection rate under true null (~5%?)
 mean cover                      // Coverage rate (~95%?)
 egen sd_b1 = sd(b1)
 egen mean_se1 = mean(se1)
-list sd_b1 mean_se1 in 1       // Compare actual SD to mean SE
+display "SD of b1: " sd_b1[1] "   mean SE: " mean_se1[1]   // Compare actual SD to mean SE
 ```
 
 ### Power Analysis via Simulation
 
 ```stata
+set seed 999
+
 program define sim_power, rclass
     syntax, n(integer) delta(real)
     drop _all
@@ -162,7 +175,7 @@ end
 
 postfile power delta power using powerresults, replace
 foreach d of numlist 0(0.2)1.0 {
-    quietly simulate reject=r(reject), reps(1000) seed(999): ///
+    quietly simulate reject=r(reject), reps(1000): ///
         sim_power, n(100) delta(`d')
     quietly mean reject
     matrix b = e(b)
@@ -229,6 +242,7 @@ estat bootstrap, all
 ### Saving and Analyzing Bootstrap Distribution
 
 ```stata
+set seed 20261204
 bootstrap median=r(p50), reps(2000) saving(bootdist, replace): ///
     summarize price, detail
 
@@ -242,6 +256,8 @@ centile median, centile(2.5 97.5)   // Manual percentile CI
 ## Bootstrap SEs for Complex Statistics
 
 ```stata
+set seed 20261204
+
 // Median
 bootstrap median=r(p50), reps(2000): summarize price, detail
 
