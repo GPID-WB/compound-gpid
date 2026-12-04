@@ -1,5 +1,7 @@
 # Compound GPID
 
+New here, on Windows? Start with the one-page start: [docs/v2/start.md](docs/v2/start.md).
+
 > [!WARNING]
 > This is branch `v2`, where Compound GPID 2.0 is being built. It installs (see `docs/install-block.md`), and the guide `/cg` can set up a project, think an idea through with you (`/cg brainstorm`), write the plan you approve (`/cg plan`), do the work of that plan slice by slice (`/cg work`) and do quick work. A plan and the finished work are checked by verifiers, one for each principle, and you see each verdict. The review (`/cg review`) then shows you every finding, those against the contract apart from those against the standards, each with its priority, and `cg.py route` records what you decide on each one. Sign-off comes later in milestone 2, so it is not ready for real work yet.
 > Version 1 is on branch `main` and frozen on branch `v1`; its install instructions are in the README there.
