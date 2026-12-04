@@ -75,7 +75,7 @@ Requirements: return ln L_i per observation; must be "linear form" where ln L_i 
 
 ```stata
 program define myprog
-    version 18
+    version 19
     args lnf theta1 theta2 ...
     quietly replace `lnf' = log-likelihood expression
 end
@@ -87,7 +87,7 @@ Returns a single scalar; uses `mleval` and `mlsum` utilities.
 
 ```stata
 program define myprog
-    version 18
+    version 19
     args todo b lnf
     tempvar theta1 theta2
     mleval `theta1' = `b', eq(1)
@@ -100,7 +100,7 @@ end
 
 ```stata
 program define myprog
-    version 18
+    version 19
     args todo b lnf g
     mlsum `lnf' = log-likelihood expression
     if (`todo' == 0) exit
@@ -117,7 +117,7 @@ More general than lf -- allows panel data, time series, observation interdepende
 
 ```stata
 program define myprog
-    version 18
+    version 19
     args todo b lnf
     tempvar theta1 theta2
     mleval `theta1' = `b', eq(1)
@@ -138,7 +138,7 @@ end
 
 ```stata
 program define myml
-    version 18
+    version 19
     args lnf xb [other parameters]
     quietly {
         tempvar y
@@ -325,6 +325,7 @@ program define myboot, rclass
     matrix b = e(b)
     return matrix b = b
 end
+set seed 20261204
 bootstrap, reps(1000): myboot
 ```
 
@@ -455,7 +456,7 @@ e(sample)      // Marks estimation sample
 ```stata
 capture program drop myols
 program define myols
-    version 18
+    version 19
     args lnf xb lnsigma
     quietly {
         tempvar y sigma
@@ -490,7 +491,7 @@ regress price mpg weight foreign
 ```stata
 capture program drop myprobit
 program define myprobit
-    version 18
+    version 19
     args lnf xb
     quietly {
         tempvar y p
@@ -515,7 +516,7 @@ probit expensive mpg weight foreign
 ```stata
 capture program drop myprobit_d1
 program define myprobit_d1
-    version 18
+    version 19
     args todo b lnf g
     tempvar y xb p phi
     mleval `xb' = `b'
@@ -546,7 +547,7 @@ ml maximize
 ```stata
 capture program drop mytobit
 program define mytobit
-    version 18
+    version 19
     args lnf xb lnsigma
     quietly {
         tempvar y sigma z
@@ -574,7 +575,7 @@ ml maximize
 ```stata
 capture program drop mypoisson
 program define mypoisson
-    version 18
+    version 19
     args lnf xb
     quietly {
         tempvar y mu
@@ -596,7 +597,7 @@ ml maximize
 ```stata
 capture program drop mynbreg
 program define mynbreg
-    version 18
+    version 19
     args lnf xb lnalpha
     quietly {
         tempvar y mu alpha m
@@ -625,7 +626,7 @@ nlcom (alpha: exp([lnalpha]_cons))
 ```stata
 capture program drop myheckman
 program define myheckman
-    version 18
+    version 19
     args lnf xb1 xb2 lnsigma athrho
     quietly {
         tempvar y1 y2 sigma rho
