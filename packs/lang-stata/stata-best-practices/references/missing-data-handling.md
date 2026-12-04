@@ -58,7 +58,7 @@ summarize age if wage < .  // All non-missing (any missing > any non-missing)
 
 **Testing for MCAR:**
 ```stata
-* ssc install mcartest
+* Installed once, interactively, into repado (see stata-shared): mcartest
 * mcartest wage age grade hours
 ```
 

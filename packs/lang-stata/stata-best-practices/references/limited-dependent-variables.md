@@ -73,7 +73,7 @@ oprobit health age grade i.race
 
 ```stata
 // Test proportional odds assumption
-ssc install omodel
+* Installed once, interactively, into repado (see stata-shared): omodel
 omodel logit health age grade
 // If violated, consider mlogit or gologit2
 ```
@@ -279,6 +279,8 @@ lrtest model1 model2                  // Likelihood ratio test
 - Using `margins, post` unnecessarily — `post` replaces `e()` with margins results, forcing re-estimation before any further post-estimation (`estat`, `lroc`, `predict`, or another `margins` call). Only use `post` when you need to run `test` or `lincom` on the margins themselves.
 
 ### Useful User-Written Commands
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install estout       // Publication tables

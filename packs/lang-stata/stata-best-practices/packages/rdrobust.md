@@ -18,6 +18,8 @@ The **rdrobust** packages (Calonico, Cattaneo, Titiunik) provide tools for RD es
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 * Install all packages from SSC
 ssc install rdrobust

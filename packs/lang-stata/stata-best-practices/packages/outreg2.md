@@ -8,10 +8,11 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install outreg2
 help outreg2
-adoupdate outreg2, update
 ```
 
 ---
@@ -386,8 +387,7 @@ label variable price_1000 "Price (thousands)"
 * Word uses .doc (not .docx)
 outreg2 using table.doc, replace
 
-* Update if broken after Stata upgrade
-ssc install outreg2, replace
+* Broken after a Stata upgrade: reinstall it once, interactively, into repado (see stata-shared)
 ```
 
 ### Journal-Specific Formatting

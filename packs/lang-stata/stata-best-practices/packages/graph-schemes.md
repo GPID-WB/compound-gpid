@@ -18,6 +18,8 @@
 
 ### Install All Major Packages
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install grstyle, replace
 ssc install palettes, replace
@@ -601,7 +603,7 @@ grstyle set color gs2 gs6 gs10 gs14
 ```stata
 // Scheme not found
 graph query, schemes       // List available
-ssc install schemepack     // Install package
+* Installed once, interactively, into repado (see stata-shared): schemepack
 findfile xyz.scheme        // Check file exists
 
 // grstyle not taking effect

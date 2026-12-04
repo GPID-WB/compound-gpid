@@ -15,6 +15,8 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install tabout
 help tabout
@@ -528,6 +530,8 @@ tabout foreign using t.txt, ///
 ```
 
 ### Related Packages
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install estout    // Regression tables

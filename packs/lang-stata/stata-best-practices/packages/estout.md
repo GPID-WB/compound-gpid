@@ -34,6 +34,8 @@ The `estout` package is the most widely used tool for creating publication-quali
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install estout
 help esttab

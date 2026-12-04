@@ -130,7 +130,7 @@ sysuse auto, clear
 kwallis price, by(rep78)
 
 // Post-hoc pairwise comparisons (user-written)
-// ssc install dunntest
+* Installed once, interactively, into repado (see stata-shared): dunntest
 // dunntest price, by(rep78)
 ```
 

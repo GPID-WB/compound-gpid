@@ -14,6 +14,8 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install ivreg2
 ssc install ranktest       // Required for rank tests
@@ -134,7 +136,7 @@ ivreg2 wage experience (education = parent_edu sibling_edu), fuller(1) robust
 
 **Jackknife IV**:
 ```stata
-ssc install jive
+* Installed once, interactively, into repado (see stata-shared): jive
 jive wage experience (education = parent_edu sibling_edu), robust
 ```
 

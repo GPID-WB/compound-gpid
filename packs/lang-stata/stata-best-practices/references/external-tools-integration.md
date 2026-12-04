@@ -155,8 +155,7 @@ Install the `github` command once, from its page (haghish.github.io/github), and
 do-file of the analysis installs nothing.
 
 ```stata
-* Once, before the analysis
-github install haghish/rcall
+* Installed once, interactively, into repado (see stata-shared): rcall
 
 * Execute R command
 rcall: print("Hello from R!")
@@ -268,7 +267,7 @@ esttab m1 m2 m3 using "regression_results.tex", ///
 ### Using texdoc for Dynamic LaTeX Documents
 
 ```stata
-ssc install texdoc
+* Installed once, interactively, into repado (see stata-shared): texdoc
 
 texdoc init analysis_report.tex, replace
 
@@ -705,6 +704,8 @@ display "`c(os)'"
 
 ### The markstat Package
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install markstat
 ssc install whereis
@@ -841,6 +842,8 @@ end
 
 ## Package Management
 
+Type the commands of this section at the Stata prompt, with `repado` active, never in a do-file (see `stata-shared`). An update is a deliberate change: run the analysis again after it and commit the project ado folder.
+
 ### SSC (Statistical Software Components)
 
 ```stata
@@ -870,7 +873,7 @@ ado describe estout        // describe specific package
 
 ### GitHub Package Installation
 
-Install the `github` command once, from its page (haghish.github.io/github):
+Install the `github` command once, from its page (haghish.github.io/github), and then, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 github install haghish/markdoc

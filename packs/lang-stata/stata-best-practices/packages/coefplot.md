@@ -4,6 +4,8 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install coefplot, replace
 
@@ -12,8 +14,11 @@ ssc install estout
 ssc install grstyle
 ssc install palettes
 ssc install colrspace
+```
 
-// Verify
+Then check that it runs:
+
+```stata
 sysuse auto, clear
 regress price mpg weight foreign
 coefplot

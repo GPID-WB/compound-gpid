@@ -24,7 +24,7 @@ Install these once from SSC, outside the analysis do-files, and pin their versio
 ## Diagnosing the Problem: Goodman-Bacon Decomposition
 
 ```stata
-ssc install bacondecomp
+* Installed once, interactively, into repado (see stata-shared): bacondecomp
 
 * Decompose TWFE into component 2x2 DiD comparisons
 bacondecomp outcome, ddetail stub(bacon_)
@@ -339,7 +339,7 @@ estat atetplot                 // ATETs of each cohort over time
 Interaction-weighted estimator avoiding negative weights.
 
 ```stata
-ssc install eventstudyinteract
+* Installed once, interactively, into repado (see stata-shared): eventstudyinteract
 
 * Create interaction terms for each cohort x relative-time
 levelsof treatment_year if treatment_year > 0, local(cohorts)
@@ -490,7 +490,7 @@ didregress (outcome) (treat), group(id) time(year) vce(cluster state_id)
 version 19
 set seed 20261204
 * Wild cluster bootstrap (install boottest)
-ssc install boottest
+* Installed once, interactively, into repado (see stata-shared): boottest
 reghdfe outcome treatment, absorb(unit_id year) cluster(state_id)
 boottest treatment, cluster(state_id) boottype(wild) reps(9999)
 ```

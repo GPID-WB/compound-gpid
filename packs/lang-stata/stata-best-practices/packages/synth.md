@@ -21,13 +21,11 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
-* Install synth and synth_runner
 ssc install synth
 ssc install synth_runner
-
-* Update
-adoupdate synth, update
 
 * Check
 which synth
@@ -409,7 +407,7 @@ summarize pct_gap if _time < 1989
 ### Installation and Syntax
 
 ```stata
-ssc install synth_runner
+* Installed once, interactively, into repado (see stata-shared): synth_runner
 
 synth_runner depvar predvars(period) depvar(years), ///
     trunit(numlist|varname) trperiod(#|varname) [options]
@@ -444,7 +442,7 @@ synth_runner cigsale ///
 ### Parallel Processing
 
 ```stata
-ssc install parallel
+* Installed once, interactively, into repado (see stata-shared): parallel
 parallel initialize 4  // Use 4 cores
 
 synth_runner cigsale ///

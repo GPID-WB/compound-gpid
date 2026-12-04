@@ -12,6 +12,8 @@ Winsorizing caps extreme values at specified percentiles rather than removing ob
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install winsor
 ssc install winsor2
@@ -264,9 +266,7 @@ esttab m1 m2 m3 m4 m5, ///
 ## Quick Reference
 
 ```stata
-* Install
-ssc install winsor
-ssc install winsor2
+* Installed once, interactively, into repado (see stata-shared): winsor winsor2
 
 * winsor: single variable, fraction-based
 winsor price, gen(price_w) p(0.01)           // 1%/99% (needs n of 100 or more)

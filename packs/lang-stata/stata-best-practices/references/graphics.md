@@ -194,16 +194,14 @@ set scheme sj                           // Stata Journal
 twoway scatter mpg weight, scheme(plotplain)  // Per-graph
 
 // Community schemes
-ssc install blindschemes, replace       // plotplain
-ssc install schemepack, replace         // white_tableau, gg_hue, etc.
+* Installed once, interactively, into repado (see stata-shared): blindschemes schemepack
 set scheme white_cividis                // Colorblind-friendly
 ```
 
 ### grstyle for Quick Customization
 
 ```stata
-ssc install grstyle, replace
-ssc install palettes, replace
+* Installed once, interactively, into repado (see stata-shared): grstyle palettes
 grstyle init
 grstyle set plain
 grstyle set color hue

@@ -379,6 +379,8 @@ lrtest m2_sar_oim m4_sdm_oim
 
 ### spmap (user-written)
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install spmap
 ssc install shp2dta
@@ -778,6 +780,8 @@ Always include:
 - AIC/BIC for model comparison
 
 ### User-Written Packages
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install spmap       // choropleth maps

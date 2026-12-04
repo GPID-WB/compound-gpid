@@ -191,7 +191,7 @@ test length turn headroom
 ### Installation and Syntax
 
 ```stata
-ssc install xtabond2
+* Installed once, interactively, into repado (see stata-shared): xtabond2
 
 xtabond2 depvar [indepvars], gmm(varlist, lag(#1 #2)) ///
     iv(varlist) [robust small twostep orthogonal]

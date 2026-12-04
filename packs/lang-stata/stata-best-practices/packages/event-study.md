@@ -36,6 +36,8 @@
 
 ## Installation and Setup
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 // Core packages
 ssc install eventdd
@@ -87,12 +89,10 @@ eventdd ln_wage tenure, timevar(rel_time) ci(rcap) ///
 foreach pkg in reghdfe ftools coefplot event_plot {
     capture which `pkg'
     if _rc {
-        display "Missing package: `pkg'"
-        display "Install with: ssc install `pkg'"
+        display as error "`pkg' is missing from the project ado folder; install it once, interactively, into repado (see stata-shared)"
+        exit 111
     }
-    else {
-        display "`pkg' is installed"
-    }
+    display "`pkg' is installed"
 }
 ```
 
@@ -527,7 +527,7 @@ did_multiplegt_dyn outcome unit_id year treatment, ///
 ### Solution 3: Imputation (Borusyak, Jaravel, Spiess)
 
 ```stata
-ssc install did_imputation
+* Installed once, interactively, into repado (see stata-shared): did_imputation
 
 did_imputation outcome unit_id year treatment_year, ///
     horizons(0/10) pretrend(5) autosample minn(0)
@@ -606,7 +606,7 @@ reghdfe outcome lead5-lead2 lag0-lag10, ///
 ```stata
 version 19
 set seed 20261204
-ssc install boottest
+* Installed once, interactively, into repado (see stata-shared): boottest
 
 reghdfe outcome lead5-lead2 lag0-lag10, ///
     absorb(unit_id year) cluster(state_id)
@@ -621,7 +621,7 @@ boottest lag1, cluster(state_id) boottype(wild) reps(999)
 `acreg` (SSC) corrects standard errors for spatial correlation within a distance cutoff, in kilometres when it reads latitude and longitude, and for serial correlation within a time lag; `pfe1()` and `pfe2()` absorb the two sets of fixed effects.
 
 ```stata
-ssc install acreg
+* Installed once, interactively, into repado (see stata-shared): acreg
 
 acreg outcome lead5-lead2 lag0-lag10, ///
     id(unit_id) time(year) spatial ///
@@ -632,7 +632,7 @@ acreg outcome lead5-lead2 lag0-lag10, ///
 ### Exporting Results
 
 ```stata
-ssc install estout
+* Installed once, interactively, into repado (see stata-shared): estout
 
 esttab main_spec using "event_study_results.tex", ///
     keep(lead5 lead4 lead3 lead2 lag0 lag1 lag2 lag3 lag4 lag5) ///
@@ -819,9 +819,7 @@ event_plot twfe sun_abraham callaway_santanna imputation, ///
 ### Setup
 
 ```stata
-ssc install grstyle
-ssc install palettes
-ssc install colrspace
+* Installed once, interactively, into repado (see stata-shared): grstyle palettes colrspace
 
 grstyle init
 grstyle set plain, horizontal grid dotted

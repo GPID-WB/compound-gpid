@@ -12,11 +12,15 @@ at the World Bank, but applicable to any Stata project.
 
 ## Installation
 
-```stata
-* Install from SSC (recommended)
-ssc install repkit
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
-* Check if already installed before installing
+```stata
+ssc install repkit
+```
+
+A do-file then checks that it is there, and stops if it is not:
+
+```stata
 cap which repkit
 if _rc == 111 {
     display as error "repkit not installed. Run: ssc install repkit"

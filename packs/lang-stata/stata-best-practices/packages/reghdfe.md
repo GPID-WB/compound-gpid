@@ -13,6 +13,8 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install reghdfe
 ssc install ftools
@@ -20,8 +22,11 @@ ssc install ftools
 // Optional companions
 ssc install ivreghdfe
 ssc install ivreg2
+```
 
-// Verify
+Then check that it runs:
+
+```stata
 webuse nlswork, clear
 reghdfe ln_wage tenure ttl_exp, absorb(idcode year)
 ```
@@ -248,7 +253,7 @@ restore
 ### esttab (estout)
 
 ```stata
-ssc install estout
+* Installed once, interactively, into repado (see stata-shared): estout
 
 reghdfe log_wage experience, absorb(firm_id) cluster(firm_id)
 est store m1
@@ -283,7 +288,7 @@ coefplot, drop(_cons) xline(0) title("Wage Determinants")
 
 ```stata
 set seed 20261204           // Fixes the random draws below
-ssc install boottest
+* Installed once, interactively, into repado (see stata-shared): boottest
 reghdfe outcome treatment controls, absorb(firm_id year) cluster(state)
 boottest treatment, cluster(state) boottype(wild) reps(10000)
 // Better inference with <30 clusters
@@ -292,7 +297,7 @@ boottest treatment, cluster(state) boottype(wild) reps(10000)
 ### ppmlhdfe (Poisson with FEs)
 
 ```stata
-ssc install ppmlhdfe
+* Installed once, interactively, into repado (see stata-shared): ppmlhdfe
 ppmlhdfe trade_volume tariff, absorb(exporter importer year)
 // Handles zeros in dependent variable (no log(0) issue)
 ```
@@ -354,8 +359,7 @@ reghdfe log_wage treatment, absorb(state year) cluster(state)
 ## Quick Reference
 
 ```stata
-// Installation
-ssc install reghdfe ftools
+* Installed once, interactively, into repado (see stata-shared): reghdfe ftools
 
 // Basic usage
 reghdfe depvar indepvars, absorb(fe1 fe2 ...) cluster(clustervar)

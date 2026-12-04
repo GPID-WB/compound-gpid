@@ -340,7 +340,7 @@ factor varlist, factors(10)
 screeplot
 
 // 3. Parallel analysis (most rigorous)
-ssc install paran, replace
+* Installed once, interactively, into repado (see stata-shared): paran
 paran item1-item10, reps(1000)
 
 // 4. Try multiple and compare interpretability
@@ -438,6 +438,9 @@ display "Split-half reliability = " 2*r(rho) / (1 + r(rho))
 ```
 
 **Omega Reliability** (preferred over alpha for ordinal data or unequal loadings):
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install omega, replace
 // omega varlist, factors(1)
@@ -556,6 +559,9 @@ screeplot            // Scree plot
 ## Additional Resources
 
 **User-Written Commands:**
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install paran      // Parallel analysis for factor retention
 ssc install polychoric // Polychoric correlations for ordinal data

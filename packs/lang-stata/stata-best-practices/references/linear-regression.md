@@ -128,7 +128,7 @@ regress test_score hours_studied class_size, vce(cluster school_id)
 
 **Two-way clustering:**
 ```stata
-ssc install reghdfe
+* Installed once, interactively, into repado (see stata-shared): reghdfe
 reghdfe wage education experience, absorb(i.firm_id i.year) vce(cluster firm_id year)
 ```
 

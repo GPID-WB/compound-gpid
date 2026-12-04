@@ -99,7 +99,7 @@ xtset unit_id year
 xtreg outcome post_treatment, fe vce(cluster unit_id)
 
 * Equivalent using reghdfe (faster for large datasets)
-ssc install reghdfe
+* Installed once, interactively, into repado (see stata-shared): reghdfe
 reghdfe outcome post_treatment, absorb(unit_id year) vce(cluster unit_id)
 
 * With time-varying controls
@@ -195,8 +195,7 @@ reghdfe outcome event_lead* event_lag*, absorb(unit_id year) vce(cluster unit_id
 `csdid` 2.0 needs `gvar() == 0` for never-treated units. It drops a row whose `gvar()` is missing, so coding never-treated units as missing changes the comparison group with no error. Its standard errors come from a bootstrap by default, so give `rseed()` to make them repeat.
 
 ```stata
-ssc install csdid
-ssc install drdid
+* Installed once, interactively, into repado (see stata-shared): csdid drdid
 
 * gvar: first treated year, and 0 for never-treated units
 generate gvar = cond(missing(treatment_year), 0, treatment_year)
@@ -260,7 +259,7 @@ Standard TWFE with staggered adoption uses already-treated units as controls ("f
 ### Goodman-Bacon Decomposition
 
 ```stata
-ssc install bacondecomp
+* Installed once, interactively, into repado (see stata-shared): bacondecomp
 
 bacondecomp outcome, ddetail
 bacondecomp outcome, stub(bacon_)
@@ -271,7 +270,7 @@ scatter bacon_estimate bacon_weight, ///
 ### Callaway and Sant'Anna (2021) Estimator
 
 ```stata
-ssc install csdid
+* Installed once, interactively, into repado (see stata-shared): csdid
 
 * Group-time average treatment effects; gvar is 0 for never-treated units (see above)
 csdid outcome, ivar(unit_id) time(year) gvar(gvar) ///
@@ -298,7 +297,7 @@ In `csdid` 2.0, `notyet` is the default comparison group and `nevertreated` asks
 ### Sun and Abraham (2021) Estimator
 
 ```stata
-ssc install eventstudyinteract
+* Installed once, interactively, into repado (see stata-shared): eventstudyinteract
 
 eventstudyinteract outcome treat_*, ///
     cohort(treatment_year) control_cohort(never_treated) ///
@@ -313,7 +312,7 @@ event_plot, default_look graph_opt(xtitle("Periods to Treatment") ///
 The SSC `did_multiplegt` is now a wrapper that needs a mode, `did_multiplegt (dyn) Y G T D`, and stops with "Invalid syntax" on the old form; its authors do not recommend the old mode. Call `did_multiplegt_dyn` directly. Its standard errors are analytical, so it takes no bootstrap replications. Without `_no_updates` it reinstalls itself from SSC in about 1 run in 100, and the draw that decides this changes Stata's random-number state; pin its version with `repado` (from `repkit`) instead.
 
 ```stata
-ssc install did_multiplegt_dyn
+* Installed once, interactively, into repado (see stata-shared): did_multiplegt_dyn
 
 * effects(6): the effect in the first treated period and the 5 periods after it
 did_multiplegt_dyn outcome unit_id year treatment, ///
@@ -332,7 +331,7 @@ matrix list e(b)
 ### Imputation Methods
 
 ```stata
-ssc install did_imputation
+* Installed once, interactively, into repado (see stata-shared): did_imputation
 
 * Borusyak, Jaravel, Spiess (2021)
 did_imputation outcome unit_id year treatment_year, ///
@@ -367,7 +366,7 @@ estimates table subgroup1 subgroup2
 The SSC package `didq` is a "Parallel-q" DiD tool with no quantile option; it does not estimate quantile DiD. The changes-in-changes model of Athey and Imbens (2006), in the SSC package `cic`, gives effects at chosen percentiles, and its `did` option adds the quantile DiD estimates.
 
 ```stata
-ssc install cic
+* Installed once, interactively, into repado (see stata-shared): cic
 
 * treated and post are 0/1; at() lists the percentiles
 cic continuous outcome treated post, did at(25 50 75)
@@ -381,7 +380,7 @@ cic continuous outcome treated post, did at(10(10)90)
 ### Basic Synthetic Control
 
 ```stata
-ssc install synth
+* Installed once, interactively, into repado (see stata-shared): synth
 
 tsset unit_id year
 synth outcome outcome(1990) outcome(1995) outcome(2000) ///
@@ -485,7 +484,7 @@ reghdfe outcome post_treatment, absorb(unit_id year) vce(cluster state year indu
 ```stata
 version 19
 set seed 20261204
-ssc install boottest
+* Installed once, interactively, into repado (see stata-shared): boottest
 
 reghdfe outcome post_treatment, absorb(unit_id year) cluster(state)
 boottest post_treatment, cluster(state) boottype(wild) reps(10000)
@@ -526,7 +525,7 @@ display "Randomization inference p-value: " `p_value'
 `acreg` (SSC) corrects standard errors for spatial correlation within a distance cutoff, in kilometres when it reads latitude and longitude, and for serial correlation within a time lag.
 
 ```stata
-ssc install acreg
+* Installed once, interactively, into repado (see stata-shared): acreg
 
 acreg outcome post_treatment x1 x2, ///
     id(unit_id) time(year) spatial ///

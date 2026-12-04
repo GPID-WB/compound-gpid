@@ -8,6 +8,8 @@
 
 ## Installing Required Packages
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 // rdrobust suite (Calonico, Cattaneo, Titiunik)
 ssc install rdrobust, replace    // Main estimation
@@ -461,7 +463,7 @@ rdplot y x, p(2)       // Quadratic fit to visualize kink
 ### Power Calculations
 
 ```stata
-// ssc install rdpower
+* Installed once, interactively, into repado (see stata-shared): rdpower
 // rdpower y x, tau(0.3) sampsi    // Required sample size
 // rdpower y x, tau(0.3) samph     // Power for given sample
 ```

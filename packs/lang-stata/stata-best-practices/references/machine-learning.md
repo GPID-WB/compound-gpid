@@ -233,7 +233,7 @@ Requires user-written packages:
 
 ```stata
 version 19
-ssc install rforest
+* Installed once, interactively, into repado (see stata-shared): rforest
 set seed 12345
 
 // Classification

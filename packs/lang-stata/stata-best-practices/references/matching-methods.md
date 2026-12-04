@@ -82,7 +82,7 @@ teffects psmatch (outcome) (treatment age education income), ///
     nn(1) ate caliper(0.05)
 
 * Using psmatch2 (user-written)
-ssc install psmatch2
+* Installed once, interactively, into repado (see stata-shared): psmatch2
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) common
 
 * Summarize the matches
@@ -260,7 +260,7 @@ teffects ipw (earnings) (training age education income) ///
 
 ```stata
 version 19
-ssc install psmatch2
+* Installed once, interactively, into repado (see stata-shared): psmatch2
 
 * Step 1: Estimate propensity score
 logit treatment age education income married
@@ -519,7 +519,7 @@ regress outcome treatment post treat_post ///
 ### Entropy Balancing
 
 ```stata
-ssc install ebalance
+* Installed once, interactively, into repado (see stata-shared): ebalance
 
 ebalance treatment age education income married, generate(eb_weight)
 regress earnings treatment age education income [aweight=eb_weight], vce(robust)
@@ -668,7 +668,7 @@ estimates table earnings_te employment_te wage_te, stats(N) b(%9.2f) se(%9.2f) s
 ### Coarsened Exact Matching (CEM)
 
 ```stata
-ssc install cem
+* Installed once, interactively, into repado (see stata-shared): cem
 
 cem age education income, treatment(treatment) showbreaks
 
@@ -719,7 +719,7 @@ psmatch2 treatment, pscore(pscore_lasso) outcome(earnings) ///
 ### Rosenbaum Bounds (Sensitivity to Unobservables)
 
 ```stata
-ssc install rbounds
+* Installed once, interactively, into repado (see stata-shared): rbounds
 
 psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(1) common
 rbounds earnings treatment if _support==1

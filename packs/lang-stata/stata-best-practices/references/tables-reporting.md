@@ -111,7 +111,7 @@ table foreign rep78, ///
 ### estpost + esttab Workflow
 
 ```stata
-* ssc install estout  (provides estpost, esttab, estout)
+* Installed once, interactively, into repado (see stata-shared): estout
 
 * Summary statistics with estpost
 estpost summarize price mpg weight length, detail
@@ -286,7 +286,7 @@ esttab margins1 using "margins.tex", ///
 ### Using outreg2 (Alternative)
 
 ```stata
-* ssc install outreg2
+* Installed once, interactively, into repado (see stata-shared): outreg2
 
 regress price mpg weight
 outreg2 using "results.doc", replace ctitle("Model 1") ///
@@ -655,6 +655,8 @@ esttab using "custom.tex", ///
 ## User-Written Packages
 
 ### Installing Packages
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install estout    // esttab, estpost, estout

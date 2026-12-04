@@ -13,6 +13,8 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 // Panel data diagnostics
 ssc install xttest3
@@ -40,7 +42,7 @@ The Bacon decomposition (Goodman-Bacon 2021) shows how a TWFE DiD estimate is a 
 ### Usage
 
 ```stata
-ssc install bacondecomp
+* Installed once, interactively, into repado (see stata-shared): bacondecomp
 
 bacondecomp outcome treatment_var, ddetail
 
@@ -152,7 +154,7 @@ xtcsd, friedman         // Friedman test (small N)
 ```stata
 // SOLUTION 1: Driscoll-Kraay SE (recommended for general CSD)
 // <lags>: the largest lag of the autocorrelation the SE allow for, your choice
-ssc install xtscc
+* Installed once, interactively, into repado (see stata-shared): xtscc
 xtscc y x1 x2, fe lag(<lags>)
 
 // SOLUTION 2: Add time fixed effects (absorbs common shocks)
@@ -213,7 +215,7 @@ xtregar y x1 x2, fe
 xtscc y x1 x2, fe lag(<lags>)
 
 // SOLUTION 4: Dynamic panel GMM (Arellano-Bond)
-ssc install xtabond2
+* Installed once, interactively, into repado (see stata-shared): xtabond2
 xtabond2 y L.y x1 x2, gmm(L.y) iv(x1 x2) robust small
 
 /*
@@ -246,7 +248,7 @@ vif
 ### Enhanced collin
 
 ```stata
-ssc install collin
+* Installed once, interactively, into repado (see stata-shared): collin
 
 collin x1 x2 x3 x4
 
@@ -282,7 +284,7 @@ vif
 
 // SOLUTION 4: Ridge regression
 // <ridge_values>: the ridge constants to compare, your choice
-ssc install ridgereg
+* Installed once, interactively, into repado (see stata-shared): ridgereg
 ridgereg y x1 x2 x3, model(orr) ridge(<ridge_values>)
 
 // SOLUTION 5: Principal components regression
@@ -589,8 +591,7 @@ panel_diagnostics ln_wage tenure ttl_exp age grade, panel(idcode) time(year) lag
 ## Quick Reference
 
 ```stata
-// Install all
-ssc install bacondecomp xttest3 xtcsd xtserial collin xtscc
+* Installed once, interactively, into repado (see stata-shared): bacondecomp xttest3 xtcsd xtserial collin xtscc
 
 // Panel diagnostics
 xtreg y x1 x2, fe

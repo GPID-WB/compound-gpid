@@ -17,6 +17,8 @@ Essential user-written packages for data manipulation, especially with large dat
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install gtools
 ssc install ftools       // recommended dependency for gtools
@@ -223,7 +225,7 @@ Adds specialized `egen` functions. **Note:** many have been incorporated into mo
 ### Key Functions
 
 ```stata
-* Installed once, interactively (see Installation): ssc install egenmore
+* Installed once, interactively, into repado (see stata-shared): egenmore
 
 * String functions
 egen first_word = nss(make), find(1)
@@ -246,7 +248,7 @@ egen price_rounded = roundi(price), nearest(100)
 More flexible than `codebook` for counting unique values.
 
 ```stata
-* Installed once, interactively (see Installation): ssc install distinct
+* Installed once, interactively, into repado (see stata-shared): distinct
 
 distinct rep78                    // One variable
 distinct foreign rep78, joint     // Joint combinations
@@ -272,7 +274,7 @@ foreach var of varlist _all {
 Like `distinct` but can tag observations and identify duplicates.
 
 ```stata
-* Installed once, interactively (see Installation): ssc install unique
+* Installed once, interactively, into repado (see stata-shared): unique
 
 * Check uniqueness
 unique make
@@ -298,6 +300,8 @@ if r(unique) != r(N) {
 ---
 
 ## missings: Missing Data Utilities
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install missings
@@ -347,6 +351,8 @@ summarize ln_wage if n_miss > 0
 ## carryforward: Fill Missing Values
 
 Fills missing values by carrying forward (or backward) the last non-missing value within groups.
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install carryforward
@@ -402,6 +408,8 @@ bysort id (year): carryforward race, gen(race_filled)
 ---
 
 ## Related Packages
+
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
 
 ```stata
 ssc install ftools        // Fast fixed effects (works with gtools)

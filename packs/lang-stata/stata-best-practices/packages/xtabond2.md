@@ -13,11 +13,16 @@
 
 ## Installation
 
+Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+
 ```stata
 ssc install xtabond2, replace
 ssc install ranktest          // Required dependency
+```
 
-* Verify installation
+Then check that it runs:
+
+```stata
 webuse abdata, clear
 xtabond2 n L.n w k, gmm(L.n) iv(w k) robust
 ```

@@ -89,7 +89,7 @@ testparm i.year                         // Test if time FEs are needed
 
 For multiple sets of fixed effects (faster, more flexible than `xtreg`):
 ```stata
-// ssc install reghdfe
+* Installed once, interactively, into repado (see stata-shared): reghdfe
 reghdfe ln_wage age tenure, absorb(idcode)
 reghdfe ln_wage age tenure, absorb(idcode year)
 reghdfe ln_wage age tenure, absorb(idcode year) vce(cluster idcode year)  // Two-way clustering
@@ -165,7 +165,7 @@ hausman fe re, sigmamore     // Use RE sigma for both (most common fix)
 hausman fe re, sigmaless     // Use FE sigma for both
 
 // Or use the robust overidentification test (works with clustered SEs too)
-// ssc install xtoverid
+* Installed once, interactively, into repado (see stata-shared): xtoverid
 xtreg ln_wage age tenure, re
 xtoverid
 ```
@@ -242,7 +242,7 @@ estat sargan    // Overidentification: H0 = instruments valid (want p > 0.05)
 
 ### xtabond2 (User-Written, More Flexible)
 ```stata
-ssc install xtabond2
+* Installed once, interactively, into repado (see stata-shared): xtabond2
 xtabond2 n L.n w k, gmm(L.(n w k)) iv(yr1980-yr1984) robust
 ```
 
