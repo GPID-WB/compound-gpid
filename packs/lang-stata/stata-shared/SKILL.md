@@ -86,8 +86,8 @@ isid hh_key
 - The unit of the estimate sets the weight. In a file with one row per household, a person-level estimate, such as the share of people who are poor, weights each household by its household weight times its household size. In a file with one row per person, the household weight is used as it is. A household-level estimate uses the household weight as it is.
 
 ```stata
-* Stop when a welfare, weight or size is missing: a dropped household would leave the headcount's denominator
-assert !missing(welfare, hh_weight, hh_size)
+* Stop when a welfare, weight, size, psu, stratum or subpop variable is missing: svy would drop that household from the headcount's denominator
+assert !missing(welfare, hh_weight, hh_size, psu, stratum, urban)
 generate double person_weight = hh_weight * hh_size
 * <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
 generate byte poor = welfare < <poverty_line>
