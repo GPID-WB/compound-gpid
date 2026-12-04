@@ -263,7 +263,7 @@ synth cigsale ///
 
 * Unit weights (W) and predictor weights (V) in return matrices
 matrix list e(W_weights)
-matrix list e(V_weights)
+matrix list e(V_matrix)
 ```
 
 ### Interpreting Weights
@@ -282,16 +282,16 @@ svmat W, names(weight)
 generate state_id = _n
 generate weight = weight1
 
-merge 1:1 state_id using state_names.dta
-keep if _merge == 3
+* Every donor must find its name; stop if one does not
+merge 1:1 state_id using state_names.dta, assert(match using) keep(match) nogenerate
 keep state_name weight
 keep if weight > 0.001
 gsort -weight
-list state_name weight, clean noobs
+export delimited state_name weight using "table_weights.csv", replace
 restore
 ```
 
-### Constructing Synthetic Control Manually from Weights
+### Worked Example: Synthetic Control from Its Weights
 
 ```stata
 use smoking.dta, clear
@@ -325,8 +325,8 @@ keep _Co_Number _W_Weight
 rename _Co_Number state_id
 rename _W_Weight weight
 
-merge 1:1 state_id using statenames.dta
-keep if _merge == 3
+* Every donor must find its name; stop if one does not
+merge 1:1 state_id using statenames.dta, assert(match using) keep(match) nogenerate
 format weight %9.3f
 keep if weight > 0.001
 gsort -weight
@@ -491,12 +491,18 @@ synth_runner cigsale ///
 levelsof state if state != 3, local(control_states)
 
 foreach s in `control_states' {
+    * Donors: every other control state. California (3), the treated state, is not a donor.
+    * counit() lists the donors to use (at least two); it does not list states to exclude.
+    local donors : list control_states - s
     capture noisily synth cigsale ///
         cigsale(1988) cigsale(1980) cigsale(1975) ///
         retprice(1980(1)1988) beer(1980(1)1988), ///
         trunit(`s') trperiod(1989) ///
-        counit(3) ///  // Exclude California from donor pool
+        counit(`donors') ///
         keep(placebo_`s'.dta) replace
+    if _rc {
+        display as error "placebo for state `s' failed with r(" _rc ")"
+    }
 }
 ```
 
@@ -719,10 +725,9 @@ Combines synthetic control with regression adjustment. Allows for imperfect pre-
 
 ### Installation
 
-```stata
-* From GitHub (requires Stata 16+)
-net install augsynth, from("https://raw.githubusercontent.com/ebenmichael/augsynth-stata/master/")
-```
+`augsynth` comes from GitHub and requires Stata 16 or later. Install it once, interactively, from
+`https://raw.githubusercontent.com/ebenmichael/augsynth-stata/master/` with `net install augsynth, from("<that address>")`,
+into the project's ado folder (see `repkit.md`, `repado`); an analysis do-file does not install it.
 
 ### Basic Syntax
 
@@ -770,9 +775,12 @@ estimates table augsynth_*, stats(N) star
 
 ### Example 1: California Proposition 99
 
+The data, `smoking.dta`, is published at `http://web.stanford.edu/~jhain/synthdata/smoking.dta`. Download it once,
+save it in the project, and record its date and source in the data register; the do-file reads that copy.
+
 ```stata
-* Load data
-use "http://web.stanford.edu/~jhain/synthdata/smoking.dta", clear
+* Load data: a copy of smoking.dta saved in the project (see the note above this block)
+use "smoking.dta", clear
 xtset state year
 
 * Step 1: Run Synthetic Control
@@ -784,7 +792,7 @@ synth cigsale ///
     keep(results_ca.dta) replace nested
 
 matrix list e(W_weights)
-matrix list e(V_weights)
+matrix list e(V_matrix)
 
 * Step 2: Pre-Treatment Fit
 use results_ca.dta, clear
