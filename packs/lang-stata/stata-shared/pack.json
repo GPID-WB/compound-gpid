@@ -1,0 +1,10 @@
+{
+  "name": "lang-stata",
+  "version": "1.99.0.9000",
+  "requires-core": "1.99.0.9000",
+  "skills": [
+    "stata-shared"
+  ],
+  "lenses": [],
+  "tracks": []
+}
