@@ -54,3 +54,15 @@ review-mode: self-review
 ## Noticed but not touching
 
 <unrelated things you saw and left alone, or "nothing">
+
+## Decisions
+
+Each choice the work made alone, and each action it took outside its files, with how to undo it. D1, D2 and so on number the decisions; A1, A2 and so on number the actions that cannot be undone, in the order of the `tier` records that stop for them, and each A row names its record. A row cites by its ID (F1, O1) or its pointer each finding of the review that `route` decided, each P0 or P1 finding still unfixed and each finding of the `ownership` verdict. Change no row after the human's reply: it holds for the list as it then read.
+
+| ID | Decision or action | The options, and the choice with its reason | How to undo it |
+|---|---|---|---|
+| <D1, or A1 for an action that cannot be undone> | <what was decided or done; for an action, its tier record> | <the options and the choice, and why; for an action, "waits for a yes"> | <the command or step that undoes it, or "cannot be undone"> |
+
+## Final report
+
+<written last, for the human: what was done against each slice, the slices blocked and why, and the one question, which one reply answers as grilling.md lists>

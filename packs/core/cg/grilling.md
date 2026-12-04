@@ -60,7 +60,7 @@ An assumption the human corrects becomes a decision they made, or a fact with th
 
 ## Replies that are not a yes
 
-Only a plain yes is a yes, and only to what was shown. `cg.py approve` records a reply only when it is a plain yes and nothing else: "yes", "ok", "okay", "approved", "confirmed", "agreed", "I approve", "I confirm", "I agree", "go ahead", "sí", "si", "de acuerdo" or "adelante", with at most a word of courtesy beside it, such as "please", "thanks" or "as written". So end every hard stop that code records by telling the human that a plain yes confirms, and that you will take anything else as a change or a question. Code refuses every other reply: the first five rows. The last three rows are yours to see.
+Only a plain yes is a yes, and only to what was shown. To a plan, an intent or one stop of the work, `cg.py approve` takes a plain yes and nothing else: "yes", "ok", "okay", "approved", "confirmed", "agreed", "I approve", "I confirm", "I agree", "go ahead", "sí", "si", "de acuerdo" or "adelante", with at most a word of courtesy beside it, such as "please", "thanks" or "as written". So end every hard stop that code records by telling the human that a plain yes confirms, and that you will take anything else as a change or a question. Code refuses the replies of the first five rows, and any other that is not a plain yes. A final report takes the replies of the next section too. The last three rows are yours to see.
 
 | The human says | What it is | What you do |
 |---|---|---|
@@ -76,3 +76,16 @@ Only a plain yes is a yes, and only to what was shown. `cg.py approve` records a
 Run `approve` on a reply only when it answers the question you asked. Code sees the reply and never the question, so the last three rows are yours to catch before any line runs. Give `--reply` the human's words as they wrote them, punctuation included, and in a way the shell does not read: in single quotes, with a single quote inside them written as the shell asks. When code refuses their reply, ask them. Never reword a reply into a yes.
 
 A hard stop is a question in your reply, and then you end your turn. The coding agent's own approval settings are never the human's yes.
+
+## Replies to a final report
+
+The final report of work on a plan numbers its decisions D1, D2 and so on, and its actions that cannot be undone A1, A2 and so on, under `## Decisions` of the work report. The human answers it once, and `cg.py approve` on the work report reads that one reply part by part, each part apart from the next by `;` or a new line. It records the reply word for word, with their name, the time and a digest of the decisions list.
+
+| The human says | What it does |
+|---|---|
+| `yes`, alone | Confirms every decision and lets every action go ahead, except a read of data that no rule clears |
+| `confirm all` | Confirms the decisions only; every action still waits |
+| `A1 yes; A2 no` | Lets A1 go ahead and holds A2; an action that no part names still waits |
+| `D3: take the second option` | Changes D3; it confirms nothing until the changed work is shown and confirmed again |
+
+Code refuses the whole reply when a part says more than its items and its decision, such as "A1 yes, but tomorrow" or "yes, but change D2", or asks something, and records nothing. Only a plain yes, alone or after the name of the action, lets an action that cannot be undone go ahead. No reply to a final report opens a data file: the human's decision to read it is recorded with `cg.py approve --reads`.
