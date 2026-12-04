@@ -29,8 +29,11 @@ ssc install carryforward
 
 * Verify
 gtools, check
-adoupdate, update
 ```
+
+Install these once, interactively, into the project ado folder while `repado` is active, and commit that folder
+(see `repkit.md`, which states the rule). A do-file never installs or updates a package at run time; an update is
+a deliberate, interactive change to the project ado folder.
 
 ---
 
@@ -220,7 +223,7 @@ Adds specialized `egen` functions. **Note:** many have been incorporated into mo
 ### Key Functions
 
 ```stata
-ssc install egenmore
+* Installed once, interactively (see Installation): ssc install egenmore
 
 * String functions
 egen first_word = nss(make), find(1)
@@ -243,7 +246,7 @@ egen price_rounded = roundi(price), nearest(100)
 More flexible than `codebook` for counting unique values.
 
 ```stata
-ssc install distinct
+* Installed once, interactively (see Installation): ssc install distinct
 
 distinct rep78                    // One variable
 distinct foreign rep78, joint     // Joint combinations
@@ -269,7 +272,7 @@ foreach var of varlist _all {
 Like `distinct` but can tag observations and identify duplicates.
 
 ```stata
-ssc install unique
+* Installed once, interactively (see Installation): ssc install unique
 
 * Check uniqueness
 unique make
@@ -277,11 +280,11 @@ unique make
 
 * Tag first occurrence
 unique foreign rep78, gen(tag)
-list foreign rep78 if tag == 1
+count if tag == 1                    // Count them; do not print data rows
 
 * Find duplicates in panel
 unique idcode year, gen(unique_obs)
-list idcode year if unique_obs == 0   // These are duplicates
+count if unique_obs == 0              // Count the duplicates; do not print data rows
 
 * Programmatic duplicate check
 unique idcode year
