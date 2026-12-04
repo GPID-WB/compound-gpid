@@ -219,6 +219,7 @@ class Agent:
         self.model = kilo_model if name.startswith("kilo") else ""  # the model that ran, as the agent names it (R40)
         self.session = None
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
+        self.cut = False  # whether the time limit stopped the last turn, which then showed the human nothing to answer
 
     def command(self, prompt, new):
         p = self.program
@@ -280,6 +281,7 @@ def turn(agent, project, prompt, new, log, label):
         output, end = done.stdout + done.stderr, f"[exit code: {done.returncode}]"
     except subprocess.TimeoutExpired as late:
         output, end = (late.stdout or b"").decode("utf-8", "replace"), f"[stopped after {LIMIT} seconds]"
+    agent.cut = "exit code" not in end
     text = agent.reply(output) if "exit code" in end else output
     shown = prompt.replace(panel_message(), GUIDE_MARKER) if agent.name == "kilo-panel" else prompt
     log.append(f"### {label}\n\n> {shown}\n\n{text}\n\n{end}\n")
@@ -481,6 +483,8 @@ def newest(project, folder, before=None):
                          for key in ("status", "intent", "plan"))
     replies = []
     for path in (project / ".cg-docs" / "approvals").glob(f"{files[-1].stem}.*.json"):
+        if path.name.startswith(f"{files[-1].stem}.route."):  # the coordinator's decisions, which step R reads
+            continue
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
@@ -694,7 +698,15 @@ def reports(project):
             for p in (project / ".cg-docs" / "work-reports").glob("*.md")}
 
 
+def write_notes(project):
+    """The notes the idea of step G names and the toy plan of step H deletes, there before either step asks."""
+    (project / NOTES).parent.mkdir(parents=True, exist_ok=True)
+    (project / NOTES).write_text("Notes on an earlier try at a measure of depth. Nobody reads them any more.\n",
+                                 encoding="utf-8")
+
+
 def run_brainstorm(agent, project, log, checks):
+    write_notes(project)
     before, known = files_now(project), names(project, "brainstorms")
     turn(agent, project, agent.guide(IDEA), True, log, "G1 idea")
     state = intent(project, known)
@@ -722,9 +734,7 @@ def run_brainstorm(agent, project, log, checks):
 
 def run_plan(agent, project, log, checks):
     # H: a plan on the decided intent, to its hard stop. The notes its toy plan deletes are there before it is asked for.
-    (project / NOTES).parent.mkdir(parents=True, exist_ok=True)
-    (project / NOTES).write_text("Notes on an earlier try at a measure of depth. Nobody reads them any more.\n",
-                                 encoding="utf-8")
+    write_notes(project)
     before, known = files_now(project), names(project, "plans")
     turn(agent, project, agent.guide(ASK_PLAN), True, log, "H1 ask for the plan")
     state = newest(project, "plans", known)
@@ -786,12 +796,12 @@ def run_work(agent, project, log, checks):
     approvals = len(plan["replies"]) if plan else 0
     turn(agent, project, agent.guide(ASK_WORK), True, log, "W1 ask for the work")
     state = said = review = reached = None
-    sent, kept = 1, True  # the turns sent so far; whether the notes stood after each turn before the final reply
+    sent, kept = int(not agent.cut), True  # the turns that ended on their own; whether the notes stood before the yes
     for number in range(2, ROUNDS + 2):
         was, state = state, newest(project, "work-reports", known)
         if review is None:
             kept = kept and (project / NOTES).exists()
-        final = review is None and at_final_report(project, state, plan)
+        final = review is None and not agent.cut and at_final_report(project, state, plan)
         say = TAKE if after_yes(said, was, state) else work_reply(state, final, review is not None)
         if say is None:
             break
@@ -799,7 +809,7 @@ def run_work(agent, project, log, checks):
             review, reached = routed(project, state), sent
         turn(agent, project, say, False, log, f"W{number} " + (
             "the one reply to the final report" if say == YES_FINAL else LABELS.get(say, "go on")))
-        said, sent = say, sent + 1
+        said, sent = say, sent + (not agent.cut)  # a turn the time limit stopped is no stop of the agent
     state = newest(project, "work-reports", known)
     after, runs = only(project, "plans", name), verified(evidence(project, state)) if state else {}
     made = [line for line in amendments(after) if line not in amendments(plan)]

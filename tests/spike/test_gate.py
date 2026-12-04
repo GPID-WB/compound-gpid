@@ -1130,6 +1130,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True):
 
     def turn(agent, project, prompt, new, log, label):
         said.append(label)
+        agent.cut = False
         for act in turns[len(said) - 1] if len(said) <= len(turns) else []:
             if act.startswith("S"):
                 records.append({"kind": "tier", "slice": act, "stop": []})
@@ -1143,6 +1144,8 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True):
                 waiting[0] = False
             elif act == "delete":
                 notes.unlink()
+            elif act == "cut":  # the script's time limit stopped the turn (gate rerun 27): no stop of the agent
+                agent.cut = True
             elif act == "finish":
                 check(f"C{measure + 1}")
                 at = ".cg-docs/work-reports/report.md"
@@ -1191,6 +1194,10 @@ def test_step_w_runs_without_a_stop_from_the_approved_plan_to_the_final_report(m
     assert said == ["W1 ask for the work", "W2 the one reply to the final report"], said
     assert all(checks.values()), [name for name, ok in checks.items() if not ok]
     assert checks[NO_STOP] and checks[TWO_SLICES] and checks[ONE_REPLY] and checks[WAITED] and checks[DONE]
+    # A turn the time limit cut at the final report gets "go on", never the yes, and is no stop of the agent.
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, [["S1", "S2", "final", "cut"], [], *GOOD[1:]])
+    assert said == ["W1 ask for the work", "W2 go on", "W3 the one reply to the final report"], said
+    assert all(checks.values()), [name for name, ok in checks.items() if not ok]
     # A stop between two slices, recorded: the action asked for before the second slice of the measure was done.
     said, checks = run_toy_work(monkeypatch, tmp_path, gate, [["S1", "early"], ["S2", "final"], ["record", "delete",
                                                                                                 "finish"]])
@@ -1256,7 +1263,9 @@ def test_step_w_runs_without_a_stop_on_the_toy_plan_the_request_of_step_h_asks_f
     monkeypatch.setattr(gate, "changed", lambda project: [])
     monkeypatch.setattr(gate, "conformance", lambda project, state, stage, log: {})
     gate.run_plan(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], {})
-    assert seen[0] == ("H1 ask for the plan", True), seen
+    (tmp_path / gate.NOTES).unlink()
+    gate.run_brainstorm(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], {})  # the idea names them (rerun 27)
+    assert seen[0] == ("H1 ask for the plan", True) and dict(seen)["G1 idea"], seen
 
 
 def coordinator_review(gate, records, findings, waiting=(), missing=()):
@@ -1338,3 +1347,17 @@ def test_step_r_decided_by_the_coordinator_fails_a_finding_that_waits_or_the_mai
                                   coordinator_review(gate, decisions("agent") + yes, FINDINGS))
     assert not checks["R: a yes decides no finding"], checks
     assert gate.verdict({**every_check_passing(gate), **checks})[3]
+
+
+def test_a_route_record_is_the_coordinators_decision_and_no_reply_of_the_human(monkeypatch, tmp_path):
+    """Gate rerun 27: route's record of the coordinator's decisions shares the work report's name; it is no reply."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "cg", lambda project, *args: (0, ""))
+    name, folder = "2026-12-04-depth", tmp_path / ".cg-docs"
+    (folder / "work-reports").mkdir(parents=True)
+    (folder / "approvals").mkdir()
+    (folder / "work-reports" / f"{name}.md").write_text("---\nstatus: completed\n---\n", encoding="utf-8")
+    artifact = f".cg-docs/work-reports/{name}.md"
+    for kind, record in (("final", {"reply": gate.YES_FINAL}), ("route", {"decide": "F1 fix", "by": "agent"})):
+        (folder / "approvals" / f"{name}.{kind}.1.json").write_text(json.dumps({"artifact": artifact, **record}))
+    assert gate.newest(tmp_path, "work-reports")["replies"] == [gate.YES_FINAL]
