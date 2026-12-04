@@ -481,7 +481,7 @@ predict ycond, ycond         // conditional mean
 
 ```stata
 * Stata parameterizes rho as athrho (inverse hyperbolic tangent)
-nlcom (rho: [athrho]_cons / sqrt(1 + [athrho]_cons^2))
+nlcom (rho: tanh([athrho]_cons))
 * Or: scalar rho = tanh(b[1, "athrho:_cons"])
 ```
 
