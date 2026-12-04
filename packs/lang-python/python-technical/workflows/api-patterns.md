@@ -451,7 +451,8 @@ LINE = 40
 @pytest.fixture
 def body(client):
     """A valid request, in the PPP vintage of the factors the app loaded."""
-    return {"country": "ETH", "year": 2022, "poverty_line": LINE, "ppp_year": client.app.state.ppp_factors["ppp_year"]}
+    request = {"country": "ETH", "year": 2022, "poverty_line": LINE}
+    return request | {"ppp_year": client.app.state.ppp_factors["ppp_year"]}
 
 
 def test_poverty_estimate_succeeds(client, auth_headers, body):
