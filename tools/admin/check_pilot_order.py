@@ -59,9 +59,9 @@ def accepted(root):
         listed = cg.section((root / report).read_text(encoding="utf-8"), "## Decisions")
         confirmed = record.get("kind") == "final-reply" and record.get("confirms") is True
         if confirmed and listed and record.get("hash") == cg.text_hash(listed):
-            out.append((str(record.get("time", "")), {int(n) for line in listed.splitlines()
-                                                      if re.search(r"(?<!not )\baccept", line, re.I)
-                                                      for n in re.findall(r"#(\d+)", line)}))
+            out.append((str(record.get("time", "")), {
+                int(n) for line in listed.splitlines() for n in re.findall(r"#(\d+)", line)
+                if re.match(r"(?i)(?:(?!\b(?:not|no|yet to|wait\w*|pending)\b).)*?\baccept", line)}))
     return out
 
 

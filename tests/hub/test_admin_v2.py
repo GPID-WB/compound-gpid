@@ -204,6 +204,12 @@ def test_acceptances_need_an_earlier_record_of_a_list_that_names_the_issue(tmp_p
     found = po.accepted(tmp_path)
     assert po.acceptance_problems({14: "2026-12-06T00:00:00Z"}, found)  # a reply that changes, confirming nothing
     assert po.acceptance_problems({16: "2026-12-06T00:00:00Z"}, found)  # a line that does not accept
+    negated = ["#17 not yet accepted", "no: #18 is accepted later", "#19 is yet to be accepted",
+               "#20 waits to be accepted", "#21 pending, accept later"]  # record 0257: a negation before accept
+    approval(tmp_path, "e", "\n".join(f"| D{n} | {text} |" for n, text in enumerate(negated, 1)), "2026-12-05T10:00:00Z")
+    found = po.accepted(tmp_path)
+    for n in range(17, 22):
+        assert po.acceptance_problems({n: "2026-12-06T00:00:00Z"}, found), n
 
 
 # tools/admin/check_worked_values.py (R113, C148) and tools/admin/review_items.py (R17, R58, R117), S13.
