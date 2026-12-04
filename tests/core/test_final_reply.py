@@ -1,0 +1,143 @@
+"""Tests for the one reply to the final report (#267, S31): `cg.py approve` reads it part by part (R74, R75, R100),
+`validate --strict` holds the work report to it and to the records of route and tier (R76, R106), status shows that it
+waits (R77), and grilling.md lists the replies (R93). The decisions list is the `## Decisions` table of the work report."""
+import json
+import re
+
+from test_artifacts import CG, env, load_cg  # noqa: F401  (env is a fixture)
+from test_review import review
+from test_verifiers import give, working
+from test_work import CODE, REPORT, STOPS, fill, yes
+
+D1 = "| D1 | the deflator | CPI or PPP; PPP, as the plan says | git revert abc1234 |"
+
+
+def decide(env, *rows, report=REPORT):
+    """Write rows D1, A1 and so on in the `## Decisions` table of a work report, in place of the rows it holds."""
+    path = env["project"] / report
+    text = re.sub(r"(?<=\|---\|---\|---\|---\|\n)(\|.*\n)+", "".join(row + "\n" for row in rows), path.read_text())
+    path.write_text(text, encoding="utf-8")
+
+
+def stop(env, *reads):
+    """A tier record that stops for an action that cannot be undone; its file name, which its A row names."""
+    assert env["cg"]("tier", *yes("irreversible"), "--slice", "S1", *(reads or ("--reads", "none")), "--report",
+                     REPORT)[0] == 0
+    return sorted((env["project"] / ".cg-docs" / "evidence" / "2026-11-26-headcount").glob("*-tier.json"))[-1].name
+
+
+def act(n, record):
+    return f"| A{n} | tag v2.0, {record} | waits for a yes | cannot be undone |"
+
+
+def replies(env):
+    return [json.loads(p.read_text()) for p in sorted((env["project"] / ".cg-docs" / "approvals").glob("*.final.*.json"))]
+
+
+def waits(env):
+    return [w for w in json.loads(env["cg"]("status", "--json")[1])["waiting-on-human"] if "final report" in w]
+
+
+def test_approve_records_each_reply_grilling_lists_the_final_replies_and_status_waits_on_confirmation(env):
+    """R74, R77, R93 (C98, C101, C117): each reply grilling.md lists is recorded word for word, with the name, the time
+    and the digest of the decisions list, which cites the decision that route recorded on a finding."""
+    fill(working(env) / REPORT, risk="Tag v2.0 and publish it.")
+    a1, a2 = stop(env), stop(env)
+    review(env, [("determinism", f"{CODE}:1: the share is typed in (P2; fix: compute it)")])
+    assert env["cg"]("route", REPORT, "--reply", "F1 accept: it is the plan's own value")[0] == 0
+    decide(env, D1, act(1, a1), act(2, a2), "| D3 | the cap | 50 or none; 50 | git revert def5678 |")
+    code, out = env["cg"]("approve", REPORT, "--reply", "confirm all")
+    assert code == 1 and "F1" in out and not replies(env), out  # the list leaves out route's decision on F1
+    decide(env, D1.replace("as the plan says", "as the plan says; F1 accepted"), act(1, a1), act(2, a2),
+            "| D3 | the cap | 50 or none; 50 | git revert def5678 |")
+    assert len(waits(env)) == 1
+    text = (CG / "grilling.md").read_text(encoding="utf-8")
+    told = text[text.index("## Replies to a final report"):]
+    assert "records a reply only when it is a plain yes" not in text and "refuses every other reply" not in text
+    listed = re.findall(r"^\| `([^`]+)`", told, re.M)
+    assert listed == ["yes", "confirm all", "A1 yes; A2 no", "D3: take the second option"], listed
+    for said in reversed(listed):  # the changes first, so that each reply still has something to decide
+        code, out = env["cg"]("approve", REPORT, "--reply", said)
+        assert code == 0 and "recorded" in out, (said, out)
+        assert bool(waits(env)) == (said == "D3: take the second option"), said
+    cg = load_cg()
+    listed_now = cg.section((env["project"] / REPORT).read_text(encoding="utf-8"), "## Decisions")
+    assert [r["reply"] for r in replies(env)] == list(reversed(listed))
+    assert all(r["name"] == "Test Human" and r["time"] and r["hash"] == cg.text_hash(listed_now) and "F1" in r["text"]
+               for r in replies(env))
+    assert [r["confirms"] for r in replies(env)] == [False, False, True, True]
+
+
+def test_approve_refuses_any_other_reply_to_a_final_report_and_records_nothing(env):
+    """R75 (C99): a reply that is vague, that says more than its items and its decision, or that asks, is refused whole."""
+    fill(working(env) / REPORT, risk="Tag v2.0.")
+    decide(env, D1, act(1, stop(env)))
+    for said in ("Sounds good.", "Yes, but change D2.", "Why D1?", "", "A1 yes, but tomorrow", "A1 yes; A1 no", "A9 yes",
+                 "D1", "D9: none"):
+        code, out = env["cg"]("approve", REPORT, "--reply", said)
+        assert code == 1 and "refused" in out, (said, out)
+    assert not replies(env)
+
+
+def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_clears_a_data_stop(env):
+    """R100 (C125): "confirm all", a change or a no leaves the stop open, an action no part names waits, and a plain yes,
+    alone or after the action's name, lets it go ahead; a data file is opened only by approve --reads."""
+    fill(working(env) / REPORT, risk="Tag v2.0, then publish it.")
+    a1, a2 = stop(env), stop(env)
+    decide(env, D1, act(1, a1), act(2, a2))
+    for said in ("confirm all", "D1: take CPI", "A2 no", "A1 yes"):
+        assert env["cg"]("approve", REPORT, "--reply", said)[0] == 0, said
+        code, out = env["cg"]("evidence", "C1", "--report", REPORT)
+        assert code == 1 and STOPS in out, (said, out)
+    assert env["cg"]("approve", REPORT, "--reply", "A2 yes")[0] == 0
+    assert env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0
+    decide(env, D1, act(3, stop(env)))
+    assert env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
+    assert env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0
+    decide(env, D1, act(4, stop(env, "--reads", "secret/x.csv", "--agent", "claude")))
+    code, out = env["cg"]("approve", REPORT, "--reply", "A4 yes")
+    assert code == 1 and "approve --reads" in out, out
+    assert env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
+    code, out = env["cg"]("evidence", "C1", "--report", REPORT)
+    assert code == 1 and "data: secret/x.csv" in out, out
+
+
+def test_a_completed_work_report_of_a_plan_needs_confirmation_of_its_decisions_as_they_read(env):
+    """R76 (C100): no plain yes or "confirm all", numbered changes only, or a list changed after the reply fail
+    validate --strict; a report written before S31, and a quick work report, keep today's rule."""
+    fill(working(env) / REPORT, status="completed")
+    for cid in ("C1", "C2"):
+        assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
+    assert env["cg"]("validate", "--strict", REPORT)[0] == 0  # no row D1: written before S31
+    decide(env, D1)
+    for said in (None, "D1: take CPI"):
+        assert said is None or env["cg"]("approve", REPORT, "--reply", said)[0] == 0
+        code, out = env["cg"]("validate", "--strict", REPORT)
+        assert code == 1 and "confirm all" in out, out
+    assert env["cg"]("approve", REPORT, "--reply", "confirm all")[0] == 0
+    assert env["cg"]("validate", "--strict", REPORT)[0] == 0
+    decide(env, D1.replace("PPP, as", "CPI, as"))
+    assert env["cg"]("validate", "--strict", REPORT)[0] == 1
+    quick = ".cg-docs/work-reports/2026-11-27-quick.md"
+    assert env["cg"]("new", "work-report", "Quick", "--date", "2026-11-27")[0] == 0
+    fill(env["project"] / quick, status="completed")
+    decide(env, D1, report=quick)
+    env["proved"](quick)
+    assert env["cg"]("validate", "--strict", quick)[0] == 0
+
+
+def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_and_ownership(env):
+    """R106 (C132): the final report cites each P0 or P1 finding still unfixed and each finding of the ownership verdict,
+    and numbers each open stop of a tier record as the records do."""
+    fill(working(env) / REPORT, risk="Tag v2.0.")
+    a1 = stop(env)
+    review(env, [("contract", f"{CODE}:1: the line is 3.65 where the contract says 3.0 (P1; fix: 3.0)")])
+    assert give(env, REPORT, "sign-off", "ownership", "FLAG", "independent", "--finding",
+                f"{CODE}:1: the cap of 50 was chosen alone (P2; fix: ask)")[0] == 0
+    for rows, named in (([D1], ("F1", "O1", "A1", a1)), ([D1, act(2, a1)], ("A2",))):
+        decide(env, *rows)
+        code, out = env["cg"]("validate", "--strict", REPORT)
+        assert code == 1 and all(word in out for word in named), out
+    decide(env, D1.replace("as the plan says", "as the plan says; F1 left for the human; O1 put to the human"),
+           act(1, a1))
+    assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
