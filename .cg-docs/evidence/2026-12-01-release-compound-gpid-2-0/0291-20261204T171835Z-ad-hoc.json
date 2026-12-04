@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "cd /Users/acastanedaa/temp/cg-wt-s11 && python3 -I -c 'import re,importlib.util as u;s=u.spec_from_file_location(\"g\",\"packs/core/cg/scripts/cg.py\");m=u.module_from_spec(s);s.loader.exec_module(m);p=[x[1] for x in m.GUARD if x[0]==\"suppression-added\"][0];t=\"capture assert w > 0\\ndi 1 /*\\n  _rc\\n*/\\n\"",
+  "command-digest": "sha256:dc0756128507e642a63186b0fa29571fedaa99b3bc8c02579943fa50c9f9dff0",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:ecd679e05e5e639c875039498e86473c1d42457641af83f7c3e10af3ceb1aeb0",
+    "lines": 1,
+    "bytes": 36
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "19b1f78e",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:18:35Z"
+}

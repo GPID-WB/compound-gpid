@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C141",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 tools/admin/check_worked_values.py",
+  "command-digest": "sha256:7a4ffc7083dd403cab5bac6469e6ea67fc9d2337042476787749326af60c3154",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "19b1f78e",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:18:12Z"
+}

@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "cd /Users/acastanedaa/temp/cg-wt-s19 && python3 tools/check_method_values.py packs/lang-python",
+  "command-digest": "sha256:18b13677654a3ac719dda72ace90c232e44120fe68daba4fc0f8c73ae940f08d",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:edac76acf9170e5d4743a932622167bbb04d62b9599f2c785b9b830d1501c06b",
+    "lines": 1,
+    "bytes": 42
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "41e259a5",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T17:17:41Z"
+}

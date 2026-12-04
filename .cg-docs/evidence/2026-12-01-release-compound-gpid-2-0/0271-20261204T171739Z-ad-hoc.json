@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "cd /Users/acastanedaa/temp/cg-wt-s19 && uvx --offline pytest -q tests/core/test_determinism.py -k polars_seed",
+  "command-digest": "sha256:944e27a00070b2f85d2dc3e31ac4db8bf676e9879153bfd93a3d514e70c250b5",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:b9e6bd6742062463b84fcf4283a1b1e170ded004cf054a7e298a94dac1f316b3",
+    "lines": 2,
+    "bytes": 113
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "41e259a5",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T17:17:39Z"
+}
