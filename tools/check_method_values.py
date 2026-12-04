@@ -8,10 +8,10 @@ international and higher lines of each PPP series and the prosperity
 standard, in LINES_CENTS (cents, so that this file holds none of them as
 written), and the PPP years, YEARS. A line is found:
 - written with two decimals, anywhere, as a whole word;
-- as a number whatever its decimals, after a `$`, before "a day" or
-  "per day", or assigned to, compared with or passed as an argument whose
-  name holds `line` or `threshold` or is `z`; or compared with a name that
-  holds `welfare`, `income`, `consumption` or `poor`.
+- as a number whatever its decimals, after a `$`, before "a day" or "per day", or assigned to, compared with or
+  passed as an argument whose name holds `line` or `threshold` or is `z`; or compared with a name that holds
+  `welfare`, `income`, `consumption` or `poor`. The name may carry a type (`z: float = ...`) or be a quoted
+  column (`df["welfare"]`, `col("welfare")`); each number of an assigned vector (`c(...)`, `[...]`) is read.
 A year of YEARS is found on any line that holds the three letters p, p, p
 in any case. Stata's graph options `xline()` and `yline()` are never read.
 
@@ -43,15 +43,16 @@ SKIP_FOLDERS = {".git", "__pycache__"}
 VALUES = {Decimal(c) / 100 for c in LINES_CENTS}
 TWO = {f"{value:.2f}" for value in VALUES}
 NUM = r"(?<![\w.])(\d+(?:\.\d+)?)(?!\w|\.\d)"
-NAME = r"(?<![\w$.])([A-Za-z_][\w.$]*)(?:\[[^\]]*\])?['\"]?"
-SET = r"\s*(?:<<-|<-|:=|==|!=|~=|<=|>=|=|<|>|:(?=\s))\s*"  # a colon as in YAML and dicts, not file:line
+NAME = r"(?<![\w$.])(?:[\w.$]*(?:\[|col\()\s*['\"])?([A-Za-z_][\w.$]*)(?:['\"]\s*[\])])?(?:\[[^\]]*\])?['\"]?"
+LIST = r"(?:c\(|[\[(])?\s*((?<![\w.])\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?)*)(?!\w|\.\d)"  # one number or a vector
+SET = r"(?:\s*:\s*[\w.\[\]]+(?=\s*=))?\s*(?:<<-|<-|:=|==|!=|~=|<=|>=|=|<|>|:(?=\s))\s*"  # a YAML colon, not file:line
 COMPARE = r"\s*(?:==|!=|~=|<=|>=|<|>)\s*"
 GRAPH = re.compile(r"\b[xy]line\s*\([^)]*\)?")
 TWO_DECIMAL = re.compile(r"(?<![\w.])(\d+\.\d\d)(?!\w|\.\d)")
 CONTEXT = [  # (pattern, group of the name or None, kind of name)
     (re.compile(r"\$\s*" + NUM), None, None),
     (re.compile(NUM + r"(?:\s+[^\d\s]\S*)?\s+(?:a|per)\s+day\b", re.I), None, None),
-    (re.compile(NAME + SET + NUM), 1, "line"),
+    (re.compile(NAME + SET + LIST), 1, "line"),
     (re.compile(r"\b(?:local|global|loc|gl|scalar|sca)\s+" + NAME + r"\s*=?\s*" + NUM), 1, "line"),
     (re.compile(NAME + r"\(\s*" + NUM), 1, "line"),
     (re.compile(NAME + COMPARE + NUM), 1, "welfare"),
@@ -73,9 +74,9 @@ def find(line):
     found = {("two-decimal", m.group(1)) for m in TWO_DECIMAL.finditer(line) if m.group(1) in TWO}
     for pattern, name_group, kind in CONTEXT:
         for m in pattern.finditer(line):
-            number = m.group(3 - name_group if name_group else 1)
-            if Decimal(number) in VALUES and (not name_group or names_a(kind, m.group(name_group))):
-                found.add(("context", number))
+            for number in re.findall(NUM, m.group(3 - name_group if name_group else 1)):
+                if Decimal(number) in VALUES and (not name_group or names_a(kind, m.group(name_group))):
+                    found.add(("context", number))
     if "ppp" in line.lower():
         found |= {("ppp-year", y) for y in re.findall(r"(?<!\d)(\d{4})(?!\d)", line) if int(y) in YEARS}
     return sorted(found)
@@ -112,8 +113,7 @@ def scan(path, texts):
         return []  # not text
     hits = []
     for number, line in enumerate(text.splitlines(), 1):
-        kept = [f for f in find(line) if f[0] != "two-decimal" or not any(t in line for t in texts)]
-        if kept:
+        if any(kind != "two-decimal" or not any(t in line for t in texts) for kind, _ in find(line)):
             hits.append(f"{path}:{number}: {line.strip()}")
     return hits
 

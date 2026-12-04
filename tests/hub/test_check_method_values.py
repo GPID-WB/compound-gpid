@@ -43,7 +43,9 @@ CONTEXT = ["costs ${n} each", "about {n} a day", "{n} per day", "LINE = {n}", "l
            "pline <- {n}", "threshold == {n}", "z = {n}", "local z {n}", "local povline {n}", "global pline {n}",
            "scalar z = {n}", "poverty_line: {n}", '{"threshold": {n}}', "f(x, line={n})", "apoverty w, line({n})",
            "if {n} > line", "welfare < {n}", "d$welfare[i] < {n}", "income <= {n}", "consumption >= {n}",
-           "is_poor == {n}", "if {n} > welfare"]
+           "is_poor == {n}", "if {n} > welfare",
+           'pl.col("welfare") < {n}', 'df["welfare"] < {n}', "LINE: float = {n}", "poverty_lines <- c(1, {n})",
+           "poverty_lines = [1, {n}]"]  # records 0254 and 0255
 PPP = ["{y} PPP", "PPP {y}", "{y}-PPP", "PPP{y}", "PPPs of {y}", "ppp_year == {y}", "ppp_year({y})",
        "ppp_version = {y}", "in {y} ppp dollars"]
 
