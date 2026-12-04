@@ -353,13 +353,14 @@ def test_efficiency_the_files_read_for_analysis_and_no_block_repeated():
 # ---- C143: code blocks (R115) ----
 
 def code_block_problems(pack_text, block):
-    """What the core names in one block: repro's rules, a printed data row, and guard's `suppression-added` and
-    `test-skipped` patterns, read from cg.GUARD and applied as guard applies them: a skip outside a comment line,
-    a suppression anywhere, since a suppression is a comment."""
+    """What the core names in one block: repro's rules, a printed data row, and guard's `suppression-added`,
+    `test-excluded` and `test-skipped` patterns, read from cg.GUARD and applied as guard applies them: a skip outside
+    a comment line, a suppression or an exclusion anywhere, since a suppression is a comment."""
     cg = pack_text.tool("cg")
     rules = {rule: pattern for rule, pattern, *_ in cg.GUARD}
     run = re.sub(cg.COMMENT, "", block.text, flags=re.M)
-    guarded = [rule for rule, text in (("suppression-added", block.text), ("test-skipped", run))
+    guarded = [rule for rule, text in (("suppression-added", block.text), ("test-excluded", block.text),
+                                       ("test-skipped", run))
                if re.search(rules[rule], text, re.M)]
     return pack_text.repro_problems(block) + ["a printed data row"] * bool(PRINTED.search(block.text)) + guarded
 
