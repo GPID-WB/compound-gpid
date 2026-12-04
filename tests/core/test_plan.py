@@ -435,7 +435,9 @@ def test_the_lines_the_plan_playbook_runs_work_as_written(env):
     assert all(line in quick for line in others), others
 
 
-def test_the_plan_template_asks_for_what_code_checks_and_new_fills_in_the_intent():
+def test_the_plan_template_asks_for_what_code_checks_and_new_fills_in_the_intent_and_how_to_choose():
+    """And #267 (D7, R86, C110): plan.md and the template ask for the rules for choosing and the choices expected, and
+    Ask first holds only what cannot be undone and the decisions left to the human by name, no "yes each time"."""
     template = (CG / "templates" / "plan.md").read_text(encoding="utf-8")
     assert "\nintent: {intent}\n" in template.split("---\n")[1]
     assert "no check" in template[template.index("### Checks"):template.index("### Boundaries")]
@@ -443,6 +445,13 @@ def test_the_plan_template_asks_for_what_code_checks_and_new_fills_in_the_intent
     asked = template[template.index("## Open questions"):]
     assert "| ID | About | Question | Recommended answer, with its trade-off | The human's answer |" in asked
     assert "| Q1 |" in asked and '"none"' in asked and '"open"' in asked and "(Q1)" not in asked  # a mark of its own
+    for text in (PLAYBOOK.read_text(encoding="utf-8"), template):
+        always, _, ask_first = text[text.index("Always:"):text.index("Never:")].partition("Ask first:")
+        for words in ("rules for choosing between options", "in order", "choices you expect the work to make"):
+            assert words in always, words
+        for words in ("only the actions that cannot be undone", "decisions this plan leaves to the human by name"):
+            assert words in ask_first, words
+        assert "yes each time" not in text
 
 
 def test_the_plan_playbook_puts_what_is_open_into_the_table_and_the_brainstorm_asks_for_the_value_first():
@@ -504,20 +513,3 @@ def test_review_of_2_7_a_check_ends_the_slice_whose_change_makes_it_pass():
     assert "A check ends the slice whose change makes it pass" in step and "with the code it tests" in step
     assert len(text.splitlines()) <= 120
 
-
-def test_a_plan_says_how_to_choose_and_asks_first_only_what_cannot_be_undone():
-    """#267 (D7, R86, C110): a plan leaves fewer choices to the work. It holds the rules for choosing between
-    options and the choices it expects, and Ask first holds only the actions that cannot be undone and the
-    decisions the plan leaves to the human by name, no longer "what needs the human's yes each time"."""
-    text = PLAYBOOK.read_text(encoding="utf-8")
-    template = (CG / "templates" / "plan.md").read_text(encoding="utf-8")
-    for name, boundaries in (("plan.md", text[text.index("- **Boundaries.**"):text.index("## 4.")]),
-                             ("template", template[template.index("### Boundaries"):template.index("## Data")])):
-        always = boundaries[boundaries.index("Always:"):boundaries.index("Ask first:")]
-        ask_first = boundaries[boundaries.index("Ask first:"):boundaries.index("Never:")]
-        for words in ("rules for choosing between options", "in order", "choices you expect the work to make"):
-            assert words in always, (name, words)
-        for words in ("only the actions that cannot be undone", "decisions this plan leaves to the human by name"):
-            assert words in ask_first, (name, words)
-    for name, words in (("plan.md", text), ("template", template)):
-        assert "yes each time" not in words, name
