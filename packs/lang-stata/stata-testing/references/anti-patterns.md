@@ -102,9 +102,9 @@ assert float(headcount) == float(0.4231)
 
 ✅ **Correct** — use `reproot` globals for all paths:
 ```stata
-* roots() takes NAME IDs (e.g., "code", "data") — NOT absolute paths.
-* Absolute paths live in the machine-local reproot-env.yaml (configured once via reproot_setup).
-reproot, project("poverty_analysis") roots("code" "data")
+* roots() takes root names (e.g., code, data) that the reproot.yaml files give — NOT absolute paths.
+* prefix("root_") names the globals root_code and root_data.
+reproot, project("poverty_analysis") roots("code data") prefix("root_")
 do "${root_code}/tests/test_ppp.do"
 use "${root_data}/raw/survey_2023.dta", clear
 ```

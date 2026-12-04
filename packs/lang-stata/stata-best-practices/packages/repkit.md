@@ -114,7 +114,6 @@ option); an update is a deliberate, interactive change to the project ado folder
 
 ```stata
 version 19
-set more off
 clear all
 macro drop _all
 
@@ -246,10 +245,10 @@ The command opens a dialog that guides you through:
 2. Setting the recursion depth for the folder search
 3. Listing folder names to skip (e.g., `.git`)
 
-The resulting `~/reproot-env.yaml` is machine-specific and gitignored — all
+The resulting `<home>/reproot-env.yaml` is machine-specific and gitignored — all
 projects on that machine share it so no per-project setup is needed.
 
-**Manual alternative**: create `~/reproot-env.yaml` directly (see `reproot` Setup below).
+**Manual alternative**: create `<home>/reproot-env.yaml` directly (see `reproot` Setup below).
 
 ---
 
@@ -257,8 +256,8 @@ projects on that machine share it so no per-project setup is needed.
 
 ### The Problem
 
-Different users have the project at different absolute paths (`C:/Users/alice/`,
-`/Users/bob/`, network drives). Hardcoding paths breaks for every other user.
+Different users have the project at different absolute paths (one under `<home>` on
+Windows, another under `<home>` on a Mac, a third on a network drive). Hardcoding paths breaks for every other user.
 
 ### The Solution
 
@@ -268,7 +267,7 @@ macros automatically — no manual per-user configuration in the do-file.
 
 ### Setup
 
-**Step 1 — Create `reproot-env.yaml` (once per computer, in home folder `~`)**
+**Step 1 — Create `reproot-env.yaml` (once per computer, in the home folder, `<home>`)**
 
 ```yaml
 recursedepth: 4
@@ -305,8 +304,8 @@ root_name:    "data"
 **Step 3 — Use `reproot` in master.do**
 
 ```stata
-reproot, project("my-project") roots("code" "data")
-* Stata now has:
+reproot, project("my-project") roots("code data") prefix("root_")
+* Stata now has (prefix() adds root_ to each root's name):
 *   ${root_code} = "<home>/github/my-project"
 *   ${root_data} = "<home>/OneDrive/work/my-project-data"
 * These paths are correct for every user — no manual setup needed
@@ -524,7 +523,6 @@ If `lint` fails with Python-related errors on Windows with IT restrictions:
 ```stata
 * master.do — complete reproducible setup
 version 19
-set more off
 clear all
 macro drop _all
 
@@ -537,7 +535,7 @@ if _rc == 111 {
 
 * 2. Set root paths (use reproot for multi-user projects)
 global root "<project_root>"
-* reproot, project("my-project") roots("code" "data")   // alternative
+* reproot, project("my-project") roots("code data") prefix("root_")   // alternative
 
 * 3. Activate project ado folder (pins package versions)
 repado using "${root}/code/ado"
@@ -553,5 +551,5 @@ do "${root}/code/03_tables.do"
 * Before submitting/merging: run reproducibility check
 * reprun "${root}/code/master.do"
 * repscan "${root}/code/", recursive
-* lint "${root}/code/", autofix
+* lint "${root}/code/"          // reports; to correct a file: lint "<file>.do" using "<file>_corrected.do"
 ```

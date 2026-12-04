@@ -71,9 +71,10 @@ Hard-coded paths break reproducibility across machines. Use `reproot` to define 
 
 ```stata
 * At the top of master do-file:
-* roots() takes NAME IDs defined in reproot-env.yaml — NOT absolute paths.
-* Run `reproot_setup` once per machine to configure the machine-local env file.
-reproot, project("my_project") roots("code" "data")
+* roots() takes the root names that the reproot.yaml file in each root folder gives — NOT absolute paths.
+* The machine-local reproot-env.yaml lists the folders reproot searches; run `reproot_setup` once per machine to write it.
+* prefix("root_") names the globals root_code and root_data.
+reproot, project("my_project") roots("code data") prefix("root_")
 
 * Use the root in all paths:
 use "${root_data}/raw/survey.dta", clear
