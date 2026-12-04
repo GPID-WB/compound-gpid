@@ -186,7 +186,8 @@ xlabel(, grid)
 ## Schemes and Styles
 
 ```stata
-set scheme s2color                      // Default color
+set scheme stcolor                      // Default color (Stata 18 and later)
+set scheme s2color                      // Color scheme of Stata 17 and earlier
 set scheme s1mono                       // Black and white
 set scheme economist                    // Economist style
 set scheme sj                           // Stata Journal

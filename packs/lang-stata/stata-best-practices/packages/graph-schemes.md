@@ -31,7 +31,8 @@ ssc install blindschemes, replace
 ```stata
 graph query, schemes       // View all available schemes
 
-set scheme s2color         // Default colored scheme
+set scheme stcolor         // Default colored scheme (Stata 18 and later)
+set scheme s2color         // Colored scheme of Stata 17 and earlier
 set scheme s1mono          // Monochrome scheme
 set scheme s1color         // Alternative color scheme
 ```
@@ -60,6 +61,7 @@ set scheme plotplain, permanently
 ### Workspace Setup (Top of Do-File)
 
 ```stata
+version 19
 clear all
 set more off
 set scheme plotplain
@@ -140,7 +142,7 @@ grstyle set size 11pt
 
 ```stata
 grstyle clear           // Clear all grstyle settings
-set scheme s2color      // Return to default
+set scheme stcolor      // Return to default
 ```
 
 ---
@@ -310,7 +312,7 @@ scatter price mpg, mcolor("`blue'")
 ```stata
 grstyle set color gs2 gs6 gs10 gs14
 
-// Or manually
+// Or set each color yourself
 twoway (scatter price mpg if rep78<=2, mcolor(gs2) msymbol(O)) ///
        (scatter price mpg if rep78==3, mcolor(gs8) msymbol(D)) ///
        (scatter price mpg if rep78>=4, mcolor(gs14) msymbol(T))
@@ -629,5 +631,5 @@ set scheme `savedscheme'
 ```stata
 grstyle clear
 graph drop _all
-set scheme s2color  // Return to default
+set scheme stcolor  // Return to default
 ```
