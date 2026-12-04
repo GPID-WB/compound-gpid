@@ -90,24 +90,25 @@ tabulate foreign rep78, expected         // Expected frequencies
 
 ## table
 
-More flexible multi-dimensional tables.
+More flexible multi-dimensional tables. This is the syntax of Stata 17 and later; the old `contents()` option stops with an error since Stata 17. See [tables-reporting.md](tables-reporting.md) for `collect`.
 
 ```stata
-table rowvar [colvar [supercolvar]] [, contents(clist) by(var) format(%fmt)]
+table (rowvars) (colvars) [, statistic(stat varlist) nformat(%fmt)]
 ```
 
-### Contents Options
+### Statistics
 ```
-freq  mean var  sd var  sum var  count var  min var  max var
-median var  p25 var  p50 var  p75 var  iqr var
+frequency  mean  sd  sum  count  min  max
+median  p25  p50  p75  iqr
 ```
 
 ```stata
-table foreign rep78, contents(mean price)
-table foreign, contents(freq mean price sd price)
-table region, contents(n income mean income sd income median income) format(%9.2f)
-table foreign, contents(p25 price p50 price p75 price)
-table education income, contents(freq) row col
+table foreign rep78, statistic(mean price)
+table foreign, statistic(frequency) statistic(mean price) statistic(sd price)
+table region, statistic(count income) statistic(mean income) statistic(sd income) ///
+    statistic(median income) nformat(%9.2f)
+table foreign, statistic(p25 price) statistic(p50 price) statistic(p75 price)
+table education income, statistic(frequency)       // totals are shown by default
 ```
 
 ---
@@ -238,7 +239,7 @@ tabstat price mpg weight length, ///
 tabstat price mpg weight, by(foreign) statistics(n mean sd median) format(%9.2f)
 
 // Cross-tabulation with statistics
-table foreign rep78, contents(n price mean price sd price) format(%9.2f)
+table foreign rep78, statistic(count price) statistic(mean price) statistic(sd price) nformat(%9.2f)
 
 // Save to matrix for export
 tabstat price mpg weight, statistics(mean sd min max) columns(statistics) save
@@ -250,10 +251,12 @@ matrix list summary
 
 ```stata
 [fweight=var]   // Frequency weights (integers, duplicated observations)
-[aweight=var]   // Analytic weights (inverse variance, survey data)
-[pweight=var]   // Probability weights (sampling, auto-applies robust SEs)
+[aweight=var]   // Analytic weights (inverse of the variance, e.g. group means)
+[pweight=var]   // Probability (sampling) weights: survey data, robust SEs
 [iweight=var]   // Importance weights (programming use)
 ```
+
+Survey data need sampling weights. Use `svy: mean income` after `svyset`, or `mean income [pw=weight]`; `summarize` does not take `pweight`, and an `aweight` gives no standard error that reflects how the sample was drawn.
 
 ## Choosing the Right Command
 
