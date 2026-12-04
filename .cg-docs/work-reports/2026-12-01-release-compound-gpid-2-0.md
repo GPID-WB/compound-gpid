@@ -418,7 +418,7 @@ The maintainer's reply, word for word: "yes". Recorded by `cg.py approve` in `.c
 
 | Step | What was done | Record | Undo |
 |---|---|---|---|
-| A4 | `check-push --against origin/v2` named only the ClickUp listing (D2) and the made-up address `n+x@ex.org` in records 0253, 0331 and this report; then `v2` was pushed, `0aa118fd..f162b074` | the push itself | cannot be undone; a later commit can remove a file from `v2` but not from the history |
+| A4 | `check-push --against origin/v2` named only the ClickUp listing (D2) and the made-up test address in records 0253 and 0331 and in this report (record 0377); then `v2` was pushed, `0aa118fd..f162b074` | the push itself | cannot be undone; a later commit can remove a file from `v2` but not from the history |
 | D54 | #262 and #264 closed on GitHub with a comment that links the reply's record; their ClickUp tasks set to `done` with a comment | GitHub and ClickUp activity | reopen the issue; set the task back to `in review` |
 | S4 | The home clone pulled (`git pull --ff-only`, record 0379) and the install updated (`install.py --update`, record 0380); the installed guide holds the final report and `route --decide` | 0379, 0380 | `git -C ~/compound-gpid reset --keep 0aa118fd`, then `install.py --update` |
 | S4 | C5's first run refused: toy copies of 25 November stood in `~/temp/cg-gate/rerun` (record 0381). They were moved, not deleted, to `~/temp/cg-gate/rerun-before-27`, and C5 ran again | 0381 | move the folder back |
