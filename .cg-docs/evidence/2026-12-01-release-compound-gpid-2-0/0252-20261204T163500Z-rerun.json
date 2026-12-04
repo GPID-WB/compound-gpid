@@ -1,0 +1,2361 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "rerun",
+  "check": "rerun",
+  "label": "by a verifier",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C19, C20, C22, C24, C25, C26, C27, C28, C29, C30, C31, C32, C33, C34, C36, C37, C38, C39, C40, C42, C43, C44, C45, C46, C47, C49, C50, C51, C52, C54, C55, C56, C57, C58, C59, C60, C61, C62, C64, C65, C66, C67, C68, C69, C70, C71, C72, C73, C74, C75, C76, C77, C78, C79, C83, C84, C85, C86, C87, C88, C89, C90, C91, C92, C93, C94, C95, C96, C97, C98, C99, C100, C101, C102, C103, C104, C105, C106, C107, C108, C109, C110, C111, C112, C113, C115, C116, C117, C118, C119, C120, C121, C122, C124, C125, C126, C127, C128, C129, C130, C131, C132, C133, C134, C135, C136, C137, C138, C139, C140, C141, C142, C143, C144, C145, C146, C147, C148, C149, C150, C151, C152, C153, C154",
+  "exits": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    1,
+    1,
+    1,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    4,
+    4,
+    0,
+    0,
+    0,
+    4,
+    1,
+    0,
+    1,
+    0,
+    1,
+    5,
+    5,
+    0,
+    4,
+    4,
+    2,
+    4,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    4,
+    0,
+    4,
+    0,
+    1,
+    0,
+    0,
+    0,
+    4,
+    1,
+    0,
+    4
+  ],
+  "verdict": "not verified",
+  "checks": {
+    "C1": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0015-20261202T005122Z-C1.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C2": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0019-20261202T041658Z-C2.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C3": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:2af6afa4402bcdbf318f14599ec82056957bb7274accf9eab0badf7f1c3832f1",
+        "lines": 1,
+        "bytes": 71
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0020-20261202T041659Z-C3.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C4": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e272f60176830210074dea205caf585784dd3521f1a11f08d7777866ec55737d",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0054-20261204T133547Z-C4.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C5": {
+      "exit": 2,
+      "output": {
+        "digest": "sha256:8b686549470e84f02c16d107de0fe45d289a7fd55afc66c7a7c2ad5275ad5fc6",
+        "lines": 1,
+        "bytes": 127
+      },
+      "work": null
+    },
+    "C6": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C7": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C8": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C9": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C10": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:b7ab95f7129e6e9e794a7c11de7aa0991bcb4b3b596f0e1d9f85ade44cebaf50",
+        "lines": 4,
+        "bytes": 87
+      },
+      "work": null
+    },
+    "C11": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:ce4a42f14cbae6c9fdb507c601192479fa901b9abf0e8dbd21d1a8d0c3f5af5f",
+        "lines": 4,
+        "bytes": 88
+      },
+      "work": null
+    },
+    "C12": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:e71b1636aeb633acb646e225e776c7aee83b6ac57c515f30dd28907df1e961c4",
+        "lines": 4,
+        "bytes": 86
+      },
+      "work": null
+    },
+    "C13": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:2714c17d1a4511b9688a8e15ef2bade324be15d462e63acfbe79ba523207c89e",
+        "lines": 4,
+        "bytes": 91
+      },
+      "work": null
+    },
+    "C14": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:3cee92de9a43c7880de47ef7322dde7b077b32bdd8ba7d4d0f43fd8467982a0a",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C15": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:58d1f124d71c4fee359f4e2caf9e6c4d20a976bde9e87b2a6593293842e0d2bf",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C16": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:8aac71665c4910e3ed18639964b525f06219067b02afea9bdefa3bea058a42e7",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0178-20261204T145622Z-C16.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C17": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:3c235ef196915a1b3229255c872710963ad156258237e9b8341b183edde83006",
+        "lines": 1,
+        "bytes": 20
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0186-20261204T150242Z-C17.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C19": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb58385b732b67ab1507c00c9776279219ebd2b87ced8064d9c201f5f595de61",
+        "lines": 2,
+        "bytes": 114
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0187-20261204T150247Z-C19.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C20": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:edac76acf9170e5d4743a932622167bbb04d62b9599f2c785b9b830d1501c06b",
+        "lines": 1,
+        "bytes": 42
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0211-20261204T153215Z-C20.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C22": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:edac76acf9170e5d4743a932622167bbb04d62b9599f2c785b9b830d1501c06b",
+        "lines": 1,
+        "bytes": 42
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0188-20261204T150247Z-C22.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C24": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0220-20261204T153741Z-C24.json",
+        "exit": 1,
+        "verdict": "not verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C25": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0225-20261204T153753Z-C25.json",
+        "exit": 1,
+        "verdict": "not verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C26": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C27": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C28": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:bd368844ba4817d5488f9fb76e221e5f24dd62264a17a87f5c1ef0a67750cb59",
+        "lines": 4,
+        "bytes": 88
+      },
+      "work": null
+    },
+    "C29": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C30": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:bebc503f709ef7ed2d90ea1671fe397366dbf1be195387282fc143241c7c4b5d",
+        "lines": 37,
+        "bytes": 3380
+      },
+      "work": null
+    },
+    "C31": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:3f84c3f76b82a9af1475a0f5fe3e6c32f12ebf6a326503a2035c281102caa188",
+        "lines": 37,
+        "bytes": 3365
+      },
+      "work": null
+    },
+    "C32": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C33": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:3d822f89f7e1e574a805abfd0764eb32867cfd13f8963e70e4418b6653c5a79a",
+        "lines": 37,
+        "bytes": 3360
+      },
+      "work": null
+    },
+    "C34": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:33a0b26f5beb6fa4b6d410d1b283feb1b3e929d0272003683031497385863b09",
+        "lines": 37,
+        "bytes": 4291
+      },
+      "work": null
+    },
+    "C36": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C37": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C38": {
+      "exit": 2,
+      "output": {
+        "digest": "sha256:b38941009bd358e551a247fc3be7f242a8c3e4d79dd28089c42784f59cbb4446",
+        "lines": 1,
+        "bytes": 298
+      },
+      "work": null
+    },
+    "C39": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:aa56bfab6b7096304f143a40473cd7c045c3becda99f0f5178a308562f423d1a",
+        "lines": 1,
+        "bytes": 18
+      },
+      "work": null
+    },
+    "C40": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:b73eff2abdc81d8c44873e2abf07f9ab01b0f7e07533b61f534c2a2bb094fa09",
+        "lines": 69,
+        "bytes": 6078
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0038-20261204T132744Z-C40.json",
+        "exit": 1,
+        "verdict": "not verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C42": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:a1c1f208132767e3403911edf2b6b2c3b1e69165ed5dfb657f9dd863c66b1f12",
+        "lines": 1,
+        "bytes": 20
+      },
+      "work": null
+    },
+    "C43": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:1b89d61b676c3a44f2252e1bfd40c09950db39f667218ff99116f73c58adb910",
+        "lines": 1,
+        "bytes": 27
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0226-20261204T153753Z-C43.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C44": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:a8114acd5f342f7c3395fa842b3519b8fb49cc8576bad44db35d4f9fb7279e13",
+        "lines": 1,
+        "bytes": 18
+      },
+      "work": null
+    },
+    "C45": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:07f30f89847cd9ac74e45f792c43079e09f8dacda8122b75991601461128b6d0",
+        "lines": 3,
+        "bytes": 369
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0189-20261204T150249Z-C45.json",
+        "exit": 1,
+        "verdict": "not verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C46": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:60a7626a6232fa904e53e0eac0181566e0fa82f9f790be0b4fd8154dcba54d24",
+        "lines": 6,
+        "bytes": 291
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0230-20261204T155305Z-C46.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C47": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C49": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:d1ce89d41811058985a39d4c458edf1e6322c8ef3c58c677a4da508e940800c6",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0056-20261204T133619Z-C49.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C50": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:70626a43857312b0a566439eaeb2fae1360d076363c55755ac5cf76ba9b0e23a",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0057-20261204T133620Z-C50.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C51": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:55ff7178272afbd5962b714059ec17e97f70e0af5d9d2ee4d82e11f794c9de9e",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0058-20261204T133620Z-C51.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C52": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:bb9f1b3d25801f4bca19697cca69d2d2ce26738d3827a6acb3ee6d573e38a903",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0059-20261204T133621Z-C52.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C54": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0016-20261202T005122Z-C54.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C55": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C56": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C57": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C58": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C59": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:d36e6e1a797be0876dea53bc4dada57b8bd67e5c00b11b141ec6a1b36a6e8e1a",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0060-20261204T133622Z-C59.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C60": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:72ff869e2607bcec4a7ce8313aa5784a13dcfe62399fa0a71729aaef97d958a5",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0179-20261204T145623Z-C60.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C61": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:bac0983d39c2d0a39c63f21249a8a2ebb606efd289371cf4c96041203b7ff710",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0190-20261204T150249Z-C61.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C62": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0199-20261204T150258Z-C62.json",
+        "exit": 1,
+        "verdict": "not verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C64": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C65": {
+      "exit": 2,
+      "output": {
+        "digest": "sha256:e3ab5f949724fbed1aac4f21ddb1a0bd30c62e8760c659efd369215d3e02c588",
+        "lines": 1,
+        "bytes": 295
+      },
+      "work": null
+    },
+    "C66": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C67": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C68": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:a34238a857ddbbfc44814d13a1766a6f278c5f6b1a3b4de968330e5808c71de2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0212-20261204T153217Z-C68.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C69": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:a5039c14b7404d7018586faffdf954e28ec8c2c784bb2834d6cc2ed02a0e0796",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0191-20261204T150251Z-C69.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C70": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:0834674c4b256ace81a8ae319d32c06a79a7caca9fef6a46a455231c28571d02",
+        "lines": 2,
+        "bytes": 98
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0180-20261204T145625Z-C70.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C71": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C72": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:6f8b1b7872523f7277529f787184e04fc54efffceaef2cb8843d4a58c923a555",
+        "lines": 1,
+        "bytes": 47
+      },
+      "work": null
+    },
+    "C73": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0061-20261204T133622Z-C73.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C74": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C75": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "lines": 1,
+        "bytes": 3
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0132-20261204T141128Z-C75.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C76": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C77": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:3862e71e242be4984951e9ad2eb960a48c4e95aa73d6b501d0da1f01a593aea0",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C78": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:dc1fb329f6cbe51da58695badd47aa24f83bbb6a26545d0455bb945e7697364f",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C79": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:d7d9b5df6a910ec678a1f7b5ea141ed515ee8e67c057ec4aaff605b42b602a02",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0133-20261204T141129Z-C79.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C83": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C84": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C85": {
+      "exit": 2,
+      "output": {
+        "digest": "sha256:4453878562cb51847ef326edc6f639c8202f8ee1c98e58132e875482f110a50d",
+        "lines": 1,
+        "bytes": 316
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0224-20261204T153752Z-C85.json",
+        "exit": 1,
+        "verdict": "not verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C86": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:41dfc1189d12e22b753850a11f5b6d28825ec986936cf076274765956877bed6",
+        "lines": 4,
+        "bytes": 88
+      },
+      "work": null
+    },
+    "C87": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "lines": 1,
+        "bytes": 3
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0134-20261204T141129Z-C87.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C88": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:dc1fb329f6cbe51da58695badd47aa24f83bbb6a26545d0455bb945e7697364f",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C89": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0021-20261202T041700Z-C89.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C90": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0022-20261202T041701Z-C90.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C91": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0023-20261202T041702Z-C91.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C92": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0135-20261204T141130Z-C92.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C93": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0136-20261204T141131Z-C93.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C94": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:1a1278940bf8545fcd2efb5a17c6882b0cbb622f4a4108c8b4961f34c0fe9097",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0092-20261204T134246Z-C94.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C95": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0093-20261204T134247Z-C95.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C96": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0098-20261204T135414Z-C96.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C97": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0099-20261204T135414Z-C97.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C98": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:73df82826cac0ca97ca446cdd899a63d3133e529f43b2c57b26d7d6343282ede",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0115-20261204T140638Z-C98.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C99": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:7932f893d43c632fcdd8101bfe2d30ac4d87eec3a46b4c81dcb707307c8533b9",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0116-20261204T140641Z-C99.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C100": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:01cdb4504851419a194cc597859f214744168018e276e38a8874c428ea47ea94",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0117-20261204T140645Z-C100.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C101": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:4695f80b4b51818464eabe1526afa6f3a229934ce8dcbff78e51919ec1e5ee03",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0118-20261204T140650Z-C101.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C102": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fe31acd29ff6e6ebc4d7a63b41bd5f7ef5bac7095f342c803aaa2d099840e0c6",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0160-20261204T144250Z-C102.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C103": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:3521dab24fa43291929d2936f07780da0fc9d36ecda5aca2fecc7fe16350900e",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0161-20261204T144254Z-C103.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C104": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:de7f3e291a44615a3d2573b3edf19397b457c79f82d59ac4ab309a42e90f133f",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0162-20261204T144257Z-C104.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C105": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0148-20261204T144120Z-C105.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C106": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:826bb911ac751fed1449f89926f0ab8a24488525e214a45743b741c0d39ca4d3",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0149-20261204T144121Z-C106.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C107": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb781b8ddf8d8c4e8b7ebe1d6041248452c474c7575f225de68b4c9dbc28e756",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0150-20261204T144121Z-C107.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C108": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb781b8ddf8d8c4e8b7ebe1d6041248452c474c7575f225de68b4c9dbc28e756",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0163-20261204T144258Z-C108.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C109": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb781b8ddf8d8c4e8b7ebe1d6041248452c474c7575f225de68b4c9dbc28e756",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0151-20261204T144122Z-C109.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C110": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:a505b9fcc3156d108ea6f5cdcbdb3eff20ca736ce987bb01cb32cbd5bb975432",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0169-20261204T144805Z-C110.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C111": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:8504ee1a55d80573153faebd31b6b02271aa876a3bc4c33e49a81c517f23dfc3",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0173-20261204T145016Z-C111.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C112": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:a87b59f33254982cd35268008c0db9fc6722f46dd8ef862c9648692153b8e775",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0174-20261204T145016Z-C112.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C113": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:d624de8576b9d96d817582012e52ad4c6f758cdd704c89d4577c3fe444c48af4",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0175-20261204T145017Z-C113.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C115": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C116": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb781b8ddf8d8c4e8b7ebe1d6041248452c474c7575f225de68b4c9dbc28e756",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0152-20261204T144123Z-C116.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C117": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:71ebd7c27f7410eeada6f84f51d7538ada8412c8429d735cf8f02b8622c8a939",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0119-20261204T140655Z-C117.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C118": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:3862e71e242be4984951e9ad2eb960a48c4e95aa73d6b501d0da1f01a593aea0",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C119": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0153-20261204T144123Z-C119.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C120": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0154-20261204T144124Z-C120.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C121": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:cc92de8a1112b725cdbfbd1f2e68cb718b44c8623daca2a828b050173c0453f2",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0164-20261204T144259Z-C121.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C122": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:0643c7145edfaff6936854c0f0cce7daaf59a06f60edc1bfad4770777d122dfb",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0062-20261204T133623Z-C122.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C124": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:03db1125d3c441068c8efea7d10c1447d65a44b3687a0fd526889364fa10517e",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0127-20261204T141015Z-C124.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C125": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:39b7df4fe0573f560c63c2b4aa63d0aea7ad505f6eaf87ff5b2f70ba5ce67ad4",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0120-20261204T140700Z-C125.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C126": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:1aae5e058d6e7e830dc2007de6b6895384937c7535f440d9a57d56c7360d7b15",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0063-20261204T133624Z-C126.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C127": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb781b8ddf8d8c4e8b7ebe1d6041248452c474c7575f225de68b4c9dbc28e756",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0155-20261204T144125Z-C127.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C128": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "lines": 1,
+        "bytes": 3
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0131-20261204T141053Z-C128.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C129": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:bb9f1b3d25801f4bca19697cca69d2d2ce26738d3827a6acb3ee6d573e38a903",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0064-20261204T133624Z-C129.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C130": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e9f27ed206796c2997a634defda352e90b83fec6919af06d6dfa16ffc33e03bf",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0192-20261204T150252Z-C130.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C131": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:72ff869e2607bcec4a7ce8313aa5784a13dcfe62399fa0a71729aaef97d958a5",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0193-20261204T150252Z-C131.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C132": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e2e10fac4f62015e462381e6c4019a2260878b6ab8ceaef927eed1623864fb20",
+        "lines": 2,
+        "bytes": 112
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0121-20261204T140703Z-C132.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C133": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:92133b6ce9dc65eece6e3c04c2781b547cabde6d5c7db8cb7e0b582d81a9e0b1",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0129-20261204T141023Z-C133.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C134": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:bac0983d39c2d0a39c63f21249a8a2ebb606efd289371cf4c96041203b7ff710",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0181-20261204T145626Z-C134.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C135": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:c27b2d431733a74751643887ef4465bbdcf3f421b2bea75694d38046ce545950",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0194-20261204T150253Z-C135.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C136": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:bd55c2b674308777bbc10e7cf328f130ad2ace565706575693da826d47008f44",
+        "lines": 2,
+        "bytes": 23
+      },
+      "work": null
+    },
+    "C137": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0090-20261204T134148Z-C137.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C138": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:bf8c1324a56ddd6d9bc736882ac24def1c0c81636a57354904f9d28e8c1b7c6e",
+        "lines": 1,
+        "bytes": 55
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0128-20261204T141017Z-C138.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C139": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:fb781b8ddf8d8c4e8b7ebe1d6041248452c474c7575f225de68b4c9dbc28e756",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0156-20261204T144126Z-C139.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C140": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0065-20261204T133625Z-C140.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C141": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0213-20261204T153217Z-C141.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C142": {
+      "exit": 5,
+      "output": {
+        "digest": "sha256:8b946755bf93fde106aac7f54257d9fb90e251df443625374f8edd4d50462f6d",
+        "lines": 2,
+        "bytes": 24
+      },
+      "work": null
+    },
+    "C143": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C144": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0130-20261204T141052Z-C144.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "an earlier state of its files"
+      }
+    },
+    "C145": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C146": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:12691a6abd21cf306c55953ec93c8b339e7d14d8e25d2740a58f66a6cb75851e",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0196-20261204T150255Z-C146.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C147": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:aa56bfab6b7096304f143a40473cd7c045c3becda99f0f5178a308562f423d1a",
+        "lines": 1,
+        "bytes": 18
+      },
+      "work": null
+    },
+    "C148": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:05428086bb961f70cc0bf3269d5a3b52fa78b9a4a56cc1399c5c62e723460f27",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0197-20261204T150255Z-C148.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C149": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:0957c212ccafda29b6f487070c8ce1e29f764198c8f0efdae1222ee6442ef75b",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0214-20261204T153218Z-C149.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C150": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:be62714d0c7b0e4bad1a50248bc62fbfaf3e846b51bfe18ae42c17f5dbf7ee0b",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0215-20261204T153218Z-C150.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": true,
+        "on": "the files as they now are"
+      }
+    },
+    "C151": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    },
+    "C152": {
+      "exit": 1,
+      "output": {
+        "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "lines": 0,
+        "bytes": 0
+      },
+      "work": null
+    },
+    "C153": {
+      "exit": 0,
+      "output": {
+        "digest": "sha256:7f37007d093a8ebe2a2fc9c88d2fd52943591b8f1acf9098c02da8a73d458857",
+        "lines": 2,
+        "bytes": 113
+      },
+      "work": {
+        "record": ".cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0198-20261204T150257Z-C153.json",
+        "exit": 0,
+        "verdict": "verified",
+        "same-output": false,
+        "on": "the files as they now are"
+      }
+    },
+    "C154": {
+      "exit": 4,
+      "output": {
+        "digest": "sha256:879ff4021b8560c5f042d705fdea20fc0459a987a79ef9a9e6b332ea0ab87c1e",
+        "lines": 4,
+        "bytes": 92
+      },
+      "work": null
+    }
+  },
+  "findings": [
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:174",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:175",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:176",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:177",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:178",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:179",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:180",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:181",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:182",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:183",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:184",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:190",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:191",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:192",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:193",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:194",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:195",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:196",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:197",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:198",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:199",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:200",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:201",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:202",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:203",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:204",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:205",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:206",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:208",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:209",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:211",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:217",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:218",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:219",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:220",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:224",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:225",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:226",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:227",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:228",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:232",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:233",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:235",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:237",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:238",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:239",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:241",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:242",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:243",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:244",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:246",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "fails",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:268",
+      "fix": "the fix in the code, at the first place where things go wrong, and the check run through evidence again; never a change to the check"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:272",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:275",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:292",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:298",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:299",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:301",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:303",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:307",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:308",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "not-run",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:310",
+      "fix": "the check run through evidence on the files as they now are, before the work is called done"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:31",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:46",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:67",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:81",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:84",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:101",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:132",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:148",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:187",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:201",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:216",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:270",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:275",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:279",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:286",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:287",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:289",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:295",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:298",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    },
+    {
+      "rule": "unbacked",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:300",
+      "fix": "the check of the plan that compares it, run through evidence, or the record of its run named in the line; or the claim taken out of the work report"
+    },
+    {
+      "rule": "unrecorded",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:303",
+      "fix": "the run of that check through evidence, or the claim taken out of the work report"
+    }
+  ],
+  "commit": "02d94c35",
+  "wrote": [],
+  "state": "sha256:20ce17f4f05c467cf250b194e725f2635022ba63598e66de010f9a4a1ecd029d",
+  "time": "2026-12-04T16:35:00Z"
+}

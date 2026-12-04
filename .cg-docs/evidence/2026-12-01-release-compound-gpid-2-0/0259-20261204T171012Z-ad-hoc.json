@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "test \"$(curl -s -o /dev/null -w '%{http_code}' https://pypi.org/project/zzq-no-such-pkg-8812731/)\" = 200",
+  "command-digest": "sha256:80fc6759a30f58d979599749b7d92e717b67ecf0e360b1fcd14bdbd313ec7f8a",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "02d94c35",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T17:10:12Z"
+}
