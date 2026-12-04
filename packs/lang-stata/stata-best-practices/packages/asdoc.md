@@ -267,22 +267,28 @@ foreach lev of local levels {
 }
 
 * Reusable report program
+* r(111) only says that no program of that name was defined yet
 capture program drop make_report
+if _rc != 0 & _rc != 111 exit _rc
 program make_report
-    syntax varlist using/
+    syntax varlist using/, date(string)
     asdoc, text(AUTOMATED REPORT) save(`using') replace
-    asdoc, text(Generated: `c(current_date)') append
+    asdoc, text(Generated: `date') append
     asdoc summarize `varlist', append
     asdoc correlate `varlist', append
 end
 
-make_report price mpg weight using "report.doc"
+* The date is an input, not read from the clock, so a rerun writes the same report
+make_report price mpg weight using "report.doc", date(2026-12-04)
 ```
 
 ### Dated Filenames
 
+Pass the date in as an input, set once at the top of the master do-file. A date read from the clock gives a new file name on each run, so a rerun cannot be compared with the first run.
+
 ```stata
-local date: display %tdCYND daily("$S_DATE", "DMY")
+* The date is an input, not read from the clock
+local date "20261204"
 asdoc summarize price, save(summary_`date'.doc) replace
 ```
 
