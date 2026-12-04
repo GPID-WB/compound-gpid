@@ -2153,6 +2153,8 @@ def cmd_guard(args) -> int:
             found += [f"test-deleted: {name}"] * test
         elif file.suffix.lower() not in (".md", ".txt", ".rst") and file.stat().st_size < 1_000_000:
             new, old = file.read_text(encoding="utf-8", errors="replace"), git(project, "show", f"{base}:./{name}") or ""
+            if file.suffix.lower() in STATA:  # a /* */ block is a comment in Stata, also over several lines (#239)
+                new, old = (re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), t, flags=re.S) for t in (new, old))
             # A test, an assertion or a skip in a comment is not run (review of #227); a suppression is a comment.
             run = [re.sub(COMMENT, "", text, flags=re.M) for text in (new, old)]
             for rule, pattern, tests_only, more in GUARD:
