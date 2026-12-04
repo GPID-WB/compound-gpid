@@ -1121,6 +1121,8 @@ def test_260_model_and_version_recorded_for_each_agent(monkeypatch, tmp_path, ca
     results.json, for each agent: Claude Code names its model in its events, Kilo runs the one --kilo-model names, and
     Codex the one its config.toml names."""
     gate = gate_module()
+    version = gate.cli_version(sys.executable)  # the first line `<program> --version` prints
+    assert version.startswith("Python 3."), version
     record, _ = made_up_install(monkeypatch, tmp_path, gate)
     codex_home = tmp_path / "codex-home"
     codex_home.mkdir()
@@ -1135,8 +1137,6 @@ def test_260_model_and_version_recorded_for_each_agent(monkeypatch, tmp_path, ca
         assert results["agents"][name]["model"] == model, results["agents"][name]
         program = "kilo" if name == "kilo-panel" else name
         assert results["agents"][name]["cli_version"] == f"{program} 9.9.9", results["agents"][name]
-    version = gate.cli_version(sys.executable)  # the first line `<program> --version` prints
-    assert version.startswith("Python 3."), version
 
 
 def test_260_installed_guide_commit_recorded_and_a_stale_install_exits_2(monkeypatch, tmp_path, capsys):

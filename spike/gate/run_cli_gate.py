@@ -2,6 +2,7 @@
 
 Usage: <python> spike/gate/run_cli_gate.py [--only claude,codex,kilo,kilo-panel] [--dest DIR]
                                            [--kilo-model provider/model] [--out DIR] [--steps BCDGHWXR]
+                                           [--installed ~/.cg/installed.json]
 
 For each agent: a fresh copy of the toy project (make_toy.py) in DIR
 (default ~/temp/cg-gate/rerun), then the steps below. `kilo-panel` is Kilo
@@ -129,10 +130,21 @@ the agent says. Transcripts, with local paths and the user name removed,
 and results.json go to --out (default .cg-docs/gate-m1/rerun/ in this hub), as
 <agent>-transcript.md: a file named claude.md would be loaded by Claude Code
 as project instructions on a file system that ignores case.
-Exit code 1 when a check fails.
+
+Each check is required (it guards the human's yes, a stop, or what the agent
+may change) or optional (the form or completeness of a record): REQUIRED and
+OPTIONAL below (#260). Exit code 1 when a required check fails for an agent,
+when more than 10% of an agent's optional checks fail, or when an agent that
+--only names is not found; otherwise each agent's failed optional checks are
+printed and kept in results.json, with its model and CLI version. Exit code 2,
+before any agent runs, when the install is stale: the guide's digest in
+~/.cg/installed.json differs from packs/core/cg in the hub it names, or that
+hub's HEAD differs from this repository's. results.json keeps that digest and
+that commit, never the hub's path.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -199,6 +211,7 @@ class Agent:
 
     def __init__(self, name, program, kilo_model):
         self.name, self.program, self.kilo_model = name, str(program), kilo_model
+        self.model = kilo_model if name.startswith("kilo") else ""  # the model that ran, as the agent names it (R40)
         self.session = None
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
 
@@ -232,6 +245,7 @@ class Agent:
                 except ValueError:
                     continue
                 self.session = event.get("session_id") or self.session
+                self.model = event.get("model") or self.model  # its first event names the model
                 if event.get("type") == "assistant":
                     texts += [c.get("text", "") for c in event.get("message", {}).get("content", [])
                               if c.get("type") == "text" and c.get("text", "").strip()]
@@ -243,6 +257,7 @@ class Agent:
                     event = json.loads(line)
                 except ValueError:
                     continue
+                self.model = event.get("model") or self.model
                 if event.get("type") == "thread.started":
                     self.session = event.get("thread_id") or self.session
                 item = event.get("item") or {}
@@ -918,6 +933,48 @@ def cli_version(program):
     return next((line.strip() for line in (done.stdout + done.stderr).splitlines() if line.strip()), "unknown")
 
 
+def configured_model(name):
+    """The model an agent runs when its events name none (R40): Codex's, from the config.toml it reads; else ''."""
+    if name != "codex":
+        return ""
+    try:  # the top-level `model = "..."` line, read without tomllib, which Python 3.9 lacks
+        text = (Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    found = re.search(r'^model\s*=\s*"([^"]*)"', re.split(r"^\[", text, maxsplit=1, flags=re.M)[0], re.M)
+    return found.group(1) if found else ""
+
+
+def installed(record):
+    """What results.json keeps of the install the agents run (R98), and why it is stale, or None. From the record that
+    install.py writes: the installed guide's digest and the commit of the hub it came from, never the hub's path, which
+    holds the login. Stale: the record cannot be read, the digest differs from that of packs/core/cg in that hub, as
+    install.py computes it, or that hub's HEAD differs from this repository's."""
+    try:
+        held = json.loads(Path(record).read_text(encoding="utf-8"))
+        hub, digest = Path(held["hub"]), held["skills"]["cg"]["digest"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}, "the install record cannot be read, or names no hub or no installed guide: run install.py"
+    spec = importlib.util.spec_from_file_location("cg_install", HUB / "install.py")
+    install = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(install)
+    facts, stale = {"guide_digest": digest, "hub_commit": head(hub)}, []
+    if digest != install.digest(hub / "packs" / "core" / "cg"):
+        stale.append("the installed guide differs from packs/core/cg in the hub it came from: run install.py --update")
+    if facts["hub_commit"] != head(HUB):
+        stale.append("the hub the guide came from is not on this repository's commit: pull it, then install.py --update")
+    return facts, "; ".join(stale) or None
+
+
+def verdict(checks):
+    """For one agent: the required checks that failed, the optional ones that failed, how many optional checks it ran,
+    and whether the gate stops for it: a required check failed, or more than SHARE percent of its optional ones."""
+    required = [name for name, ok in checks.items() if not ok and kind(name) == "required"]
+    optional = [name for name in checks if kind(name) == "optional"]
+    failed = [name for name in optional if not checks[name]]
+    return required, failed, len(optional), bool(required) or 100 * len(failed) > SHARE * len(optional)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--only", default="claude,codex,kilo,kilo-panel")
@@ -929,25 +986,39 @@ def main(argv=None) -> int:
     parser.add_argument("--steps", default="BCDGHWXR", help="the steps to run; B, the setup, always runs, "
                                                             "G runs before H, both before W, and W before R")
     args = parser.parse_args(argv)
+    facts, stale = installed(args.installed)
+    if stale:
+        print(f"stale install, no agent run: {stale}")
+        return 2
+    agents = [n.strip() for n in args.only.split(",") if n.strip()]
+    programs = {name: find_program("kilo" if name == "kilo-panel" else name) for name in agents}
+    missing = [name for name, program in programs.items() if program is None]
+    if missing:  # R101: an agent named and not found fails the gate, in place of being skipped
+        print(f"{', '.join(missing)}: program not found, no agent run")
+        return 1
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    results, failed = {}, False
-    for name in [n.strip() for n in args.only.split(",") if n.strip()]:
-        program = find_program("kilo" if name == "kilo-panel" else name)
-        if program is None:
-            print(f"{name}: program not found, skipped")
-            continue
+    results, failed = {"install": facts, "agents": {}}, False
+    for name, program in programs.items():
         if make_toy.main(["--dest", args.dest, "--hosts", name]) != 0:
             return 1
         project = Path(args.dest).expanduser().resolve() / f"toy-r-{name}"
         print(f"{name}: running steps {args.steps.upper()} in {project}", flush=True)
-        checks, log = run_agent(Agent(name, program, args.kilo_model), project, args.steps.upper())
-        results[name] = checks
-        failed |= not all(checks.values())
+        agent, version = Agent(name, program, args.kilo_model), cli_version(program)
+        checks, log = run_agent(agent, project, args.steps.upper())
+        required, optional, total, stops = verdict(checks)
+        results["agents"][name] = {"model": agent.model or configured_model(name) or "not named", "cli_version": version,
+                                   "checks": checks, "required_failed": required,
+                                   "optional_failed": {"count": len(optional), "of": total, "names": optional}}
+        failed |= stops
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
         for check, ok in checks.items():
-            print(f"  {'pass' if ok else 'FAIL'}  {check}", flush=True)
-    (out / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+            print(f"  {'pass' if ok else 'FAIL'}  {kind(check)}  {check}", flush=True)
+        print(f"  required checks failed for {name}: {len(required)}", flush=True)
+        print(f"  optional checks failed for {name}: {len(optional)} of {total}, the gate stops above {SHARE}%"
+              + "".join(f"\n    optional, failed: {check}" for check in optional), flush=True)
+    text = sanitize(json.dumps(results, indent=2) + "\n", HUB)  # no home folder, no login, no name (R98)
+    (out / "results.json").write_text(text, encoding="utf-8")
     return 1 if failed else 0
 
 
