@@ -155,6 +155,15 @@ _Avoid_: orchestrator
 The steps for one kind of work: brainstorm, plan, work, review, compound, bugfix and others.
 _Avoid_: command (for a playbook), prompt (for a playbook), workflow (for a playbook)
 
+**Coordinator**:
+The agent the human starts for `/cg work`. It runs every slice of the approved plan in one run, dispatches worker agents, option agents and verifiers, decides each choice the plan leaves open within its goal and limits, and ends with the final report.
+
+**Worker agent**:
+An agent the coordinator starts, with a kickoff that begins with `worker.md`, to build one slice or one piece of it. It sends each choice back to the coordinator with its options and a recommendation, and never does an action that cannot be undone.
+
+**Option agent**:
+An agent the coordinator starts to try one of several approaches, when choices compete or a check will not pass, so that the coordinator can pick one by the plan's goal and limits.
+
 **Grilling**:
 The way the agent reaches a shared understanding with the human before work is planned or changed: it looks up every fact, puts each decision to the human with a recommended answer, and goes on until nothing is assumed in silence.
 
@@ -178,6 +187,12 @@ The human's statement that they can explain the work, given after reading the de
 
 **Defend-it brief**:
 What the agent presents at sign-off: what changed, why, how it was verified and validated, what could still be wrong, what was not checked.
+
+**Decisions list**:
+The choices the agent made that the plan did not settle, numbered D1, D2 and so on, its decisions on the review's findings included: each with what was decided, the options, the choice, why, and how to undo it. The work report holds it under `## Decisions`, and the human confirms or changes it in the reply to the final report.
+
+**Final report**:
+What the coordinator gives the human at the end of `/cg work`; it is the sign-off. It holds what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, and the actions that cannot be undone, numbered A1, A2 and so on. It asks one question, which the human answers with one reply.
 
 **Conformance record**:
 The file holding the verdicts of the verifiers on one artifact, such as a plan or a work report. Code adds a line for each verdict and keeps every one, and the newest verdict of each verifier at each stage is the one that counts.
@@ -206,6 +221,7 @@ _Avoid_: kernel
 - The **conformance record** of an artifact holds the verdicts of its verifiers. **Sign-off** needs a verdict from each verifier that applies.
 - A **pack** holds skills and lenses. The **hub** lists packs.
 - The **guide** opens **playbooks**. A playbook applies **principles**.
+- The **coordinator** starts **worker agents**, **option agents** and **verifiers**, and ends with the **final report**, which holds the **decisions list** and the **defend-it brief**.
 - A brainstorm leaves an **intent**. **Grilling** settles its decisions, and what is left unsettled is written down as an **assumption**.
 - Setup writes the **pointer block** once per project, in one file.
 - The **data register** gives every dataset a **classification**. An **approved tool** is approved for a classification, not in general.
