@@ -121,9 +121,9 @@ def command_options(command):
     return path, anchor, given.get("--measure"), {k: given.get(f"--{k}") for k in OPTIONS if f"--{k}" in given}
 
 
-def rerun(project):
-    """Each problem of each row of the `## Worked values` tables of the work reports."""
-    project, problems, rows = Path(project), [], []
+def rerun(project, files=None):
+    """Each problem of each row of the `## Worked values` tables of the work reports; files from `files` or project."""
+    project, problems, rows, files = Path(project), [], [], Path(files or project)
     for report in sorted((project / ".cg-docs" / "work-reports").glob("*.md")):
         part = re.split(r"(?m)^## Worked values\s*$", report.read_text(encoding="utf-8"), maxsplit=1)[1:]
         for line in part[0].split("\n## ", 1)[0].splitlines() if part else []:
@@ -138,8 +138,8 @@ def rerun(project):
             if ran.get("exit") != 0 or (path, said, measured) != (file, anchor, measure):
                 problems.append(f"{where}: its record did not exit 0 or is not --compute on this file and anchor")
                 continue
-            got, places = compute(project / file, anchor, measure, **options), len(value.split(".")[-1])
-            if abs(got - float(value)) > 0.5 * 10 ** -places or value not in example(project / file, anchor):
+            got, places = compute(files / file, anchor, measure, **options), len(value.split(".")[-1])
+            if abs(got - float(value)) > 0.5 * 10 ** -places or value not in example(files / file, anchor):
                 problems.append(f"{where}: the rerun gives {got:.{places}f}, or {value} is not in the example")
         except (OSError, ValueError, StopIteration, IndexError) as error:
             problems.append(f"{where}: {error}")
