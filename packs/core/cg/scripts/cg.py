@@ -2319,7 +2319,7 @@ def cmd_check_push(args) -> int:
         hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
         if left and line[:1] == "+":
             found += [f"{name}:{at}: {kind}" for kind, rx in PUSHED_LINES.items()
-                      if name in scanned and re.search(rx, line)]
+                      if name in scanned and re.search(rx, line[1:])]
             at, left = at + 1, left - 1
         elif hunk:
             at, left = int(hunk[1]), int(hunk[2] or 1)

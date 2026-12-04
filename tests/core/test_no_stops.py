@@ -52,7 +52,7 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
 
 
 def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record(env):
-    code, out = pushed(env, "R/a.R", "x <- 1\n")
+    code, out = pushed(env, "src/a.py", "@functools.cache\ndef f():\n    return 1\n")  # a decorator is no address
     assert code == 0, out
     env["put"]("plan", front("plan", "draft") + PLAN_BODY)
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
