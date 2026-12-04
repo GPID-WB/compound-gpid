@@ -411,3 +411,14 @@ One reply answers it:
 - `D24: drop <tests>`, `D32: compound-commons`, `D45: keep`, `D48: <refused>`, and so on: changes a decision (a change confirms nothing else).
 
 Parts are separated by `;` or a new line. A reply that asks a question is not recorded; ask it first.
+
+## After the reply
+
+The maintainer's reply, word for word: "yes". Recorded by `cg.py approve` in `.cg-docs/approvals/2026-12-01-release-compound-gpid-2-0.final.1.json` (commit `f162b074`): the decisions are confirmed; A1, A3 and A4 yes.
+
+| Step | What was done | Record | Undo |
+|---|---|---|---|
+| A4 | `check-push --against origin/v2` named only the ClickUp listing (D2) and the made-up address `n+x@ex.org` in records 0253, 0331 and this report; then `v2` was pushed, `0aa118fd..f162b074` | the push itself | cannot be undone; a later commit can remove a file from `v2` but not from the history |
+| D54 | #262 and #264 closed on GitHub with a comment that links the reply's record; their ClickUp tasks set to `done` with a comment | GitHub and ClickUp activity | reopen the issue; set the task back to `in review` |
+| S4 | The home clone pulled (`git pull --ff-only`, record 0379) and the install updated (`install.py --update`, record 0380); the installed guide holds the final report and `route --decide` | 0379, 0380 | `git -C ~/compound-gpid reset --keep 0aa118fd`, then `install.py --update` |
+| S4 | C5's first run refused: toy copies of 25 November stood in `~/temp/cg-gate/rerun` (record 0381). They were moved, not deleted, to `~/temp/cg-gate/rerun-before-27`, and C5 ran again | 0381 | move the folder back |
