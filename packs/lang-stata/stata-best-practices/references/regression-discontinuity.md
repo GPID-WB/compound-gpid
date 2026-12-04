@@ -37,7 +37,7 @@ Three rows of estimates:
 - **Bias-Corrected**: Corrected for polynomial approximation bias (preferred point estimate)
 - **Robust**: Robust confidence intervals and p-values (preferred for inference)
 
-Also reports: kernel type, bandwidth (h for estimation, b for bias correction), effective N left/right of cutoff.
+Also reports: the weighting function (`kernel()`), bandwidth (h for estimation, b for bias correction), effective N left/right of cutoff.
 
 ### Key Options
 
@@ -62,8 +62,12 @@ rdrobust y x, all
 
 // Access stored results
 rdrobust y x
-scalar rd_effect = e(tau_cl)       // Bias-corrected estimate
-scalar rd_se = e(se_tau_cl)        // SE of bias-corrected
+scalar rd_effect = e(tau_bc)       // Bias-corrected estimate
+scalar rd_se = e(se_tau_rb)        // Robust SE
+scalar rd_p = e(pv_rb)             // Robust p-value
+scalar rd_ci_l = e(ci_l_rb)        // Robust CI lower
+scalar rd_ci_r = e(ci_r_rb)        // Robust CI upper
+// e(tau_cl) and e(se_tau_cl) are the conventional estimate and its SE: do not report them for inference
 scalar bw = e(h_l)                 // Left bandwidth
 scalar n_l = e(N_h_l)             // Effective N left
 scalar n_r = e(N_h_r)             // Effective N right
@@ -172,16 +176,17 @@ preserve
 
     foreach var in age female income baseline_score {
         quietly rdrobust `var' running
-        local coef = e(tau_cl)
-        local se = e(se_tau_cl)
-        local pval = 2*normal(-abs(`coef'/`se'))
+        local coef = e(tau_bc)
+        local se = e(se_tau_rb)
+        local pval = e(pv_rb)
         post `balance_results' ("`var'") (`coef') (`se') (`pval')
     }
     postclose `balance_results'
 restore
 
 use balance_table, clear
-list, clean noobs
+format coef se pval %6.3f
+export delimited using "balance_table.csv", replace
 ```
 
 ### Joint Balance Test
@@ -215,9 +220,9 @@ forvalues h = 0.2(0.1)2.0 {
     local ++row
     quietly rdrobust y x, h(`h')
     matrix results[`row', 1] = `h'
-    matrix results[`row', 2] = e(tau_cl)
-    matrix results[`row', 3] = e(tau_cl) - 1.96*e(se_tau_cl)
-    matrix results[`row', 4] = e(tau_cl) + 1.96*e(se_tau_cl)
+    matrix results[`row', 2] = e(tau_bc)
+    matrix results[`row', 3] = e(ci_l_rb)
+    matrix results[`row', 4] = e(ci_r_rb)
 }
 
 // Plot sensitivity
@@ -251,7 +256,7 @@ rdrobust y x, h(`=`h_opt'*2')
 estimates store double_bw
 
 estimates table half_bw opt_bw double_bw, ///
-    keep(Conventional) se stats(N_h_l N_h_r)
+    keep(Robust) se stats(N_h_l N_h_r)
 ```
 
 ## Graphical Presentation
@@ -343,9 +348,9 @@ rddensity hs_gpa_centered, plot ///
 local covariates "parent_income female age sat_score"
 foreach var of local covariates {
     quietly rdrobust `var' hs_gpa_centered
-    local coef_`var' = string(e(tau_cl), "%6.3f")
-    local se_`var' = string(e(se_tau_cl), "%6.3f")
-    local pval_`var' = string(2*normal(-abs(e(tau_cl)/e(se_tau_cl))), "%6.3f")
+    local coef_`var' = string(e(tau_bc), "%6.3f")
+    local se_`var' = string(e(se_tau_rb), "%6.3f")
+    local pval_`var' = string(e(pv_rb), "%6.3f")
 }
 ```
 
@@ -354,8 +359,9 @@ foreach var of local covariates {
 ```stata
 rdrobust college_gpa hs_gpa_centered, all
 
-scalar te_main = e(tau_cl)
-scalar se_main = e(se_tau_cl)
+scalar te_main = e(tau_bc)
+scalar se_main = e(se_tau_rb)
+scalar p_main = e(pv_rb)
 scalar bw_main = e(h_l)
 ```
 
@@ -365,19 +371,19 @@ scalar bw_main = e(h_l)
 // Polynomial orders
 forvalues p = 1/3 {
     quietly rdrobust y x, p(`p')
-    display "p=`p': Effect=" %6.3f e(tau_cl) " SE=" %6.3f e(se_tau_cl)
+    display "p=`p': Effect=" %6.3f e(tau_bc) " SE=" %6.3f e(se_tau_rb)
 }
 
 // Bandwidth selectors
 foreach bw in mserd msetwo cerrd certwo {
     quietly rdrobust y x, bwselect(`bw')
-    display "`bw': Effect=" %6.3f e(tau_cl) " h=" %6.3f e(h_l)
+    display "`bw': Effect=" %6.3f e(tau_bc) " h=" %6.3f e(h_l)
 }
 
 // Kernel functions
 foreach kern in triangular epanechnikov uniform {
     quietly rdrobust y x, kernel(`kern')
-    display "`kern': Effect=" %6.3f e(tau_cl)
+    display "`kern': Effect=" %6.3f e(tau_bc)
 }
 ```
 
@@ -396,16 +402,14 @@ foreach cutoff in -0.5 -0.25 {
     preserve
         keep if hs_gpa_centered < 0
         quietly rdrobust college_gpa hs_gpa_centered, c(`cutoff')
-        display "Placebo cutoff `cutoff': p=" ///
-            %6.3f 2*normal(-abs(e(tau_cl)/e(se_tau_cl)))
+        display "Placebo cutoff `cutoff': p=" %6.3f e(pv_rb)
     restore
 }
 
 // Placebo outcomes (predetermined variables should show no effect)
 foreach var in parent_income sat_score {
     quietly rdrobust `var' hs_gpa_centered
-    display "Placebo outcome `var': p=" ///
-        %6.3f 2*normal(-abs(e(tau_cl)/e(se_tau_cl)))
+    display "Placebo outcome `var': p=" %6.3f e(pv_rb)
 }
 ```
 
@@ -417,7 +421,7 @@ foreach donut in 0 0.05 0.10 0.15 {
     preserve
         if `donut' > 0 drop if abs(hs_gpa_centered) < `donut'
         quietly rdrobust college_gpa hs_gpa_centered
-        display "Donut=`donut': Effect=" %6.3f e(tau_cl) " SE=" %6.3f e(se_tau_cl)
+        display "Donut=`donut': Effect=" %6.3f e(tau_bc) " SE=" %6.3f e(se_tau_rb)
     restore
 }
 ```
@@ -466,7 +470,7 @@ rdplot y x, p(2)       // Quadratic fit to visualize kink
 
 1. **Use p=1 (local linear) as default.** Higher-order polynomials (p > 2) overfit and are unreliable.
 2. **Use data-driven bandwidth selection** (rdrobust default). Always report sensitivity.
-3. **Report bias-corrected estimates** with robust inference, not conventional.
+3. **Report bias-corrected estimates** with robust inference, not conventional: `e(tau_bc)` with `e(se_tau_rb)`, `e(pv_rb)`, `e(ci_l_rb)` and `e(ci_r_rb)`. `e(tau_cl)` and `e(se_tau_cl)` are the conventional results. `packages/rdrobust.md` uses the same names.
 4. **Always run manipulation tests** (`rddensity`) and covariate balance checks.
 5. **RD effects are local** to the cutoff neighborhood -- they may not generalize.
 6. **Always include an RD plot** -- visual evidence of the discontinuity is essential for credibility.
