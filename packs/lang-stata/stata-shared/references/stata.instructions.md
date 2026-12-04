@@ -11,9 +11,6 @@ Also load:
 
 - `cg-skill-stata-testing` when writing, reviewing, or debugging test blocks, assertion patterns, or reproducibility checks
 
-## MCP Stata connection
-- Make sure you have the MCP Stata connection set up and working. If not, notify the user. If you do, make sure you use it to test everything you do. 
-
 ## Macro System
 
 - Prefer `local` macros over `global`. Globals persist across do-files and break reproducibility.
@@ -26,7 +23,7 @@ Also load:
 ## Comments
 
 - Use `//` as the default comment style for both full-line and inline comments.
-- `*` is valid ONLY at the start of a line. Mid-line, `*` is the multiplication operator — NOT a comment. This is the #1 Copilot-generated Stata bug.
+- `*` is valid ONLY at the start of a line. Mid-line, `*` multiplies — it is NOT a comment. This is the #1 Copilot-generated Stata bug.
 - Reserve `*` exclusively for section delimiter lines: `* ---- 1. Section name -----`.
 - Use `/* ... */` for block comments and header blocks.
 - Never place `*` after code on the same line.
@@ -40,15 +37,15 @@ Also load:
 
 ## Data Management
 
-- Use `tempvar`, `tempname`, `tempfile` exclusively for temporary objects. Never invent `_temp_` prefixes manually.
+- Use `tempvar`, `tempname`, `tempfile` exclusively for temporary objects. Never invent your own `_temp_` prefixes.
 - Use `preserve`/`restore` for within-do-file transforms. Use `tempfile` when data must survive a program call.
 - Always specify a secondary sort variable in `bysort` for order-sensitive operations: `bysort hhid (year):`.
 - After every `merge`, check `_merge` with `tabulate _merge` and assert the expected result before dropping `_merge`.
 
 ## Reproducibility
 
-- Every do-file starts with `version 17` (or appropriate version), `set more off`, and `clear all`.
-- Make use of `repkit` Stata package for reproducibility by adding it `cap which repkit` into the main do-file. If not, warn the user and suggest to install it from SSC with `ssc install repkit`. 
+- Every do-file starts with the first lines that [`stata-shared`](../SKILL.md) gives: `version 19`, or the project's `version` setting. `set more off` is already Stata's default. `clear all` and `macro drop _all` go in the master do-file only: in a sub do-file, `clear all` drops the data and programs the master loaded, and `macro drop _all` its globals.
+- The main do-file checks for the `repkit` Stata package with `which repkit`, without `capture`, so that it stops when `repkit` is missing. Pin community packages, `repkit` included, with `repado` (below) rather than installing them at run time.
 - if `repkit` is installed, the following are available: 
 
 | Command | Description |
@@ -85,14 +82,14 @@ Also load:
 
 ## Common Anti-Patterns to Avoid
 
-- `=` instead of `==` in `if` conditions (silently wrong, not an error).
-- String vs numeric type confusion in `if` conditions (silently produces no matches).
+- Large integers or precise values stored as `float`, the default type: it keeps about 7 digits, so IDs and amounts change with no error. Use `double` or `long`.
+- Forgetting that missing values are larger than any number: `if x > 100` keeps missing `x` with no error. Write `if x > 100 & !missing(x)`.
 - `replace` without a units comment documenting before/after units.
 - Missing `quietly` inside loops and programs (enormous log output).
 - `merge` without checking `_merge`.
 - `forvalues` for non-sequential or non-integer lists (use `foreach` instead).
 - `log using` without `replace` or `append` (errors on second run).
-- Missing `set more off` and `version` at the top of do-files.
+- Missing `version` on the first line of a do-file.
 
 ## Documentation
 
