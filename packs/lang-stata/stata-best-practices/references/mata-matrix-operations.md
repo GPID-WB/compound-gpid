@@ -17,9 +17,9 @@ M = (1, 2, 3 \ 4, 5, 6)      // Matrix (\ = new row)
 // Sequences and random
 x = range(1, 10, 1)            // 1 to 10 step 1
 y = range(0, 1, 0.1)           // 0 to 1 step 0.1
+rseed(12345)                    // Set seed, above the first draw
 U = runiform(3, 4)             // Uniform [0,1)
 Z = rnormal(3, 4, 0, 1)       // Standard normal
-rseed(12345)                    // Set seed
 
 // Extract diagonal
 d = diagonal(M)
@@ -63,16 +63,19 @@ sqrt(A); exp(A); log(A); abs(A); floor(A); ceil(A)
 
 ### Summary Functions
 
-**Warning:** These functions propagate missing values silently -- they do NOT
-exclude missings. A single `.` in a column makes `mean()` return `.` for that
-column. Filter first with `select(X, rowmissing(X) :== 0)`.
+**Warning:** These functions do not all treat missing values alike, and none
+warns. `sum()`, `colsum()` and `rowsum()` treat a missing value as zero (pass
+`1` as the second argument to get missing instead). `mean()` and `variance()`
+leave out every row that holds a missing value in any column. Filter first with
+`select(X, rowmissing(X) :== 0)`.
 See mata-data-access.md > "Critical: Missing Values in Mata" for details.
 
 ```mata
-sum(A)                          // All elements (. if any missing)
-colsum(A); rowsum(A)            // (. propagates per column/row)
-mean(A)                         // Column means (. if any missing in col)
-variance(A)                     // Covariance matrix (. if any missing)
+sum(A)                          // All elements (a missing counts as 0)
+sum(A, 1)                       // All elements (. if any missing)
+colsum(A); rowsum(A)            // Per column/row (a missing counts as 0)
+mean(A)                         // Column means (rows with a missing left out)
+variance(A)                     // Covariance matrix (rows with a missing left out)
 min(A); max(A)
 colmin(A); colmax(A)
 ```
@@ -96,7 +99,7 @@ M = colshape(v, 2)             // Reshape to 2 columns
 // Full decomposition
 symeigensystem(A, eigenvectors=., eigenvalues=.)
 // Eigenvalues only (faster)
-evals = symeigenvalues(A)       // Ascending order
+evals = symeigenvalues(A)       // Largest first (descending)
 
 // Reconstruct: A = V * diag(L) * V'
 A_reconstructed = V * diag(L) * V'

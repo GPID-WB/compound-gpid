@@ -20,28 +20,31 @@ X = st_data(., (1, 2, 3))
 
 ### Critical: Missing Values in Mata
 
-Mata's `mean()`, `variance()`, `correlation()`, and similar aggregate functions **propagate missing values silently** -- they do NOT exclude missings like Stata's `summarize` does. A single missing value in a column makes `mean()` return `.` for that column with no warning.
+Mata's aggregate functions do not handle missing values the way Stata's `summarize` does, and they give no warning:
 
-**Always filter missings before computing:**
+- `sum()`, `colsum()` and `rowsum()` **treat a missing value as zero**. The sum of (1, ., 3) is 4, not missing. This is the real trap: a total over incomplete data looks complete. Pass the second argument `1`, as in `sum(X, 1)`, to make a missing value turn the sum to missing.
+- `mean()`, `variance()` and `correlation()` **leave out every row that holds a missing value in any column** (casewise deletion). The mean of (1, ., 3) is 2. With several columns, a missing value in one column also drops that row from the other columns, so the means can differ from `summarize`, which works one variable at a time.
+
+**Decide how to treat missings, and filter them yourself:**
 
 ```mata
-// WRONG: if any value in X is missing, mean() returns "."
-result = mean(X)
+// WRONG: a missing value counts as 0 in the total
+total = sum(x)
 
-// RIGHT: drop rows with any missing values
+// RIGHT: drop missings in a single column, then sum
+x = select(x, rowmissing(x) :== 0)
+total = sum(x)
+
+// RIGHT: drop rows with any missing values, so every column uses the same rows
 Xclean = select(X, rowmissing(X) :== 0)
 result = mean(Xclean)
-
-// RIGHT: drop missings in a single column
-x = select(x, missing(x) :== 0)
-result = mean(x)
 ```
 
 **Missing-value detection functions:**
 
 | Function | Returns |
 |---|---|
-| `missing(x)` | 1 if scalar x is missing, element-wise for matrices |
+| `missing(X)` | Count of missing values in all of X (one number, not element by element) |
 | `hasmissing(X)` | 1 if any element of X is missing |
 | `rowmissing(X)` | Column vector: count of missings per row |
 | `colmissing(X)` | Row vector: count of missings per column |
@@ -125,15 +128,22 @@ st_global("obs_count", strofreal(st_nobs()))
 
 ### Parameter Passing Pattern
 
+A `mata ... end` block cannot sit inside a `program`: its `end` closes the program early, and the program's own `end` then fails with r(199). Define a Mata function outside the program, and call it in one line with `mata:`.
+
 ```stata
+mata:
+void myprog_stats(string scalar varname)
+{
+    real colvector data
+    data = st_data(., varname)
+    st_local("mean", strofreal(mean(data)))
+    st_local("sd", strofreal(sqrt(variance(data))))
+}
+end
+
 program myprog
     args varname
-    mata
-        var = st_local("varname")
-        data = st_data(., var)
-        st_local("mean", strofreal(mean(data)))
-        st_local("sd", strofreal(sqrt(variance(data))))
-    end
+    mata: myprog_stats("`varname'")
     display "Mean of `varname': `mean'"
 end
 ```
@@ -273,6 +283,7 @@ end
 ```mata
 // Must create variable before storing
 idx = st_addvar("double", "newvar")
+rseed(20261204)
 st_store(., idx, runiform(st_nobs(), 1))
 ```
 
@@ -288,10 +299,11 @@ void create_zscores(string scalar varname, string scalar newvar) {
     real scalar mu, sd
     data = st_data(., varname)
 
-    // Filter missings -- mean()/variance() propagate them silently
+    // Filter missings explicitly: mean() and variance() leave out rows with a
+    // missing, and sum() would count a missing as 0
     // (see "Critical: Missing Values in Mata" above)
     real vector clean
-    clean = select(data, missing(data) :== 0)
+    clean = select(data, rowmissing(data) :== 0)
     mu = mean(clean)
     sd = sqrt(variance(clean))
 
@@ -320,8 +332,9 @@ void group_stats(string scalar groupvar, string scalar valuevar) {
 ### Bootstrap in Mata
 
 ```mata
-void bootstrap_mean(string scalar varname, real scalar nreps) {
+void bootstrap_mean(string scalar varname, real scalar nreps, real scalar seed) {
     real vector data, boot_means
+    rseed(seed)                      // a fixed number, such as 20261204
     data = st_data(., varname)
     n = rows(data)
     boot_means = J(nreps, 1, .)

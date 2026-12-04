@@ -138,7 +138,8 @@ A[2, .]                         // Row 2
 A[., 3]                         // Column 3
 A[1..2, 2..3]                  // Submatrix
 
-// Random matrices
+// Random matrices (set the seed above the first draw)
+rseed(12345)
 rnorm = rnormal(5, 3, 0, 1)
 runif = runiform(4, 4)
 
