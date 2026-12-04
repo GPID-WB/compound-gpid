@@ -74,11 +74,8 @@ reghdfe outcome treatment, absorb(unit time) cluster(unit)
 // Step 2: Decompose
 bacondecomp outcome treatment, ddetail stub(bacon_)
 
-// Step 3: Check problematic weight
-preserve
-collapse (sum) bacon_weight (mean) bacon_dd_estimate, by(bacon_type)
-list bacon_type bacon_weight bacon_dd_estimate
-restore
+// Step 3: Check problematic weight (a table of totals by type, no data rows printed)
+table bacon_type, statistic(sum bacon_weight) statistic(mean bacon_dd_estimate)
 
 // Step 4: If >20% weight on "Later T vs. Earlier C", use robust estimators:
 //   - Sun & Abraham (eventstudyinteract)
@@ -105,6 +102,7 @@ xttest3
 ### Remedies
 
 ```stata
+version 19
 // If xttest3 rejects (heteroskedasticity detected):
 
 // SOLUTION 1: Robust SE (most common)
@@ -118,7 +116,8 @@ reghdfe y x1 x2, absorb(id) vce(robust)
 // or
 reghdfe y x1 x2, absorb(id) vce(cluster id)
 
-// SOLUTION 4: Bootstrap
+// SOLUTION 4: Bootstrap (a fixed seed above the draws, so a rerun gives the same SE)
+set seed 20261204
 xtreg y x1 x2, fe vce(bootstrap, reps(1000))
 
 /*
@@ -152,8 +151,9 @@ xtcsd, friedman         // Friedman test (small N)
 
 ```stata
 // SOLUTION 1: Driscoll-Kraay SE (recommended for general CSD)
+// <lags>: the largest lag of the autocorrelation the SE allow for, your choice
 ssc install xtscc
-xtscc y x1 x2, fe lag(2)
+xtscc y x1 x2, fe lag(<lags>)
 
 // SOLUTION 2: Add time fixed effects (absorbs common shocks)
 reghdfe y x1 x2, absorb(unit year) vce(cluster unit)
@@ -209,7 +209,8 @@ xtreg y x1 x2, fe vce(cluster id)
 xtregar y x1 x2, fe
 
 // SOLUTION 3: Driscoll-Kraay SE (handles serial + CSD)
-xtscc y x1 x2, fe lag(4)
+// <lags>: the largest lag of the autocorrelation the SE allow for, your choice
+xtscc y x1 x2, fe lag(<lags>)
 
 // SOLUTION 4: Dynamic panel GMM (Arellano-Bond)
 ssc install xtabond2
@@ -280,8 +281,9 @@ regress y weight_c length_c weight_X_length
 vif
 
 // SOLUTION 4: Ridge regression
+// <ridge_values>: the ridge constants to compare, your choice
 ssc install ridgereg
-ridgereg y x1 x2 x3, model(orr) ridge(0.001 0.01 0.1 1 10)
+ridgereg y x1 x2 x3, model(orr) ridge(<ridge_values>)
 
 // SOLUTION 5: Principal components regression
 pca weight length turn displacement
@@ -325,6 +327,7 @@ imtest, white
 ### Remedies
 
 ```stata
+version 19
 // SOLUTION 1: Robust (Huber-White) SE -- most common
 regress y x1 x2, robust
 
@@ -342,7 +345,8 @@ predict var_hat
 gen wt = 1/var_hat
 regress y x1 x2 [aweight=wt]
 
-// SOLUTION 4: Bootstrap SE
+// SOLUTION 4: Bootstrap SE (a fixed seed above the draws, so a rerun gives the same SE)
+set seed 20261204
 regress y x1 x2, vce(bootstrap, reps(1000))
 
 // SOLUTION 5: Cluster-robust SE
@@ -406,7 +410,8 @@ regress ln_y ln_x1 x2
 ovtest
 
 // SOLUTION 5: Splines
-mkspline x1_sp = x1, nknots(4) cubic
+// <knots>: the number of knots, your choice
+mkspline x1_sp = x1, nknots(<knots>) cubic
 regress y x1_sp* x2
 ovtest
 
@@ -428,7 +433,9 @@ Decision tree:
 ## Complete Diagnostic Workflow: Cross-Sectional
 
 ```stata
+// r(111) only says that no program of that name was defined yet
 capture program drop diagnostic_suite
+if _rc != 0 & _rc != 111 exit _rc
 program define diagnostic_suite
     syntax varlist(min=2) [if] [in]
     gettoken depvar indepvars : varlist
@@ -495,7 +502,7 @@ program define diagnostic_suite
         display "-> Check functional form (quadratic, log, interactions)"
     }
 
-    capture drop resid_temp
+    drop resid_temp
 end
 
 // Usage:
@@ -508,9 +515,12 @@ diagnostic_suite mpg weight length foreign
 ## Complete Diagnostic Workflow: Panel Data
 
 ```stata
+// r(111) only says that no program of that name was defined yet
 capture program drop panel_diagnostics
+if _rc != 0 & _rc != 111 exit _rc
 program define panel_diagnostics
-    syntax varlist [if] [in], Panel(varname) Time(varname)
+    // lags(): the largest lag of the Driscoll-Kraay SE, your choice
+    syntax varlist [if] [in], Panel(varname) Time(varname) Lags(integer)
     gettoken depvar indepvars : varlist
 
     display "{hline 70}"
@@ -547,7 +557,7 @@ program define panel_diagnostics
 
     if het_p < 0.05 & serial_p < 0.05 & csd_p < 0.05 {
         display "All three violations -> Driscoll-Kraay SE"
-        xtscc `depvar' `indepvars' `if' `in', fe lag(2)
+        xtscc `depvar' `indepvars' `if' `in', fe lag(`lags')
     }
     else if het_p < 0.05 & serial_p < 0.05 {
         display "Heteroskedasticity + serial correlation -> Clustered SE"
@@ -571,7 +581,7 @@ end
 
 // Usage:
 webuse nlswork, clear
-panel_diagnostics ln_wage tenure ttl_exp age grade, panel(idcode) time(year)
+panel_diagnostics ln_wage tenure ttl_exp age grade, panel(idcode) time(year) lags(<lags>)
 ```
 
 ---
@@ -603,7 +613,7 @@ bacondecomp y treatment, ddetail
 // Remedies
 regress y x1 x2, robust                    // Robust SE
 regress y x1 x2, cluster(id)               // Cluster SE
-xtscc y x1 x2, fe lag(2)                   // Driscoll-Kraay
+xtscc y x1 x2, fe lag(<lags>)              // Driscoll-Kraay, <lags> your choice
 xtreg y x1 x2, fe vce(cluster id)          // Panel cluster
 ```
 
