@@ -4,15 +4,14 @@
 > global macro misuse, etc.) are covered in
 > the `references/coding-principles.md` resource in `cg-skill-stata-best-practices`.
 > This file covers **testing-specific** anti-patterns only.
+>
+> In the examples, `ppp_<ppp_year>` is the PPP conversion factor of the vintage you use, in local currency units per PPP dollar.
 
 ---
 
 ## 1. Silent-Passing Assertions
 
-❌ **Wrong** — `capture assert` without checking `_rc` does nothing:
-```stata
-capture assert welfare >= 0    // SILENT — never fails, never tells you anything
-```
+❌ **Wrong** — `capture assert` without checking `_rc` does nothing: a line `capture assert welfare >= 0` with no test of `_rc` after it never fails and never tells you anything.
 
 ✅ **Correct** — always inspect `_rc` after `capture assert`:
 ```stata
@@ -24,7 +23,7 @@ if _rc {
 }
 ```
 
-**Why it fails**: `capture` suppresses the error and continues. Without checking `_rc`, a failing assertion appears to pass. This is the most dangerous testing anti-pattern — your test suite shows green while the data is wrong.
+**Why it fails**: `capture` suppresses the error and continues. Without checking `_rc`, a failing assertion appears to pass. This is the most dangerous testing anti-pattern — your tests show green while the data is wrong.
 
 ---
 
@@ -33,7 +32,7 @@ if _rc {
 ❌ **Wrong** — test modifies master data without isolation:
 ```stata
 // Test PPP conversion
-replace welfare = welfare / ppp_2017    // ← permanently modifies the loaded data
+replace welfare = welfare / ppp_<ppp_year>    // ← permanently modifies the loaded data
 assert welfare >= 0
 // Now all subsequent code uses converted welfare — not what you intended
 ```
@@ -41,7 +40,7 @@ assert welfare >= 0
 ✅ **Correct** — always wrap data-modifying tests in `preserve`/`restore`:
 ```stata
 preserve
-    replace welfare = welfare / ppp_2017
+    replace welfare = welfare / ppp_<ppp_year>
     assert welfare >= 0
 restore
 // Master data is unchanged
@@ -99,11 +98,7 @@ assert float(headcount) == float(0.4231)
 
 ## 5. Hard-Coded Paths That Break reprun
 
-❌ **Wrong** — absolute paths break reproducibility across machines:
-```stata
-do "C:/Users/analyst/projects/poverty/tests/test_ppp.do"
-use "D:/data/survey_2023.dta", clear
-```
+❌ **Wrong** — absolute paths break reproducibility across machines: a `do` or `use` line that names a folder of one machine, such as a user's home folder or a drive letter like `D:/data`.
 
 ✅ **Correct** — use `reproot` globals for all paths:
 ```stata
@@ -123,7 +118,7 @@ use "${root_data}/raw/survey_2023.dta", clear
 ❌ **Wrong** — test B can only pass if test A runs first:
 ```stata
 * test A: generate ppp-adjusted welfare
-replace welfare = welfare / ppp_2017
+replace welfare = welfare / ppp_<ppp_year>
 * test B: asserts on ppp-adjusted welfare (but breaks if test A is skipped)
 assert welfare < 100
 ```
@@ -132,13 +127,13 @@ assert welfare < 100
 ```stata
 * test A: ppp conversion
 preserve
-    replace welfare = welfare / ppp_2017
+    replace welfare = welfare / ppp_<ppp_year>
     assert welfare >= 0
 restore
 
 * test B: independent check — generates its own transformed variable
 preserve
-    gen welfare_ppp = welfare / ppp_2017
+    gen welfare_ppp = welfare / ppp_<ppp_year>
     assert welfare_ppp < 100
 restore
 ```
@@ -176,7 +171,7 @@ assert e(N) > 500
 
 ❌ **Wrong** — assertions interleaved with data transformations:
 ```stata
-gen welfare_ppp = welfare / ppp_2017
+gen welfare_ppp = welfare / ppp_<ppp_year>
 assert welfare_ppp >= 0        // ← assertion after generate — hard to isolate
 replace welfare_ppp = . if welfare_ppp > 999
 assert !missing(welfare_ppp)   // ← this passes trivially after the replace above
@@ -186,12 +181,12 @@ assert !missing(welfare_ppp)   // ← this passes trivially after the replace ab
 ```stata
 * --- Transformation (in analysis do-file) ---
 * Note: welfare_lcu assumed daily-rate LCU; annual surveys additionally require / 365
-gen welfare_ppp = welfare / ppp_2017
+gen welfare_ppp = welfare / ppp_<ppp_year>
 
 * --- Validation (in test do-file or labeled test block) ---
 /* TEST: verify PPP conversion formula — re-derive and test before capping */
 preserve
-    gen welfare_ppp_test = welfare / ppp_2017    // re-derive to test the formula, not the replace
+    gen welfare_ppp_test = welfare / ppp_<ppp_year>    // re-derive to test the formula, not the replace
     assert welfare_ppp_test >= 0                  // catches sign errors in the gen formula
 restore
 

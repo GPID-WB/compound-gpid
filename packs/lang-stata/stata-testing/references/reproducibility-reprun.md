@@ -52,10 +52,16 @@ Before running the full `reprun`, use `repscan` to quickly check for known patte
 repscan "analysis/main.do"
 ```
 
-`repscan` checks for common issues without running the file twice. It is fast and catches:
-- `sort` without unique key
-- `bysort` without a secondary sort variable
-- Random functions without `set seed`
+`repscan` checks for common issues without running the file twice. It is fast. By default it flags only the commands most likely to break reproducibility:
+- `runiform()` without `set seed`
+- `merge m:m`
+- `duplicates drop ..., force`
+
+Sorts on a key that may have ties, `bysort`, `set sortseed` and a seed set with no `version` above it need its `complete` option:
+
+```stata
+repscan "analysis/main.do", complete
+```
 
 Run `repscan` as the first reproducibility check. Only proceed to `reprun` after `repscan` is clean.
 
@@ -76,10 +82,7 @@ do  "${root_code}/analysis/poverty_analysis.do"
 
 In test assertions, use `${root_code}` (not hard-coded paths) to ensure the test works for all team members.
 
-**Never write**:
-```stata
-use "C:/Users/analyst/projects/poverty/data/survey.dta", clear   // ← BREAKS on other machines
-```
+**Never write** a `use` or `do` line with an absolute path to a folder of one machine, such as a user's home folder: it breaks on every other machine.
 
 ## Result Caching and Comparison
 
@@ -137,11 +140,11 @@ For simpler caching, use a CSV file read with `import delimited` and check with 
 | `bysort` without secondary | Data Checksum non-zero | Use `bysort id (year): ...` |
 | Hard-coded paths | Fails on other machines | Use `reproot` globals |
 | `tempfile` across runs | Different temp names | `tempfile` names are local — this is fine |
-| `preserve`/`restore` with sort | Sort order not restored | Explicitly re-sort after `restore` |
 
 ## Integrating reprun into a Test Workflow
 
 ```stata
+version 19
 /* ============================================================
    REPRODUCIBILITY TEST
    Run this do-file at the end of development to verify all

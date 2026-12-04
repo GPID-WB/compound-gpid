@@ -27,8 +27,8 @@ if _rc {
 ```
 
 Key distinction:
-- `capture assert ...` — suppresses error, stores code in `_rc`
-- `capture noisily assert ...` — shows error output but continues; useful for diagnosis
+- `capture assert ...` — suppresses error, stores code in `_rc`; use it only when the next lines test `_rc`
+- `assert ...` without `capture` — stops and shows the error; use it to see what failed
 
 ## Return Codes (`_rc`)
 
@@ -50,16 +50,19 @@ else if _rc != 0 {
 }
 ```
 
-## Exit Codes for Custom Error Signaling
+## Stopping on a Failed Check
 
-Use `exit` or `error` to halt with a meaningful code when a critical validation fails:
+Use `error` to stop the do-file when a critical validation fails; the log then shows the code as `r(<code>);`.
+Stata in batch mode still exits 0 when a do-file stops on an error, so a check whose command only runs the do-file
+passes on a failed `assert` or `error 459`. Run a test do-file with `scripts/run_do.py` of
+[`stata-shared`](../../stata-shared/SKILL.md), which reads the log and fails when it holds an error line.
 
 ```stata
 * error N: halts and displays Stata error N
 count if missing(welfare) & !missing(weight)
 if r(N) > 0 {
     display as error "CRITICAL: `r(N)' weighted observations have missing welfare"
-    error 459    // 459 = "variable has missing values"
+    error 459    // r(459): something that should be true of your data is not
 }
 ```
 
@@ -76,9 +79,10 @@ assert !missing(weight)
 assert weight > 0
 
 * ---- 2. Validate PPP conversion ----
-assert !missing(ppp_2017)
-assert ppp_2017 > 0
-assert inrange(ppp_2017, 0.01, 10000)
+* ppp_<ppp_year>: PPP conversion factor of <ppp_year>, local currency units per PPP dollar
+assert !missing(ppp_<ppp_year>)
+assert ppp_<ppp_year> > 0
+assert inrange(ppp_<ppp_year>, 0.01, 10000)
 
 * ---- 3. Validate computed results ----
 assert !missing(welfare_ppp)
@@ -105,20 +109,20 @@ assert `neg_count' == 0
 For non-fatal checks where you want a warning without halting:
 
 ```stata
-capture assert inrange(ppp_2017, 0.5, 200)
+* ppp_<ppp_year>: PPP conversion factor of <ppp_year>, local currency units per PPP dollar
+capture assert inrange(ppp_<ppp_year>, 0.5, 200)
 if _rc {
-    count if !inrange(ppp_2017, 0.5, 200)
+    count if !inrange(ppp_<ppp_year>, 0.5, 200)
     display as result "WARNING: `r(N)' PPP values outside expected range (0.5–200)"
     // continue — this is a warning, not an error
 }
 ```
 
-## `capture` vs `capture noisily`
+## `capture` or Not
 
 | Pattern | Error output | Continues? | Use when |
 |---------|-------------|------------|---------|
-| `capture assert ...` | Suppressed | Yes | Soft assertion, check `_rc` manually |
-| `capture noisily assert ...` | Displayed | Yes | Diagnosis — see what failed without halting |
+| `capture assert ...` | Suppressed | Yes | Soft assertion, with a test of `_rc` on the next lines |
 | `assert ...` (no capture) | Displayed | No (halts) | Hard assertion — test must pass |
 
 ## Display Style Conventions

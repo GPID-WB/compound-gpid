@@ -34,7 +34,7 @@ assert !missing(weight)
 count if missing(welfare)
 if r(N) > 0 {
     display as error "FAIL: `r(N)' observations have missing welfare"
-    error 459
+    error 459    // r(459): something that should be true of your data is not
 }
 
 * Assert missing within a subgroup
@@ -48,7 +48,7 @@ assert !missing(welfare) if !missing(weight)
 assert welfare_ppp >= 0 & !missing(welfare_ppp)    // non-negative and non-missing welfare
 // Note: inrange(welfare_ppp, 0, .) silently passes missing values (Stata: . > any number)
 assert inrange(headcount, 0, 1)        // poverty rate is a proportion
-assert inrange(ppp_2017, 0.01, 10000) // plausible PPP range
+assert inrange(ppp_<ppp_year>, 0.01, 10000) // PPP factor of <ppp_year>, local currency units per PPP dollar: plausible range
 
 * Assert categorical variable has only expected values
 assert inlist(survey_type, "IHS", "HIES", "LSMS", "SES")
@@ -63,13 +63,16 @@ if r(N) > 0 {
 
 ## Pre-FGT Validation Block
 
-Always run this guard before any `poverty` command. Zero welfare produces FGT1 = 1 (maximum gap);
-negative welfare produces FGT1 > 1 — both values corrupt any headcount or poverty gap reported.
+Always run this guard before computing FGT measures. A unit with zero welfare is poor and has a gap of 1, the largest
+gap when no welfare is negative; a unit with negative welfare has a gap above 1, and its squared gap is larger still.
+FGT1 is the mean of these gaps over the whole population, and FGT2 the mean of their squares: with no negative welfare, FGT1 is 1 only when every
+unit has zero welfare, and negative welfare can push FGT1 above FGT0. Whether zero or negative welfare is valid
+is your choice of method: write the rule you chose as an assert in this block.
 
 ```stata
-/* Pre-FGT guard: run before any poverty command */
+/* Pre-FGT guard: run before computing FGT measures */
 assert !missing(welfare)    // missing welfare silently inflates the denominator
-assert welfare > 0          // zero or negative welfare produces invalid FGT (gap ≥ 1)
+* Your rule for zero and negative welfare goes here, such as: assert welfare >= 0
 assert !missing(weight)     // missing weight passes the > 0 check (Stata: . > any number)
 assert weight > 0           // zero weight biases all weighted estimates
 ```
@@ -91,7 +94,7 @@ assert r(balanced) == "strongly balanced"    // r() from xtset, not e()
 
 * Alternative: assert using xtdescribe
 quietly xtdescribe
-assert r(T_min) == r(T_max)    // all panels have the same time span
+assert r(min) == r(max)    // xtdescribe returns r(min) and r(max): every panel has the same number of periods
 ```
 
 ## Survey Design Checks
@@ -112,8 +115,12 @@ summarize weight
 local total_weight = r(sum)
 assert inrange(`total_weight', `pop_lower', `pop_upper')
 
-* Guard against singleton PSUs — 1 PSU per stratum makes DEFF estimation undefined
-bysort strata: assert _N >= 2    // use singleunit(centered) for confirmed certainty strata
+* Guard against singleton PSUs — 1 PSU in a stratum leaves its variance undefined
+* Count PSUs, not rows: a stratum with one PSU and many rows has one PSU (svydescribe also shows it)
+egen byte psu_tag = tag(strata psu)
+bysort strata: egen n_psu = total(psu_tag)
+assert n_psu >= 2    // use singleunit(centered) for confirmed certainty strata
+drop psu_tag n_psu
 
 * Declare survey design and run a test estimate
 svyset psu [pw=weight], strata(strata) singleunit(centered)
@@ -155,12 +162,9 @@ confirm string variable country_code survey_acronym
 * Assert string variable has expected length
 assert strlen(country_code) == 3    // ISO 3-letter codes
 
-* Check for encoded variables
-capture confirm byte variable survey_type_enc
-if _rc {
-    display as error "FAIL: survey_type_enc is not encoded (byte)"
-    error 7
-}
+* Check for encoded variables: encode attaches a value label (and stores a long, not a byte)
+local lbl : value label survey_type_enc
+assert "`lbl'" != ""    // no value label: survey_type_enc is not encoded
 ```
 
 ## Pre-Analysis Checklist Pattern
