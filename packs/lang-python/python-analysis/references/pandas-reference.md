@@ -50,8 +50,8 @@ One row per household, so a headcount of people weights each household by its we
 
 ```python
 stop_on_missing(df, ["welfare", "weight", "hh_size"])
-# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
 person_weight = df["weight"] * df["hh_size"]
+# <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
 poor = df["welfare"] < <poverty_line>
 headcount = (poor * person_weight).sum() / person_weight.sum()
 ```
