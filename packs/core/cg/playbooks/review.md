@@ -9,7 +9,7 @@ derived-from: "addyosmani/agent-skills@e997ac5:skills/code-review-and-quality/SK
 
 ## 1. Start
 
-The work under review is a work report: the one the human named, or the one the work playbook has just closed. Code's checks of the close ran on it first: `repro`, `scope`, `claims` and `validate`, as section 6 of `playbooks/work.md` says. When they did not, or a slice of the plan is still to do, say that `/cg work` closes the work first, and end your turn.
+The work under review is a work report: the one the human named, or the one the work playbook has just closed. Code's checks of the close ran on it first: `repro`, `scope`, `claims` and `validate`, as section 6 of `playbooks/work.md` says. When they did not, or a slice of the plan is still to do and not marked blocked under `## Decisions`, say that `/cg work` closes the work first, and end your turn.
 
 Have code say where the review stands:
 
@@ -33,7 +33,7 @@ Then run the `route` line of step 1 again.
 
 With no finding, say so in one line: no verifier found anything in the work, which is a valid result. Nothing waits. Give the Reply.
 
-When the branch of the work has an open pull request, and `gh` is installed and signed in, read its checks with `gh pr checks`. A check that fails there and passes here goes into the final report beside the findings: name the check and the machine it ran on, open no log that can hold a row of data, and change, commit and push nothing for it (`playbooks/work.md`, section 5, rule 1).
+When the branch of the work has an open pull request, and `gh` is installed and signed in, read its checks with `gh pr checks`. A check that fails there and passes here goes into the final report beside the findings: name the check and the machine it ran on, open no log that can hold a row of data, and change, commit and push nothing for it (`playbooks/work.md`, section 4, "Commits and pushes").
 
 ## 4. The coordinator decides
 
@@ -64,6 +64,6 @@ Each decision goes where `route` says after `next`:
 - **accept:** the finding stays in the record with its reason, for the final report.
 - **drop:** closed, with no change.
 
-When the review runs again after a fix, each decision still holds for the finding it named, and a finding to fix that a verifier finds again on the changed work waits again. Change no file for a decision in this playbook, and start no slice. The records under `.cg-docs/conformance/` and `.cg-docs/approvals/` go in one commit (P8). A push is section 5, rule 1, of `playbooks/work.md`.
+When the review runs again after a fix, each decision still holds for the finding it named, and a finding to fix that a verifier finds again on the changed work waits again. Change no file for a decision in this playbook, and start no slice. The records under `.cg-docs/conformance/` and `.cg-docs/approvals/` go in one commit (P8). A push goes as `playbooks/work.md` says under "Commits and pushes", after `check-push`.
 
 **Reply:** the work report and its status; whether every verifier gave its verdict, each with the kind of review that gave it; the findings against the contract, then those against the standards, each part by priority, each finding with its ID, its pointer and its decision, marked as the coordinator's or the maintainer's, or that none was found; the checks of the pull request, when you read them; where each decision sends its finding; the P0 and P1 findings still undecided; what you did not check; and what comes next. Label each claim measured, inferred or guess.
