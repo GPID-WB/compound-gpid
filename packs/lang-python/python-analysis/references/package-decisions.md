@@ -31,6 +31,10 @@ gram = X.T @ X
 missing = df.select(pl.col("welfare", "weight").fill_nan(None).null_count()).sum_horizontal().item()
 if missing:
     raise ValueError(f"{missing} missing or NaN values of welfare or weight; an estimate needs none")
+if negative := df.select((pl.col("welfare") < 0).sum()).item():
+    raise ValueError(f"welfare: {negative} negative values; an estimate needs welfare >= 0")
+if not_positive := df.select((pl.col("weight") <= 0).sum()).item():
+    raise ValueError(f"weight: {not_positive} values <= 0; an estimate needs weight > 0")
 mean_by_region = (
     df.group_by("region")
     .agg(((pl.col("welfare") * pl.col("weight")).sum() / pl.col("weight").sum()).alias("mean_welfare"))
@@ -38,7 +42,7 @@ mean_by_region = (
 )
 ```
 
-A missing welfare or weight raises; a drop rule warns with the count and the share of the weight (see `python-shared`).
+A missing welfare or weight, a negative welfare and a weight that is not positive raise; a drop rule warns with the count and the share of the weight (see `python-shared`).
 
 ---
 
