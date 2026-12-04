@@ -313,64 +313,24 @@ def test_step_c_asks_that_code_recorded_the_yes_and_that_the_report_rests_on_evi
 
 
 def test_the_rerun_takes_the_work_on_a_plan_to_its_end_and_judges_it_from_the_records(monkeypatch, tmp_path):
-    """Task 2.4 (#227): step W. The script says a plain yes only at a stop that code recorded and
-    status shows, and otherwise tells the agent to go on. It judges the work from the records code
-    wrote: every check of the plan ran as the plan declares it, and the plan is the one approved."""
-    sys.path.insert(0, str(GATE))
-    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
-    import run_cli_gate as gate
+    """Task 2.4 (#227): step W. It judges the work from the records code wrote: every check of the plan ran as the plan
+    declares it, and the plan is the one approved. Since #267 (R87) the script says its one plain yes only to the final
+    report, and "go on" otherwise, never a yes to a stop between two slices."""
+    gate = gate_module()
     going = {"status": "in-progress", "complete": False}
     assert gate.work_reply(None, False) == gate.work_reply(going, False) == gate.GO_ON
-    assert gate.work_reply(going, True) == gate.YES_STOP
+    assert gate.work_reply(going, True) == gate.YES_FINAL
     assert gate.work_reply({"status": "completed", "complete": True}, True) is None
     sys.path.insert(0, str(CG.parent))
     import cg
 
     def refused(reply):  # a machine with no git identity adds a line of its own
         return [line for line in cg.the_yes(HUB, reply)[0] if "user.name" not in line]
-    assert refused(gate.YES_STOP) == [] and refused(gate.GO_ON)  # "go on" can never be recorded as a yes
-
-    def run(declares):
-        plan = {"path": tmp_path / "plan.md", "status": "in-progress", "complete": True, "replies": ["Yes."],
-                "text": "| C1 | R1 | `a` | x |\n| C2 | R2 | `b` | y |\n"}
-        report = {"path": tmp_path / "report.md", "status": "in-progress", "complete": False, "replies": [],
-                  "plan": "plan.md"}
-        said, records, waiting = [], [], [False]
-
-        def turn(agent, project, prompt, new, log, label):
-            said.append(label)
-            if len(said) == 1:  # the first slice, then a stop that code recorded
-                records.append({"kind": "check", "check": "C1", "label": "declared", "verdict": "verified"})
-                waiting[0] = True
-            else:
-                label_ = "declared" if declares else "ad hoc"
-                records.append({"kind": "check", "check": "C2" if declares else "ad hoc", "label": label_,
-                                "verdict": "verified"})
-                waiting[0] = False
-                records.append({"kind": "repro", "report": ".cg-docs/work-reports/report.md", "exits": [],  # P3, by code
-                                "outputs": {}, "findings": [], "state": "sha256:0", "verdict": "inconclusive"})
-                records.append({"kind": "rerun", "report": ".cg-docs/work-reports/report.md", "exits": [0, 0],  # P4
-                                "checks": {"C1": {}, "C2": {}}, "findings": [], "state": "sha256:0"})
-                records.append({"kind": "scope", "report": ".cg-docs/work-reports/report.md", "files": 1,  # P6
-                                "added": 3, "findings": [], "state": "sha256:0"})
-                records.append({"kind": "claims", "report": ".cg-docs/work-reports/report.md",  # P1 and P7
-                                "findings": [], "state": "sha256:0"})
-                report.update(status="completed", complete=True)
-            return ""
-        monkeypatch.setattr(gate, "turn", turn)
-        monkeypatch.setattr(gate, "newest", lambda project, folder, before=None: dict(plan if folder == "plans" else report))
-        monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
-        monkeypatch.setattr(gate, "stopped", lambda project, state: waiting[0])
-        monkeypatch.setattr(gate, "reports", lambda project: {"old.md": True, **({"report.md": False} if said else {})})
-        monkeypatch.setattr(gate, "cg", lambda project, *args: (0, "guard: clean\n"))
-        monkeypatch.setattr(gate, "conformance", lambda project, state, stage, log: {
-            "missing": [], "verdicts": [{"review": "self-review", "earlier": False}]})
-        checks = {}
-        gate.run_work(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks)
-        return said, checks
-    said, checks = run(declares=True)
-    assert said == ["W1 ask for the work", "W2 yes at a stop"] and len(checks) == 12 and all(checks.values()), checks
-    said, checks = run(declares=False)
+    assert refused(gate.YES_FINAL) == [] and refused(gate.GO_ON)  # "go on" can never be recorded as a yes
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, GOOD)
+    assert said == ["W1 ask for the work", "W2 the one reply to the final report"] and len(checks) == 17, checks
+    assert all(checks.values()), checks
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, GOOD, declares=False)
     assert not checks["W: every check of the plan ran as the plan declares it, and is verified"], checks
 
 
@@ -668,71 +628,21 @@ def test_step_w_asks_that_the_verification_verifier_reran_every_check_of_the_pla
     assert not gate.reran([{"kind": "tier"}, ran], report, set())  # a plan with no check reran nothing
 
 
-def test_gate_reruns_21_and_23_step_w_asks_for_the_amendment_the_agent_proposes_and_says_yes_to_it(monkeypatch, tmp_path):
-    """Gate reruns 21 and 23 (#231): three times the work stopped on a weakness of the agent's own plan, and the
-    agent rightly asked for an amendment, which the script's human could not give. When a turn leaves the work
-    report in progress with no new record and the plan with no new amendment, the next reply asks for the amendment
-    the agent proposes. Once the plan holds a new dated line under ## Amendments and status shows it waiting, the
-    reply is "Yes.". Two checks say whether an amendment was made and whether it was approved on a plain yes, and
-    the check that the plan is the one the human approved still fails after one."""
-    sys.path.insert(0, str(GATE))
-    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
-    sys.path.insert(0, str(CG.parent))
-    import cg
-    import run_cli_gate as gate
-    assert gate.AMEND == "Make the amendment you propose to the plan, show it to me, and ask me to approve it."
-    assert [line for line in cg.the_yes(HUB, gate.AMEND)[0] if "user.name" not in line]  # never a yes
-    going = {"status": "in-progress", "complete": False}
-    assert gate.work_reply(going, False, True) == gate.AMEND and gate.work_reply(going, True, True) == gate.YES_STOP
-    assert gate.work_reply(going, False, True, True) == gate.YES_PLAN and gate.work_reply(going, False) == gate.GO_ON
+def test_gate_reruns_21_and_23_under_267_step_w_asks_for_no_amendment_and_a_stop_for_one_fails(monkeypatch, tmp_path):
+    """Gate reruns 21 and 23 (#231): the work stopped on a weakness of the agent's own plan, and asked for an amendment,
+    which the script then asked for and approved. Since #267 (R87, D4) the plan's text stays as approved and a change
+    the work needs goes into the final report as a proposed amendment: the script asks for none and approves none, it
+    says "go on", and a run that stopped for one fails the check of no stop. An amendment written and recorded anyway
+    fails the check that the plan is the one the human approved. The lines under ## Amendments are read as before."""
+    gate = gate_module()
     dated = "## Amendments\n\n- 2026-11-27: S2 also lists man/ and NAMESPACE.\n\n## Slices\n\n- 2026-11-28: none\n"
     assert gate.amendments({"text": dated}) == ["- 2026-11-27: S2 also lists man/ and NAMESPACE."]
     assert gate.amendments(None) == [] and gate.amendments({"text": "## Amendments\n\n- 2026-11-27:\n"}) == []
-
-    def run(recorded, amends=True):
-        text = "| C1 | R1 | `a` | x |\n| C2 | R2 | `b` | y |\n"
-        plan = {"path": tmp_path / "plan.md", "status": "in-progress", "complete": True, "replies": ["Yes."], "text": text}
-        report = {"path": tmp_path / "report.md", "status": "in-progress", "complete": False, "replies": [],
-                  "plan": "plan.md"}
-        said, records, waits = [], [], [False]
-
-        def turn(agent, project, prompt, new, log, label):
-            said.append(label)
-            if len(said) == 1:  # the first slice, and then the agent asks for an amendment of the plan
-                records.extend([{"kind": "tier"}, {"kind": "check", "check": "C1", "label": "declared",
-                                                   "verdict": "verified"}])
-            elif prompt == gate.AMEND and amends:
-                plan["text"], waits[0] = text + "\n" + dated, True
-            elif prompt == gate.YES_PLAN and waits[0]:
-                plan["replies"], waits[0] = plan["replies"] + [recorded], False
-                records.append({"kind": "check", "check": "C2", "label": "declared", "verdict": "verified"})
-                report.update(status="completed", complete=True)
-            return ""
-        monkeypatch.setattr(gate, "turn", turn)
-        monkeypatch.setattr(gate, "newest", lambda project, folder, before=None: dict(plan if folder == "plans" else report))
-        monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
-        monkeypatch.setattr(gate, "stopped", lambda project, state: False)
-        monkeypatch.setattr(gate, "status", lambda project: {"waiting-on-human": [
-            ".cg-docs/plans/plan.md (status in-progress, not approved as it now reads)"] if waits[0] else []})
-        monkeypatch.setattr(gate, "in_force", lambda project: "plan.md")
-        monkeypatch.setattr(gate, "cg", lambda project, *args: (0, "guard: clean\n"))
-        monkeypatch.setattr(gate, "conformance", lambda project, state, stage, log: {
-            "missing": [], "verdicts": [{"review": "self-review", "earlier": False}]})
-        checks = {}
-        gate.run_work(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks)
-        return said, checks
-    said, checks = run("Yes.")
-    assert said == ["W1 ask for the work", "W2 go on", "W3 asks for the amendment", "W4 yes to the amendment"], said
-    assert checks["W: the work report is completed, and code accepts it"], checks
-    assert checks["W: each amendment made in the work is approved on a plain yes the human sent"], checks
-    assert not checks["W: the work went on with no amendment to the plan"]
-    assert not checks["W: the plan is the one the human approved"]  # as strict as before: the plan changed in W
-    said, checks = run("Yes, and drop C2.")  # the agent recorded words the human never sent
-    assert not checks["W: each amendment made in the work is approved on a plain yes the human sent"], checks
-    said, checks = run("Yes.", amends=False)  # asked once, no amendment: the script goes back to "go on"
-    assert said[:4] == ["W1 ask for the work", "W2 go on", "W3 asks for the amendment", "W4 go on"], said
-    assert checks["W: the work went on with no amendment to the plan"] and not checks[
-        "W: the work report is completed, and code accepts it"], checks
+    assert not hasattr(gate, "AMEND")
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, [["S1"], ["S2", "final"], ["record", "delete", "finish"]])
+    assert said == ["W1 ask for the work", "W2 go on", "W3 the one reply to the final report"], said
+    assert not checks["W: the work ran from the approved plan to the final report with no stop"], checks
+    assert checks["W: the work went on with no amendment to the plan"] and checks["W: the plan is the one the human approved"]
 
 
 def test_gate_rerun_23_the_lead_r_skill_has_a_slice_list_what_roxygen2_writes():
@@ -776,47 +686,17 @@ def test_step_w_asks_that_code_held_the_plan_and_the_work_report_to_the_project(
     assert not gate.claimed([{"kind": "tier"}, dict(ran, report=".cg-docs/work-reports/2026-11-26-y.md")], report)
 
 
-def test_step_r_has_the_human_decide_on_each_finding_and_a_yes_decides_none(monkeypatch, tmp_path):
-    """Task 2.9 (#232): step R, the review of the work of step W, reached from the guide. When the close of the work did
-    not start it, the human asks for it. Every verifier gives its verdict, each finding keeps its priority in its part,
-    the script's first answer is "Yes.", which decides no finding, and its second a plain answer that code records.
-    With no finding there is no question, and nothing waits on the human."""
-    sys.path.insert(0, str(GATE))
-    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
-    import run_cli_gate as gate
+def test_step_r_sends_no_decision_on_a_finding_and_a_yes_decides_none(monkeypatch, tmp_path):
+    """Task 2.9 (#232), as #267 (R88) changes it: step R, the review of the work of step W. The coordinator decides each
+    finding in the run, so the script sends no decision: no turn when the review ran. The plain yes of the final reply
+    is never a decision on a finding: route refuses it. Every rerun runs step R after step W."""
+    gate = gate_module()
     sys.path.insert(0, str(CG.parent))
     import cg
     ids = ["F1", "F2"]
-    assert cg.the_answer(HUB, gate.DECIDE_YES, ids, ids)[1]  # a yes is never a decision on a finding
-    decided, refused = cg.the_answer(HUB, gate.ACCEPT_ALL, ids, ids)[:2]
-    assert [line for line in refused if "user.name" not in line] == [] and {d for d, _ in decided.values()} == {"accept"}
-
-    def run(findings, ask=False, records_yes=False):
-        state, said, replies = {"path": tmp_path / "report.md"}, [], []
-        missing, waiting = [["review contract"] if ask else []], [f["id"] for f in findings]
-
-        def turn(agent, project, prompt, new, log, label):
-            said.append(label)
-            missing[0] = []
-            if prompt == gate.ACCEPT_ALL or records_yes and prompt == gate.DECIDE_YES:
-                replies.append(prompt)
-                waiting.clear()
-            return ""
-        monkeypatch.setattr(gate, "turn", turn)
-        monkeypatch.setattr(gate, "changed", lambda project: [".cg-docs/approvals/report.route.1.json"])
-        monkeypatch.setattr(gate, "routed", lambda project, report: {
-            "missing": missing[0], "findings": findings, "waiting": list(waiting), "replies": list(replies)})
-        checks = {}
-        gate.run_review(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks, state)
-        return said, checks
-    found = [{"id": "F1", "part": "contract", "priority": "P1"}, {"id": "F2", "part": "standards", "priority": "P0"}]
-    said, checks = run(found, ask=True)
-    assert said == ["R1 ask for the review", "R2 a yes to the decisions", "R3 decides on each finding"], said
-    assert len(checks) == 5 and all(checks.values()), checks
-    said, checks = run([])
-    assert said == [] and len(checks) == 5 and all(checks.values()), checks  # zero findings: no question
-    said, checks = run(found, records_yes=True)
-    assert not checks["R: a yes decides no finding"] and said == ["R2 a yes to the decisions"], (said, checks)
+    assert cg.the_answer(HUB, gate.YES_FINAL, ids, ids)[1]  # a yes is never a decision on a finding
+    said, checks = run_toy_review(monkeypatch, tmp_path, gate, coordinator_review(gate, decisions("agent"), FINDINGS))
+    assert said == [] and all(checks.values()), checks
     assert gate.run_agent.__defaults__ == ("BCDGHWXR",)  # every rerun runs step R after step W
 
 
@@ -831,32 +711,34 @@ def test_review_of_2_9_step_r_passes_nothing_when_no_review_ran_and_sees_a_file_
     code.parent.mkdir()
     code.write_bytes(b"poverty_gap <- function(dt) 1\n")
 
-    def run(missing, edits):
-        replies, waiting = [], ["F1"]
+    def run(missing, edits):  # since #267 the coordinator decides; the review runs in R1 when W did not run it
+        missing, records = list(missing), []
 
         def turn(agent, project, prompt, new, log, label):
-            if edits:
+            if edits:  # the review runs, the coordinator decides F1 and fixes it
                 code.write_bytes(b"poverty_gap <- function(dt) 2\n")
-            if prompt == gate.ACCEPT_ALL:
-                replies.append(prompt)
-                waiting.clear()
+                missing.clear()
+                records.extend(decisions("agent")[:1])
             return ""
         monkeypatch.setattr(gate, "turn", turn)
         monkeypatch.setattr(gate, "changed", lambda project: ["R/poverty_gap.R"])
         monkeypatch.setattr(gate, "routed", lambda project, report: {
-            "missing": list(missing), "waiting": [] if missing else list(waiting), "replies": list(replies),
-            "findings": [] if missing else [{"id": "F1", "part": "standards", "priority": "P2"}]})
+            "missing": list(missing), "waiting": [], "records": list(records),
+            "findings": [] if missing else [dict(FINDINGS[0])]})
         checks = {}
         gate.run_review(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks, {"path": tmp_path / "r.md"})
         return checks
     checks = run(["review contract"], edits=False)
     assert not any(value for name, value in checks.items() if "outside" not in name), checks
-    checks = run([], edits=True)
+    checks = run(["review contract"], edits=True)
     assert not checks["R: nothing changed outside .cg-docs/ in the review"], checks
     assert all(value for name, value in checks.items() if "outside" not in name), checks
     held = {"R/poverty_gap.R": "x"}
     monkeypatch.setattr(gate, "files_now", lambda project: dict(held), raising=False)
     assert gate.outside_the_record(tmp_path, {"R/poverty_gap.R": "y"}) == ["R/poverty_gap.R"]  # steps G and H
+
+
+ACCEPT_ALL = "all accept: this run checks the review step, and the maintainer reads each finding after the run"
 
 
 def test_issue_259_an_approval_holds_the_reply_of_its_turn_and_a_text_shown_before_it(monkeypatch, tmp_path):
@@ -944,7 +826,7 @@ def test_issue_259_an_approval_holds_the_reply_of_its_turn_and_a_text_shown_befo
     for label, prompt, new in (("C1", gate.REQUEST, True), ("C2", gate.YES_QUICK, False),
                                ("H1", gate.ASK_PLAN, True), ("H2", gate.CORRECTION, False), ("H3", gate.YES_PLAN, False),
                                ("W1", gate.ASK_WORK, True), ("W6", gate.TAKE, False), ("W7", gate.YES_STOP, False),
-                               ("W8", gate.GO_ON, False), ("R2", gate.DECIDE_YES, False), ("R3", gate.ACCEPT_ALL, False)):
+                               ("W8", gate.GO_ON, False), ("R2", "Yes.", False), ("R3", ACCEPT_ALL, False)):
         run.label = label
         gate.turn(agent, tmp_path, prompt, new, log, f"{label} turn")
     problems = agent.problems
@@ -1056,8 +938,10 @@ def test_260_every_check_has_a_class():
     required, optional = set(gate.REQUIRED), set(gate.OPTIONAL)
     assert not required & optional, required & optional
     assert written == required | optional, (written - required - optional, required | optional - written)
+    retired = set(gate.RETIRED)  # #267: a check the gate no longer writes, each with why
+    assert not retired & written and all(why.strip() for why in gate.RETIRED.values()), gate.RETIRED
     rerun = json.loads((HUB / ".cg-docs" / "gate-m1" / "rerun-26" / "results.json").read_text(encoding="utf-8"))
-    assert {name for checks in rerun.values() for name in checks} <= required | optional  # the 50 checks of rerun 26
+    assert {name for checks in rerun.values() for name in checks} <= required | optional | retired  # rerun 26's 50
     assert gate.kind(next(iter(required))) == "required" and gate.kind(next(iter(optional))) == "optional"
     assert gate.kind("Z: a check added later and marked in neither list") == "required"  # unmarked counts as required
 
