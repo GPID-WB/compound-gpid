@@ -1,12 +1,13 @@
 """C72 and C138 of the 2.0 release plan: the pilot (#243) started only after its prerequisites were done, and each
 closed issue labelled `v2.0` was accepted first.
 
-Without arguments (C72), fails when no comment on #243 starts with "Pilot started", when an issue of the rows S2 to
-S16 and S28 to S36 of the table of Estimated dates is open or closed after that comment, or when an issue the table
-names by its title (one S1 opens) was created after it. With --acceptances (C138, R111), fails when a closed issue
-labelled `v2.0` has no record of `cg.py approve`, earlier than its close, whose digest holds the decisions list of its
-work report as it now reads, with a line of that list that names the issue and accepts it. Reads GitHub with `gh`,
-the plan, and of each record under .cg-docs/approvals/ only its artifact, time and digest; writes nothing.
+Without arguments (C72), fails when no comment on #243 starts with "Pilot started", when an issue of the rows S2 to S16
+and S28 to S36 of the table of Estimated dates is open or closed after that comment, or when an issue the table names
+by its title (one S1 opens) was created after it. With --acceptances (C138, R111), fails when a closed issue labelled
+`v2.0` has no record of `cg.py approve`, earlier than its close, whose digest holds the decisions list of its work
+report as it now reads, with a line of that list that names the issue and accepts it with no negation word (not, no,
+yet to, wait, pending, ...). Reads GitHub with `gh`, the plan, and of each record under .cg-docs/approvals/ only its
+artifact, time and digest; writes nothing.
 """
 import json
 import re
@@ -61,7 +62,7 @@ def accepted(root):
         if confirmed and listed and record.get("hash") == cg.text_hash(listed):
             out.append((str(record.get("time", "")), {
                 int(n) for line in listed.splitlines() for n in re.findall(r"#(\d+)", line)
-                if re.match(r"(?i)(?:(?!\b(?:not|no|yet to|wait\w*|pending)\b).)*?\baccept", line)}))
+                if re.match(r"(?i)(?!.*(?:\b(?:not?|never|yet to|a?wait\w*|pending)\b|n't)).*\baccept", line)}))
     return out
 
 
