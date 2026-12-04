@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C46",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 tools/check_budgets.py",
+  "command-digest": "sha256:4685b74b787ec09e7411af2416af606c56b82c1c766cd79220fcbda5ccaf3645",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:9ddd38a65f942e8bac6555fa8af78972b813d88537d20de67671973af8396490",
+    "lines": 5,
+    "bytes": 249
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bdc21bfb",
+  "state": "sha256:25d1422485102693a4529921b09a435c58b7d5ac0e92b50072a4042090212436",
+  "time": "2026-12-04T14:41:27Z"
+}

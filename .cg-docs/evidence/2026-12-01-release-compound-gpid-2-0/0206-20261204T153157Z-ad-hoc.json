@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/admin/check_worked_values.py --compute packs/lang-r/r-analytical/workflows/welfare-patterns.md 'FGT denominator covers entire population' --measure fgt1 --unit person",
+  "command-digest": "sha256:2af094b6f1d3b6a0f756bb7d75868dc80313f021b8cd28bc616ff968fcb50d6a",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e2556a181068db2c7e3b2b127de33540448820fb1e97da29239833b6a8e09764",
+    "lines": 1,
+    "bytes": 4
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "01bd0dc4",
+  "state": "sha256:668a5eb3b6f0c5d4ff73ac56f08a1d921fffa5efd4c51c734b617af8f595628d",
+  "time": "2026-12-04T15:31:57Z"
+}

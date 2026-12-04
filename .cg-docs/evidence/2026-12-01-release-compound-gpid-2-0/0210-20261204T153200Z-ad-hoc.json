@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/admin/check_worked_values.py --compute packs/lang-r/r-testing/references/test-integrity.md '**Reference value**' --measure fgt0 --unit person --line 20",
+  "command-digest": "sha256:60c0604c9cab2c8aa578cbb914c09caf7bce603ca429d8c8504bf61ad2abc059",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:5a32b32b2d16594e55aa239820a7759427d6b2f87d10c1e0a4d0912451bc7dac",
+    "lines": 1,
+    "bytes": 19
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "01bd0dc4",
+  "state": "sha256:668a5eb3b6f0c5d4ff73ac56f08a1d921fffa5efd4c51c734b617af8f595628d",
+  "time": "2026-12-04T15:32:00Z"
+}

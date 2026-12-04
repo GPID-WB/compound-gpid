@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/admin/check_worked_values.py --compute packs/lang-r/r-analytical/workflows/welfare-patterns.md 'FGT is 0 when none are poor' --measure fgt0 --unit person",
+  "command-digest": "sha256:9d652dba1e3a62bf96c24e9ac4af55e48e38e81c06e09ce14b02004c9473a718",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:51ff0d2f0d3a5d61edec31785532ea0d570f8c348d58b15b94ff9c2ca6e926a4",
+    "lines": 1,
+    "bytes": 4
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "01bd0dc4",
+  "state": "sha256:668a5eb3b6f0c5d4ff73ac56f08a1d921fffa5efd4c51c734b617af8f595628d",
+  "time": "2026-12-04T15:31:59Z"
+}

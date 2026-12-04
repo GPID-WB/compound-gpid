@@ -156,6 +156,18 @@ Verified on their last run: C1 and C54 (records 0015, 0016), C2 (0019), C3 (0020
 - Digest of each output file the change produced or moved: `.cg-docs/evidence/clickup-v2.0-tasks.json`, before the send `1b8f339eb23478e5dac2910156d078eb618cec2b`, after `f8c1bf96f475136a50c199c02df809c798d9d72e`.
 - Validation, for a number: the dates the first import read agree with the "Tentative dates" line each task's own description holds (24 of 24, read by eye); no other number changed.
 
+## Worked values
+
+Each worked value S14 wrote or changed, computed by `tools/admin/check_worked_values.py --compute` through `cg.py evidence` (R113). The script with no option reruns each row (C141). S13 wrote none.
+
+| File | Anchor text | Measure | Value | Record |
+|---|---|---|---|---|
+| `packs/lang-r/r-analytical/workflows/welfare-patterns.md` | `FGT denominator covers entire population` | fgt1 | 0.3 | `.cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0206-20261204T153157Z-ad-hoc.json` |
+| `packs/lang-r/r-analytical/workflows/welfare-patterns.md` | `FGT handles single observation` | fgt1 | 0.25 | `.cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0207-20261204T153158Z-ad-hoc.json` |
+| `packs/lang-r/r-analytical/workflows/welfare-patterns.md` | `FGT is 1 when all are poor` | fgt0 | 1.0 | `.cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0208-20261204T153158Z-ad-hoc.json` |
+| `packs/lang-r/r-analytical/workflows/welfare-patterns.md` | `FGT is 0 when none are poor` | fgt0 | 0.0 | `.cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0209-20261204T153159Z-ad-hoc.json` |
+| `packs/lang-r/r-testing/references/test-integrity.md` | `**Reference value**` | fgt0 | 0.333 | `.cg-docs/evidence/2026-12-01-release-compound-gpid-2-0/0210-20261204T153200Z-ad-hoc.json` |
+
 ## Not checked
 
 - The raw files were written from the connector's answer by the agent, not saved by code: the connector returns the answer to the agent only. The import's cross-check against GitHub, and C87 on the second fetch, are what would catch a copying mistake; the text field of each task was cut to its GitHub link line, which is all the import reads.

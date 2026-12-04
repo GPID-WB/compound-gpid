@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C138",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 tools/admin/check_pilot_order.py --acceptances",
+  "command-digest": "sha256:de228a71bd13e919b462d3571218d8b4281c8f0ede83d3e374a08435fe9accdc",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:bf8c1324a56ddd6d9bc736882ac24def1c0c81636a57354904f9d28e8c1b7c6e",
+    "lines": 1,
+    "bytes": 55
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "c7528ffd",
+  "state": "sha256:c968a4ceea10107a1da17b0d2f574cc7c2fdf0df58cb74265c2421c62f88a59b",
+  "time": "2026-12-04T14:09:28Z"
+}

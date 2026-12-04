@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C45",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 tools/check_glossary.py",
+  "command-digest": "sha256:2ee7c4e875455df69b74f497a14827a81a7954c51c19f9569fa84452e7dd624d",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:903f6645f1bd12285e03e60d62dfe7aa75c4e391ac06e46dbad0046d2e57eaa8",
+    "lines": 3,
+    "bytes": 369
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "72785e45",
+  "state": "sha256:d6121050ed8dd24d63dda014da19ade331f04ea354bd4937a6c3282570334144",
+  "time": "2026-12-04T15:02:49Z"
+}

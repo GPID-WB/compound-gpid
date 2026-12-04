@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C128",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 -c \"import json,re,subprocess,sys; r=json.loads(subprocess.run(['gh','issue','list','--repo','GPID-WB/compound-gpid','--label','v2.0','--state','all','--limit','100','--json','number,body'],capture_output=True,text=True,check=True).stdout); d=r'20[0-9]{2}-[0-9]{2}-[0-9]{2}'; p=re.compile(r'(",
+  "command-digest": "sha256:58ed036e50431b0da9176940fc601136757f7eaf3de973af2dc1a2c76a671f77",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "lines": 1,
+    "bytes": 3
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "c7528ffd",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-04T14:10:53Z"
+}

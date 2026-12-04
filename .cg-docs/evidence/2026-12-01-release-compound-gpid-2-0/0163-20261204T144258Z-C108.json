@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C108",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "uvx --offline pytest -q tests/core/test_no_stops.py -k review_decided_by_the_coordinator",
+  "command-digest": "sha256:3feaee501dbd89b286f2703b2d5eed5ae3fbcb0fd7fa5435896941b2927bcbc6",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:4740d868969a11709cfd9d97599c267353366621841005993fbc62615da835e5",
+    "lines": 2,
+    "bytes": 113
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "c2dab06f",
+  "state": "sha256:e0f83c93af8070cb0752d1b8917f11cc51e548260dad30ed78340bd0c6cf30e4",
+  "time": "2026-12-04T14:42:58Z"
+}
