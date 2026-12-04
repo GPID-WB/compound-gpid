@@ -14,6 +14,7 @@ import shlex
 import subprocess
 import sys
 
+import pytest
 from test_artifacts import ALL_NO, CG, CLEAN, PLAN, PLAN_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
 from test_plan import lines_run
 
@@ -442,6 +443,20 @@ def test_guard_sees_a_test_commented_out_a_skip_by_condition_and_a_silenced_erro
         code, out = env["cg"]("guard")
         assert (code == 1) == (name != "R/load.R"), (name, new, out)
         (project / name).write_text(old)
+
+
+@pytest.mark.parametrize("then, clean", [("* a note\nif _rc exit 9\n", True), ("* if _rc\ncap drop z\nif _rc exit 9\n", False)],
+                         ids=["capture_rc_used", "capture_rc_unused"])
+def test_guard_takes_a_capture_assert_or_confirm_for_a_silenced_check_only_when_its_rc_goes_unread(env, then, clean):
+    """S11 (#239, R12, R13): capture sets _rc, and a line after it that reads _rc, before the next capture and
+    outside a comment, acts on the check. With no such line the check is silenced, and guard fails it."""
+    project = env["project"]
+    git(project, "init", "-q")
+    git(project, "commit", "-q", "--allow-empty", "-m", "base")
+    for command in ("capture assert w > 0\n", "cap noi confirm variable w\n"):
+        (project / "a.do").write_text(command + then)
+        code, out = env["cg"]("guard")
+        assert (code, "FAIL suppression-added: a.do" in out) == ((0, False) if clean else (1, True)), (command, out)
 
 
 def test_the_tier_record_names_no_file_the_work_does_not_declare(env):
