@@ -363,7 +363,7 @@ The run of 2026-12-04 took every slice of the approved plan in its order, with S
 
 ### Findings of the review not fixed
 
-The review ran two rounds of nine fresh verifiers. Round 1 had 47 findings (D46, route record 1), round 2 had 20, all fixed (D52, route record 2). Not fixed, both P1 and both from round 1, each waiting for you:
+The review ran two rounds of nine fresh verifiers. Round 1 had 47 findings (D46, route record 1), round 2 had 20, all fixed (D52, route record 2). Not fixed: five P1 findings of round 1, each waiting for you:
 - Round 1's F5 and F6: C45, and C40 without its deselect, fail on the pinned Stata review copy (D14, D47).
 - Round 1's F8, F9 and F10: three files no slice lists (D48).
 
