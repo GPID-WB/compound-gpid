@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "/opt/homebrew/opt/python@3.14/bin/python3.14 packs/core/cg/scripts/cg.py check-push --against origin/v2 --project .",
+  "command-digest": "sha256:3a23bea3f3f14181c2621b3759a4e97b65a269a555ae9974c71cbf5a45fcbb14",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:6211dca72235769c648cecf4a991c15cbaea6c13531af027cd8dfbe9b6dfe162",
+    "lines": 3,
+    "bytes": 265
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "a9cfeab0",
+  "state": "sha256:57267aab8acbde97386bc5160824bce0078c9166d21adf7f1010641e8328d8f3",
+  "time": "2026-12-04T17:47:30Z"
+}
