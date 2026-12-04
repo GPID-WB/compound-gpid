@@ -380,9 +380,9 @@ def test_code_blocks_pass_repro_and_guard_finds_each_planted_rule(pack_text):
     fine = '```python\npl.set_random_seed(20261204)\nx = df.sample(n=5, seed=20261204)\nfiles = sorted(glob.glob("*.csv"))\n```\n'
     assert [pack_text.repro_problems(b) for b in pack_text.code_blocks(fine)] == [[]]
     silenced = ('```python\n@pytest.mark.skip(reason="slow")\ndef test_rate():\n    rate = int(x)  # type: ignore\n'
-                'try:\n    rate = int(x)\nexcept ValueError: pass\n```\n')
+                'try:\n    rate = int(x)\nexcept ValueError: pass\ncollect_ignore = ["test_slow.py"]\n```\n')
     [block] = pack_text.code_blocks(silenced)
-    assert code_block_problems(pack_text, block) == ["suppression-added", "test-skipped"]
+    assert code_block_problems(pack_text, block) == ["suppression-added", "test-excluded", "test-skipped"]
     said = '```python\n# pytest.mark.skip would hide this test; do not\ndef test_rate():\n    assert rate == 1\n```\n'
     assert [code_block_problems(pack_text, b) for b in pack_text.code_blocks(said)] == [[]]
 
