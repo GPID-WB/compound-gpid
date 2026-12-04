@@ -1,13 +1,14 @@
-"""The ClickUp listing of the tag `v2.0`, the GitHub label `v2.0`, and the ClickUp dates (S1 of the 2.0 release plan).
+"""The ClickUp listing of the tag `v2.0`, the GitHub label `v2.0`, and the ClickUp dates (S1 and S28 of the 2.0 release plan).
 
   --import RAW --tz ZONE   turn a saved connector response into the listing; RAW is a path, never a constant
   --label                  create the label `v2.0` and set it on each listed issue (a GitHub write)
-  --check                  C75: the listing holds 24 tasks and only its fields, and the labels match it
+  --check                  C75: the listing holds the issues of the table of Estimated dates, and only its fields,
+                           and the labels match it
   --payload --tz ZONE      print the ClickUp calls of R57, built from the listing and the plan's Estimated dates
   --check-dates            C87: a listing imported after the send holds the plan's dates and no order
 
 RAW is the response of the connector's `task.get_many`, projected to the fields used here:
-{"tasks": [{"id", "name", "tags", "start_date", "due_date", "fields", "text"}]}, dates in ms since 1970.
+{"tasks": [{"id", "name", "tags", "start_date", "due_date", "fields", "text"}]}, dates in ms since 1970. A task with no start or no due date is kept with null, which --payload fills.
 """
 import argparse
 import datetime
@@ -24,7 +25,6 @@ PLAN = ROOT / ".cg-docs" / "plans" / "2026-11-30-release-compound-gpid-2-0.md"
 REPO = "GPID-WB/compound-gpid"
 ORDER_FIELD = "de9439ef-a589-4723-97cd-6127763135ef"  # the number field `v2.0 order` of list 901113191434
 FIELDS = {"id", "title", "issue", "start", "due", "has_order"}
-COUNT = 24
 
 
 def stop(message):
@@ -42,7 +42,7 @@ def github_links(number):
 
 
 def day(ms, zone):
-    return datetime.datetime.fromtimestamp(int(ms) / 1000, ZoneInfo(zone)).date().isoformat()
+    return datetime.datetime.fromtimestamp(int(ms) / 1000, ZoneInfo(zone)).date().isoformat() if ms else None
 
 
 def import_raw(raw, zone):
@@ -55,21 +55,20 @@ def import_raw(raw, zone):
         links = github_links(issue)
         if f"clickup-skills:{t['id']} " not in links and f"app.clickup.com/t/{t['id']}" not in links:
             stop(f"GitHub issue #{issue} does not link ClickUp task {t['id']}: a copying mistake, or a missing link")
-        if not t["start_date"] or not t["due_date"]:
-            stop(f"task {t['id']} has no start or no due date")
         order = any(f["field_id"] == ORDER_FIELD and f.get("value") not in (None, "") for f in t["fields"] or [])
         rows.append({"id": t["id"], "title": t["name"], "issue": issue, "start": day(t["start_date"], zone),
                      "due": day(t["due_date"], zone), "has_order": order})
     return sorted(rows, key=lambda r: r["issue"])
 
 
-def plan_dates(text):
-    """Each issue of the table of Estimated dates, by number or by title, with its earliest start and latest due."""
+def plan_dates(text, slices=None):
+    """Each issue of the table of Estimated dates, by number or by title, with its earliest start and latest due;
+    of the rows of `slices` alone when given."""
     table = text.split("## Estimated dates", 1)[1].split("\n## ", 1)[0]
     dates = {}
     for line in table.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 4 or not re.fullmatch(r"S\d+", cells[0]):
+        if len(cells) != 4 or not re.fullmatch(r"S\d+", cells[0]) or slices is not None and cells[0] not in slices:
             continue
         titles = re.findall(r"`([^`]+)`", cells[1])
         keys = titles + [int(n) for n in re.findall(r"#(\d+)", re.sub(r"`[^`]+`", "", cells[1]))]
@@ -113,12 +112,16 @@ def date_problems(rows, dates):
     return out + [f"#{r['issue']}: ClickUp still holds a value of `v2.0 order`" for r in rows if r["has_order"]]
 
 
-def check(rows):
-    out = [] if len(rows) == COUNT else [f"the listing holds {len(rows)} tasks, not {COUNT}"]
+def check(rows, dates, labelled):
+    """C75: one task for each issue the table of Estimated dates names, by number or by title; `labelled` is the
+    set of issues that carry the label."""
+    keys = [r.get("issue") if r.get("issue") in dates else r.get("title") for r in rows]
+    out = [f"{k}: in the table of Estimated dates, not in the listing" for k in dates if k not in keys]
+    out += [f"#{r.get('issue')}: in the listing, not in the table of Estimated dates" for r, k in zip(rows, keys)
+            if k not in dates]
+    out += [f"the listing holds {len(rows)} tasks for {len(dates)} issues"] * (not out and len(rows) != len(dates))
     out += [f"task {r.get('id')} holds fields other than {sorted(FIELDS)}" for r in rows if set(r) != FIELDS]
-    listed = {r["issue"] for r in rows}
-    labelled = {i["number"] for i in json.loads(gh("issue", "list", "--label", "v2.0", "--state", "all",
-                                                    "--limit", "200", "--json", "number"))}
+    listed = {r.get("issue") for r in rows}
     out += [f"#{n} lacks the label v2.0" for n in sorted(listed - labelled)]
     return out + [f"#{n} carries the label v2.0 and is not in the listing" for n in sorted(labelled - listed)]
 
@@ -155,7 +158,10 @@ def main(argv=None):
             gh("issue", "edit", str(r["issue"]), "--add-label", "v2.0")
         print(f"labelled {len(rows)} issues")
         return 0
-    out = check(rows) if a.check else date_problems(rows, dates)
+    if a.check:
+        labelled = {i["number"] for i in json.loads(gh("issue", "list", "--label", "v2.0", "--state", "all",
+                                                        "--limit", "200", "--json", "number"))}
+    out = check(rows, dates, labelled) if a.check else date_problems(rows, dates)
     print("\n".join(out) or "ok")
     return 1 if out else 0
 

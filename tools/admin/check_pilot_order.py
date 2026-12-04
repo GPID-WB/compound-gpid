@@ -1,20 +1,27 @@
-"""C72 of the 2.0 release plan: the pilot (#243) started only after S1 to S16 were done.
+"""C72 and C138 of the 2.0 release plan: the pilot (#243) started only after its prerequisites were done, and each
+closed issue labelled `v2.0` was accepted first.
 
-Fails when no comment on #243 starts with "Pilot started", when an issue of S2 to S16 is open or closed after
-that comment, or when an issue S1 opens was created after it. Reads GitHub with `gh`; writes nothing.
+Without arguments (C72), fails when no comment on #243 starts with "Pilot started", when an issue of the rows S2 to
+S16 and S28 to S36 of the table of Estimated dates is open or closed after that comment, or when an issue the table
+names by its title (one S1 opens) was created after it. With --acceptances (C138, R111), fails when a closed issue
+labelled `v2.0` has no record of `cg.py approve`, earlier than its close, whose digest holds the decisions list of its
+work report as it now reads, with a line of that list that names the issue and accepts it. Reads GitHub with `gh`,
+the plan, and of each record under .cg-docs/approvals/ only its artifact, time and digest; writes nothing.
 """
 import json
+import re
 import subprocess
 import sys
+from pathlib import Path
 
-REPO = "GPID-WB/compound-gpid"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from label_v2_issues import PLAN, REPO, ROOT, plan_dates  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "packs" / "core" / "cg" / "scripts"))
+import cg  # noqa: E402
+
 PILOT = 243
-NUMBERS = [260, 259, 230, 232, 254, 233, 234, 236, 237, 239]  # S2 to S13
-CLOSED_TITLES = ["v2 lang-r without method numbers", "v2 one-page start",  # S14 to S16
-                 "v2 test install on a World Bank Windows machine"]
-OPENED_TITLES = CLOSED_TITLES + ["v2 3.1b: lang-python pack, written for efficiency",  # every issue S1 opens
-                                 "v2 methodology pass: no pack picks a method for the user"]
-KEYS = NUMBERS + OPENED_TITLES
+PILOT_SLICES = {f"S{n}" for n in [*range(2, 17), *range(28, 37)]}  # R53: the slices done before the pilot
 
 
 def gh(*args):
@@ -22,34 +29,71 @@ def gh(*args):
                                      check=True).stdout)
 
 
-def problems(start, issues):
+def prerequisites(text):
+    """(the issues closed before the pilot, the titles of the issues S1 opens), from the table of Estimated dates."""
+    return list(plan_dates(text, PILOT_SLICES)), [k for k in plan_dates(text) if isinstance(k, str)]
+
+
+def problems(start, issues, closed, opened):
     """`start` is the time of the comment that starts the pilot; `issues` maps each key to state and times."""
     if start is None:
         return [f'no comment on #{PILOT} starts with "Pilot started"']
-    out = [f"{k}: not found" for k in KEYS if k not in issues]
-    for key in NUMBERS + CLOSED_TITLES:
+    out = [f"{k}: not found" for k in dict.fromkeys(closed + opened) if k not in issues]
+    for key in closed:
         i = issues.get(key)
         if i and (i["state"] != "CLOSED" or not i["closedAt"] or i["closedAt"] > start):
             out.append(f"{key}: {'open' if i['state'] != 'CLOSED' else 'closed ' + i['closedAt']}, pilot started {start}")
     out += [f"{k}: created {issues[k]['createdAt']}, after the pilot started {start}"
-            for k in OPENED_TITLES if k in issues and issues[k]["createdAt"] > start]
+            for k in opened if k in issues and issues[k]["createdAt"] > start]
     return out
 
 
-def main():
+def accepted(root):
+    """(time, issues accepted) of each record whose digest holds its work report's decisions list as it reads."""
+    out = []
+    for path in sorted((root / ".cg-docs" / "approvals").glob("*.json")):
+        record = cg.record_at(path)
+        report = str(record.get("artifact", ""))
+        if not report.startswith(".cg-docs/work-reports/") or not (root / report).is_file():
+            continue
+        listed = cg.section((root / report).read_text(encoding="utf-8"), "## Decisions")
+        if listed and record.get("hash") == cg.text_hash(listed):
+            out.append((str(record.get("time", "")), {int(n) for line in listed.splitlines()
+                                                      if re.search(r"\baccept", line, re.I)
+                                                      for n in re.findall(r"#(\d+)", line)}))
+    return out
+
+
+def acceptance_problems(closed, found):
+    """`closed` maps each closed issue to the time of its close; `found` is what accepted() gives."""
+    return [f"#{n}: closed {at} with no earlier recorded acceptance" for n, at in sorted(closed.items())
+            if not any(time < at and n in issues for time, issues in found)]
+
+
+def main(argv=None):
+    if argv == ["--acceptances"]:
+        closed = {i["number"]: i["closedAt"] for i in gh("issue", "list", "--label", "v2.0", "--state", "closed",
+                                                         "--limit", "200", "--json", "number,closedAt")}
+        out = acceptance_problems(closed, accepted(ROOT))
+        print("\n".join(out) or f"ok: {len(closed)} closed issues labelled v2.0, each accepted first")
+        return 1 if out else 0
+    if argv:
+        print("usage: check_pilot_order.py [--acceptances]")
+        return 2
+    closed, opened = prerequisites(PLAN.read_text(encoding="utf-8"))
     comments = gh("issue", "view", str(PILOT), "--json", "comments")["comments"]
     start = min((c["createdAt"] for c in comments if c["body"].lstrip().startswith("Pilot started")), default=None)
     fields = ["--json", "number,title,state,closedAt,createdAt"]
-    issues = {n: gh("issue", "view", str(n), *fields) for n in NUMBERS}
-    for title in OPENED_TITLES:
+    issues = {n: gh("issue", "view", str(n), *fields) for n in closed if isinstance(n, int)}
+    for title in dict.fromkeys(k for k in closed + opened if isinstance(k, str)):
         found = [i for i in gh("issue", "list", "--state", "all", "--search", f"{title} in:title", *fields)
                  if i["title"] == title]
         if len(found) == 1:
             issues[title] = found[0]
-    out = problems(start, issues)
+    out = problems(start, issues, closed, opened)
     print("\n".join(out) or "ok")
     return 1 if out else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
