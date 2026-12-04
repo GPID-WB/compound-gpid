@@ -45,7 +45,7 @@ gen filename = substr(filepath, strrpos(filepath, "/") + 1, .)
 ### strlen(s) - String Length (in bytes)
 ```stata
 gen valid_zip = (strlen(zipcode) == 5)
-list name if strlen(name) == 0
+count if strlen(name) == 0         // Empty names
 ```
 
 ### indexnot(s1, s2) - First Character Not in s2
@@ -185,7 +185,7 @@ display "`3'"    // banana (delimiters are tokens too)
 ### real(s) - String to Number (missing if fails)
 ```stata
 gen price_num = real(price_str)
-list id price_str if missing(real(price_str))  // Find non-numeric values
+count if missing(real(price_str))  // Count non-numeric values (empty ones included)
 ```
 
 ### string(n [, format]) - Number to String
@@ -221,8 +221,8 @@ decode color_num, generate(color_str)  // Labeled numeric -> string
 Use `ustr*` functions for international text (multi-byte characters). Standard functions operate on bytes; Unicode functions operate on characters.
 
 ```stata
-display strlen("cafe\u0301")     // 5 (bytes)
-display ustrlen("cafe\u0301")    // 4 (characters)
+display strlen("cafe\u0301")     // Bytes: 6
+display ustrlen("cafe\u0301")    // Characters: 5
 ```
 
 ### Key Unicode Functions

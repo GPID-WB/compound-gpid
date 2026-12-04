@@ -2,7 +2,7 @@
 
 ## How Stata Stores Dates
 
-Dates are numeric values counting time units from January 1, 1960. This enables arithmetic and comparisons with standard operators.
+Dates are numeric values counting time units from January 1, 1960. This enables arithmetic and comparisons with the usual signs (`+`, `-`, `<`, `>`).
 
 ## Date Formats
 
@@ -176,8 +176,8 @@ tsset quarterly
 tsset company_id date_var
 ```
 
-### Time-Series Operators (require tsset)
-| Operator | Meaning |
+### Time-Series Prefixes: Lag, Lead, Difference (require tsset)
+| Prefix | Meaning |
 |----------|---------|
 | `L.` / `L2.` | Lag / 2-period lag |
 | `F.` / `F3.` | Lead / 3-period lead |
@@ -232,7 +232,7 @@ format date_var %tdDD.Month.CCYY   // 15.February.2023
 | `NN` | 2-digit month |
 | `CCYY` | 4-digit year |
 | `Month` / `Mon` | Full / 3-letter month |
-| `hh` / `HH` | 24-hour / 12-hour |
+| `HH` / `hh` | 24-hour / 12-hour |
 | `MM` | Minute |
 | `SS` | Second |
 | `am` | AM/PM indicator |

@@ -6,7 +6,7 @@
 
 ```stata
 program define advanced_syntax_demo
-    version 17
+    version 19
     #delimit ;
     syntax [varlist(min=1 max=5 numeric default=none)]
            [if] [in] [using/]
@@ -37,7 +37,7 @@ syntax varlist(numeric)              // Numeric only
 syntax varlist(string)               // String only
 syntax varlist(min=2 max=10)         // Count constraints
 syntax [varlist(default=none)]       // Optional, empty default
-syntax varlist(ts)                   // Time-series operators allowed
+syntax varlist(ts)                   // Time-series prefixes (L., F., D.) allowed
 syntax varlist(fv)                   // Factor variables allowed
 syntax varlist(ts fv numeric)        // Combined
 ```
@@ -72,7 +72,7 @@ Pass options directly to sub-commands:
 
 ```stata
 program define regression_wrapper
-    version 17
+    version 19
     syntax varlist [if] [in] [, VCE(passthru) Level(passthru) *]
     gettoken depvar indepvars : varlist
     regress `depvar' `indepvars' `if' `in', `vce' `level' `options'
@@ -166,7 +166,7 @@ matrix symeigen X L = A                 // Eigendecomposition
 
 ```stata
 program define matrix_ols, rclass
-    version 17
+    version 19
     syntax varlist
     gettoken depvar indepvars : varlist
     tempname X y XX Xy b V
@@ -222,7 +222,7 @@ program define sclass_example, sclass        // System info (rare)
 
 ```stata
 program define simple_byable, byable(recall)
-    version 17
+    version 19
     syntax varlist [if] [in]
     marksample touse
     summarize `varlist' if `touse'
@@ -236,7 +236,7 @@ by foreign: simple_byable price mpg
 
 ```stata
 program define advanced_byable, byable(onecall) sortpreserve
-    version 17
+    version 19
     syntax varlist [if] [in]
     marksample touse
     if _by() {
@@ -257,7 +257,7 @@ end
 
 ```stata
 * point.class
-version 17
+version 19
 class point {
     double x
     double y
@@ -342,9 +342,9 @@ isid make                               // Assert unique ID
 capture confirm variable `varname'
 if _rc { display "`varname' not found" }
 
-capture confirm numeric variable `varname'
-capture confirm file "`filename'"
-capture confirm new variable newvar
+confirm numeric variable `varname'      // Stops with an error if not numeric
+confirm file "`filename'"
+confirm new variable newvar
 ```
 
 ### trace
@@ -380,7 +380,8 @@ end
 
 | Code | Meaning |
 |------|---------|
-| 7 | Type mismatch |
+| 7 | `'...' found where ... expected` (e.g. `confirm number` on a non-number) |
+| 109 | Type mismatch |
 | 111 | Variable not found |
 | 198 | Invalid syntax |
 | 416 | Missing values |
@@ -420,7 +421,7 @@ if _rc {
 
 ```stata
 program define myprogram
-    version 17                          // Ensures consistent behavior
+    version 19                          // Ensures consistent behavior
 
     if `c(stata_version)' >= 17 {
         table (), statistic(mean `varlist')
@@ -447,7 +448,7 @@ end
 *! version 1.0.0
 *! Description: Comprehensive descriptive statistics
 program define profstats, rclass byable(recall) sortpreserve
-    version 17
+    version 19
 
     #delimit ;
     syntax varlist(numeric) [if] [in] [fweight aweight]
