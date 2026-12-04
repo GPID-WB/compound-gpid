@@ -477,7 +477,6 @@ psmatch2's default standard errors treat the matching weights as fixed and do no
 ```stata
 version 19
 clear all
-set more off
 set seed 20231123
 log using "psm_analysis.log", replace text
 

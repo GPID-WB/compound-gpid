@@ -319,9 +319,10 @@ local year 2022
 global project_root "`c(pwd)'"
 ```
 
-### 6.8 Missing `set more off` and `version`
+### 6.8 Missing `version`
 
-Do-files without `set more off` pause for user input when run unattended.
+`set more off` is not needed: `more` has been off by default since Stata 15 (`help whatsnew14to15`), in batch mode too, so a do-file
+does not pause for input without it.
 Missing `version` means behavior can change silently when Stata is upgraded.
 A do-file that starts with `clear all` and `use`, with no `version` line, is
 the wrong pattern.
@@ -329,7 +330,6 @@ the wrong pattern.
 ```stata
 * RIGHT — every do-file starts with these
 version 19
-set more off
 set linesize 120
 ```
 

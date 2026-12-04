@@ -65,7 +65,6 @@ set scheme plotplain, permanently
 ```stata
 version 19
 clear all
-set more off
 set scheme plotplain
 
 grstyle clear

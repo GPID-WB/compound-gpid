@@ -742,7 +742,6 @@ the clock makes each run's output differ.
 version 19
 args period                          // run as: do monthly_report.do <period>
 clear all
-set more off
 global datapath "/path/to/data"
 global outpath "/path/to/output"
 
@@ -828,7 +827,6 @@ foreach group in `groups' {
 ```stata
 version 19
 clear all
-set more off
 global project "/path/to/project"
 global output "$project/output"
 

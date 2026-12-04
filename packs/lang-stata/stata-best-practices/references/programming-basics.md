@@ -12,7 +12,6 @@ quietly do "path/to/analysis.do"
 // Best practice template
 version 19
 clear all
-set more off
 log using "analysis_log.log", replace
 
 sysuse auto, clear

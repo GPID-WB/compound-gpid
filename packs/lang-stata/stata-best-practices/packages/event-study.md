@@ -887,7 +887,6 @@ version 19
 Event Study: State Minimum Wage -> Teen Employment
 ==============================================================================*/
 clear all
-set more off
 
 // Step 1: Data prep
 use "state_employment.dta", clear
