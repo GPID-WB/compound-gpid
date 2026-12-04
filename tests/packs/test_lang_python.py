@@ -1,0 +1,390 @@
+"""Tests for the lang-python pack (S19): the port of version 1's Python skill (R48, R49, R50, R52, R58, R59, R113,
+R115, R121, R123).
+
+C83 builds its cases at run time from the review, with tools/admin/review_items.py, as the Stata tests do; the anchors
+below are each wrong claim's own words, keyed by the review's ID, and a test holds that each anchor finds its claim in
+the version 1 text. No list of items is kept here: an item the parser reads with no anchor fails its case.
+
+What the tests read in the shared skill (the skill folder that holds `pack.json`):
+- `## Settings`: a table `| Setting | Default | What it does |`; one setting has the default `polars`, and its row
+  names `pandas`.
+- Routing: a bullet line names, in backticks, the skills or files to read, each as a skill name or as a path from
+  the pack's folder. The line for a kind of work holds its word ("analysis", "test" or "tests", "API"); the line for
+  a value of the setting starts with a backticked text that holds the value (`polars` or `pandas`).
+- The verification profile: a line with "Checks" holds `uv run pytest`, and neither `--exit-zero` nor `-O`.
+"""
+import hashlib
+import json
+import re
+import subprocess
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+
+import pytest
+
+HUB = Path(__file__).resolve().parents[2]
+PACK = HUB / "packs" / "lang-python"
+REVIEW = HUB / "docs" / "v2" / "reviews" / "python-review.md"
+REVIEW_SHA256 = "b9e0a300ff91190688a293f6ecac96796f879e4a355dff49e0ff76aa6021a831"
+NAMED = {"C7", "C11", "C12", "C15"}  # the inferred items R58 names
+PORTED = [".agents/skills/cg-skill-python-best-practices", ".agents/instructions/python.instructions.md"]
+LAYOUT = {PORTED[0]: "python-best-practices", PORTED[1]: "python-shared/references/python.instructions.md"}
+V1_LINES_READ = 594  # E2 of the review: what version 1 had an agent read for analysis work (R59)
+BLOCK = r"```python\n(?:(?![^\n]*```)(?![^\n]*(?:{clear}))[^\n]*\n)*?(?![^\n]*(?:{clear}))[^\n]*(?:{found})"
+NO_NAN_TO_END = r"[^\n]*\n(?:(?![^\n]*```)(?![^\n]*(?:is_nan|fill_nan|isna|isnan))[^\n]*\n)*[^\n]*```"
+ANCHORS = {
+    "R2": [r"streaming=True"],
+    "R3": [r"(?:read|scan)_parquet\([^)\n]*schema_overrides"],
+    "R4": [r"[Nn]ever (?:use )?`?pandas`? for new code", r"\| `pandas` for new code \|"],
+    "R8": [r"HTTP_422_UNPROCESSABLE_ENTITY", r"asyncio\.get_event_loop\(\)", r"\bOptional\["],
+    "C1": [r"pl\.col\(\"is_poor\"\)\.mean\(\)", r"pl\.col\(\"welfare\"\)\.mean\(\)\.alias\(\"mean_welfare\"\)"],
+    "C2": [BLOCK.format(clear=r"```|raise|is_not_null|is_null|null_count|is_nan|isna",
+                        found=r"\* pl\.col\(\"\w*weight\w*\"\)\)\.sum\(\) / pl\.col\(\"\w*weight\w*\"\)\.sum\(\)")],
+    "C3": [r"pl\.when\(pl\.col\(\"(?:income|welfare)\w*\"\) <[^\n]*\n(?:(?![^\n]*is_null)[^\n]*\n){0,8}?[^\n]*\.otherwise\("],
+    "C4": [BLOCK.format(clear=r"is_nan|fill_nan|isna|isnan", found=r"\.null_count\(\)|\.drop_nulls\(") + NO_NAN_TO_END],
+    "C5": [r"\.(?:shift|pct_change|cum_sum|diff)\([^)]*\)\.over\((?![^)]*order_by)[^)]*\)"],
+    "C6": [r"\.group_by\((?![^)\n]*maintain_order)[^)\n]*\)\s*\.agg\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)"
+           r"(?!\s*\.sort\()"],
+    "C7": [r"\.unique\((?![^)\n]*maintain_order=True)[^)\n]*subset[^)\n]*\)"],
+    "C8": [r"\.sample\((?![^)\n]*(?:seed|random_state)=)[^)\n]*\)", r"np\.random\.seed\("],
+    "C9": [r"diagonal_relaxed"],
+    "C10": [r"(?<!sorted\()\bglob\.glob\("],
+    "C11": [r"one row per individual/household"],
+    "C12": [r"\.join\((?![^\n]*coalesce=True)[^\n]*how=\"full\"",
+            r"\.join\((?![^\n]*validate)[^\n]*how=\"(?:left|inner)\"[^\n]*\n(?:(?![^\n]*(?:anti|unmatched|raise))[^\n]*\n){2}"],
+    "C13": [r"pivot\([^)\n]*aggregate_function="],
+    "C14": [r"SCHEMA\w*: dict\[str, pl\.DataType\] = \{\n(?:(?![^\n]*\"\w*(?:id|code)\")[^\n]*\n)*?\}"],
+    "C15": [r"assert result\[\"value\"\]\.null_count\(\) == 0", r"#\s*deduplicated"],
+    "C17": [r"logger\.(?:debug|info|warning|error|exception|critical)\(\s*\"[^\"]*\",\s*"
+            r"(?!extra=|exc_info=|stack_info=|stacklevel=)\w+=", r"logger\.info\(\"msg\", key=val\)"],
+    "C18": [r"intercepts it automatically"],
+    "C19": [r"identical API to `requests`",
+            r"client\.get\((?!\s*f?\"/)[^\n]*\n(?:(?![^\n]*raise_for_status)[^\n]*\n){0,8}?[^\n]*\b\w*resp\w*\.json\(\)"],
+}
+SHARED_WORDS = ["household size", "one row per household", "missing", "raise", "share of the weight"]  # R58, Q24
+V1_NAMES = ["cg-code-quality", "cg-performance", "cg-architecture", "Copilot", "compound-gpid.local.md", "Pester",
+            "scripts/tests/", "secure_fs", ".cg-docs/solutions"]  # R121: F2 and F4
+ESTIMATE = re.compile(r"\.sum\(\)\s*/|np\.average\(|\"(?:is_poor|poor\w*|welfare|income|consumption)\"\)?\]?\.mean\(\)")
+STOPS = re.compile(r"\braise\b")
+SEES_NAN = re.compile(r"is_nan|fill_nan|isnan|isna|isnull")
+SEES_NULL = re.compile(r"is_null|null_count|isna|isnull")
+DROPS = re.compile(r"^(?=[^\n]*(?:welfare|weight|income|consumption|drop_nulls\(\)|dropna\(\)))[^\n]*(?:drop_nulls\(|"
+                   r"drop_nans\(|dropna\(|is_not_null\(\)|is_not_nan\(\)|fill_null\(|fill_nan\((?!None\))|fillna\()", re.M)
+PRINTED = re.compile(r"^\s*print\(\s*(?:df|lf|data|frame|survey)\w*\s*(?:\)|\.(?:head|tail|sample|glimpse)\b)|"
+                     r"^\s*\w+\.(?:head|tail|glimpse)\([^)]*\)\s*$", re.M)
+
+
+def review_items():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("review_items", HUB / "tools" / "admin" / "review_items.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def review_cases():
+    """Each item of sections 1 and 2 that the review measured or ranks P0, and the inferred items R58 names."""
+    found = [i for i in review_items().items(REVIEW) if i["section"].startswith(("## 1.", "## 2.")) and
+             (i["measured"] or i["priority"] == "P0" or i["id"] in NAMED)]
+    return [pytest.param(i, id=f"python-review-{i['id']}") for i in found]
+
+
+@lru_cache(maxsize=None)
+def pack_files():
+    return {str(p.relative_to(HUB)): p.read_text(encoding="utf-8") for p in sorted(PACK.rglob("*.md"))}
+
+
+def shared():
+    manifests = list(PACK.glob("*/pack.json"))
+    assert len(manifests) == 1, f"{PACK} has {len(manifests)} lead skills"
+    return manifests[0].parent
+
+
+def shared_text():
+    return (shared() / "SKILL.md").read_text(encoding="utf-8")
+
+
+def skills():
+    return sorted(p.parent.name for p in PACK.glob("*/SKILL.md"))
+
+
+def settings():
+    """The shared skill's table under `## Settings`: setting name -> (default, the row's text)."""
+    part = shared_text().split("\n## Settings", 1)[1].split("\n## ", 1)[0]
+    rows = (line.strip("|").split("|") for line in part.splitlines() if line.startswith("| `"))
+    return {cells[0].strip(" `"): (cells[1].strip(" `"), "|".join(cells)) for cells in rows}
+
+
+def routed(test):
+    """The files that the shared skill's bullet lines for which `test(line)` holds tell an agent to read."""
+    files = set()
+    for line in shared_text().splitlines():
+        if not re.match(r"\s*[-*] ", line) or not test(line):
+            continue
+        for name in re.findall(r"`([^`]+)`", line):
+            path = PACK / name / "SKILL.md" if (PACK / name / "SKILL.md").is_file() else PACK / name
+            if path.is_file() and path.suffix == ".md":
+                files.add(path)
+    return files
+
+
+def for_work(word):
+    return routed(lambda line: re.search(rf"\b{word}\b", line, re.I))
+
+
+def for_value(value):
+    return routed(lambda line: (m := re.search(r"`([^`]+)`", line)) and value in m.group(1))
+
+
+def unquoted(text):
+    """The text with the marks of a block quote taken off, so that a code block in a quote is a code block."""
+    return re.sub(r"(?m)^>[ \t]?", "", text)
+
+
+def python_blocks(pack_text, texts=None):
+    return [(name, block) for name, text in (texts or pack_files()).items()
+            for block in pack_text.code_blocks(unquoted(text)) if block.lang in ("python", "py")]
+
+
+def git(*args, cwd=HUB):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
+
+
+def first_commit_adding(path):
+    added = git("log", "--diff-filter=A", "--format=%H", "--reverse", "--", path).split()
+    return added[0] if added else None
+
+
+def version_1(record, folder):
+    """The ported files at the version 1 commit of the copy record, by their path in the pack's layout."""
+    archive = subprocess.run(["git", "archive", record.commit, *PORTED], cwd=HUB, capture_output=True, check=True)
+    subprocess.run(["tar", "-x", "-C", str(folder)], input=archive.stdout, check=True)
+    files = {}
+    for source, target in LAYOUT.items():
+        root = folder / source
+        for p in sorted(root.rglob("*") if root.is_dir() else [root]):
+            if p.is_file():
+                rel = p.relative_to(root).as_posix() if root.is_dir() else ""
+                files[f"packs/lang-python/{target}" + (f"/{rel}" if rel else "")] = p.read_text(encoding="utf-8")
+    return files
+
+
+def as_columns(text):
+    """Python's column forms as bare names, so that the shared helper reads `pl.col("welfare") < 40` as it reads
+    `welfare < 40`; each line keeps its place."""
+    return re.sub(r"\bpl\.col\(\s*\"(\w+)\"\s*\)|\b\w+\[\"(\w+)\"\]", lambda m: m.group(1) or m.group(2), text)
+
+
+def estimate_problems(blocks, guards):
+    """R58 and Q24 in one file: each block that estimates stops with an error on a missing or NaN welfare or weight,
+    itself or through a function of the pack that does; and drops such rows only with a warning of their count and
+    their share of the weight."""
+    problems = []
+    for block in blocks:
+        called = any(re.search(rf"\b{name}\(", block.text) for name in guards)
+        checks = called or (STOPS.search(block.text) and SEES_NAN.search(block.text) and SEES_NULL.search(block.text))
+        if ESTIMATE.search(block.text) and not checks:
+            problems.append(f"block at line {block.start}: an estimate that does not stop on a missing or NaN value")
+        if DROPS.search(block.text) and not (re.search(r"warn", block.text) and re.search(r"share", block.text)):
+            problems.append(f"block at line {block.start}: rows dropped or filled with no warning of their share")
+    return problems
+
+
+def guard_functions(blocks):
+    """The functions the pack defines that stop with an error on a missing or NaN value."""
+    names = []
+    for block in blocks:
+        for m in re.finditer(r"(?m)^def (\w+)\(", block.text):
+            body = re.split(r"(?m)^(?=\S)", block.text[m.end():].partition("\n")[2], maxsplit=1)[0]
+            if STOPS.search(body) and SEES_NAN.search(body) and SEES_NULL.search(body):
+                names.append(m.group(1))
+    return names
+
+
+# ---- C83: the review's items (R58) ----
+
+@pytest.mark.parametrize("item", review_cases())
+def test_review_item_claim_is_gone_from_the_pack(item):
+    patterns = ANCHORS.get(item["id"])
+    assert patterns, f"{item['id']} ({item['section']}) has no anchor words"
+    hits = [f"{name}:{text.count(chr(10), 0, m.start()) + 1}" for pattern in patterns
+            for name, text in pack_files().items() for m in re.finditer(pattern, text, re.M)]
+    assert hits == [], f"{item['id']}: {item['what'][:120]}"
+
+
+def test_review_item_copy_is_the_review_and_the_named_items_have_cases():
+    assert hashlib.sha256(REVIEW.read_bytes()).hexdigest() == REVIEW_SHA256
+    ids = {p.values[0]["id"] for p in review_cases()}
+    assert NAMED <= ids and {"C1", "C2", "C3"} <= ids
+    assert not re.search(ANCHORS["C7"][0], 'df.sort("hhid").unique(subset=["hhid"], keep="first", maintain_order=True)')
+    assert not re.search(ANCHORS["C5"][0], 'pl.col("x").shift(1).over("id", order_by="year")')
+
+
+def test_review_item_shared_skill_states_the_unit_and_missing_rules():
+    text = shared_text()
+    assert [w for w in SHARED_WORDS if w not in text] == []
+
+
+def test_review_item_estimates_stop_on_a_missing_or_nan_welfare_or_weight(pack_text):
+    blocks = python_blocks(pack_text)
+    guards = guard_functions(block for _, block in blocks)
+    found = [f"{name}: {p}" for name in pack_files() for p in estimate_problems([b for n, b in blocks if n == name], guards)]
+    assert found == []
+
+
+def test_review_item_estimate_rule_finds_each_planted_break(pack_text):
+    silent = '```python\nrate = (pl.col("is_poor") * pl.col("weight")).sum() / pl.col("weight").sum()\n```\n'
+    nan_kept = ('```python\nif df["welfare"].null_count():\n    raise ValueError("missing welfare")\n'
+                'rate = df["welfare"].mean()\n```\n')
+    dropped = '```python\ndf = df.drop_nulls("welfare")\n```\n'
+    assert len(estimate_problems([b for _, b in python_blocks(pack_text, {"x": silent + nan_kept + dropped})], [])) == 3
+    fine = ('```python\ndef check(df):\n    if df["welfare"].is_null().any() or df["welfare"].is_nan().any():\n'
+            '        raise ValueError("missing or NaN welfare")\n```\n\n```python\ncheck(df)\n'
+            'rate = (pl.col("is_poor") * pl.col("weight")).sum() / pl.col("weight").sum()\n```\n')
+    blocks = [b for _, b in python_blocks(pack_text, {"x": fine})]
+    assert guard_functions(blocks) == ["check"] and estimate_problems(blocks, ["check"]) == []
+
+
+def test_review_item_anchors_find_each_claim_in_version_1(tmp_path, pack_text):
+    record = pack_text.copy_record("S19")
+    assert record, "no evidence record of S19 holds a git archive command"
+    old = version_1(record, tmp_path)
+    blind = [p.values[0]["id"] for p in review_cases()
+             if not any(re.search(a, t, re.M) for a in ANCHORS.get(p.values[0]["id"], []) for t in old.values())]
+    assert blind == [], "these anchors find nothing in the version 1 text, so they cannot catch its claim"
+    blocks = [b for _, b in python_blocks(pack_text, old)]
+    assert estimate_problems(blocks, guard_functions(blocks))
+
+
+# ---- C154: the copy commit (R123) ----
+
+def test_copy_commit_unchanged_holds_the_version_1_blobs(pack_text):
+    record = pack_text.copy_record("S19")
+    assert record, "no evidence record of S19 holds a git archive command"
+    assert record.paths == PORTED and record.record.get("exit") == 0
+    v1 = sorted(line.split()[2] for line in git("ls-tree", "-r", record.commit, "--", *PORTED).splitlines())
+    assert len(v1) == 10  # derived from git above; R123 states it
+    copy = first_commit_adding("packs/lang-python")
+    assert copy
+    status = [line.split("\t") for line in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-status",
+                                               copy).splitlines()]
+    assert not [path for kind, path in status if kind == "D"]
+    blobs = sorted(git("rev-parse", f"{copy}:{path}").strip() for kind, path in status if kind in ("A", "M"))
+    assert len(blobs) == len(v1) and blobs == v1
+    made = datetime.fromisoformat(git("show", "-s", "--format=%cI", copy).strip())
+    assert datetime.fromisoformat(record.record["time"].replace("Z", "+00:00")) <= made
+
+
+# ---- C66, C67, C71, C84: polars by default, pandas as a setting, split like lang-r, efficiency (R48, R49, R52, R59) ----
+
+def test_polars_default_in_the_setting_and_the_examples(pack_text):
+    defaults = [name for name, (default, _) in settings().items() if default == "polars"]
+    assert len(defaults) == 1, settings()
+    pandas_skills = {p.parent for p in for_value("pandas")}
+    pandas_only = [f"{name}:{block.start}" for name, block in python_blocks(pack_text)
+                   if re.search(r"^\s*import pandas", block.text, re.M) and "polars" not in block.text
+                   and (HUB / name).parent not in pandas_skills and (HUB / name).parents[1] not in pandas_skills]
+    assert pandas_only == []
+    polars = sum(1 for _, block in python_blocks(pack_text) if re.search(r"\bpl\.|import polars", block.text))
+    assert polars > sum(1 for _, block in python_blocks(pack_text) if re.search(r"\bpd\.", block.text))
+
+
+def test_pandas_setting_switches_the_pack_to_pandas():
+    [(name, (default, row))] = [(n, v) for n, v in settings().items() if v[0] == "polars"]
+    assert "`pandas`" in row, row
+    assert for_value("pandas") - for_value("polars"), "no skill or file is read for the pandas setting alone"
+
+
+def test_split_like_lang_r_a_shared_skill_and_skills_by_kind_of_work():
+    others = [name for name in skills() if name != shared().name]
+    assert len(others) >= 2, skills()
+    assert [name for name in others if f"`{name}`" not in shared_text()] == []
+    assert for_value("polars") and for_value("pandas")
+
+
+def test_efficiency_the_files_read_for_analysis_and_no_block_repeated():
+    read = {shared() / "SKILL.md"} | for_work("analysis") | for_value("polars")
+    lines = sum(p.read_text(encoding="utf-8").count("\n") for p in read)
+    assert lines < V1_LINES_READ, sorted(str(p.relative_to(PACK)) for p in read)
+    seen, repeated = {}, []
+    for name, text in pack_files().items():
+        kept = [(n, line.strip()) for n, line in enumerate(text.splitlines(), 1) if line.strip()]
+        for i in range(len(kept) - 9):
+            key, where = "\n".join(line for _, line in kept[i:i + 10]), f"{name}:{kept[i][0]}"
+            if key in seen:
+                repeated.append(f"{seen[key]} and {where}")
+            seen.setdefault(key, where)
+    assert repeated == [], "a block of ten or more lines appears twice"
+
+
+# ---- C143: code blocks (R115) ----
+
+def test_code_blocks_pass_repro_and_guard(pack_text):
+    found = [f"{name}:{block.start}: {rule}" for name, block in python_blocks(pack_text)
+             for rule in pack_text.repro_problems(block) + ["a printed data row"] * bool(PRINTED.search(block.text))]
+    assert found == []
+
+
+def test_code_blocks_pass_repro_and_guard_finds_each_planted_rule(pack_text):
+    planted = ('```python\nx = df.sample(n=5)\nfiles = glob.glob("data/*.csv")\npath = "/Users/someone/survey.csv"\n'
+               'stamp = datetime.now()\nurl = "https://example.org/a.zip"\napi_key = "abc123"\nprint(df)\n```\n')
+    [block] = pack_text.code_blocks(planted)
+    assert pack_text.repro_problems(block) == sorted(["unseeded", "unsorted", "home-path", "clock", "network",
+                                                      "a credential"])
+    assert PRINTED.search(block.text) and not PRINTED.search("print(df.shape)\n")
+    fine = '```python\npl.set_random_seed(20261204)\nx = df.sample(n=5, seed=20261204)\nfiles = sorted(glob.glob("*.csv"))\n```\n'
+    assert [pack_text.repro_problems(b) for b in pack_text.code_blocks(fine)] == [[]]
+
+
+# ---- C151: fit with version 2 (R121) ----
+
+def test_fit_with_v2_names_logging_routing_and_profile():
+    text = "\n".join(pack_files().values())
+    assert [w for w in V1_NAMES if w in text] == []
+    manifest = json.loads((shared() / "pack.json").read_text(encoding="utf-8"))
+    assert manifest["name"] == "lang-python" and manifest["lenses"] == []
+    lines = shared_text().splitlines()
+    assert re.search(r'^description: "Read first for any Python work', shared_text(), re.M)
+    assert any("`logging`" in line and "package" in line and "script" in line for line in lines)
+    assert any("loguru" in line and "application" in line for line in lines)
+    assert for_work("analysis") and for_work("tests?") and for_work("APIs?")
+    assert all(words in shared_text() for words in ("uv run python", "uv sync --locked", "uv run pytest"))
+    checks = [line for line in lines if "Checks" in line and "uv run pytest" in line]
+    assert checks and not [line for line in checks if "--exit-zero" in line or re.search(r"(?<![\w-])-O\b", line)]
+
+
+# ---- C145: blanks for method values, and worked values (R50, R113) ----
+
+def test_method_blank_each_version_1_value_left_a_blank(tmp_path, pack_text):
+    record = pack_text.copy_record("S19")
+    assert record, "no evidence record of S19 holds a git archive command"
+    allowed = pack_text.tool("values").read_allowed(pack_text.tool("values").ALLOWED)
+    owed, problems = 0, []
+    for name, text in version_1(record, tmp_path).items():
+        places = [line for line in text.splitlines() if pack_text.found_by_script(line)]
+        where = name if name in pack_files() else next((n for n in pack_files() if Path(n).name == Path(name).name), None)
+        now = pack_files().get(where, "")
+        texts = allowed.get((HUB / where).resolve(), []) if where else []
+        hits = {hit.split(": ", 1)[1] for hit in pack_text.tool("values").scan(HUB / where, texts)} if where else set()
+        left = len(places) - len([line for line in places if line in now.splitlines() and line.strip() not in hits])
+        blank_lines = sum(1 for line in now.splitlines() if pack_text.blanks(line))
+        if where is not None and blank_lines < left:
+            problems.append(f"{where}: {left} places of version 1 hold a value, and {blank_lines} lines hold a blank")
+        owed += left
+    total = sum(1 for text in pack_files().values() for line in text.splitlines() if pack_text.blanks(line))
+    assert problems == [] and total >= owed
+
+
+def test_method_blank_examples_follow_r50(pack_text):
+    assert {name: p for name, text in pack_files().items() if (p := pack_text.blank_problems(as_columns(text)))} == {}
+
+
+def test_method_blank_reads_python_forms(pack_text):
+    bad = '```python\ndf = pl.DataFrame({"welfare": [12.0, 15.0]})\nis_poor = pl.col("welfare") < 40\n```\n'
+    assert "strictly inside" in " | ".join(pack_text.blank_problems(as_columns(bad)))
+
+
+def test_method_blank_worked_values_match_the_script(pack_text):
+    cwv = pack_text.tool("worked")
+    assert [p for p in cwv.rerun(pack_text.main_checkout(), HUB) if "packs/lang-python" in p] == []
