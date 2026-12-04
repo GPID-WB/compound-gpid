@@ -440,8 +440,10 @@ def test_guard_sees_a_test_commented_out_a_skip_by_condition_and_a_silenced_erro
 
 
 @pytest.mark.parametrize("then, clean", [("* a note\nif _rc exit 9\n", True), ("* if _rc\ncap drop z\nif _rc exit 9\n", False),
-                                         ("di 1 // _rc\n", False), ("di 1 /* _rc */\n", False), ('display "_rc"\n', False)],
-                         ids=["capture_rc_used"] + [f"capture_rc_unused_{case}" for case in ("after", "line_comment", "block", "string")])
+                                         ("di 1 // _rc\n", False), ("di 1 /* _rc */\n", False), ('display "_rc"\n', False),
+                                         ("/* a note\nif _rc exit 9\n*/\n", False)],
+                         ids=["capture_rc_used"] + [f"capture_rc_unused_{case}" for case in ("after", "line_comment", "block", "string",
+                                                                                              "multiline_block")])
 def test_guard_takes_a_capture_assert_or_confirm_for_a_silenced_check_only_when_its_rc_goes_unread(env, then, clean):
     """S11 (#239, R12, R13): a capture whose _rc a later line reads, before the next capture and outside a comment."""
     git(env["project"], "init", "-q")  # no commit: guard compares with the empty tree
