@@ -7,16 +7,18 @@ Errors if variable already exists.
 ```stata
 generate len_ft = length / 12
 generate log_price = log(price)
-generate high_price = 1 if price > 10000
-generate luxury = 1 if price > 15000 & foreign == 1
+generate high_price = 1 if price > 10000 & !missing(price)
+generate luxury = 1 if price > 15000 & !missing(price) & foreign == 1
 ```
+
+Stata counts a missing value as larger than any number, so `price > 10000` is true when `price` is missing. Add `!missing()` to every `>` or `>=` comparison.
 
 ### `replace` - Modify Existing Variables
 Errors if variable doesn't exist.
 ```stata
 replace price = price * 1.1
 replace mpg = . if mpg < 0
-replace category = "high" if price > 15000
+replace category = "high" if price > 15000 & !missing(price)
 replace category = "medium" if price >= 5000 & price <= 15000
 replace category = "low" if price < 5000
 ```
@@ -39,12 +41,21 @@ recode var1 var2 var3 (1=0) (2=1)   // Multiple variables at once
 #### Row-wise Operations
 ```stata
 egen avg_score = rowmean(test1 test2 test3)
-egen total_score = rowtotal(test1 test2 test3)
-egen total_score = rowtotal(test1 test2 test3), missing  // Propagate missing
+egen total_score = rowtotal(test1 test2 test3)           // Missing parts count as zero
+egen total_any = rowtotal(test1 test2 test3), missing    // Missing only if every part is missing
 egen max_score = rowmax(test1 test2 test3)
 egen min_score = rowmin(test1 test2 test3)
 egen num_missing = rowmiss(test1 test2 test3)
 egen num_nonmiss = rownonmiss(test1 test2 test3)
+```
+
+`rowtotal()` does not propagate missing: with or without `missing`, a row with `a = 1` and `b = .` sums to 1. Summing consumption or income parts this way counts a missing part as zero, which understates welfare and overstates poverty. For a welfare aggregate, count the missing parts first, and stop or flag:
+
+```stata
+egen n_missing_parts = rowmiss(food nonfood housing)
+count if n_missing_parts > 0
+assert n_missing_parts == 0          // or flag these rows and report how many
+egen consumption = rowtotal(food nonfood housing)
 ```
 
 #### Group-wise Operations
@@ -128,23 +139,24 @@ bysort patient_id (visit_date): gen days_since_last = visit_date - visit_date[_n
 - `_merge == 3`: Successfully merged
 
 ```stata
-// One-to-one
-merge 1:1 person_id using income_data
-tab _merge
-drop if _merge != 3
+// One-to-one: state which rows you expect, and report what you drop
+merge 1:1 person_id using income_data, assert(match master)
+quietly count if _merge == 1
+display "`r(N)' persons have no income record and are dropped"
+drop if _merge == 1
 drop _merge
 
 // Many-to-one
 merge m:1 school_id using school_characteristics
 
-// Keep only matched
-merge 1:1 id using dataset2, keep(3) nogenerate
+// Every row must match: Stata stops if one does not
+merge 1:1 id using dataset2, assert(match) nogenerate
 
 // Assert merge results
 merge 1:1 id using dataset2, assert(match master) nogenerate
 
 // Keep specific variables from using
-merge 1:1 person_id using dataset2, keep(3) keepusing(income age)
+merge 1:1 person_id using dataset2, assert(match) keepusing(income age) nogenerate
 
 // Update master data
 merge 1:1 id using updates, update replace
@@ -167,9 +179,18 @@ use dataset1, clear
 gen source = 1
 append using dataset2
 replace source = 2 if missing(source)
+```
 
-// Force when variables differ
-append using dataset2, force
+When a variable is a string in one file and numeric in the other, `append` stops. Do not add `force`: it turns the string values into missing with only a note. Harmonise the type first:
+
+```stata
+use dataset2, clear
+destring zone, replace
+confirm numeric variable zone       // stops if destring left it a string
+tempfile d2
+save `d2'
+use dataset1, clear
+append using `d2'
 ```
 
 ---
@@ -257,9 +278,10 @@ keep if age >= 18 & age <= 65
 keep in 1/100
 
 // Duplicates
-duplicates drop
-duplicates drop id year, force
+duplicates drop                              // Drops rows equal in every variable
+isid id year revenue                         // Stops if revenue ties within id and year
 bysort id year (revenue): keep if _n == _N   // Keep highest revenue
+isid id year
 
 // Temporary subset without modifying data
 preserve
@@ -368,14 +390,17 @@ sort id wave
 ```stata
 duplicates report id year
 duplicates tag id year, gen(dup_tag)
-list if dup_tag > 0
-bysort id year: keep if _n == 1              // Keep first
+count if dup_tag > 0                         // Rows that share id and year
+isid id year revenue                         // The rule below must pick one row
 bysort id year (revenue): keep if _n == _N   // Keep highest
+isid id year
 ```
+
+When rows tie on the key, keeping "the first" or `duplicates drop ..., force` keeps an arbitrary row, and the result can change between runs. Sort on a key that is unique, and check it with `isid`, before you keep one row per group. `sort id year, stable` keeps the current order of ties, and `set sortseed 20261204` fixes the order Stata gives them; neither makes the choice meaningful.
 
 ### Dummy Variables
 ```stata
 tab region, gen(region_)       // Creates region_1, region_2, ...
-gen high_income = (income > 50000)
+gen high_income = (income > 50000) if !missing(income)
 gen female = (gender == 2)
 ```
