@@ -15,7 +15,7 @@
 
 ```stata
 ssc install xtabond2, replace
-ssc install ranktest          * Required dependency
+ssc install ranktest          // Required dependency
 
 * Verify installation
 webuse abdata, clear
@@ -33,9 +33,9 @@ Standard FE estimation with a lagged dependent variable produces **Nickell bias*
 ```stata
 * Demonstrate bias bounds
 xtset id t
-xtreg y L.y, fe                              * Biased downward
-reg y L.y                                     * Biased upward
-xtabond2 y L.y, gmm(L.y, lag(2 3)) robust    * Should fall between
+xtreg y L.y, fe                              // Biased downward
+reg y L.y                                     // Biased upward
+xtabond2 y L.y, gmm(L.y, lag(2 3)) robust    // Should fall between
 ```
 
 ---
@@ -132,9 +132,9 @@ xtabond2 y L.y x1 x2 x3, ///
 ### The lag() Option
 
 ```stata
-gmm(L.y, lag(2 .))    * Lags 2 through all available
-gmm(L.y, lag(2 3))    * Only lags 2 and 3
-gmm(L.y, lag(1 4))    * Lags 1 through 4
+gmm(L.y, lag(2 .))    // Lags 2 through all available
+gmm(L.y, lag(2 3))    // Only lags 2 and 3
+gmm(L.y, lag(1 4))    // Lags 1 through 4
 ```
 
 Without collapse, instrument count grows quadratically with T (one column per variable per time period per lag).
@@ -142,11 +142,11 @@ Without collapse, instrument count grows quadratically with T (one column per va
 ### The equation() Suboption
 
 ```stata
-gmm(L.y, lag(2 .) equation(diff))    * First-differences equation only
-gmm(L.y, lag(2 .) equation(level))   * Levels equation only
-gmm(L.y, lag(2 .) equation(both))    * Both (system GMM default)
-iv(x, equation(diff))                * Standard IV for diff equation only
-iv(x)                                * Default is equation(both)
+gmm(L.y, lag(2 .) equation(diff))    // First-differences equation only
+gmm(L.y, lag(2 .) equation(level))   // Levels equation only
+gmm(L.y, lag(2 .) equation(both))    // Both (system GMM default)
+iv(x, equation(diff))                // Standard IV for diff equation only
+iv(x)                                // Default is equation(both)
 ```
 
 ### Mixed Instrument Example
@@ -181,7 +181,7 @@ assert e(j) <= e(N_g)
 ### Limiting Lag Depth
 
 ```stata
-gmm(L.y, lag(2 3))    * Only lags 2 and 3 (instead of lag(2 .))
+gmm(L.y, lag(2 3))    // Only lags 2 and 3 (instead of lag(2 .))
 ```
 
 ### The collapse Option
@@ -236,7 +236,7 @@ xtabond2 y L.y x, ///
 
 **One-step** (default): Fixed weighting matrix. Faster, more robust in finite samples.
 
-**Two-step**: Optimal weighting matrix from first-step residuals. Asymptotically efficient but SEs are downward-biased in small samples -- requires Windmeijer correction via `small`.
+**Two-step**: Optimal weighting matrix from first-step residuals. Asymptotically efficient but SEs are downward-biased in small samples -- requires the Windmeijer correction, which `twostep robust` applies. `small` does not correct the SEs: it reports small-sample t and F statistics instead of z and Wald chi-squared.
 
 **Best practice -- use two-step with Windmeijer correction**:
 
@@ -247,19 +247,19 @@ xtabond2 y L.y x, ///
     robust twostep small
 ```
 
-Typical pattern: coefficients similar across one-step/two-step; uncorrected two-step SEs are smaller (biased); `small` correction brings them to comparable levels.
+Typical pattern: coefficients similar across one-step/two-step; uncorrected two-step SEs (`twostep` with no `robust`) are smaller (biased); the Windmeijer correction of `twostep robust` brings them to comparable levels.
 
 ---
 
 ## Standard Errors
 
-**Always use `robust twostep small`**:
+**Always use `robust twostep`** (the Windmeijer correction), with `small` for small-sample t and F statistics:
 
 | Type | Syntax | Notes |
 |------|--------|-------|
 | Conventional | (no options) | Not recommended; assumes homoskedasticity |
 | Robust | `robust` | Sandwich estimator; standard in applied work |
-| Windmeijer-corrected | `robust twostep small` | Essential for two-step; typically inflates SE by 10-40% |
+| Windmeijer-corrected | `robust twostep` | Essential for two-step; typically inflates SE by 10-40% |
 | Cluster-robust | `robust cluster(group_var)` | Rarely needed; panel structure already handles within-unit correlation |
 
 ---
@@ -432,7 +432,7 @@ Why: System GMM (efficient), limited lags with collapse (avoids proliferation), 
 
 ### Common Mistakes
 
-**DON'T**: Use `lag(2 .)` without collapse; ignore AR(2) test; omit `robust`; use two-step without `small`; trust Hansen p > 0.90.
+**DON'T**: Use `lag(2 .)` without collapse; ignore AR(2) test; omit `robust`; use two-step without `robust` (no Windmeijer correction); trust Hansen p > 0.90.
 
 **DO**: Always `robust twostep small`; keep instruments < groups; use `collapse`; limit lag depth; report all diagnostics.
 
@@ -468,7 +468,7 @@ xtabond2 y L(1/2).y x, gmm(L.y, lag(3 4)) iv(x) robust
 ```stata
 * Reduce instruments; move suspect exogenous vars to gmm()
 xtabond2 y L.y x, gmm(L.y, lag(2 3) collapse) iv(x) robust
-xtabond2 y L.y x z, gmm(L.(y x)) iv(z) robust   * Treat x as endogenous
+xtabond2 y L.y x z, gmm(L.(y x)) iv(z) robust   // Treat x as endogenous
 ```
 
 ### Hansen Test Too High (p > 0.90)
@@ -497,7 +497,7 @@ drop if sd_y == 0
 Use system GMM, reduce instruments, check first-stage relevance:
 ```stata
 reg L.y L2.y L3.y x
-test L2.y L3.y    * F > 10 suggests reasonable instruments
+test L2.y L3.y    // F > 10 suggests reasonable instruments
 ```
 
 ### Insufficient Observations
