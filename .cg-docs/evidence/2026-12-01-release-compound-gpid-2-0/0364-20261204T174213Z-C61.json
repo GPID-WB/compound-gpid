@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C61",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "uvx --offline pytest -q tests/packs/test_lang_stata.py -k niche_files_kept",
+  "command-digest": "sha256:db42327318a842da71237ddb8ef30239769f221fe4b55144e8ad70eda71c12dc",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:eaf6317b26f89999f5444d205295c0a9cbf97845f7c73dbf0dbf9fb65f15ddc1",
+    "lines": 2,
+    "bytes": 113
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "63cca598",
+  "state": "sha256:57267aab8acbde97386bc5160824bce0078c9166d21adf7f1010641e8328d8f3",
+  "time": "2026-12-04T17:42:13Z"
+}

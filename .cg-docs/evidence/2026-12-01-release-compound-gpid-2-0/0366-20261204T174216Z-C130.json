@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C130",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "uvx --offline pytest -q tests/packs/test_lang_stata.py -k code_blocks_pass_repro_and_guard",
+  "command-digest": "sha256:1163536ad17b233d9422a30ef6a05f67d27e59cd98eb315883be85e26189dabe",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:ffb5fe2d784da4b4e92d6b6a60012e7bd6539f9c802a6637f89d777f8eae3357",
+    "lines": 2,
+    "bytes": 113
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "63cca598",
+  "state": "sha256:57267aab8acbde97386bc5160824bce0078c9166d21adf7f1010641e8328d8f3",
+  "time": "2026-12-04T17:42:16Z"
+}
