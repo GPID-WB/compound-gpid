@@ -183,41 +183,41 @@ reghdfe y treatment controls, absorb(school year) vce(cluster district_id)
 Patterns that produce wrong results without erroring. Review this list whenever
 reading or writing Stata code.
 
-### 6.1 `=` vs `==` in `if` Conditions
+### 6.1 Missing Values in Comparisons
 
-`=` is assignment; in some Stata contexts an `if (x = 0)` expression evaluates
-to 0 (false) for all observations, silently producing all-missing results.
-
-```stata
-* WRONG
-generate flag = 1 if (income = 0)
-keep if (country = "USA")
-
-* RIGHT
-generate flag = 1 if (income == 0)
-keep if (country == "USA")
-```
-
-### 6.2 String vs Numeric Type Confusion
-
-Stata does not error when you compare a string variable to a number or vice
-versa — it silently produces no matches.
+Stata counts a missing value as larger than any number. A condition such as
+`income > 50000` is true for every row where `income` is missing, so the row
+is flagged, kept or counted with no error.
 
 ```stata
-* Check storage type before writing conditions
-describe country_code year
-codebook country_code year
+* WRONG — rows with missing income get rich = 1
+generate rich = 1 if income > 50000
 
-* WRONG — country_code stored as string "840"
-keep if country_code == 840
-
-* WRONG — year stored as numeric 2022
-keep if year == "2022"
-
-* RIGHT
-keep if country_code == "840"    // string variable
-keep if year == 2022             // numeric variable
+* RIGHT — exclude missing in every > or >= comparison
+generate rich = 1 if income > 50000 & !missing(income)
+count if income > 50000 & !missing(income)
 ```
+
+Two mistakes often listed here are not silent: `if (income = 0)` stops with
+r(198), and comparing a string variable with a number stops with r(109).
+
+### 6.2 Float Precision
+
+`generate` stores a `float` by default, which holds about 7 digits. IDs above
+16,777,216 collide, money loses cents, and times lose seconds, with no error.
+A float also differs from the decimal it shows, so `share == 0.1` finds no
+row when `share` is a float.
+
+```stata
+* RIGHT — IDs, money and times as double (or long), then check the key
+generate double pid = hhid * 100 + member
+isid pid
+
+* RIGHT — compare a float with the float of the decimal
+count if share == float(0.1)
+```
+
+Put `set type double` at the top of a do-file to make `double` the default.
 
 ### 6.3 `replace` Without a Units Comment
 
@@ -315,24 +315,30 @@ local analysis_var "income"
 local year 2022
 
 * Acceptable global use: root paths only, in master do-files only
-// master.do:
-global project_root "C:/Users/myname/project"
+// master.do, run from the project folder:
+global project_root "`c(pwd)'"
 ```
 
 ### 6.8 Missing `set more off` and `version`
 
 Do-files without `set more off` pause for user input when run unattended.
 Missing `version` means behavior can change silently when Stata is upgraded.
+A do-file that starts with `clear all` and `use`, with no `version` line, is
+the wrong pattern.
 
 ```stata
-* WRONG
-clear all
-use "data/myfile.dta", clear
-
-* RIGHT — every production do-file starts with these
-version 17
+* RIGHT — every do-file starts with these
+version 19
 set more off
 set linesize 120
+```
+
+Only the master do-file clears the session. In a sub do-file, `clear all` and
+`macro drop _all` delete the master's path globals and the programs it loaded.
+
+```stata
+* master.do only
+version 19
 clear all
 macro drop _all
 ```
@@ -342,12 +348,13 @@ macro drop _all
 Stata errors if the log file already exists — which it always does after the
 first run — unless a mode is specified.
 
-```stata
-* WRONG — errors on second run
-log using "output/analysis.log"
+`log using "output/analysis.log"` with no mode is the wrong pattern: it errors
+on the second run.
 
+```stata
 * RIGHT
-capture log close
+version 19
+log close _all
 log using "output/analysis.log", replace text
 // ... do-file body ...
 log close
@@ -454,19 +461,18 @@ regress y treat x1 x2 x3           // p = 0.04 ← "use this one"
 
 ### 6.15 Missing Values in Inequality Measures
 
-Some inequality commands silently drop missings; others treat them as zeros,
-producing wildly wrong Gini coefficients or other inequality indices.
+`ineqdeco` excludes incomes of zero or less from its calculations, with no
+error, so its indices describe a smaller sample than the one you passed.
+`ineqdec0` keeps them, and reports only the indices that are defined for zero
+and negative values (see `help ineqdeco`). Missing values are excluded by both.
 
 ```stata
-* WRONG — behavior with missing values is command-dependent
-ineqdeco income
-
-* RIGHT — always restrict to non-missing observations explicitly
-ineqdeco income if !missing(income) [pw=weight]
-
-* BETTER — assert no missings in the analysis sample
-assert !missing(income) if in_sample == 1
+* RIGHT — state the sample: assert incomes are positive and not missing
+assert income > 0 & !missing(income) if in_sample == 1
 ineqdeco income if in_sample == 1 [pw=weight]
+
+* RIGHT — when zero or negative incomes belong in the sample
+ineqdec0 income if in_sample == 1 [pw=weight]
 ```
 
 ### 6.16 `bysort` Without a Secondary Sort Variable
@@ -503,13 +509,13 @@ Any command that uses Stata's random number generator (RNG) — `runiform()`,
 `permute` — produces different results on every run unless the seed is explicitly
 set beforehand.
 
-```stata
-* WRONG — different results every run
-gen assignment = runiform() < 0.5
-bootstrap, reps(500): regress y x
-sample 10
+A draw with no seed set before it, such as `gen assignment = runiform() < 0.5`,
+`bootstrap, reps(500): regress y x` or `sample 10`, gives different results
+every run.
 
+```stata
 * RIGHT — set seed before any random process
+version 19
 set seed 20240301              // date-based seeds are readable and memorable
 gen assignment = runiform() < 0.5
 
@@ -522,6 +528,7 @@ sample 10
 
 ```stata
 * In a loop — reset the seed at the start of the full loop, not inside it
+version 19
 set seed 99999
 forvalues i = 1/100 {
     simulate, reps(200): regress y x
