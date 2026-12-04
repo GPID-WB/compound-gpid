@@ -51,9 +51,9 @@ query graphics                    // Check current scheme
 ### Profile Setup
 
 Create a `profile.do` to set preferences automatically:
-- Windows: `C:\Users\[username]\ado\profile.do`
-- Mac: `~/Library/Application Support/Stata/ado/profile.do`
-- Linux: `~/.stata/ado/profile.do`
+- Windows: `<home>\ado\profile.do`
+- Mac: `<home>/Library/Application Support/Stata/ado/profile.do`
+- Linux: `<home>/.stata/ado/profile.do`
 
 ```stata
 // Contents of profile.do:
@@ -388,7 +388,7 @@ twoway (scatter price mpg if foreign==0) ///
 
 ### Method 1: Scheme File
 
-Scheme files are `.scheme` text files in `~/ado/plus/s/`. They inherit from existing schemes:
+Scheme files are `.scheme` text files in the `s/` folder of the PLUS folder (`sysdir` shows where it is). They inherit from existing schemes:
 
 ```
 #include s2color

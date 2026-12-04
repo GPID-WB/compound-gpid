@@ -51,8 +51,8 @@ github update gtools
 ### Manual
 
 ```stata
-sysdir             // Find PLUS directory (usually ~/ado/plus/)
-* Copy .ado/.sthlp files to ~/ado/plus/[first-letter]/
+sysdir             // Find PLUS directory (usually <home>/ado/plus/)
+* Copy .ado/.sthlp files to <home>/ado/plus/[first-letter]/
 discard            // Reload after copying
 ```
 

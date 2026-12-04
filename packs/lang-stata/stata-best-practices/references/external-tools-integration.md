@@ -692,8 +692,7 @@ forvalues i = 1/10 {
 ### System Information
 
 ```stata
-display "`c(username)'"
-display "`c(hostname)'"
+* c(username) and c(hostname) name a person and a computer: keep them out of the log
 display "`c(pwd)'"
 display "`c(os)'"
 ```
