@@ -56,7 +56,7 @@ from gpid_api.routers import poverty, inequality, health
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup and shutdown lifecycle."""
-    logger.info("Starting GPID API", version=settings.version)
+    logger.info("Starting GPID API {}", settings.version)
     # Load reference data, warm caches, open DB connections
     app.state.ppp_factors = load_ppp_reference()
     yield
@@ -94,7 +94,8 @@ from typing import Annotated
 class PovertyRequest(BaseModel):
     country: Annotated[str, Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")]
     year: Annotated[int, Field(ge=1990, le=2030)]
-    poverty_line: Annotated[float, Field(gt=0, le=100, default=2.15)]
+    # <poverty_line>: <ppp_year> PPP dollars per person per day; no default, the caller names it
+    poverty_line: Annotated[float, Field(gt=0)]
     welfare_type: str = "consumption"
 
     @field_validator("welfare_type")
@@ -108,7 +109,8 @@ class PovertyRequest(BaseModel):
     model_config = {"json_schema_extra": {"example": {
         "country": "ETH",
         "year": 2022,
-        "poverty_line": 2.15,
+        # <poverty_line>: <ppp_year> PPP dollars per person per day
+        "poverty_line": <poverty_line>,
         "welfare_type": "consumption",
     }}}
 ```
@@ -116,7 +118,6 @@ class PovertyRequest(BaseModel):
 ```python
 # src/gpid_api/models/responses.py
 from pydantic import BaseModel
-from typing import Optional
 
 
 class PovertyEstimate(BaseModel):
@@ -127,8 +128,8 @@ class PovertyEstimate(BaseModel):
     poverty_gap: float
     severity: float
     n_observations: int
-    currency: str = "2017 PPP USD"
-    notes: Optional[str] = None
+    welfare_unit: str  # "<ppp_year> PPP dollars per person per day", from the line used; no default
+    notes: str | None = None
 
 
 class PovertyResponse(BaseModel):
@@ -189,7 +190,7 @@ async def estimate_poverty(
     _: None = Depends(require_api_key),   # auth dependency
 ) -> PovertyResponse:
     """Compute headcount ratio, poverty gap, and severity for a country-year."""
-    logger.info("Poverty estimate request", country=request.country, year=request.year)
+    logger.info("Poverty estimate request: country={} year={}", request.country, request.year)
 
     # Let domain exceptions propagate to app-level exception handlers (see §8)
     result = poverty_calc.compute_fgt(
@@ -213,7 +214,9 @@ async def list_countries() -> list[str]:
 
 ```python
 # src/gpid_api/dependencies.py
-from fastapi import Depends, HTTPException, Request, Security, status
+import secrets
+
+from fastapi import HTTPException, Request, Security, status
 from fastapi.security import APIKeyHeader
 
 from gpid_api.config import settings
@@ -221,8 +224,9 @@ from gpid_api.config import settings
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
-async def require_api_key(api_key: str = Security(api_key_header)) -> None:
-    if api_key != settings.api_key:
+async def require_api_key(supplied: str | None = Security(api_key_header)) -> None:
+    expected = settings.api_token.get_secret_value()
+    if supplied is None or not secrets.compare_digest(supplied, expected):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid or missing API key",
@@ -240,6 +244,7 @@ async def get_ppp_data(request: Request) -> dict:
 
 ```python
 # src/gpid_api/config.py
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -251,7 +256,8 @@ class Settings(BaseSettings):
     )
 
     version: str = "0.1.0"
-    api_key: str                    # required — no default, must be in env
+    api_token: SecretStr            # from API_TOKEN; no default; hidden in logs and reprs
+    upstream_url: str               # from UPSTREAM_URL: the data API the endpoints call
     data_path: str = "data/"
     log_level: str = "INFO"
     max_page_size: int = 1000
@@ -261,11 +267,15 @@ settings = Settings()   # instantiated once at module import
 ```
 
 ```bash
-# .env (never committed to git)
-API_KEY=your-secret-key-here
+# .env: read by Settings, never committed; commit a .env.example with the names and no values
+API_TOKEN=
+UPSTREAM_URL=
 DATA_PATH=/mnt/gpid/data
 LOG_LEVEL=DEBUG
 ```
+
+Addresses and credentials live in the environment, never in code: the code reads `settings`,
+which reads the environment and `.env`.
 
 ---
 
@@ -274,18 +284,25 @@ LOG_LEVEL=DEBUG
 Use `async def` for endpoints. Use `asyncio` for concurrent I/O. Do not block
 the event loop with CPU-bound or synchronous I/O operations.
 
+httpx follows no redirect by default, and `raise_for_status()` raises on a
+redirect, a 4xx or a 5xx (measured, httpx 0.28.1). Call it on every response
+before reading its body; give the client `follow_redirects=True` only when the
+upstream API redirects.
+
 ```python
 import asyncio
 import httpx
 from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, Request
-from loguru import logger
+
+from gpid_api.config import settings
 
 
-# Create the shared HTTP client once in lifespan — never once per request
+# Create the shared HTTP client once in lifespan — never once per request.
+# The address comes from settings (UPSTREAM_URL), so the code holds none.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.http_client = httpx.AsyncClient(timeout=10.0)
+    app.state.http_client = httpx.AsyncClient(base_url=settings.upstream_url, timeout=10.0)
     yield
     await app.state.http_client.aclose()
 
@@ -305,7 +322,8 @@ def get_data_sync():
 @router.get("/data")
 async def get_data(request: Request):
     client: httpx.AsyncClient = request.app.state.http_client
-    response = await client.get("https://api.external.org/data")
+    response = await client.get("/data")
+    response.raise_for_status()   # an error page is never read as data
     return response.json()
 
 
@@ -313,12 +331,14 @@ async def get_data(request: Request):
 @router.get("/combined")
 async def get_combined(country: str, year: int, request: Request):
     client: httpx.AsyncClient = request.app.state.http_client
-    base = "https://internal-api.gpid.org"
+    query = {"country": country, "year": year}
 
     poverty_resp, inequality_resp = await asyncio.gather(
-        client.get(f"{base}/poverty?country={country}&year={year}"),
-        client.get(f"{base}/inequality?country={country}&year={year}"),
+        client.get("/poverty", params=query),
+        client.get("/inequality", params=query),
     )
+    poverty_resp.raise_for_status()
+    inequality_resp.raise_for_status()
 
     return {
         "poverty":    poverty_resp.json(),
@@ -349,7 +369,7 @@ _process_pool = ProcessPoolExecutor()   # create once at module level, reuse
 
 @router.post("/compute-heavy")
 async def compute_heavy(request: HeavyRequest):
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(_process_pool, heavy_cpu_computation, request.data)
     return {"result": result}
     # NOTE: for sustained heavy workloads, prefer a task queue (Celery, RQ)
@@ -394,6 +414,8 @@ async def insufficient_sample_handler(request: Request, exc: InsufficientSampleE
 # tests/conftest.py
 import pytest
 from fastapi.testclient import TestClient
+
+from gpid_api.config import settings
 from gpid_api.main import create_app
 
 @pytest.fixture(scope="session")
@@ -404,18 +426,21 @@ def client():
 
 @pytest.fixture
 def auth_headers():
-    return {"X-API-Key": "test-key"}
+    # the token the app reads from the environment (API_TOKEN), never one typed here
+    return {"X-API-Key": settings.api_token.get_secret_value()}
 ```
 
 ```python
 # tests/test_poverty.py
 from fastapi import status
 
+LINE = 40  # a made-up line: these tests check the API's answers, not an estimate
 
-def test_poverty_estimate_returns_200(client, auth_headers):
+
+def test_poverty_estimate_succeeds(client, auth_headers):
     response = client.post(
         "/poverty/estimate",
-        json={"country": "ETH", "year": 2022, "poverty_line": 2.15},
+        json={"country": "ETH", "year": 2022, "poverty_line": LINE},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_200_OK
@@ -426,7 +451,7 @@ def test_poverty_estimate_returns_200(client, auth_headers):
 def test_unknown_country_returns_404(client, auth_headers):
     response = client.post(
         "/poverty/estimate",
-        json={"country": "ZZZ", "year": 2022},
+        json={"country": "ZZZ", "year": 2022, "poverty_line": LINE},
         headers=auth_headers,
     )
     assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -435,7 +460,7 @@ def test_unknown_country_returns_404(client, auth_headers):
 def test_missing_api_key_returns_403(client):
     response = client.post(
         "/poverty/estimate",
-        json={"country": "ETH", "year": 2022},
+        json={"country": "ETH", "year": 2022, "poverty_line": LINE},
     )
     assert response.status_code == status.HTTP_403_FORBIDDEN
 
@@ -443,8 +468,8 @@ def test_missing_api_key_returns_403(client):
 def test_invalid_year_rejected(client, auth_headers):
     response = client.post(
         "/poverty/estimate",
-        json={"country": "ETH", "year": 1800},   # before valid range
+        json={"country": "ETH", "year": 1800, "poverty_line": LINE},   # before valid range
         headers=auth_headers,
     )
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 ```
