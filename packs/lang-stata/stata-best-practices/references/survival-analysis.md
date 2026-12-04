@@ -274,8 +274,9 @@ stsplit period, at(0 100 200 300)
 // Split into equal intervals
 stsplit interval, every(50)
 
-// Inspect split data
-list studytime died _t0 _t period in 1/20, sepby(studytime)
+// Inspect split data: the number of records and the ranges of the intervals
+count
+summarize _t0 _t period
 
 // Create time-varying covariate
 gen age_current = age + _t/365.25
