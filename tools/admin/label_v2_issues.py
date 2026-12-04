@@ -8,7 +8,8 @@
   --check-dates            C87: a listing imported after the send holds the plan's dates and no order
 
 RAW is the response of the connector's `task.get_many`, projected to the fields used here:
-{"tasks": [{"id", "name", "tags", "start_date", "due_date", "fields", "text"}]}, dates in ms since 1970. A task with no start or no due date is kept with null, which --payload fills.
+{"tasks": [{"id", "name", "tags", "start_date", "due_date", "fields", "text"}]}, dates in ms since 1970.
+A task with no start or no due date is kept with null, which --payload fills.
 """
 import argparse
 import datetime

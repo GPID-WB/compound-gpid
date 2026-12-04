@@ -18,6 +18,7 @@ Usage, with the interpreter that ~/.cg/launcher.json records as <python>:
   "<python>" cg.py repro --report REPORT [--project PATH]
   "<python>" cg.py scope --report REPORT [--project PATH]
   "<python>" cg.py claims --report REPORT [--project PATH]
+  "<python>" cg.py check-push [--against REMOTE-BRANCH] [--project PATH]
   "<python>" cg.py verifiers PLAN|REPORT|SOLUTION --stage STAGE [--json] [--project PATH]
   "<python>" cg.py conformance PLAN|REPORT|SOLUTION [--stage STAGE] [--verifier NAME --verdict VERDICT
                       --review independent|self-review [--finding "POINTER: WHAT"]... [--note TEXT]] [--json]
@@ -2289,6 +2290,45 @@ def cmd_scope(args) -> int:
     return 1 if found else 0
 
 
+# What check-push names in a push (R107): a file of data, and an added line with an email address or a token.
+DATA_SUFFIXES = (".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav")
+PUSHED_LINES = {"email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
+                "token": r"\b(?:gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|"
+                         r"sk-[\w-]{20,}|AIza[\w-]{35}|pk_\d+_[A-Z0-9]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
+
+
+def cmd_check_push(args) -> int:
+    """Search what a push adds to its remote branch (R107): a file with a data suffix or that the data rules name,
+    whose lines it never reads, and an added line with an email address or a token. It prints where and of what kind,
+    never the text, and skips the records under .cg-docs/approvals/, which name the approver by design."""
+    project = project_from(args.project)
+    if project is None:
+        return 2
+    against, rules = args.against or "@{upstream}", data_rules(project)
+    if git(project, "rev-parse", "--verify", "--quiet", against + "^{commit}") is None:
+        print(f"no branch to compare with ({against}); give the remote branch with --against, such as origin/v2")
+        return 2
+    added = f"{against}...HEAD"
+    names = [n for n in (git(project, "diff", "--name-only", "--no-renames", "--diff-filter=d", added) or "").split("\n") if n]
+    found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES)]
+    found += [f"{n}: data rule" for n in names if any(within(n, rule) for rule in rules)]
+    scanned = {n for n in names if not any(f.startswith(n + ": ") for f in found) and not (
+        re.fullmatch(r"\.cg-docs/approvals/[^/]+\.json", n) and record_at(project / n))}
+    name, at, left = None, 0, 0
+    for line in (git(project, "diff", "-U0", "--no-color", "--no-renames", added) or "").split("\n"):
+        hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+        if left and line[:1] == "+":
+            found += [f"{name}:{at}: {kind}" for kind, rx in PUSHED_LINES.items()
+                      if name in scanned and re.search(rx, line)]
+            at, left = at + 1, left - 1
+        elif hunk:
+            at, left = int(hunk[1]), int(hunk[2] or 1)
+        elif line.startswith("+++ "):
+            name = line[6:] if line.startswith("+++ b/") else None
+    print("\n".join(found) or f"ok: {len(names)} files the push adds, none of data, no address, no token")
+    return 1 if found else 0
+
+
 def cmd_claims(args) -> int:
     """Hold what the plan and the work report name to the project and its records (#231). Of P7, in the work report: a
     file or a record it names that is not there, or a line past the end of its file; a file its Changed table names that
@@ -3174,6 +3214,10 @@ def main(argv=None) -> int:
         command = sub.add_parser(name, help=text)
         command.add_argument("--report", required=True, help="the work report the change belongs to")
         command.add_argument("--project", default=".")
+    push = sub.add_parser("check-push", help="name what a push adds that may not leave: a data file, an email address, "
+                                             "a token")
+    push.add_argument("--against", help="the remote branch, such as origin/v2; by default the branch's upstream")
+    push.add_argument("--project", default=".")
     verifiers = sub.add_parser("verifiers", help="print the verifiers that check an artifact at a stage, each with "
                                                  "its kickoff")
     conformance = sub.add_parser("conformance", help="record the verdict of a verifier, or list the verdicts on an "
@@ -3203,7 +3247,8 @@ def main(argv=None) -> int:
     commands = {"doctor": cmd_doctor, "status": cmd_status, "new": cmd_new, "packs": cmd_packs, "setup": cmd_setup,
                 "validate": cmd_validate, "approve": cmd_approve, "tier": cmd_tier, "evidence": cmd_evidence,
                 "guard": cmd_guard, "repro": cmd_repro, "scope": cmd_scope, "claims": cmd_claims,
-                "verifiers": cmd_verifiers, "conformance": cmd_conformance, "route": cmd_route}
+                "verifiers": cmd_verifiers, "conformance": cmd_conformance, "route": cmd_route,
+                "check-push": cmd_check_push}
     return commands[args.command](args)
 
 
