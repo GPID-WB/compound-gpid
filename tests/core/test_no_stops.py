@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from test_artifacts import PLAN, PLAN_BODY, env, front  # noqa: F401  (env is a fixture)
+from test_artifacts import PLAN, PLAN_BODY, env, front
 from test_work import git
 
 SUFFIXES = [".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav"]

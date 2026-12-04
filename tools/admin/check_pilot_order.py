@@ -15,10 +15,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from label_v2_issues import PLAN, REPO, ROOT, plan_dates  # noqa: E402
+from label_v2_issues import PLAN, REPO, ROOT, plan_dates
 
 sys.path.insert(0, str(ROOT / "packs" / "core" / "cg" / "scripts"))
-import cg  # noqa: E402
+import cg
 
 PILOT = 243
 PILOT_SLICES = {f"S{n}" for n in [*range(2, 17), *range(28, 37)]}  # R53: the slices done before the pilot
