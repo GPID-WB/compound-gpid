@@ -18,6 +18,12 @@
       "version": "1.99.0.9000",
       "source": "./packs/lang-r",
       "description": "R skills: base style, collapse, data.table, tidyverse, analytical work, packages and pipelines, testthat, and World Bank charts."
+    },
+    {
+      "name": "lang-stata",
+      "version": "1.99.0.9000",
+      "source": "./packs/lang-stata",
+      "description": "Stata skills: the version setting, base rules for do-files, and a check that reads the Stata log."
     }
   ]
 }
