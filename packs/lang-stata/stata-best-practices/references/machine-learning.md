@@ -11,6 +11,9 @@ Stata provides built-in lasso, elastic net, and cross-validation, plus user-writ
 ### Basic Lasso Commands
 
 ```stata
+version 19
+set seed 12345
+
 // Linear lasso
 lasso linear price mpg weight length headroom trunk gear_ratio ///
     turn displacement
@@ -26,6 +29,9 @@ lasso poisson count_var predictor1 predictor2 predictor3
 ### Lambda Selection Methods
 
 ```stata
+version 19
+set seed 12345
+
 // Cross-validation (default, usually best)
 lasso linear price mpg weight length headroom, selection(cv)
 
@@ -45,6 +51,8 @@ lasso linear price mpg weight length, lambda(0.1 0.5 1 5 10 50 100)
 ### Viewing Lasso Results
 
 ```stata
+version 19
+set seed 12345
 lasso linear price mpg weight length headroom trunk gear_ratio
 
 lassocoef                        // Coefficients at selected lambda
@@ -60,6 +68,8 @@ predict price_pred_alt, lambda(0.5)  // At specific lambda
 ### Practical Example
 
 ```stata
+version 19
+set seed 12345
 webuse lbw, clear
 
 // Lasso logistic with factor variables and CV
@@ -77,6 +87,9 @@ estat classification
 Elastic net combines lasso (L1) and ridge (L2) penalties. The alpha parameter controls the mix: alpha=1 is pure lasso, alpha=0 is pure ridge.
 
 ```stata
+version 19
+set seed 12345
+
 // Default alpha grid
 elasticnet linear price mpg weight length headroom trunk
 
@@ -99,6 +112,9 @@ elasticnet linear price mpg weight length, selection(cv, alllambdas)
 ### With Lasso (Built-in)
 
 ```stata
+version 19
+set seed 12345
+
 // K-fold CV (default k=10)
 lasso linear price mpg weight length headroom, selection(cv)
 lasso linear price mpg weight length headroom, selection(cv, folds(5))
@@ -111,8 +127,11 @@ lassoknots, display(nonzero)  // Lambda that minimized CV error
 ### Manual Cross-Validation
 
 ```stata
+version 19
 set seed 12345
-generate fold = mod(_n, 5) + 1
+// Random folds: mod(_n, 5) would follow the row order, and the seed would do nothing
+generate double u = runiform()
+xtile fold = u, nquantiles(5)
 
 forvalues k = 1/5 {
     quietly regress price mpg weight if fold != `k'
@@ -125,6 +144,8 @@ forvalues k = 1/5 {
 ### Lasso Goodness-of-Fit
 
 ```stata
+version 19
+set seed 12345
 lasso linear price mpg weight length headroom trunk
 lassogof                    // In-sample fit
 lassogof, postselection     // Post-selection OLS fit
@@ -162,18 +183,21 @@ estimates stats model1 model2 model3
 
 ### Double Selection for Inference
 
-When you want lasso-based variable selection AND valid inference on a treatment variable, put the treatment variable outside parentheses and controls inside:
+When you want lasso-based variable selection AND valid inference on a treatment variable, use `dsregress` (double selection) or `poregress` (partialing out): the variable of interest goes in the varlist and the candidate controls go in `controls()`. In `lasso` itself, variables in parentheses are not the controls to select from: they are always kept in the model.
 
 ```stata
 // Interested in effect of foreign on price; uncertain about controls
-lasso linear price foreign (mpg weight length headroom trunk ///
+dsregress price foreign, controls(mpg weight length headroom trunk ///
     gear_ratio turn displacement)
-lassocoef
+lassoinfo
 ```
 
 ### Post-Selection Inference
 
 ```stata
+version 19
+set seed 12345
+
 // After lasso, refit with OLS for valid standard errors
 lasso linear price mpg weight length headroom trunk
 lassocoef, display(nonzero)
@@ -187,6 +211,8 @@ lassogof, postselection
 ### Variable Selection with Interactions
 
 ```stata
+version 19
+set seed 12345
 webuse lbw, clear
 lasso logit low age lwt i.race smoke ptl ht ui ///
     c.age#c.lwt c.age#i.race c.lwt#i.race, selection(cv)
@@ -197,26 +223,7 @@ lassocoef, display(nonzero)
 
 ## Classification and Regression Trees (CART)
 
-Stata does not have built-in CART. User-written packages are available:
-
-```stata
-// Install (check current availability)
-ssc install tree
-
-// Classification tree
-tree classify foreign mpg weight length, prune
-
-// Regression tree
-tree regress price mpg weight length
-
-tree display    // Structure
-tree graph      // Plot
-
-// Pruning with CV
-tree regress price mpg weight length, maxdepth(10)
-tree prune, cv
-tree select optimal
-```
+Stata does not have built-in CART. The SSC package `tree` is a decision-analysis tool, not CART: do not use it for trees. The user-written `crtrees` (on SSC) fits classification and regression trees, with tree-growing, pruning and an honest tree, and random forests; read `help crtrees` for its syntax before you use it.
 
 ---
 
@@ -225,7 +232,9 @@ tree select optimal
 Requires user-written packages:
 
 ```stata
+version 19
 ssc install rforest
+set seed 12345
 
 // Classification
 rforest foreign mpg weight length headroom trunk, type(class) iter(500)
@@ -242,6 +251,8 @@ rforest price mpg weight length headroom trunk, type(reg) iter(500)
 ### Variable Importance and OOB Error
 
 ```stata
+version 19
+set seed 12345
 rforest price mpg weight length headroom trunk, type(reg) iter(500)
 
 // Variable importance
@@ -259,6 +270,7 @@ display "OOB R-squared: " e(oob_r2)
 ### Creating Splits
 
 ```stata
+version 19
 sysuse auto, clear
 
 // Random 80/20 split
@@ -287,6 +299,9 @@ label values sample samplelbl
 ### Making Predictions
 
 ```stata
+version 19
+set seed 12345
+
 // After lasso
 lasso linear price mpg weight length headroom
 predict price_lasso
@@ -332,6 +347,7 @@ summarize brier
 ### Workflow 1: Basic Lasso Prediction
 
 ```stata
+version 19
 sysuse auto, clear
 set seed 42
 generate train = runiform() <= 0.8
@@ -351,6 +367,7 @@ correlate price price_pred if !train
 ### Workflow 2: Classification Model Comparison
 
 ```stata
+version 19
 webuse lbw, clear
 set seed 2024
 generate random = runiform()
@@ -381,6 +398,7 @@ estat classification if sample == 3
 ### Workflow 3: High-Dimensional Variable Selection
 
 ```stata
+version 19
 // Simulate: 50 predictors, only 5 truly relevant
 clear all
 set seed 1234
@@ -412,6 +430,7 @@ summarize mse_lasso mse_ols   // Lasso should win
 ### Workflow 4: Elastic Net Alpha Tuning
 
 ```stata
+version 19
 sysuse auto, clear
 set seed 555
 generate train = runiform() <= 0.75
@@ -439,10 +458,13 @@ elasticnet linear price mpg weight length headroom ///
 ### Workflow 5: K-Fold Model Comparison
 
 ```stata
+version 19
 sysuse auto, clear
 set seed 100
 local K = 5
-generate fold = mod(_n - 1, `K') + 1
+// Random folds, so that the seed above decides them
+generate double u = runiform()
+xtile fold = u, nquantiles(`K')
 matrix results = J(3, `K', .)
 matrix rownames results = OLS Lasso ElasticNet
 
