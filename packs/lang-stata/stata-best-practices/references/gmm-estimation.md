@@ -169,12 +169,16 @@ scalar p_diff = chi2tail(1, diff_j)
 ### Instrument Relevance (First-Stage F-Test)
 
 ```stata
-ivregress 2sls mpg (price = length turn headroom) weight foreign
+ivregress 2sls mpg (price = length turn headroom) weight foreign, vce(robust)
 estat firststage
-// F > 10: instruments likely strong
+// Stock-Yogo critical values assume homoskedastic errors; with robust or clustered errors,
+// use the effective F of Montiel Olea and Pflueger (one endogenous regressor):
+weakivtest
 ```
 
-For `gmm`, check manually:
+The old rule "F above 10 means strong instruments" holds only under homoskedastic errors. Compare the effective F of `weakivtest` (SSC; it needs `avar`) with its critical values, and for a t-test on the IV coefficient use the tF adjustment of Lee et al. (2022): at 5%, the usual 1.96 holds only when F is above 104.7. See `packages/ivreg2.md`.
+
+For `gmm`, run the first-stage regression and its F-test yourself:
 ```stata
 regress price length turn headroom weight foreign
 test length turn headroom

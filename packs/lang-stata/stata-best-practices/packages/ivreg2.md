@@ -26,11 +26,7 @@ ssc install ftools         // Fast tools dependency
 
 ### GitHub (Latest Versions)
 
-```stata
-net install ftools, from("https://raw.githubusercontent.com/sergiocorreia/ftools/master/src/")
-net install reghdfe, from("https://raw.githubusercontent.com/sergiocorreia/reghdfe/master/src/")
-net install ivreghdfe, from("https://raw.githubusercontent.com/sergiocorreia/ivreghdfe/master/src/")
-```
+The latest versions of `ftools`, `reghdfe` and `ivreghdfe` are on GitHub, in the `src/` folder of each repository of `sergiocorreia`. Install them once, from the Stata prompt and not from a do-file, with `net install <package>, from(<the package's src folder on GitHub>)`, and pin them with `repado` (see `packages/repkit.md`).
 
 ## Basic Syntax
 
@@ -70,9 +66,9 @@ ivreghdfe mpg (price = weight length), absorb(firm year) cluster(firm)
 ivreg2 mpg foreign (price = weight length turn), first ffirst robust
 ```
 
-**First-stage F-statistic**: Rule of thumb F > 10; better to compare against Stock-Yogo critical values.
+**First-stage F-statistic**: the old rule of thumb (F above 10) and the Stock-Yogo critical values assume homoskedastic errors. With robust or clustered errors, use the effective F of Montiel Olea and Pflueger (2013): run `weakivtest` after `ivreg2` or `ivregress` (one endogenous regressor; install `weakivtest` and `avar` from SSC once, outside the do-file). For a t-test on the IV coefficient, the tF procedure of Lee, McCrary, Moreira and Porter (2022) adjusts the critical value to the first-stage F: at 5%, the usual 1.96 holds only when F is above 104.7.
 
-**Kleibergen-Paap F**: Robust version of Cragg-Donald; use when specifying `robust` or `cluster()`.
+**Kleibergen-Paap F**: Robust version of Cragg-Donald; reported with `robust` or `cluster()`, but compare it to no Stock-Yogo value. The effective F of `weakivtest` is the one with critical values for these errors.
 
 **Partial R-squared**: How much variation in endogenous variable is explained by excluded instruments after partialing out included instruments.
 
@@ -80,7 +76,7 @@ ivreg2 mpg foreign (price = weight length turn), first ffirst robust
 
 ### Stock-Yogo Critical Values
 
-Reported in output. Depend on number of endogenous variables and excluded instruments. Example (1 endogenous, 3 instruments): 10% maximal IV size ~ 16.38, 15% ~ 8.96, 20% ~ 6.66.
+Reported in output; valid under homoskedastic errors only. Depend on number of endogenous variables and excluded instruments. Example (1 endogenous, 3 instruments): 10% maximal IV size ~ 16.38, 15% ~ 8.96, 20% ~ 6.66.
 
 ### Accessing Stored Results
 
@@ -108,12 +104,17 @@ scalar ar_p = e(archi2p)    // p < 0.05: endogenous var has significant effect
 ### Weak Instrument Detection Strategy
 
 ```stata
-// Step 1: Check first-stage F
+// <tau>: 5, 10, 20 or 30, the worst-case bias of 2SLS you accept, in percent of the OLS bias
+local tau <tau>
+
+// Step 1: Effective F (Montiel Olea and Pflueger), robust to heteroskedasticity
 ivreg2 wage experience (education = parent_edu sibling_edu), first robust
-scalar f_stat = e(widstat)
+weakivtest
+scalar f_eff = r(F_eff)
+scalar f_crit = r(c_TSLS_`tau')
 
 // Step 2: If weak, use LIML and Anderson-Rubin test
-if f_stat < 10 {
+if f_eff < f_crit {
     ivreg2 wage experience (education = parent_edu sibling_edu), robust liml
     display "AR test p-value = " e(archi2p)
 }
@@ -240,11 +241,13 @@ ivreg2 y x1 (x2 = z1 z2), kclass(1.1) robust      // General k-class
 
 ### Which Estimator to Use
 
+The effective F of `weakivtest` is compared with its critical values for 2SLS (`r(c_TSLS_<tau>)`) and for LIML (`r(c_LIML_<tau>)`), at the worst-case bias `<tau>` you accept (5, 10, 20 or 30 percent of the OLS bias).
+
 | Instrument Strength | Recommended Estimator |
 |---------------------|----------------------|
-| Strong (F > 20) | 2SLS (simplest, well-known) |
-| Moderate (10 < F < 20) | LIML or Fuller(1) |
-| Weak (F < 10) | Fuller(1); report Anderson-Rubin CIs |
+| Strong (effective F above the 2SLS critical value) | 2SLS (simplest, well-known) |
+| Moderate (effective F above the LIML critical value only) | LIML or Fuller(1) |
+| Weak (effective F below both) | Fuller(1); report Anderson-Rubin CIs |
 | Heteroskedasticity matters | GMM or CUE (more efficient) |
 | Just-identified (# instr = # endog) | All equivalent; use 2SLS |
 
@@ -299,7 +302,7 @@ estimates restore _ivreg2_wage         // Reduced-form
 
 ### DO's
 
-1. **Always check first-stage F** -- Kleibergen-Paap F with robust/cluster; compare to Stock-Yogo critical values
+1. **Always check first-stage strength** -- with robust/cluster errors, the effective F of `weakivtest` against its critical values; for t-tests, the tF adjustment of Lee et al. (2022)
 2. **Use `robust` by default** -- required for valid Hansen J; ensures correct KP statistics
 3. **Test overidentifying restrictions** when possible -- report Hansen J; investigate with C-statistic via `orthog()`
 4. **Justify instruments theoretically** -- statistical tests cannot prove the exclusion restriction
@@ -310,9 +313,9 @@ estimates restore _ivreg2_wage         // Reduced-form
 ### DON'Ts
 
 1. **Don't use too many instruments** -- overfits first stage, weakens Hansen J; rule of thumb: instruments < clusters / 5
-2. **Don't ignore weak instruments** -- 2SLS severely biased when F < 10
+2. **Don't ignore weak instruments** -- 2SLS is severely biased when the effective F is below its critical value, and a t-test at 5% with 1.96 needs F above 104.7
 3. **Don't treat endogeneity test as definitive** -- low power with weak instruments
-4. **Don't include 1000s of dummies manually** -- use ivreghdfe `absorb()`
+4. **Don't include 1000s of dummies as regressors** -- use ivreghdfe `absorb()`
 5. **Don't report only IV** -- show OLS for comparison plus all diagnostics
 
 ---
@@ -322,24 +325,28 @@ estimates restore _ivreg2_wage         // Reduced-form
 ```stata
 capture program drop iv_diagnostics
 program define iv_diagnostics
-    syntax, [title(string)]
+    syntax, tau(integer) [title(string)]
     if "`title'" != "" display "`title'"
 
-    scalar kp_f = e(widstat)
     scalar hansen_p = e(jp)
     scalar endog_p = e(endogp)
 
-    display "KP F: " %6.2f kp_f ///
-        cond(kp_f > 20, " (strong)", cond(kp_f > 10, " (moderate)", " (WEAK)"))
+    * Effective F (one endogenous regressor) and its 2SLS critical value at `tau'
+    quietly weakivtest
+    scalar f_eff = r(F_eff)
+    scalar f_crit = r(c_TSLS_`tau')
+
+    display "Effective F: " %6.2f f_eff ///
+        cond(f_eff > f_crit, " (above the 2SLS critical value)", " (WEAK)")
     display "Hansen J p: " %5.3f hansen_p ///
         cond(hansen_p > 0.05, " (valid)", " (INVALID)")
     display "Endogeneity p: " %5.3f endog_p ///
         cond(endog_p < 0.05, " (endogenous, IV needed)", " (exogenous?)")
 end
 
-// Usage:
+// Usage (<tau>: 5, 10, 20 or 30, the worst-case bias of 2SLS you accept, in percent of the OLS bias):
 ivreg2 ln_wage age tenure (grade = parent_edu sibling_edu), robust first endog(grade)
-iv_diagnostics, title("Education IV Diagnostics")
+iv_diagnostics, tau(<tau>) title("Education IV Diagnostics")
 ```
 
 ---
@@ -369,7 +376,7 @@ ivreg2 y x1 (x2 = z1), fuller(1) robust first
 ivreghdfe y x1 (x2 = z1 z2), absorb(firm year) cluster(firm)
 
 // Access diagnostics
-scalar f = e(widstat)    // Kleibergen-Paap F
+scalar f = e(widstat)    // Kleibergen-Paap F (for its critical values, run weakivtest)
 scalar j = e(j)          // Hansen J
 scalar p = e(jp)         // Hansen J p-value
 ```
@@ -378,6 +385,8 @@ scalar p = e(jp)         // Hansen J p-value
 
 - Baum, Schaffer, Stillman (2007). "Enhanced routines for instrumental variables/GMM estimation and testing"
 - Stock & Yogo (2005). "Testing for Weak Instruments in Linear IV Regression"
+- Montiel Olea & Pflueger (2013). "A Robust Test for Weak Instruments" (`weakivtest`)
+- Lee, McCrary, Moreira & Porter (2022). "Valid t-Ratio Inference for IV" (tF)
 - Correia (2017). "Linear Models with High-Dimensional Fixed Effects" (reghdfe)
 
 ```stata
