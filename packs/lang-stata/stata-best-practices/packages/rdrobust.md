@@ -1,10 +1,10 @@
-# rdrobust Suite: Regression Discontinuity Design Analysis
+# rdrobust and Related Packages: Regression Discontinuity Design Analysis
 
 ## Overview
 
-The **rdrobust** suite (Calonico, Cattaneo, Titiunik) provides tools for RD estimation, bandwidth selection, visualization, and manipulation testing using local polynomial methods with robust bias-corrected inference.
+The **rdrobust** packages (Calonico, Cattaneo, Titiunik) provide tools for RD estimation, bandwidth selection, visualization, and manipulation testing using local polynomial methods with robust bias-corrected inference.
 
-### Suite Components
+### The Packages
 
 - **rdrobust**: RD treatment effect estimation with robust bias-corrected inference
 - **rdbwselect**: MSE-optimal and CER-optimal bandwidth selection
@@ -26,13 +26,12 @@ ssc install rdlocrand
 ssc install rdmulti
 ssc install rdpower
 
-* Or from GitHub (development version)
-net install rdrobust, from("https://raw.githubusercontent.com/rdpackages/rdrobust/master/stata") replace
-net install rddensity, from("https://raw.githubusercontent.com/rdpackages/rddensity/master/stata") replace
 
 * Verify
 which rdrobust
 ```
+
+The development versions are on GitHub, from the rdpackages website (see References); install from there with `net install` only when you need a fix that SSC does not have yet.
 
 ---
 
@@ -59,8 +58,7 @@ rdrobust depvar runvar [if] [in] [, options]
 | `covs(varlist)` | Covariates for adjustment |
 | `covs_drop(on\|off)` | Drop collinear covariates |
 | `fuzzy(treatvar)` | Treatment variable for fuzzy RD |
-| `cluster(varname)` | Cluster variable for robust inference |
-| `vce(type)` | `nn` (default), `hc0`, `hc1`, `hc2`, `hc3` |
+| `vce(type)` | `nn` (default), `hc0`, `hc1`, `hc2`, `hc3`; clustered: `vce(cluster clustervar)` (or `cr1`, `cr2`, `cr3` with the cluster variable); clustering is set only inside `vce()` |
 | `nnmatch(#)` | Nearest neighbors for variance estimation |
 | `level(#)` | Confidence level (default: 95) |
 | `masspoints(check\|adjust\|off)` | Mass points handling |
@@ -113,8 +111,8 @@ foreach var of varlist age income education {
 ### Cluster-Robust Inference
 
 ```stata
-rdrobust outcome running_var, cluster(cluster_id)
-rdrobust outcome running_var, covs(x1 x2) cluster(cluster_id)
+rdrobust outcome running_var, vce(cluster cluster_id)
+rdrobust outcome running_var, covs(x1 x2) vce(cluster cluster_id)
 ```
 
 ### Extracting Results
@@ -460,7 +458,7 @@ rdrobust outcome running_var, h(10 15)  // h_left=10, h_right=15
 
 **Clustering with few clusters:**
 ```stata
-rdrobust outcome running_var, cluster(cluster_id)
+rdrobust outcome running_var, vce(cluster cluster_id)
 * Rule of thumb: need at least 20-30 clusters
 ```
 
@@ -485,7 +483,7 @@ rdmc outcome running_var, c(0 50 100)                 // Multi-cutoff
 - `p(#)`: Polynomial order (default: 1)
 - `bwselect()`: `mserd` (MSE-optimal) or `cerrd` (CER-optimal)
 - `kernel()`: `triangular`, `epanechnikov`, `uniform`
-- `cluster()`: Cluster-robust SE
+- `vce(cluster clustervar)`: Cluster-robust SE
 - `covs()`: Covariate adjustment
 - `fuzzy()`: Fuzzy RD treatment variable
 
