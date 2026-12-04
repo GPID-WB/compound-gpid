@@ -3,5 +3,20 @@
     "path": "evals/planted/README.md",
     "text": "task 2.15 adds one for every other verifier",
     "reason": "the number of task 2.15 (#238) of the v2 plan, a task's place in the plan and not a poverty line"
+  },
+  {
+    "path": "packs/lang-stata/stata-best-practices/references/coding-principles.md",
+    "text": "replace price = price * 1.08",
+    "reason": "an 8% sales tax in an example on documenting units, as the next comment says; not a poverty line"
+  },
+  {
+    "path": "packs/lang-stata/stata-best-practices/references/treatment-effects.md",
+    "text": "| Variance ratio | 0.8 - 1.25 |",
+    "reason": "a band of variance ratios for covariate balance after matching; not a poverty line"
+  },
+  {
+    "path": "packs/lang-stata/stata-best-practices/packages/rdrobust.md",
+    "text": "local bw_multipliers \"0.5 0.75 1 1.25 1.5\"",
+    "reason": "multipliers of the regression discontinuity bandwidth in a sensitivity check; not a poverty line"
   }
 ]
