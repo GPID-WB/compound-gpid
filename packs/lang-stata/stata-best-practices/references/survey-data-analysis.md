@@ -32,12 +32,14 @@ svyset [pweight = sampwgt]
 * Single-stage cluster sample
 svyset psu [pweight = sampwgt], strata(stratum)
 
-* Two-stage design
-svyset psu [pweight = sampwgt], strata(stratum) || ssu
+* Two-stage design: the second stage counts only with a first-stage FPC
+svyset psu [pweight = sampwgt], strata(stratum) fpc(fpc_psu) || ssu
 
-* Three-stage design
-svyset psu [pweight = sampwgt], strata(stratum) || ssu || tsu
+* Three-stage design: each later stage needs an FPC at the stage above it
+svyset psu [pweight = sampwgt], strata(stratum) fpc(fpc_psu) || ssu, fpc(fpc_ssu) || tsu
 ```
+
+Without an FPC at the first stage, Stata treats the PSUs as drawn with replacement and ignores every later stage: the variance is the same with or without `|| ssu`, so the line suggests a design that is not used. Declare later stages only when you have the FPC of each stage above them.
 
 ### Example: NHANES
 
@@ -113,13 +115,15 @@ svyset psu [pweight = sampwgt], strata(stratum_id)
 * Single-stage clustering
 svyset school_id [pweight = student_wgt]
 
-* Multi-stage: Regions -> Households
-svyset region [pweight = hhwgt] || household
+* Multi-stage: Villages -> Households (a region is a stratum, not a PSU)
+svyset village [pweight = hhwgt], strata(region) fpc(fpc_village) || household
 
 * Three-stage: Districts -> Villages -> Households
-svyset district [pweight = hhwgt], strata(province) ///
-       || village || household
+svyset district [pweight = hhwgt], strata(province) fpc(fpc_district) ///
+       || village, fpc(fpc_village) || household
 ```
+
+The second and third stages count only when the stage above has an FPC (see the note under Common Design Patterns).
 
 ### Singleton and Certainty PSUs
 
@@ -128,9 +132,12 @@ svyset district [pweight = hhwgt], strata(province) ///
 svydescribe, single
 
 * Options for handling singletons:
-svyset psuid [pweight = finalwgt], strata(stratid) singleunit(centered)
-* Options: missing, certainty, scaled, centered (default)
+svyset psuid [pweight = finalwgt], strata(stratid) singleunit(scaled)
+* Options: missing (the default: standard errors are missing), certainty,
+* scaled, centered
 ```
+
+The default is `singleunit(missing)`, which leaves the standard errors missing. `certainty` adds no variance from those strata and understates standard errors. Prefer merging each singleton stratum with a similar one, or `scaled`, and report the choice.
 
 ---
 
@@ -147,10 +154,12 @@ svyset psu [pweight = weight], strata(stratum) fpc(fpc1)
 
 ### FPC with Sampling Rates
 
+`fpc()` takes the sampling rate directly (a number between 0 and 1), or the population size; give it by stratum.
+
 ```stata
-generate sampling_rate = 0.10
-generate fpc = _N / sampling_rate
-svyset [pweight = weight], fpc(fpc)
+* The rate of each stratum: PSUs sampled / PSUs in the stratum
+generate sampling_rate = psu_sampled / psu_total
+svyset psu [pweight = weight], strata(stratum) fpc(sampling_rate)
 ```
 
 ### Multi-Stage FPC
@@ -346,8 +355,9 @@ svyset psu [pweight = sampwgt], strata(stratum) vce(jackknife)
 ```
 
 #### Bootstrap
+Survey bootstrap needs bootstrap replicate weights, declared with `bsrweight()`; with PSUs and strata alone, `svy` cannot draw the replicates. `bsn()` is not the number of replications: it states how many bootstrap samples each mean-weight variable averages (the default is 1).
 ```stata
-svyset psu [pweight = sampwgt], strata(stratum) vce(bootstrap) bsn(500)
+svyset [pweight = finalwgt], vce(bootstrap) bsrweight(rep_wgt1-rep_wgt200)
 ```
 
 ### Using Pre-Computed Replicate Weights
@@ -371,7 +381,7 @@ svyset [pweight = finalwgt], vce(bootstrap) bsrweight(rep_wgt1-rep_wgt200)
 | Linearization | Standard design, PSU/stratum info available |
 | BRR | Exactly 2 PSUs per stratum, or pre-computed BRR weights |
 | Jackknife | Complex statistics, unequal PSUs per stratum |
-| Bootstrap | No PSU info, very complex statistics |
+| Bootstrap | Bootstrap replicate weights supplied with the data (`bsrweight()`) |
 
 ---
 
@@ -428,9 +438,10 @@ display "Sample size needed: " n_needed
 ### DHS-Style Multi-Stage Survey
 
 ```stata
-* Stratified by region/urban, two-stage (EAs then households)
+* Stratified by region/urban, two-stage (EAs then households);
+* the household stage counts because the EA stage has an FPC
 svyset ea [pweight = finalwgt], strata(stratum) fpc(fpc_ea) ///
-       || household || person, singleunit(scaled)
+       || household, singleunit(scaled)
 
 svydescribe
 
@@ -546,7 +557,7 @@ svy: mean income
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| "stratum with only one PSU" | Singleton PSU | `svyset ..., singleunit(certainty)` |
+| "stratum with only one PSU" | Singleton PSU | Merge the stratum with a similar one, or `svyset ..., singleunit(scaled)`; report the choice |
 | "sum of weights equals zero" | Missing/zero weights | Check `count if sampwgt <= 0` |
 | "missing standard error" | Singleton PSU or tiny subgroup | Check `svydescribe, single` |
 
