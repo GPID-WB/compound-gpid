@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "d=$(mktemp -d) && git -C \"$d\" init -q -b base && git -C \"$d\" -c user.name=t -c user.email=t commit -q --allow-empty -m base && git -C \"$d\" checkout -q -b work && printf \"x%sex.org\\n\" @ > \"$d/a\\\"b.md\" && printf \"h\\n\" > \"$d/q\\\"d.csv\" && git -C \"$d\" add -A && git -C \"$d\" -c user.name=t -c user.email=t ",
+  "command-digest": "sha256:0ebb89e6dc0812bc0ef2242c888fafca811c4232bb67562cd8f93f8e35707cc7",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:78ae13791cb8698a9db49240ebb6b0d55fa551fb028498d8c2a503b4f993ca02",
+    "lines": 1,
+    "bytes": 62
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bfdb5bfc",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:27:44Z"
+}

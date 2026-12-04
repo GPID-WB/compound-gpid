@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 -B -c \"import sys;sys.path[:0]=['tools/admin'];import check_pilot_order as c;g=c.cg;g.record_at=lambda p:dict(artifact='.cg-docs/work-reports/../../AGENTS.md',kind='final-reply',confirms=1>0);g.section=lambda*a:'#2 not yet accepted';g.text_hash=print;exit(2 in c.accepted(c.ROOT)[0][1])\"",
+  "command-digest": "sha256:a604b3d1a25e834bf0229164e62126f402ffecba0ca566f6f9b2f98440ee564d",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:22c8aa91ab9d781eca7010e10ce7349b6c2f9a72dfe666c1ac3b42daee28a83d",
+    "lines": 13,
+    "bytes": 260
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bfdb5bfc",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:26:20Z"
+}

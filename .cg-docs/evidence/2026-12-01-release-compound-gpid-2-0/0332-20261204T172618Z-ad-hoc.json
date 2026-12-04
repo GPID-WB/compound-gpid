@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 -B -c \"import sys;sys.path[:0]=['tools'];import check_method_values as m;exit(not all(m.find(s) for s in ['pl.col(\\\"welfare\\\") < 3','df[\\\"welfare\\\"] < 3']))\"",
+  "command-digest": "sha256:573edde9caaf5e9053610ed825aa1831c8406a445659fa15067da04e37706106",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bfdb5bfc",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:26:18Z"
+}

@@ -1,0 +1,740 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "claims",
+  "check": "claims",
+  "findings": [
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:44",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:67",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:76",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:84",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:92",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:102",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:130",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:131",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "unchanged",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:141",
+      "fix": "the row taken out of the Changed table, since the change left that file as it was"
+    },
+    {
+      "rule": "unchanged",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:142",
+      "fix": "the row taken out of the Changed table, since the change left that file as it was"
+    },
+    {
+      "rule": "unchanged",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:143",
+      "fix": "the row taken out of the Changed table, since the change left that file as it was"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:148",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "unchanged",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:148",
+      "fix": "the row taken out of the Changed table, since the change left that file as it was"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:151",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:152",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:153",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:155",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "unchanged",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:158",
+      "fix": "the row taken out of the Changed table, since the change left that file as it was"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:160",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:162",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "unchanged",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:166",
+      "fix": "the row taken out of the Changed table, since the change left that file as it was"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:185",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:216",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:221",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:226",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:257",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:259",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:273",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:279",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:281",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:282",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:285",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:286",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "undefined",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:289",
+      "fix": "the name the project or its package defines, with the page of the package's documentation that names it; or the claim taken out"
+    },
+    {
+      "rule": "undefined",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:292",
+      "fix": "the name the project or its package defines, with the page of the package's documentation that names it; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:296",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:298",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:299",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:300",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:304",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:306",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "undefined",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:307",
+      "fix": "the name the project or its package defines, with the page of the package's documentation that names it; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:309",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:310",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:311",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:312",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:314",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:316",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:318",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "no-such-file",
+      "where": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md:322",
+      "fix": "the path of the file or of the record as the project holds it, and its line; or the claim taken out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:41",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:45",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:46",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:47",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:48",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:61",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:75",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:77",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:78",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:84",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:91",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:93",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:95",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:97",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:107",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:108",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:110",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:118",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:119",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:120",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:121",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:122",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:123",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:129",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:130",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:132",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:133",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:135",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:136",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:139",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:144",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:149",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:154",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:158",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:160",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:200",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:214",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:221",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:234",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:235",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:239",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:241",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:243",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:252",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:253",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:255",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:263",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:264",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:265",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:266",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:267",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:268",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:273",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:274",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:276",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:277",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:278",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:279",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:280",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:283",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:289",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:295",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:296",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:307",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:312",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:325",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:326",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:329",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:352",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:353",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:356",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:364",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:365",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:366",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:367",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:370",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:371",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:372",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:373",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:374",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:375",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:377",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:379",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:380",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:381",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:382",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:385",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:386",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:388",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:390",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:391",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:393",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:394",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:395",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:397",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    },
+    {
+      "rule": "not-built",
+      "where": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:398",
+      "fix": "the file built as the plan names it; or an amendment the human approves that takes it out"
+    }
+  ],
+  "commit": "bfdb5bfc",
+  "state": "sha256:9c0cbabf2c47ea28cf2e54e83b9aa2581025a3bb50957974413d6e46c99511b8",
+  "time": "2026-12-04T17:31:41Z"
+}

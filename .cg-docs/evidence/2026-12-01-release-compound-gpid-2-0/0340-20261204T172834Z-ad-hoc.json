@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "test \"$(git rev-parse 02aa4732:.cg-docs/evidence/clickup-v2.0-tasks.json)\" = 1b8f339eb23478e5dac2910156d078eb618cec2b && test \"$(git rev-parse f4b32a04:.cg-docs/evidence/clickup-v2.0-tasks.json)\" = f8c1bf96f475136a50c199c02df809c798d9d72e",
+  "command-digest": "sha256:01c39c37eba3ee752618c65004fd1c210850ae8c9fc809f1b4c8c0937bfaec37",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bfdb5bfc",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:28:34Z"
+}

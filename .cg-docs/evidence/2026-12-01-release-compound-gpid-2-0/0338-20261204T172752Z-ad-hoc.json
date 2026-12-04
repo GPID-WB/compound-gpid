@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "printf 'clear\\ninput welfare hh_weight hh_size psu stratum urban\\n1 10 2 1 1 1\\n5 10 2 2 1 1\\n1 10 2 . 1 1\\n5 10 2 3 2 1\\n1 10 2 4 2 1\\n5 10 2 5 2 0\\nend\\nassert !missing(welfare, hh_weight, hh_size)\\ngenerate double person_weight = hh_weight * hh_size\\ngenerate byte poor = welfare < 3\\nsvyset psu [",
+  "command-digest": "sha256:9afcdf7f98b048e30b2b2d87c64a1113356b9baeaf858c02b21be6880347db25",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:c265dde23d37b445711357b103e3e763a3716f6945a18b0c6615fb95ccc834a9",
+    "lines": 1,
+    "bytes": 73
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bfdb5bfc",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:27:52Z"
+}

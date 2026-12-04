@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 -B -c \"\nimport importlib.util, tempfile, pathlib, sys\ns = importlib.util.spec_from_file_location('cwv', 'tools/admin/check_worked_values.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)\nwith tempfile.TemporaryDirectory() as d:\n    p = pathlib.Path(d, 'e.md')\n    p.write_",
+  "command-digest": "sha256:6986f88cbba01c434d36d3970580f283311f17964ee920ed000e0af1e4b39f2c",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:658a6b1f7f081f5f915579523f00b7dae7c16817934027562c7376da14d873a3",
+    "lines": 1,
+    "bytes": 99
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "bfdb5bfc",
+  "state": "sha256:cc7e28da1cfbfcbe93e64e1403ad215e5b0551c4eec7a0a271ab046a65147eb4",
+  "time": "2026-12-04T17:28:18Z"
+}
