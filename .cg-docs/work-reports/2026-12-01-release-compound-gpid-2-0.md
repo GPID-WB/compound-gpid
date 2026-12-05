@@ -438,3 +438,13 @@ The maintainer's reply, word for word: "yes". Recorded by `cg.py approve` in `.c
 - Blocked: S4 (gate rerun 27) on #271; S36, S19 and S11 on S4; S34 and S16 on the budget answers (D24, D25); S5 on gate rerun 27 (D31).
 - Nothing waits that cannot be undone.
 - The question: do you confirm the two S35 fixes (the rows marked ★★ S35 fix above), the C5 amendment, and #271 as the next work, to be brainstormed and planned with you? Replies: `confirm all`; or a change by row, such as `S35 fix 2: raise the limit instead`, or `#271: drop`.
+
+### The reply after the gate
+
+The maintainer's reply, word for word: "confirm all". Recorded by `cg.py approve` in `.cg-docs/approvals/2026-12-01-release-compound-gpid-2-0.final.2.json`. It confirms:
+
+- the two S35 fixes (commits `c45934c6` and `a943a2d4`), the second with its rule that a turn the time limit cut is no stop of the agent;
+- the C5 amendment, as a proposal: C5's command gains `--kilo-model openai/gpt-6-luna`; the plan's text stays as approved;
+- #271 as the next work, to be brainstormed and planned with the maintainer (`/cg brainstorm #271`); gate rerun 28 follows once it is built.
+
+No action that cannot be undone was asked or taken. S4 stays blocked on #271.
