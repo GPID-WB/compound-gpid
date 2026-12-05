@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "git -C ~/compound-gpid pull --ff-only",
+  "command-digest": "sha256:8202ab98983ff5d66f58e997b51cd6930cc71030f7d02d4e6d6e1e71f96a022a",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:05c06024651b35f10ad73f8fcdba1ad5fcac9f2db4d861d61afd965f627c74fb",
+    "lines": 28,
+    "bytes": 2044
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "20f98e2f",
+  "state": "sha256:722d705dc9d70e00820533e0fc27f37ea747536427140fef185ebc3b8b232ec4",
+  "time": "2026-12-04T23:43:11Z"
+}

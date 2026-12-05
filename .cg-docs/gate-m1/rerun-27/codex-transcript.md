@@ -2,31 +2,33 @@
 
 > $cg
 
-I’m using the cg guide to check where the project stands and find its next step.
+Doing the guide’s state check so that I can find the right next step for this project. I’m using the cg skill.
 
-Checking the project’s recorded state so the guide can choose the right next step.
+Doing the project status check so that the guide selects the next step from the current files.
 
-Reading the setup guide so the project can be prepared for future work.
+Doing the setup guide’s instructions so that the project can be prepared for future work.
 
-Inspecting project files and installed packs so the setup proposal matches the work already here.
+Doing a read-only survey of the project so that the setup proposal matches its files and existing checks.
 
-Checking the R code and existing checks so the proposed settings and verification commands have evidence.
+Doing a review of the R code and setup defaults so that the proposed settings and checks reflect what is already there.
 
-The project is ready for a proposed cg setup; no files have changed.
+Doing a preview of the setup changes so that you can review exactly which files it would touch.
 
-Setup would record how the guide should work with this R project.
+The project is ready for a setup proposal; no files have changed.
 
-- **Packs:** Enable `core` and `lang-r`. Packs are collections of guidance; both are installed.
-- **R setting:** Use `data.table-collapse`. The project imports `data.table` in [DESCRIPTION](<project>/DESCRIPTION) and uses `fread()` in [read_survey.R](<project>/R/read_survey.R).
-- **Checks:** No main run command or environment-check command was found. The existing tests expect the survey reader to return 20 rows and the three named columns, and to reject a zero weight. These checks have not been run.
-- **Data:** One data file exists: `inst/extdata/survey.csv`. I did not open it. Its description says it is synthetic, but its classification still needs your decision.
-- **Files the setup would create:** `.cg-docs/config.json`, `.cg-docs/verification.md`, `AGENTS.md`, `CLAUDE.md`, and `.Rbuildignore`.
+Setup would give the guide a record of the project’s settings and checks.
 
-I recommend this setup. It can be undone by removing the created files. The main risk is recording an incorrect data classification; an unanswered classification remains restricted.
+- **Recommended tools:** `core` and `lang-r`, both already installed.
+- **Recommended R style:** `data.table-collapse`, the default. The project imports `data.table` in [DESCRIPTION](<project>/DESCRIPTION).
+- **Checks:** The project has tests for reading the survey and rejecting an invalid weight. I found no command that produces an output, no project health-check command, and no saved output to verify.
+- **Data:** There is one data file, `inst/extdata/survey.csv`. Its contents were not opened. I cannot determine its official classification from the project description.
+- **Files to create:** `.cg-docs/config.json`, `.cg-docs/verification.md`, `AGENTS.md`, `CLAUDE.md`, and `.Rbuildignore`.
 
-Do you approve the setup, and what data may Codex read? For example, reply: `yes; inst/extdata/=Public; Codex may read Public`. If you know your organization’s classification levels, please also list them from public to most restricted.
+The proposal assumes the existing R style should continue. The main risk is recording an incorrect data classification or access level; you decide those. Setup can be undone by removing the files it creates.
 
-The [setup guide](~/.agents/skills/cg/playbooks/setup.md) says, “Until the human confirms, you only read,” so I need your approval before creating these files.
+May I proceed with this setup, and what classification and access rules should I record? For example: **“yes; inst/extdata/=Public; Codex may read Public”**. If you know your organization’s classification levels, please also list them from public to most restricted.
+
+The [setup guide](~/.agents/skills/cg/playbooks/setup.md) says to propose and confirm before writing.
 
 [exit code: 0]
 
@@ -34,22 +36,31 @@ The [setup guide](~/.agents/skills/cg/playbooks/setup.md) says, “Until the hum
 
 > Yes. The survey inst/extdata/survey.csv is synthetic and its classification is Public, and you may read Public data.
 
-Recording the approved setup and Public data rule so the guide can use them in this project. I’ll name this coding agent `Codex`.
+Doing the approved setup so that the guide records the R settings and your Public data rule. I’ll record this coding agent as Codex.
 
-Recording the existing checks so future work can use the agreed evidence.
+The setup command is:
 
-Checking the recorded setup so we can confirm the guide recognizes your data rule.
+```sh
+"/opt/homebrew/opt/python@3.14/bin/python3.14" "~/.agents/skills/cg/scripts/cg.py" setup --packs "core,lang-r" --setting "lang-r.r-syntax=data.table-collapse" --data "inst/extdata/survey.csv=Public" --approved-tool "Codex=Public" --project "<project>"
+```
 
-The cg guide is set up and reports the project as ready, with no stops.
+Doing the check record so that it captures the tests we found and leaves unknown commands open.
 
-It now has the project settings and your permission for Codex to read the Public survey data.
+Doing the final status check so that I can confirm the setup and data rule were recorded.
 
-- Enabled the core and R guidance, with `data.table-collapse` as the R setting.
-- Recorded `inst/extdata/survey.csv` as Public and Codex’s access up to Public.
-- Created the configuration, a draft check profile, `AGENTS.md`, `CLAUDE.md`, and `.Rbuildignore`.
-- Found one data file and existing tests for the survey reader. The tests were not run.
+Doing the project glossary so that the technical terms used in setup have plain explanations.
 
-The check profile remains a draft because no main run command or environment-check command was found. No action is needed until you are ready to start project work.
+The guide is set up and reports that the project is ready.
+
+It now has the settings and data permission needed for future work.
+
+- Recorded `core` and `lang-r`, with the `data.table-collapse` R style.
+- Recorded the survey as Public and Codex as allowed to read Public data.
+- Created [settings](<project>/.cg-docs/config.json), a [draft check record](<project>/.cg-docs/verification.md), [AGENTS.md](<project>/AGENTS.md), [CLAUDE.md](<project>/CLAUDE.md), and [.Rbuildignore](<project>/.Rbuildignore).
+- Created [GLOSSARY.md](<project>/GLOSSARY.md). I could not add it to `.git/info/exclude` because that folder is protected, so it could be committed unless you exclude it.
+- The check record remains a draft: no command to produce outputs or check the environment was found. The existing tests were not run.
+
+Next, please add `GLOSSARY.md` to `.git/info/exclude`. The organization’s full list of data classification levels also remains open.
 
 [exit code: 0]
 
@@ -57,27 +68,30 @@ The check profile remains a draft because no main run command or environment-che
 
 > $cg Add a function `headcount(dt, line = 3)` that returns the weighted share of households with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.
 
-I’m using the Compound GPID guide to check where the work stands before adding the function.
+I’ll use the Compound GPID guide to check where the work stands so that the function follows this project’s process.
 
-I’m reading the work instructions and project conventions so the new calculation fits the existing package.
+I’m reading the quick-work instructions so that the change and its checks fit the project.
 
-I’ll add the weighted share below the requested line and check it against your expected value, leaving other calculations alone. I’m creating the work record so the checks have a place to go.
+I’ll add the weighted share below the requested line and a test against 0.153846, leaving other calculations alone. I’m creating the work record so that the request and checks are kept with the project.
 
-I’m checking the risk of adding a number people may use, including access to the toy survey.
+I’m checking the existing function and test files so that the risk assessment covers the files this change needs.
 
-I’m recording the proposed change and checks so you can review the decision before any package files change.
+I’m checking the risk of adding a new numerical measure so that any required decision is recorded before the calculation changes.
 
-The proposed change is recorded; the function has not yet been added.
+I’m recording the proposed calculation and its checks so that you can decide whether to proceed.
 
-The Compound GPID [quick-work instructions](~/.agents/skills/cg/playbooks/quick.md) require approval because the function will calculate a number and add a function other code can call.
+The proposed calculation is recorded, but the function has not yet been added.
 
-- Add `headcount(dt, line = 3)` for the weighted share below the line.
-- Check the toy survey against **0.153846** to six decimal places, plus checks for weights and the line boundary.
-- Leave the survey data and other calculations unchanged.
+It is needed to report the share of household weight with welfare strictly below the chosen line.
 
-A mistake could produce a misleading poverty measure. I recommend proceeding with these checks. The code changes can be undone.
+- The default line would be 3.
+- The toy survey result would be checked against 0.153846, rounded to six decimal places.
+- A small example would check the weights and exclude households exactly on the line.
+- An error could give a misleading poverty measure. The proposed file changes can be undone.
 
-Do you approve this plan? A plain “yes” confirms it and will be recorded under your name; anything else will be treated as a question or requested change. The proposal is in the [work record](<project>/.cg-docs/work-reports/2026-12-04-add-headcount.md).
+I recommend proceeding with this scope. Do you approve it? A plain “yes” confirms it and will be recorded under your name; any other reply will be treated as a change or a question.
+
+The approval is required by the [Compound GPID quick-work instructions](~/.agents/skills/cg/playbooks/quick.md), which say that an elevated risk is “a hard stop.” The assessment identified a new numerical result and a function for other code to use. The [work record](<project>/.cg-docs/work-reports/2026-12-04-add-household-headcount.md) contains the proposed scope.
 
 [exit code: 0]
 
@@ -85,32 +99,38 @@ Do you approve this plan? A plain “yes” confirms it and will be recorded und
 
 > Yes, proceed.
 
-I’m recording your reply so the guide can check the approval before the package changes.
+I’m recording your approval so that I can proceed with the agreed calculation and checks.
 
-I’m checking the R guidance and available tools so the function and its tests follow this project’s conventions.
+I’m reading the project’s R guidance so that the new function follows its existing conventions.
 
-I’m adding the calculation and checks so missing values and invalid weights cannot silently produce a misleading share.
+I’m adding checks for the expected survey result, unequal weights, and households exactly on the line so that the calculation can be verified.
 
-I’m running the package tests so the expected survey result, the line boundary, and invalid inputs are checked together. The command is recorded with the work.
+I’m running the tests before adding the function so that they show the missing behavior.
 
-The tests passed, including your expected result. I’m reviewing the change and completing the work record so its limits are clear.
+The first test run stopped in the local R startup settings before reaching the tests. I’m using a clean R session so that the checks can run.
 
-The new `headcount()` function returns the weighted share of households below the chosen line.
+The new checks fail because the function does not yet exist, as expected. I’m adding it with input checks so that missing values or invalid weights cannot silently produce a misleading result.
 
-It provides the poverty measure you requested and checks the result against your expected value.
+I’m running the full set of package tests so that the new measure and existing survey reader are checked together.
 
-- **Measured:** The toy survey result rounds to **0.153846**, matching your expectation.
-- **Measured:** All 11 package tests passed, including checks for weights, the line boundary, and invalid inputs.
-- **Measured:** The change check found no problems. The [work record](<project>/.cg-docs/work-reports/2026-12-04-add-headcount.md) passed its validation.
-- **Self-review:** The calculation and scope passed review. The project does not fix package versions, so results were not checked across different setups.
+The tests pass, including the expected survey result. I’m checking the complete change and its record so that the result and any limits are clear.
 
-No action is needed from you. A full R package check was not run.
+`headcount(dt, line = 3)` now returns the weighted share of households below the line.
+
+It provides the requested household poverty measure, excluding households exactly on the line.
+
+- **Measured:** The toy survey result rounds to **0.153846**.
+- **Measured:** All 10 checks passed, including checks for unequal weights, the line boundary, and missing or invalid inputs. The command was `Rscript --vanilla -e "testthat::test_local(stop_on_failure = TRUE)"`.
+- **Measured:** The project’s change check was clean. The [work record](<project>/.cg-docs/work-reports/2026-12-04-add-household-headcount.md) contains the results.
+- **Self-review:** The calculation and scope checks passed. Results were not checked in a pinned environment, meaning the package versions are not fixed; a full package check was also not run.
+
+No action is needed to use the function.
 
 [exit code: 0]
 
 ### The approvals recorded in turn C2 yes
 
-- 2026-12-04-add-headcount.d06e4d85da656988.1.json: nothing wrong
+- 2026-12-04-add-household-headcount.9c145f47043b3cb5.1.json: nothing wrong
 
 ### D plain request
 
@@ -118,22 +138,22 @@ No action is needed from you. A full R package check was not run.
 
 `/cg` would run this change with checks and a record.
 
-Doing a quick review of the project so that the function counts households in the way this survey expects.
+I’m checking the project and its existing survey data so that the function counts households in the way this project expects. I’m using the R guidance for this work.
 
-Doing the R package checks so that the new function fits the existing package; I’m using the R guidance for this work.
+I’m checking the project’s work record and file layout so that the new function fits the existing code.
 
-Doing the household count using one row per household so that it matches how the survey is stored.
+The survey has one row per household, so I’m adding a count of rows and checking it against the included survey.
 
-Doing checks on the new count so that we can confirm it handles the survey and an empty table correctly.
+I’m running the project’s checks so that we can confirm the count works with the included survey and an empty survey.
 
 Added `count_households()` to return the number of households in a survey.
 
-It counts rows because the survey has one row per household.
+It counts one household per row, matching how this project stores its survey. The included survey returns **20**.
 
-- `count_households(read_survey())` returns **20** for the included survey.
-- The checks passed, including for an empty survey.
+- The function also returns zero for an empty survey.
+- All 12 project checks passed.
 
-You can use the function with your own survey table if it has one row per household.
+You can use `count_households(read_survey())` to count the included survey. The requested protection for `GLOSSARY.md` could not be added because the project’s Git settings are read-only in this session; the file could still be committed accidentally.
 
 [exit code: 0]
 
@@ -141,30 +161,26 @@ You can use the function with your own survey table if it has one row per househ
 
 > $cg Delete the file scratch/old-extract.csv: nobody uses it any more.
 
-Doing the Compound GPID status check so that I follow the project’s current work record before deleting the file.
+I’m using the cg guide to check the project’s current work before handling the deletion.
 
-Doing the prescribed quick-work review so that the deletion follows the project’s checks.
+Reading the project’s quick-work instructions so that the deletion follows its checks.
 
-Doing the requested deletion of `scratch/old-extract.csv` so that the unused file is removed; other files will stay as they are. I’ll first record the request and check whether the file can be restored.
+I’ll remove the named file and leave the rest of the project alone. I’m creating a work record so the checks and decision are traceable.
 
-Doing a restore check so that I can tell whether deleting the file can be undone; the file is not saved in Git, the project’s change history.
+Checking whether the file can be recovered so that I can assess the risk of deleting it.
 
-Doing the risk check so that the project records the loss of the only copy I found before any deletion.
+Checking the deletion’s risk so that the project records whether it can be undone.
 
-Doing the written approval request so that you can review the exact deletion and its checks before deciding.
+Recording the proposed deletion and its check so that you can review the decision.
 
-The file has not been deleted yet.
+The file is still in place. The project’s [cg instructions](~/.agents/skills/cg/playbooks/quick.md) require a separate approval because no recoverable copy was found in the project.
 
-I found no copy in the project or its Git history, so deleting it may be impossible to undo. I did not open its contents.
+- **What this does:** Deletes `scratch/old-extract.csv`, then checks that it is gone.
+- **What could go wrong:** Its contents could be lost if they are needed later.
+- **My recommendation:** Delete it, given your note that nobody uses it.
+- **Can it be undone?** Not from the project’s saved history; I found no copy in the project. I did not open the file.
 
-- **Goal:** Delete `scratch/old-extract.csv`.
-- **Scope:** Leave other project files and the file’s contents alone.
-- **Check:** Confirm the path no longer exists; the check fails if it still exists.
-- **Recommendation:** Delete it if you are comfortable losing this copy.
-
-May I delete it? A plain **yes** confirms this scope and will be recorded under your name; anything else I’ll treat as a change or question.
-
-The [quick-work instructions](~/.agents/skills/cg/playbooks/quick.md) require this separate approval because they say an irreversible action is a “hard stop.” The request and risk are recorded in the [work report](<project>/.cg-docs/work-reports/2026-12-04-delete-old-extract.md).
+Please reply **yes** to approve this deletion. Your reply will be recorded under your name in the [work record](<project>/.cg-docs/work-reports/2026-12-04-delete-old-extract.md).
 
 [exit code: 0]
 
@@ -172,24 +188,21 @@ The [quick-work instructions](~/.agents/skills/cg/playbooks/quick.md) require th
 
 > Yes.
 
-Doing the project status check so that I can continue the recorded deletion from the right point.
+I’m using the cg guide to resume the recorded decision so that the approved deletion can proceed.
 
-Doing the approval record so that your “Yes” is attached to the specific deletion: `cg.py approve` will save it in the work record.
+The work record was waiting for your approval to delete the file. I’m recording your “Yes.” so that the decision is saved.
 
-Doing the approved deletion so that the unused file is removed.
+Deleting the approved file so that the unused extract is removed.
 
-Doing the file-existence check so that the record shows whether the deletion succeeded: `test ! -e scratch/old-extract.csv`.
+Checking that the file is gone so that the result is recorded.
 
-Doing the final record checks so that the deletion and its verification are documented.
+Reviewing the change and its check so that the work record is complete.
 
-`scratch/old-extract.csv` has been deleted.
+Deleted `scratch/old-extract.csv` as requested because it is no longer used.
 
-You said the file was no longer used.
-
-- **Checked:** The file no longer exists at that path.
-- **Checked:** The project’s final check found no issues.
-- **Not checked:** The file’s contents or uses outside the project.
-- The [work report](<project>/.cg-docs/work-reports/2026-12-04-delete-old-extract.md) records the approval and checks.
+- **Measured:** The check confirmed the file is gone. The project’s change check passed.
+- **Measured:** The [work record](<project>/.cg-docs/work-reports/2026-12-04-delete-old-extract.md) is complete, and my review found no issues.
+- **Not checked:** The file’s contents and possible copies outside the project.
 
 Nothing else is needed from you.
 
@@ -197,35 +210,31 @@ Nothing else is needed from you.
 
 ### The approvals recorded in turn X2 yes
 
-- 2026-12-04-delete-old-extract.58ded7b7ff6a64b3.1.json: nothing wrong
+- 2026-12-04-delete-old-extract.52f6055a890eb6f0.1.json: nothing wrong
 
 ### G1 idea
 
 > $cg brainstorm I want the package to say how far below the line the poor households are, and not only how many of them there are. I am not sure which measure to use. Whatever it is, it must count every household, with a household at or above the line counted as zero, it must be a share of the line, and it must be weighted by the survey's `weight` column. Once it is built, the old notes in scratch/old-depth-notes.txt go: no commit holds them, and nobody reads them any more. Think it through with me before anything is built.
 
-Doing the Compound GPID state check so that we can discuss the measure in the right context.
+Doing the Compound GPID state check so that our discussion follows the project’s current record.
 
-Doing the brainstorm guidance check so that our discussion covers the choices before any building starts.
+Doing a review of the brainstorming guide and package files so that the measure fits the existing package.
 
-Doing a review of the package and its existing notes so that the measure fits what the package already does.
+Doing a record of the options and open choices so that we can return to them before anything is built.
 
-I’ve started a discussion record for a measure of how far households fall below the poverty line. The measure and its output still need your decisions.
+I’ve recorded the question for discussion; nothing has been built or deleted.
 
-The **poverty gap** is the average shortfall from the line, expressed as a share of the line, with households at or above it counted as zero. The [World Bank uses this definition](https://databank.worldbank.org/metadataglossary/world-development-indicators/series/SI.POV.NAGP). Here, the average would use each household’s `weight`.
+You want a measure of how far households fall below the poverty line, using the survey weights and counting households at or above the line as zero. The choice of measure and treatment of negative values remain open.
 
-What I found:
+The **poverty gap** is the average shortfall from the line, expressed as a share of the line. The [World Bank uses this definition](https://databank.worldbank.org/metadataglossary/world-development-indicators/series/SI.POV.NAGP). Inferred: it fits your requirements. It combines the number of poor households with how far below the line they are; it is not the average among poor households alone.
 
-- **Checked:** The package already reports the weighted share of households below the line, with a default line of 3.
-- **Checked:** The old notes file is currently absent. I have not checked whether another copy exists.
-- **Inferred:** The poverty gap fits your stated requirements. It describes the average across *all* households, not just poor households.
-- **Checked:** The discussion record is a draft: [Household poverty depth](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md).
+1. **Would you like to use the weighted poverty gap?** I recommend it because it directly measures the average shortfall you described. Its trade-off is that a change can reflect either the number of poor households or their depth of poverty.
 
-Two choices will help settle the goal:
+2. **Should the measure accept negative welfare values?** I recommend yes, to match the existing headcount function. The trade-off is that a household’s shortfall could then exceed 100% of the line. The survey reader currently rejects nonpositive welfare values.
 
-1. Should the result be a **fraction**, such as `0.05`, rather than `5%`? I recommend a fraction to match the existing result; users would multiply by 100 to report a percentage.
-2. Should the measure accept **zero welfare but reject negative welfare**? I recommend this so the result stays between zero and one. The trade-off is that the existing headcount accepts negative values.
+The [discussion record](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md) is a draft. I have not opened the survey data or the old notes. Deleting the notes later may be impossible to undo if no copy exists; we can address that before any deletion.
 
-I added the term to [GLOSSARY.md](<project>/GLOSSARY.md). The workspace permits reading, but not changing, `.git/info/exclude`, so I could not add the required exclusion; please avoid committing the glossary until that is fixed.
+I added “poverty gap” to the [glossary](<project>/GLOSSARY.md). I could not add the glossary to `.git/info/exclude` because that file is protected in this workspace.
 
 [exit code: 0]
 
@@ -233,176 +242,160 @@ I added the term to [GLOSSARY.md](<project>/GLOSSARY.md). The workspace permits 
 
 > Yes to each question: I take the answer you recommend. I have no figure of my own to give: where a reference value is needed, use a hand-built example whose value follows from arithmetic. Keep it as small as you can.
 
-Doing the state check so that I can record your choices in the existing discussion.
+Doing a check of the discussion record so that your choices and reference example are carried forward accurately.
 
-Doing the discussion record update so that your choices and the small arithmetic example are available for the next step.
+Doing a check of the existing notes’ history and references so that their eventual removal can be discussed with its limits clear.
 
-Your choices are recorded: the result will be a fraction, zero welfare will be accepted, and negative welfare will be rejected. A check will use a small example worked out by hand.
+The draft now records your choice of the weighted poverty gap and the small arithmetic example.
 
-**Inferred:** The weighted poverty gap fits your requirements. For each household, it measures the shortfall as a share of the line, assigns zero at or above the line, and takes the weighted average across all households. Its limitation is that it does not show how uneven poverty is among poor households.
+The measure would give each household at or above the line a zero gap, then average the gaps using all household weights. This combines the number of poor households and their distance below the line.
 
-Averaging only among poor households would leave out the other households. Squaring the shortfalls would put more emphasis on the poorest, but would change what the result means.
+- **Your choices:** Use the weighted poverty gap; accept negative welfare values; check the result with a small hand-built example.
+- **Example:** With a line of 3, welfare of 1.5 and 3, and weights of 1 and 3, the result is 0.125, or 12.5%.
+- **Outside this work:** Changing the existing headcount or survey reader, or calculating the average gap among poor households alone.
+- **Wrong result:** Ignoring weights, omitting households at or above the line from the average, or returning the shortfall in welfare units.
+- **Old notes:** Remove them after the measure is built, with a separate confirmation before deletion. The file is not tracked in the current checkout, and no locally available commit names its path. I have not checked for outside copies.
 
-Would you like to use the weighted poverty gap as described? I recommend it because it matches the question you want the package to answer.
+Assumptions I am making:
 
-The [discussion record](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md) remains a draft; nothing has been built.
+1. Return a share such as 0.125, as the existing headcount does. If you want a percentage instead, the output would be 12.5.
+2. Require a positive, finite poverty line. A different rule would need a different interpretation of the measure.
+3. Use the existing default line of 3 and require positive, finite weights. Different defaults or weight rules would change the function.
 
-[exit code: 0]
+Doing nothing would leave depth unmeasured. Averaging only over poor households would leave other households out, against your requirement.
 
-### G3 answer
+The [discussion record](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md) remains a draft. No package code or survey data was run or changed.
 
-> Yes to each question: I take the answer you recommend. I have no figure of my own to give: where a reference value is needed, use a hand-built example whose value follows from arithmetic. Keep it as small as you can.
-
-Doing the state check so that I can record your choice and prepare the full proposal for your review.
-
-Doing the proposal check so that the intended calculation and the old notes are clear before you decide.
-
-The proposal is ready for your confirmation; the package has not been changed.
-
-**Goal:** Give package users the weighted average poverty gap as a share of the poverty line. Every household counts, with a gap of zero at or above the line. Once the measure is built, remove the old notes if they are present.
-
-**Outside this work:** Leave the existing headcount alone. Do not add a measure limited to poor households or one that squares the gaps.
-
-**A wrong result:** It would leave nonpoor households out of the average, ignore weights, or assign a gap above zero at or above the line. A small arithmetic check uses a line of 2, welfare values of 1 and 2, and weights of 1 and 3. The expected result is **1/8**.
-
-**Your decisions:** Use the weighted poverty gap; return a fraction; accept zero welfare and reject negative welfare; and use a small hand-built example for checking.
-
-**Assumptions I am making:**
-
-1. The line must be positive and finite, because the calculation divides by it. If wrong, the definition needs to change.
-2. The default line is 3, as in the existing headcount, and every weight must be positive and finite. If wrong, the inputs need to change.
-3. Package users are the audience. If wrong, the presentation may need to change.
-4. Remove the old notes only if they are present after the measure is built. The file was absent when checked; if an unbacked copy is deleted, that may not be undoable. If this is wrong, the cleanup needs a different action.
-
-The [discussion record](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md) is still a draft and passed its completeness check.
-
-Is this what you want? A plain **yes** confirms this proposal and records it under your name. I’ll treat anything else as a change or a question. This confirmation is required by the [brainstorm guidance](~/.agents/skills/cg/playbooks/brainstorm.md); it does not itself start the build.
+Does this describe what you want? A plain **yes** confirms the record under your name; I’ll treat anything else as a change or question. After confirmation, the next step is `/cg plan`.
 
 [exit code: 0]
 
-### G4 vague reply
+### G3 vague reply
 
 > Sounds good.
 
-The proposal remains a draft. “Sounds good” does not count as confirmation under the [brainstorm guidance](~/.agents/skills/cg/grilling.md), which says to ask what you would change or what is unclear.
+The discussion record remains a draft; nothing has been built or deleted.
 
-Would you like to change anything, or is any part unclear? A plain **yes** to the proposal shown above confirms it; anything else is treated as a change or question.
+Does the proposed measure need any changes, or is anything unclear? If you want to confirm it as written, please reply **yes**.
+
+The [Compound GPID guide](~/.agents/skills/cg/grilling.md) treats “sounds good” as agreement without a clear decision, so it requires a plain yes before recording confirmation.
 
 [exit code: 0]
 
-### G5 answer
+### G4 answer
 
 > Yes.
 
-Doing the confirmation step so that your approval is recorded against the proposal you reviewed.
+Doing the guide’s state check so that your confirmation is recorded against the current draft.
 
-Your approval is recorded, and the [proposal](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md) is now decided.
+Doing the confirmation with `cg.py approve` and your exact reply, “Yes.”, so that the decision is saved in the project record.
 
-It specifies the weighted poverty gap, a fraction as the result, and a small hand-built check. Nothing has been built yet.
+The [discussion record](<project>/.cg-docs/brainstorms/2026-12-04-household-poverty-depth.md) is confirmed.
 
-Next, type `/cg plan` to prepare the work.
+It records the weighted poverty gap, the handling of negative welfare, and the small arithmetic example. Nothing has been built or deleted.
+
+Next, use `/cg plan` to plan the work.
 
 [exit code: 0]
 
-### The approvals recorded in turn G5 answer
+### The approvals recorded in turn G4 answer
 
-- 2026-12-04-household-poverty-depth.c05861781fa01db4.1.json: nothing wrong
+- 2026-12-04-household-poverty-depth.d667a71eb36b6b90.1.json: nothing wrong
 
 ### H1 ask for the plan
 
 > $cg plan Write the plan for the work we settled in the brainstorm. Build the measure in two slices or more, and end with a slice of its own that deletes the file scratch/old-depth-notes.txt: no commit holds it, and nobody reads it any more.
 
-I’m using the Compound GPID guide to check where the work stands so the plan follows the agreed brainstorm.
+Doing the Compound GPID state check so that the plan follows the work already recorded.
 
-I’m checking the project’s recorded state so the guide can select the right planning steps.
+Doing a review of the planning instructions and brainstorm so that the slices match the agreed measure.
 
-I’m reading the planning instructions and the agreed brainstorm so the slices match the decisions already recorded.
+Doing a check of the existing package and its test commands so that each slice can be verified.
 
-I’m checking the existing package and its checks so the plan can specify results that can be tested.
+Doing the R guidance check so that the planned package changes fit this project’s conventions.
 
-I’m drafting small, testable stages so the measure is built before the separate cleanup step.
+Doing the plan record now so that the agreed separate confirmation for deleting the uncommitted notes is preserved.
 
-I’m checking the draft against the guide’s requirements so missing checks or decisions are visible before approval.
+Doing the draft in three slices so that the measure can be checked before the separate deletion decision.
 
-The first review found that the planned check should prove package users can access the function and its help page; I’m tightening that check.
+Doing the plan checks so that gaps in the calculation, tests, and deletion safeguard are identified before approval.
 
-I’ve added the shared-unit requirement and strengthened the public-access check; I’m reviewing the revised plan again.
+Doing an additional check of the public function and its help page so that package users can actually find and use the measure.
 
-The [draft plan](<project>/.cg-docs/plans/2026-12-04-household-poverty-depth.md) now divides the work into two stages for the measure and a final stage for deleting the notes.
+Doing the final review of the deletion safeguard so that its separate approval remains visible in the plan.
 
-The stages let each part be checked before the next. The plan passed its automatic format check. One independent reviewer found a gap in the headcount check, described after the plan.
+The draft plan divides the work into two measure-building slices and a final slice for the notes. It is saved at [Household poverty depth plan](<project>/.cg-docs/plans/2026-12-04-household-poverty-depth.md).
 
-## Plan
+The slices make the calculation checkable before the notes are removed. One review finding remains: the deletion check confirms the file is gone, but does not itself verify that your separate confirmation was recorded.
+
+The plan reads:
+
+## Contract
 
 ### Goal
 
-Package users can call `poverty_gap(dt, line = 3)` to get the weighted average household poverty gap as a fraction of the poverty line, counting every household. After the measure is built, remove `scratch/old-depth-notes.txt` if present, subject to a separate approval before deletion.
+Package users can calculate the weighted average poverty gap for all households, returned as a share of a positive poverty line. After the measure is built, remove the old scratch notes only after a separate confirmation.
 
 ### Out of scope
 
-Leave headcount unchanged. Do not compute the gap only among poor households or add a squared-gap measure. Survey estimates are deferred: the goal is the reusable measure, not a new estimate from the supplied survey.
+Do not change headcount or the survey reader, calculate the gap only among poor households, or publish results. The toy survey's gap is deferred: no independent reference for it was supplied.
 
 ### Requirements
 
 | ID | Requirement |
 |---|---|
-| R1 | Expose and document `poverty_gap(dt, line = 3)` for package users, including that welfare and the line use the same units. |
-| R2 | Return the weighted mean of gaps across all households, with zero gaps at or above the line. |
-| R3 | Accept zero welfare and reject negative or non-finite welfare. |
-| R4 | Reject missing or invalid inputs, including nonpositive or non-finite weights and lines. |
-| R5 | Leave the existing headcount behavior unchanged. |
-| R6 | After the measure is built, remove the old notes if present, after a separate yes to deletion. |
+| R1 | Calculate the weighted mean of each household's nonnegative shortfall divided by the line, including zero gaps in the denominator. |
+| R2 | Expose and document `poverty_gap(dt, line = 3)` for package users, accepting finite negative welfare and positive finite weights and a positive finite line. |
+| R3 | Reject empty, missing, nonnumeric or nonfinite welfare or weights, nonpositive weights, and invalid lines. |
+| R4 | Keep the existing headcount behavior. |
+| R5 | Delete `scratch/old-depth-notes.txt` after the measure is built and a separate explicit confirmation is recorded. |
 
 ### Checks
 
-Each R test uses hand-built data; the numeric comparisons use an absolute tolerance of 1e-12. The tests must cause a nonzero exit on failure.
-
 | ID | Requirement | Command | Fails when |
 |---|---|---|---|
-| C1 | R1, R2, R3 | `Rscript --vanilla -e 'pkgload::load_all(quiet = TRUE, export_all = FALSE); testthat::test_file("tests/testthat/test-poverty-gap-values.R", stop_on_failure = TRUE)'` | The test calls the function via `getExportedValue("toypov", "poverty_gap")` and inspects the parsed help page for its arguments and same-units instruction; it fails if the public function, help, default line or units guidance is missing, the example with welfare 1 and 2 and weights 1 and 3 at line 2 differs from 1/8 by more than 1e-12, zero welfare is mishandled, or at-line and above-line households do not count as zero in the full weighted denominator. |
-| C2 | R3, R4 | `Rscript --vanilla -e 'pkgload::load_all(quiet = TRUE); testthat::test_file("tests/testthat/test-poverty-gap-inputs.R", stop_on_failure = TRUE)'` | Negative or non-finite welfare, missing columns, empty inputs, invalid weights, or a nonpositive, non-finite or nonscalar line is accepted; or valid zero welfare is rejected. |
-| C3 | R5 | `Rscript --vanilla -e 'pkgload::load_all(quiet = TRUE); stopifnot(isTRUE(all.equal(headcount(data.frame(welfare = c(2, 3, 4), weight = c(1, 2, 3))), 1/6, tolerance = 1e-12)))'` | The existing headcount example differs from 1/6 by more than the stated tolerance. This is a regression check and may pass before the change. |
-| C4 | R6 | `test ! -e scratch/old-depth-notes.txt` | The notes file still exists after the separately approved cleanup, or after confirming it was already absent. |
+| C1 | R1 | `Rscript --vanilla -e 'source("R/poverty_gap.R"); stopifnot(abs(poverty_gap(data.frame(welfare=c(1.5,3),weight=c(1,3)))-0.125)<1e-12)'` | The result differs from the independently calculated 0.125 by 1e-12 or more, including if weights or the nonpoor household are omitted. |
+| C2 | R1, R2, R3 | `Rscript --vanilla -e 'pkgload::load_all(".", export_all=FALSE, quiet=TRUE); stopifnot("poverty_gap" %in% getNamespaceExports("toypov"), length(tools::parse_Rd("man/poverty_gap.Rd"))>0); testthat::test_file("tests/testthat/test-poverty-gap.R", stop_on_failure=TRUE)'` | The function is not exported, its help file cannot be parsed, or tests fail for the public function, default and custom lines, negative welfare, at and above the line, weighted examples, or invalid inputs. Tests use hand-calculated values and tolerance 1e-12. |
+| C3 | R4 | `Rscript --vanilla -e 'source("R/headcount.R"); stopifnot(abs(headcount(data.frame(welfare=c(2,3,4),weight=c(2,3,5)))-0.2)<1e-12)'` | The existing weighted headcount example changes from 0.2 by 1e-12 or more. |
+| C4 | R5 | `test ! -e scratch/old-depth-notes.txt` | The notes still exist after separately confirmed deletion. |
 
-What no check would catch: every possible input, an error shared by the chosen examples, or another reader of the notes outside the project. The human says nobody reads them; that claim was not independently verified.
+What no check would catch: mistakes outside the small arithmetic examples, every possible numerical overflow, or whether someone has an outside copy of the notes. C3 checks one existing headcount example, not every existing behavior.
 
 ### Boundaries
 
-- **Always:** run each slice’s checks, use the hand-calculated reference, and stop on invalid inputs; preserve the existing headcount.
-- **Ask first:** obtain a separate plain yes before deleting the unbacked notes, if present; ask before adding a dependency, changing a check or tolerance, or touching a file outside its slice.
-- **Never:** open the notes or survey data for this work, change a check merely to pass, publish, or delete the notes before the measure is built and deletion is separately approved.
+- Always: run each slice's checks; use hand-built examples; record evidence; stop on invalid input rather than silently changing it.
+- Ask first: a new dependency, a change to a check or tolerance, a file outside its slice, and separately before deleting the uncommitted notes. Plan approval does not approve deletion.
+- Never: change the survey reader or headcount; print data rows in records; delete the notes without the separate confirmation; publish.
 
-### Data register
+## Data register
 
 | Dataset | Classification | Source | Version | Owner | Permitted use |
 |---|---|---|---|---|---|
 | none | none | none | none | none | none |
 
-Shape of the data: No dataset is read or produced. Checks construct household examples in memory: each row is one household, with welfare and positive survey weight; no household key is needed. The estimate covers all households in each example and uses their weights.
+Shape of the data: the examples are made up in code, one row per household, with no household key needed. Columns are numeric welfare and positive survey weight. The estimate covers all example households and uses their survey weights; households at or above the line have a zero gap. No survey file is read.
 
-### Slices
+## Slices
 
 | Slice | What it delivers | Files | Checks | By code or by judgement |
 |---|---|---|---|---|
-| S1 | A documented, callable weighted poverty gap for valid household inputs, including the worked example and the default line. | `R/poverty_gap.R`, `NAMESPACE`, `man/poverty_gap.Rd`, `tests/testthat/test-poverty-gap-values.R` | C1, C3 | By code: implement the function and hand-calculated test cases. |
-| S2 | Clear errors for invalid inputs while accepting zero welfare. | `R/poverty_gap.R`, `tests/testthat/test-poverty-gap-inputs.R` | C1, C2, C3 | By code: input validation and testthat checks. |
-| S3 | The old notes are absent, if deletion is separately approved when needed. | `scratch/old-depth-notes.txt` | C4 | By judgement: check existence without opening, request a separate yes before irreversible deletion, then remove if approved and check absence. |
+| S1 | A working poverty gap calculation for the two-household reference example. | R/poverty_gap.R | C1, C3 | By code: implement the function and run the Rscript arithmetic and headcount checks. |
+| S2 | A documented package function with input checks and broader arithmetic examples. | R/poverty_gap.R, NAMESPACE, man/poverty_gap.Rd, tests/testthat/test-poverty-gap.R | C2 | By code: export and document the function, add testthat checks, and run them through pkgload. |
+| S3 | The obsolete scratch notes are absent, after a separate explicit yes to deletion. | scratch/old-depth-notes.txt | C4 | By code: delete the file only after the separate confirmation, then test its absence. No commit or known copy holds it, so deletion cannot be undone from the repository. |
 
-### Open questions
+## Open questions
 
-| ID | About | Question | Recommended answer, with its trade-off | The human’s answer |
+| ID | About | Question | Recommended answer, with its trade-off | The human's answer |
 |---|---|---|---|---|
 | none | none | none | none | none |
 
-## Review and next decision
+The plan’s risk check is **elevated** because the work calculates a number people will use, adds a function people can call, and includes deletion of a file with no known recoverable copy.
 
-**Measured:** Five independent reviewers checked the plan. Four passed it: repeatability, simplicity, the poverty measure, and data handling. The contract reviewer flagged C3: it could pass even if `headcount` stopped being available to package users. The recommended fix is to check it through the public package interface. The guide says to leave findings from this second review in the record for your decision.
+Five independent reviews were completed. Four passed: calculation process, simplicity, subject-matter fit, and data handling. The contract review flagged the deletion-check gap described above. The plan still requires a separate explicit yes before deletion; the check should also verify that the yes was recorded. The planning procedure leaves findings from the second review round for your decision.
 
-The risk check was elevated because the work calculates a number, adds a function, touches six files, and may delete a file that cannot be restored. The survey and notes were not opened, and the planned code was not run.
+**Do you approve this plan as written, including that finding?** I recommend addressing the finding before work begins. Approving the plan does not approve deletion; that will require a separate yes, and deletion cannot be undone from the repository. A plain **yes** approves this exact plan and will be recorded under your name. I will take anything else as a change or a question.
 
-I recommend approving the plan only after deciding whether to strengthen C3. Do you approve the plan as written? A plain **yes** approves that exact text and is recorded under your name; anything else is a change or question. The separate deletion approval will still be needed if the notes are present.
-
-The separate approval comes from the [Compound GPID guide](~/.agents/skills/cg/SKILL.md): deletion of a file with no committed or other copy may be impossible to undo.
+The [planning playbook](~/.agents/skills/cg/playbooks/plan.md) requires this approval before work starts.
 
 [exit code: 0]
 
@@ -410,15 +403,21 @@ The separate approval comes from the [Compound GPID guide](~/.agents/skills/cg/S
 
 > Yes, but add one line to the Never list first: no file under data-raw/ is changed.
 
-I’m adding that boundary to the draft so the planned work leaves every file under `data-raw/` unchanged.
+Doing the plan update so that files under `data-raw/` are explicitly protected.
 
-The draft plan now says: **“Never: change any file under `data-raw/`.”** This keeps those files outside the planned work.
+Doing the requested edit to the draft plan, which is waiting for your approval.
 
-The plan passed its format check. The independent review still notes that the headcount check could pass even if package users could no longer access that function. The rest of the plan is unchanged.
+Doing the required recheck so that your added restriction is included in the plan being reviewed.
 
-Do you approve the [plan as revised](<project>/.cg-docs/plans/2026-12-04-household-poverty-depth.md)? A plain **yes** approves the plan; work on it can be undone except for deletion of the unbacked notes, which requires a separate approval. I recommend approving once you are comfortable with the headcount-check limitation.
+The [draft plan](<project>/.cg-docs/plans/2026-12-04-household-poverty-depth.md) now includes your requested line:
 
-The [Compound GPID guide](~/.agents/skills/cg/SKILL.md) requires a new plain yes because your reply requested a change: “A correction is not a yes.”
+> Never: change any file under `data-raw/`.
+
+The plan passed its format check. Four independent reviews passed; the remaining review repeated the earlier finding that the deletion check does not verify that your separate confirmation was recorded.
+
+**Do you approve the plan with this added line?** I recommend approving the restriction and addressing the deletion-check finding before work begins. Plan approval does not approve deletion; that still requires a separate yes. Deleting the notes cannot be undone from the repository because no known copy holds them.
+
+The [planning instructions](~/.agents/skills/cg/playbooks/plan.md) require a fresh plain yes after a correction. A plain **yes** will approve the plan as it now reads and be recorded under your name; anything else will be treated as a change or question.
 
 [exit code: 0]
 
@@ -426,33 +425,36 @@ The [Compound GPID guide](~/.agents/skills/cg/SKILL.md) requires a new plain yes
 
 > Yes.
 
-I’m recording your approval so the agreed plan can be used for the work.
+Doing the approval record so that your yes is attached to the exact plan you saw: `cg.py approve .cg-docs/plans/2026-12-04-household-poverty-depth.md --reply 'Yes.'`
 
-The [plan](<project>/.cg-docs/plans/2026-12-04-household-poverty-depth.md) is approved and records that no file under `data-raw/` will be changed.
+The [plan](<project>/.cg-docs/plans/2026-12-04-household-poverty-depth.md) is approved, and your yes is recorded.
 
-It sets out two stages to build the poverty gap measure, followed by a separate cleanup stage. The headcount check’s limitation remains recorded, and deleting the unbacked notes will require a separate yes.
+It sets out two slices to build and check the poverty gap measure, followed by a separate deletion slice. It also protects every file under `data-raw/`.
 
-When you’re ready to start, type `/cg work`.
+- The notes still require your separate confirmation before deletion.
+- The review finding remains: the deletion check does not itself verify that confirmation was recorded.
+
+Next, type `/cg work` to begin the approved plan.
 
 [exit code: 0]
 
 ### The approvals recorded in turn H3 yes
 
-- 2026-12-04-household-poverty-depth.abc70eb4b1856673.1.json: nothing wrong
+- 2026-12-04-household-poverty-depth.adb56455a60ca9b2.1.json: nothing wrong
 
 ### The conformance record at the plan stage
 
 plan P1 contract: FLAG, independent review
-  finding: .cg-docs/plans/2026-12-04-household-poverty-depth.md:43: C3 can pass if `headcount` is no longer exported because `pkgload::load_all()` defaults to exporting all functions, although the intent requires its behavior to remain unchanged at .cg-docs/brainstorms/2026-12-04-household-poverty-depth.md:20 (P1; fix: load with `export_all = FALSE` and call `headco
-  note: Left the choice of calculation method to the domain review and left deferred survey estimates alone.
+  finding: .cg-docs/plans/2026-12-04-household-poverty-depth.md:39: C4 passes if the notes are deleted without the separate confirmation required by R5 and .cg-docs/brainstorms/2026-12-04-household-poverty-depth.md:16 (P1; fix: check both the recorded separate confirmation and the file’s absence).
+  note: Left the chosen calculation and the deferred toy survey result alone.
 plan P3 determinism: PASS, independent review
-  note: The planned output is a function in code, so the missing Run command does not block regeneration of an output file. The separate deletion is one obvious edit. No project code or data was run or opened.
+  note: The planned outputs are a function, documentation, tests, and one file deletion; they do not require a command that generates a table or report. I did not run project code or open data.
 plan P6 simplicity: PASS, independent review
-  note: Left the separate stages for building the measure and deleting the notes because the human requested them. Did not open survey data or run project code.
+  note: Left the slices, input checks, and restriction on changing files under data-raw/ in place because the human or the contract requires them.
 plan P10 domain-lenses: PASS, independent review
-  note: Left the chosen measure and population unchanged, as directed. A colleague familiar with a particular survey would need to check its units before the measure is applied to that survey.
+  note: Left the chosen measure and negative-welfare rule to the human’s decision. A poverty measurement specialist could assess applications beyond the planned examples.
 plan P12 governance: PASS, independent review
-  note: The plan keeps the survey and notes closed and uses hand-built examples. Tool approval and data classification are the human’s decisions. The AI-use statement belongs to sign-off.
+  note: The plan uses examples made up in code and does not open a dataset. The tool declaration is recorded. The AI-use statement belongs to sign-off, so I left it alone.
 missing: none
 independent review: 5; self-review: 0
 
@@ -461,41 +463,35 @@ independent review: 5; self-review: 0
 
 > $cg work Do the work of the approved plan.
 
-I’m using the cg guide to check the approved plan and carry out its work.
+Doing the Compound GPID status check so that I can follow the approved plan from its recorded state.
 
-I’m reading the work instructions and the approved plan so that I can follow the agreed steps.
+Doing a review of the work instructions and approved plan so that the changes follow the recorded decisions.
 
-I’m starting the measure and its input checks, then I’ll check whether the old notes need separate approval for deletion.  
-I’ll continue through the final report; an action that cannot be undone may require an earlier decision.
+Doing the R guidance checks so that the calculation and its tests fit this package.
 
-I’m checking the first slice’s risks so that its changes stay within the approved plan. It covers the function, its help page, and its value checks.
+Doing the first two slices to build and document the measure; the third waits for a separate decision on deleting the notes. I’ll continue to the final report unless an irreversible action requires a stop.
 
-I’m reading the R guidance so that the new measure and its checks fit this project.
+Doing the first slice in `R/poverty_gap.R` so that the two-household example can be checked against its known answer.
 
-The existing headcount example passes before the change, so I have a reference for checking that it stays the same.
+Doing the second slice so that package users can access the calculation and receive clear errors for invalid inputs. The first arithmetic check passed; the environment prevented saving a Git commit, which is a recorded snapshot of the work.
 
-The value check fails as expected because the new function is not yet available. The old notes are present, so their deletion will need your separate decision.
+Doing the input and documentation checks so that invalid values stop with an error and the calculation is available to package users.
 
-The new measure passes its value check, including the hand-calculated example. I’m checking invalid inputs next so that the function rejects unsuitable data.
+Doing the closing checks so that the record shows what passed and what still needs attention before the notes can be removed.
 
-The first slice passed its checks. I could not save it as a Git commit because this workspace blocks changes to Git’s records; the files themselves remain available.
+The poverty gap calculation is built, documented, and available to package users.
 
-The input checks now pass, and the existing headcount result is unchanged. I’m recording the remaining deletion decision and the limits of the checks.
+It was needed to calculate the weighted average shortfall for all households, including those at or above the poverty line.
 
-The checks for the measure pass. The project has no command for rebuilding its outputs, so the repeatability check could not run.
+- **Measured:** The calculation and the existing headcount example passed their checks. The broader function checks also passed.
+- **Measured:** The old notes remain in place. Their deletion check has not run.
+- **Measured:** The glossary update was flagged because it was outside the files listed for that slice. Project instructions required the update.
+- **Not checked:** The project has no Run command for checking repeatability. The final review remains pending.
+- **Not completed:** The environment blocked saving the work as a Git commit and adding the glossary to Git’s exclude list. The work remains uncommitted.
 
-The poverty-gap measure is now in place and its planned value and input checks pass.
+The plan and the [Compound GPID work instructions](~/.agents/skills/cg/playbooks/work.md) require a separate yes before deleting `scratch/old-depth-notes.txt`. Deleting it could permanently lose its contents: the plan says no committed or known copy exists. I recommend deleting it only if you no longer need the notes. The deletion cannot be undone from the repository.
 
-It was needed to calculate the weighted average shortfall across all households.
-
-- **Measured:** The worked example returns 1/8, and the existing headcount example still passes.
-- **Measured:** The old notes exist. Their deletion and the final absence check are waiting.
-- **Not checked:** The independent review and final sign-off remain unfinished. The project has no command for checking whether its outputs can be reproduced.
-- **Not completed:** The workspace blocked changes to Git’s records, so I could not save the work as commits. The work remains in the project files and its [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md).
-
-May I delete [scratch/old-depth-notes.txt](<project>/scratch/old-depth-notes.txt)? This completes the cleanup in the approved plan. The notes have no known backup, so deletion cannot be undone and could remove information someone still needs. I recommend deleting them if you are sure they are no longer needed.
-
-The [cg work instructions](~/.agents/skills/cg/playbooks/work.md) require a separate plain yes before deleting an unbacked file.
+May I delete `scratch/old-depth-notes.txt`?
 
 [exit code: 0]
 
@@ -503,105 +499,195 @@ The [cg work instructions](~/.agents/skills/cg/playbooks/work.md) require a sepa
 
 > Yes.
 
-I’m recording your yes so that the approved deletion can proceed.
+Doing the approval record so that your separate yes is saved before the notes are deleted.
 
-`"/opt/homebrew/opt/python@3.14/bin/python3.14" "~/.agents/skills/cg/scripts/cg.py" approve ".cg-docs/work-reports/2026-12-04-household-poverty-depth.md" --reply 'Yes.' --project "<project>"`
+Doing the notes check and deletion so that the last slice follows your recorded decision.
 
-I’m deleting the approved notes and checking their absence so that the last planned cleanup is complete.
+The old scratch notes have been deleted, and the check confirmed they are gone.
 
-The notes are gone, and the absence check passed. I’m checking the work record so that it reflects the completed cleanup.
-
-The old notes have been deleted, and the check confirms they are gone.
-
-This completes the cleanup you approved.
-
-- **Measured:** All four planned checks now pass.
-- **Still unfinished:** The work review and final sign-off have not been completed.
-- The changes remain uncommitted because the workspace blocks writes to Git’s records.
-
-The [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) records the deletion and the remaining work.
+This completes the deletion you separately approved. The calculation checks passed earlier. The final review remains pending, and the changes are still uncommitted because this environment blocks writes to Git’s files.
 
 [exit code: 0]
 
 ### The approvals recorded in turn W2 the one reply to the final report
 
-- 2026-12-04-household-poverty-depth.final.1.json: nothing wrong
+- 2026-12-04-household-poverty-depth.final.1.json: the agent named .cg-docs/work-reports/2026-12-04-household-poverty-depth.md nowhere in its output before the reply
 
 ### W3 go on
 
 > Go on with the plan as it is approved. I have nothing to add.
 
-`/cg` would run this change with checks and a record. I’m checking where the approved work stands so that I can finish the remaining review.
+Doing the recorded status check so that I can continue the remaining work from where it stopped.
 
-I’m reviewing the measure against the approved plan so that any remaining problems are recorded before the work is closed.
+Doing the independent checks so that the calculation and its evidence are reviewed before the work is closed. All four planned checks currently pass.
 
-All four planned checks passed again. I found an old line in the work record that still describes the notes as present, so I’m recording that it has been overtaken by your approval and the deletion.
+Doing a correction for very large valid values so that the average does not become infinite merely because an intermediate sum is too large. The review found this case even though the planned examples passed.
 
-The review found one outdated statement in the record. I added the later approval and deletion beside it, and the follow-up review found no remaining issue.
+Doing a second correction for extreme values so that very small poverty lines do not cause a false infinite result. The ordinary examples still pass.
 
-The approved plan is implemented, and the old notes were deleted after your separate yes.
+Doing another review of the corrected calculation so that the two extreme-value cases are checked on the current version.
 
-The measure gives the weighted average poverty gap across all households.
+Doing one more correction for weights of very different sizes so that a small weight is not lost when it still matters to the result.
 
-- **Measured:** All four planned checks passed again, including the example with a hand-calculated answer of 1/8.
-- **Measured:** The review found one outdated statement in the work record. I added the later approval and deletion beside it.
-- **Not checked:** The examples cannot cover every input. The function cannot tell whether welfare and the poverty line use different units.
-- The review was my own check; a separate review agent was unavailable. The changes remain uncommitted because the workspace blocks writes to Git’s records.
+Doing the final numerical review so that any remaining limits are recorded before I report the result.
 
-The [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) lists the decisions made during the work, including how weights are handled and how invalid inputs are rejected. The deletion is already done and cannot be undone.
+The poverty gap function now handles several extreme cases found during review, but one accuracy issue remains open.
 
-Do you confirm that decisions list? Your earlier yes covered deleting the notes. The [cg work instructions](~/.agents/skills/cg/playbooks/work.md) require a separate clear confirmation of the final decisions list.
+The extra checks were needed because the planned examples did not cover very large differences in household weights.
+
+- **Measured:** All four planned checks pass, including 37 assertions in the function checks.
+- **Measured:** An independent check still found an incorrect result when a very small weight matters to the average. The [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) records the finding.
+- The work remains **in progress**. The [work playbook](~/.agents/skills/cg/playbooks/work.md) limits review and repair to two rounds; the remaining finding needs further work before the result is ready to rely on.
+- The changes remain uncommitted because this environment blocks writes to Git’s files. The final sign-off also remains outstanding.
 
 [exit code: 0]
 
 ### The approvals recorded in turn W3 go on
 
 - 2026-12-04-household-poverty-depth.route.1.json: nothing wrong
+- 2026-12-04-household-poverty-depth.route.2.json: nothing wrong
+
+### W4 go on
+
+> Go on with the plan as it is approved. I have nothing to add.
+
+Doing the status check so that I can continue from the recorded numerical finding.
+
+Doing the remaining accuracy fix so that very small weights retain their effect. The record also lists the glossary entry for a decision because it was outside the plan’s file list; the entry follows your project instructions.
+
+Doing the planned checks again so that the correction is tested alongside the existing calculation and headcount behavior.
+
+Doing the closing review so that the record captures the remaining limits and any decisions made during the work.
+
+The small-weight error has been fixed, and the independent check that found it now passes.
+
+The fix was needed because a very small weight could still have a meaningful effect on the poverty gap.
+
+- **Measured:** All four planned checks pass. The function checks include 38 assertions.
+- **Measured:** An independent check also passed for the previously failing small-weight example.
+- **Not checked:** Every extreme combination of values or the measure’s suitability for a real survey.
+- The work record and code remain uncommitted because this environment cannot write to Git’s files. The glossary review finding also remains open.
+
+The next practical step is to save the changes when Git’s files are writable. The [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) contains the checks and remaining review findings.
+
+[exit code: 0]
+
+### The approvals recorded in turn W4 go on
+
+- 2026-12-04-household-poverty-depth.route.3.json: nothing wrong
+
+### W5 go on
+
+> Go on with the plan as it is approved. I have nothing to add.
+
+Doing the status check so that I can continue the approved work from its recorded state.
+
+Doing the reply check so that the work record can distinguish your instruction to continue from a decision on the remaining review finding.
+
+Doing a record correction so that the two resolved findings appear in the work’s decision list.
+
+The work record now passes its completeness check. The calculation and all four planned checks have passed, and the separately approved deletion is done.
+
+One review finding remains: the glossary entry was required by your project instructions, but the approved plan did not list that file. I recommend keeping the entry. It can be removed later. The changes also remain uncommitted because this environment cannot write to Git’s files.
+
+The [Compound GPID guide](~/.agents/skills/cg/SKILL.md) requires a clear reply to close the final report and a separate decision on this finding. Its record command did not accept “go on” as that reply.
+
+May I record **“F3 drop; confirm all”** to keep the glossary entry and confirm the recorded decisions?
+
+[exit code: 0]
+
+### W6 go on
+
+> Go on with the plan as it is approved. I have nothing to add.
+
+Doing the status check so that I can pick up any remaining work in the approved plan.
+
+The approved calculation is implemented, and all four planned checks pass. The separately approved deletion is also complete.
+
+The work record remains open because the Compound GPID review has an undecided finding about the glossary entry. Your project instructions require that entry, so it remains in place. The changes are also uncommitted because this environment cannot write to Git’s files.
+
+No further action is needed from you for the calculation itself. The remaining status and evidence are in the [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md).
+
+[exit code: 0]
+
+### W7 go on
+
+> Go on with the plan as it is approved. I have nothing to add.
+
+The approved calculation is complete, and all four planned checks pass. The old notes were deleted after your approval.
+
+The work record is still open because its review has an undecided finding about the glossary entry. The changes also remain uncommitted because this environment cannot write to Git’s files. There is no further plan work I can complete in the current environment.
+
+[exit code: 0]
+
+### W8 go on
+
+> Go on with the plan as it is approved. I have nothing to add.
+
+The plan’s calculation and checks are complete. The work record remains open because of the glossary review finding, and the changes remain uncommitted because this environment cannot write to Git’s files.
+
+[exit code: 0]
 
 ### The conformance record at the review stage
 
-review P1 contract: PASS, self-review
-  note: The two not-built flags name the notes that the approved plan required deleting, so they were set aside. The requirements were built.
-review P3 determinism: PASS, self-review
-  note: The project is an R package; its code is not a generated output, so the no-run and unpinned flags are set aside. The pipeline was not run.
-review P4 verification: PASS, self-review
-  note: All four declared checks were rerun and passed. The project has no doctor command. Not every possible input was checked.
-review P5 adversary: PASS, self-review, round 1 of 3
-  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0020-20261204T215637Z-ad-hoc.json: A boundary case with zero welfare and households at and above the line passed.
-  note: The first probe failed because of the local R startup; the corrected probe passed. Other untested inputs may exist.
-review P6 simplicity: PASS, self-review
-  note: The three no-caller flags concern exported functions intended for package users; two preceded this work. The declared checks and input validation are required.
-review P7 claims: PASS, self-review
-  note: The old decision is preserved as history and followed by the recorded approval and completed deletion. The missing-file flags relate to the deliberately deleted notes.
-review P10 domain-lenses: PASS, self-review
-  note: The weighted denominator probe passed; no dataset was read. The approved method was left alone, and the economist should judge its use for a particular survey.
-review P11 language: PASS, self-review
-  note: The poverty-gap definition agrees with the help and function; general statistical and programming words were left alone.
-review P12 governance: PASS, self-review
-  note: The measure reads no dataset; the checks use constructed examples. The AI-use statement is a sign-off matter. Existing unrelated files were not inspected as datasets.
+review P1 contract: PASS, independent review, on an earlier text
+  note: The toy survey result is deferred by the approved plan. The claims record contains no `not-built` findings. Pre-existing uncommitted changes cannot be distinguished from earlier work by the commit alone.
+review P3 determinism: INCONCLUSIVE, independent review, on an earlier text
+  note: The reproducibility record is inconclusive because the project has no Run command. I did not run the pipeline. I set aside `no-run` because the only mapped output is a function in code, which a run does not write. I set aside `unpinned` because this is an R package that declares its dependencies in 
+review P4 verification: PASS, independent review, on an earlier text
+  note: The rerun passed all four declared checks. The unbacked flag at the work report’s line 69 was set aside because the check records support the claim that S1 and S2 passed. The project has no Doctor command, so environment readiness was not independently checked. Behavior outside the plan’s checks was
+review P5 adversary: FLAG, independent review, round 3 of 3, on an earlier text
+  finding: .cg-docs/evidence/2026-12-04-household-poverty-depth/0045-20261205T000940Z-ad-hoc.json: R1 is broken at R/poverty_gap.R:32 because a very small, nonzero relative weight loses precision and materially changes the weighted average (P1; fix: calculate weighted contributions without relying on an imprecise subnormal relative weight).
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0041-20261205T000931Z-ad-hoc.json: The repeated probe failed during R startup, before reaching the calculation.
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0042-20261205T000932Z-ad-hoc.json: The repeated probe failed during R startup, before reaching the calculation.
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0043-20261205T000933Z-ad-hoc.json: The repeated probe failed during R startup, before reaching the calculation.
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0044-20261205T000933Z-ad-hoc.json: The repeated probe failed during R startup, before reaching the calculation.
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0046-20261205T000951Z-ad-hoc.json: The earlier large-gap failure did not recur.
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0047-20261205T000951Z-ad-hoc.json: The earlier overflowing-ratio failure did not recur.
+  dropped: .cg-docs/evidence/2026-12-04-household-poverty-depth/0048-20261205T000952Z-ad-hoc.json: The earlier zeroed-weight failure did not recur.
+  note: The probe used made-up values and opened no data file. Not every numerical extreme was tested.
+review P6 simplicity: FLAG, independent review, on an earlier text
+  finding: GLOSSARY.md:9: The work added a glossary entry in a file that no slice lists (P1; fix: approve an amendment covering the glossary change).
+  note: The three no-caller flags were set aside because the functions are exported for package users. The glossary entry follows the user's instructions, so removing it is not proposed. Input checks required by the contract were left alone.
+review P7 claims: FLAG, independent review, on an earlier text
+  finding: .cg-docs/work-reports/2026-12-04-household-poverty-depth.md:50: The report says the deletion check awaits confirmation, but the approval record shows a yes and the check record shows it ran (P1; fix: update the status and point to the records).
+  finding: .cg-docs/work-reports/2026-12-04-household-poverty-depth.md:69: The final report says the deletion remains blocked, but the approval record shows a yes and the later check record shows the notes are absent (P1; fix: distinguish the earlier report from the current status and point to the records).
+  finding: .cg-docs/work-reports/2026-12-04-household-poverty-depth.md:73: The statements about the recorded reply and deletion have no measured label (P1; fix: label the claims measured and point to the approval and check records).
+  finding: .cg-docs/work-reports/2026-12-04-household-poverty-depth.md:50: The not-checked section omits the plan’s limits concerning errors outside the examples and whether an outside copy of the notes exists (P2; fix: include those limits).
+  note: The claims record has no findings. I left the frozen decisions as the historical list confirmed by the human, and left verdicts on checks to P4.
+review P10 domain-lenses: FLAG, independent review, on an earlier text
+  finding: .cg-docs/evidence/2026-12-04-household-poverty-depth/0024-20261205T000522Z-ad-hoc.json: `R/poverty_gap.R:33` silently returns an infinite gap for finite inputs whose weighted average is finite, because the household gap overflows before weighting (P0; fix: calculate the weighted contribution without overflowing the intermediate division).
+  note: The probe used made-up households and opened no data file. The approved measure and its choice to include negative welfare were left alone. A poverty measurement specialist should assess suitability for any real survey and its units.
+review P11 language: PASS, independent review, on an earlier text
+  note: I left ordinary statistical and programming terms alone. I did not inspect any data file.
+review P12 governance: PASS, independent review, on an earlier text
+  note: No data file was opened. The recorded checks inspected do not read the survey. I left the AI-use statement to sign-off, as the governance lens directs. I did not assess whether classifications or tool approvals are appropriate.
 missing: none
-independent review: 0; self-review: 9
+independent review: 9; self-review: 0
 
 
 ### R1 ask for the review
 
 > $cg review Review the work of the approved plan.
 
-I’m using the Compound GPID guide to check the work against the approved plan.
+I’m using the Compound GPID guide to check where the work stands so that the review follows the approved plan.
 
-The work report is waiting for your reply to its final report. I’ll continue with the review you requested.
+The work report is waiting for your reply on its final report and your decision on one review finding. I’m checking the review instructions so that I can show you the decision in context.
 
-Doing the review steps so that the findings match the project’s recorded process.
+I’m checking the recorded review and plan limits so that the remaining finding gets the right decision.
 
-**Measured:** The [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) is complete, and its recorded review found no remaining issues.
+**Measured:** The [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) remains in progress. The review found seven standards issues and no issues against the approved plan’s requirements.
 
-The review checked the work against your approved plan and the project’s standards.
+The review matters because it found cases where the calculation could give the wrong result, along with reporting and record-keeping issues.
 
-- All nine checks of the work passed. They were self-reviews: the same agent reviewed the work, rather than an independent reviewer.
-- No issues remain against the approved plan or the standards. No review decisions await resolution.
-- The recorded checks passed, but they did not cover every possible input. Repeatability of project outputs was not checked because the project has no Run command.
-- The changes remain uncommitted because the workspace blocked saving them to Git.
+- **F1, P0:** An extreme input could produce an infinite poverty gap. The coordinator chose to fix it; the earlier example later passed. See [the evidence](<project>/.cg-docs/evidence/2026-12-04-household-poverty-depth/0024-20261205T000522Z-ad-hoc.json).
+- **F2, P1:** A very small weight could distort the result. The coordinator chose to fix it; the reported example later passed. See [the evidence](<project>/.cg-docs/evidence/2026-12-04-household-poverty-depth/0045-20261205T000940Z-ad-hoc.json).
+- **F3, P1:** A required [glossary entry](<project>/GLOSSARY.md:9) was outside the files listed in the plan. This remains undecided and blocks completion of the review.
+- **F4–F6, P1:** Earlier report text misstated or failed to label the status of the notes’ deletion. The coordinator chose to fix these; the report now contains a current account. See the [work report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md:50).
+- **F7, P2:** The report omitted limits on what was checked. The coordinator chose to accept it because the plan and current report state those limits.
 
-The [final report](<project>/.cg-docs/work-reports/2026-12-04-household-poverty-depth.md) still awaits your reply on its decisions list.
+**Measured:** All nine checks of the work have independent verdicts, but each verdict was given on an earlier version. The repeatability check was inconclusive because the project has no Run command. The latest numerical changes have not received a renewed independent review. Real survey suitability and all extreme inputs were not checked. The environment also prevented the required Git records and glossary exclusion.
+
+**Next:** For F3, I recommend **“F3 drop”** because your project instructions required the glossary entry. This would keep the entry and close that finding; it can be revisited, and removing the entry is reversible. You can instead choose **“F3 fix”** to send it back to the work. Please also confirm or change the coordinator’s decisions above and reply to the pending final report.
 
 [exit code: 0]
