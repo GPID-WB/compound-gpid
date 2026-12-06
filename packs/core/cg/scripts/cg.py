@@ -328,11 +328,13 @@ REVIEWS = {"independent": "independent review", "self-review": "self-review"}
 PRIORITY = r"\(\s*(P[0-3])\b"
 # What the human may decide on a finding of the review (#232), in English and in Spanish, and the word for every finding
 # that waits. A principle file says `axis: contract` when its findings are on the contract; any other is a standard.
-# The coordinator's own two (OWN, #271): amend, for a fix that needs a change to the plan, and dispute, for a finding it
-# holds wrong, with a pointer: a file and line, a commit, or the finding it contradicts. Code checks the pointer's form.
+# The coordinator's own two (OWN, #271): amend, for a fix that needs a change to the plan's slices or checks, and
+# dispute, for a finding it holds wrong, with a pointer (POINTER): name:line, where the name holds a letter and ends in
+# no dot (R/a.R:12, Makefile:12); a URL anchor (#L12); a commit of 7 to 40 hex characters, with a digit and a letter;
+# or another finding of the review (F5). Code checks the pointer's form, not that it is right.
 DECIDE = {"fix": "fix", "arreglar": "fix", "corregir": "fix", "accept": "accept", "aceptar": "accept", "drop": "drop",
           "descartar": "drop", "amend": "amend", "dispute": "dispute"}
-OWN, POINTER = ("amend", "dispute"), r"[\w.-]*[./][\w./-]*:\d+|\b[0-9a-f]{7,40}\b|\bF\d+\b"
+OWN, POINTER = ("amend", "dispute"), r"[\w./-]*[a-z][\w./-]*(?<!\.):\d+\b|#L\d+\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b"
 EVERY = ("all", "todos", "todas")
 # A reason to accept that opens on one of these is a condition, and accepts nothing yet (review of #232).
 CONDITION = r"(?:only |solo )?(?:if|unless|provided|as long as|when|until|once|si|salvo|a menos|siempre que|cuando|hasta)\b"
@@ -1864,7 +1866,7 @@ def final_of(project: Path, report: dict):
     hold no row D1 or A1 under `## Decisions`. Its rows by ID; the digest of that list, which the reply is recorded
     against; whether the final report is written; whether a plain yes or "confirm all" holds for the list as it reads;
     and the actions that cannot be undone: A1, A2 and so on, the tier records that stop for one, oldest first."""
-    rows = {row[0].strip("`*"): " ".join(row) for row in table_rows(report["body"], "## Decisions") if row}
+    rows = {row[0].strip("`*★ "): " ".join(row) for row in table_rows(report["body"], "## Decisions") if row}
     rows = {rid: row for rid, row in rows.items() if re.fullmatch(r"[DA]\d+", rid)}
     if not report["fields"].get("plan") or not rows:
         return None
@@ -1888,17 +1890,22 @@ def final_of(project: Path, report: dict):
 def final_gaps(project: Path, report: dict, final: dict):
     """What the decisions list leaves out of the records, or numbers otherwise (R106): each finding of the review that
     is P0 or P1 or that route decided, cited by its ID or its pointer, in a row marked ★★ when it is decided amend or
-    dispute, an amend's a proposed amendment (#271); each finding of the newest ownership verdict, by O1, O2 and so on
-    or its pointer; and each action that waits, by its number and its tier record."""
+    dispute, an amend's a proposed amendment, and in `## Final report` with ★★ before any other finding (#271); each
+    finding of the newest ownership verdict, by O1, O2 and so on or its pointer; and each action that waits, by its
+    number and its tier record."""
     def cited(ref, where, rows="\n".join(final["rows"].values())):  # in a row: the text above the table names F1, O1
         return re.search(rf"\b{ref}\b", rows) or where and where in rows
     found = review_of(project, report)[1]
     gaps = [f"{f['id']} ({f['priority']}, {f['verifier']}) is not cited under '## Decisions' by its ID or its pointer"
             for f in found if (f["priority"] in ("P0", "P1") or f["decision"]) and not cited(f["id"], f["where"])]
-    gaps += [f"{f['id']} is decided {f['decision']}: cite it in a row marked ★★" + " that says proposed amendment" * (
-        f["decision"] == "amend") for f in found if f["decision"] in OWN and not any("★★" in row and cited(
-            f["id"], f["where"], row) and (f["decision"] != "amend" or "proposed amendment" in row.lower())
-            for row in final["rows"].values())]
+    gaps += [f"{f['id']} is decided {f['decision']}: cite it in a row with ★★ in its Decision or action cell" + (
+        " that says proposed amendment" * (f["decision"] == "amend")) for f in found if f["decision"] in OWN and not any(
+            "★★" in row and cited(f["id"], f["where"], row) and (f["decision"] != "amend" or "proposed amendment" in
+                                                                 row.lower()) for row in final["rows"].values())]
+    other = "|".join(f["id"] for f in found if f["decision"] not in OWN) or "(?!)"  # the text before any other finding
+    ahead = re.split(rf"\b(?:{other})\b", section(report["body"], "## Final report"))[0]
+    gaps += [f"{f['id']} is decided {f['decision']}: cite it in '## Final report' on a line with ★★ before it, before "
+             f"any other finding" for f in found if f["decision"] in OWN and not re.search(rf"★★[^\n]*\b{f['id']}\b", ahead)]
     owned = [v for v in verdicts(project, report)[1] if (v.get("stage"), v.get("verifier")) == ("sign-off", "ownership")]
     for n, f in enumerate([*owned[-1].get("findings", []), *owned[-1].get("unverified", [])] if owned else [], 1):
         if not cited(f"O{n}", isinstance(f, dict) and f.get("where")):
@@ -1936,9 +1943,10 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
                 answers.setdefault(i, word) != word for i in ids):
             refused += [f"{i} reads data that is not cleared, which no reply to the final report opens; record the "
                         f"human's decision to read it with approve --reads" for i in ids if word == "yes" and waiting[i]["data"]]
-        elif re.match(r"F\d+\b", part, re.I) and not the_answer(project, part, [f["id"] for f in review_of(
-                project, report)[1]], [])[1]:  # the human's decision on a finding, which route records (#271)
-            changes[re.match(r"F\d+", part, re.I).group(0).upper()] = part
+        elif re.match(r"F\d+\b", part, re.I):  # the human's decision on findings, which route records (#271)
+            told = the_answer(project, part, [f["id"] for f in review_of(project, report)[1]], [])
+            refused += told[1]
+            changes.update(dict.fromkeys(told[0], part))
         else:
             refused.append(f'"{part}" is no part this final report takes: a plain yes alone, "confirm all", A1 yes, A2 '
                            f'no, D3: the change or F2 fix, for a decision, an action or a finding, each once')
@@ -2876,8 +2884,10 @@ def review_of(project: Path, a: dict):
     standards', each by priority, numbered F1, F2 and so on in that order, with the human's newest decision on it. The
     conformance record holds the findings, and nothing else does. A decision names a finding by a digest of its
     verifier, pointer and sentence, so it holds for that finding alone; a fix holds until a verifier finds it again on
-    another state of the change."""
+    another state of the change, and an amend until the human approves the plan again (#271)."""
     axis, rows, decided, found = {p["id"]: p["axis"] for p in principles()}, standing(project, a, "review"), {}, []
+    plan = plan_of(project, a)
+    then = (approvals(project, plan)[-1:] or [{}])[0].get("hash") if plan else None  # the plan's newest approval
     for record in approvals(project, a):
         decided.update({d.get("finding"): d for d in record.get("decisions") or [] if isinstance(d, dict)})
     for _, v, g in rows:
@@ -2885,11 +2895,12 @@ def review_of(project: Path, a: dict):
                                                         for u in (g or {}).get("unverified") or [])]:
             key = sha_of(json.dumps([v["verifier"], f.get("where"), f.get("what")]))[7:23]
             d = decided.get(key) or {}
-            held = d and (d.get("decision") != "fix" or d.get("on") == g.get("on"))
+            held = d and (d.get("decision") != "fix" or d.get("on") == g.get("on")) and (
+                d.get("decision") != "amend" or d.get("plan") == then)
             found.append({"part": axis.get(v["principle"], "standards"), "priority": f.get("priority") or "P?",
                           "principle": v["principle"], "verifier": v["verifier"], "where": f.get("where"),
                           "what": f.get("what"), "proven": bool(f.get("where")), "earlier": g["earlier"], "finding": key,
-                          "on": g.get("on"), "decision": d.get("decision") if held else None,
+                          "on": g.get("on"), "plan": then, "decision": d.get("decision") if held else None,
                           "reason": d.get("reason", "") if held else "", "by": d.get("by", "human") if held else None})
     found.sort(key=lambda f: (f["part"] != "contract", f["priority"]))  # each part apart, and never ranked across
     for number, f in enumerate(found, 1):
@@ -2903,11 +2914,13 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
     the reason in their words, or drop. A part ends at ; or a new line, or where the next part begins. Anything more in
     a part, a question, an opening no, or two decisions for one finding refuses the whole reply, as the_yes refuses a
     yes that says more, and the human is asked again. The coordinator's decisions (agent, #267) are read the same way,
-    and a drop needs its written reason too. Only the coordinator amends, with the change, or disputes, with why and a
-    pointer (#271)."""
+    and a drop needs its written reason too. Only the coordinator amends, with the change, which names a slice or a
+    check, or disputes, with why and a pointer, each finding by its ID (#271)."""
     said, decided, every, refused = reply.strip(), {}, [], []
     reasoned = ("accept", "drop", *OWN) if agent else ("accept",)
     ruled = r"\b(?:" + "|".join(w for w in DECIDE if agent or DECIDE[w] not in OWN) + r")\b"
+    form = "F1 fix; F2 accept: <the reason>; F3 drop" + ("; F4 amend: <the change to the plan, naming its slice or "
+                                                         "check>; F5 dispute: <why it is wrong, with a pointer>") * agent
     subject = r"(?:\bF\d+\b|\b(?:" + "|".join(EVERY) + r")\b)"
     begins = rf"\s*(?:{subject}(?:\s*(?:,|&|\band\b|\by\b)\s*{subject})*\s*[:\-–]?\s*{ruled}|{ruled}\s+{subject})"
     filler = {w for phrase in FILLER + YES + ("and", "y", "finding", "findings", "of", "them") for w in plain(phrase).split()}
@@ -2930,7 +2943,7 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
     for part in (part.strip() for part in parts if part.strip()):
         word = re.search(ruled, part, re.I)
         if not word:
-            refused.append(f'"{part}" gives no decision: name each finding with fix, accept and the reason, or drop')
+            refused.append(f'"{part}" gives no decision; give each finding one in this form: {form}')
             continue
         kind, head, tail = DECIDE[word.group(0).lower()], part[:word.start()], part[word.end():]
         lead = None if re.search(subject, head, re.I) else re.match(rf"(?:\s*(?:{subject}|,|&|\band\b|\by\b))+", tail, re.I)
@@ -2939,19 +2952,27 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
         named = [n.upper() for n in re.findall(r"\bF\d+\b", head, re.I)]
         if extra(head) or kind not in reasoned and (extra(tail) or re.search(r"\bF\d+\b", tail, re.I)):
             refused.append(f'"{part}" says more than which findings and one decision; ask for each decision in this form: '
-                           f'F1 fix; F2 accept: <the reason>; F3 drop')
+                           f'{form}')
         elif kind in reasoned and (not extra(reason) or re.match(SAYS_NO + r"\W*(?:now|yet)?\W*$", reason.lower())
                                    or re.fullmatch(NOT_FILLED, reason.lower().strip(" .!"))):
-            refused.append(f'"{part}" {kind}s with no reason; give it in words, such as F2 {kind}: <why>')
-        elif kind in reasoned and re.match(CONDITION, plain(reason)):
+            refused.append(f'"{part}" {kind}s with no reason; give it in words, such as F2 {kind}: '
+                           f'<{"the change to the plan" if kind == "amend" else "why"}>')
+        elif kind in ("accept", "drop") and re.match(CONDITION, plain(reason)):
             refused.append(f'"{part}" {kind}s on a condition, so it decides nothing yet; ask whether it is decided as it '
                            f'is, and why, or what has to happen first')
-        elif kind in reasoned and re.search(rf"\bF\d+\b\s*[:\-–]?\s*{ruled}|{ruled}\s+F\d+\b", reason, re.I):
+        elif kind in reasoned and kind != "dispute" and re.search(rf"\bF\d+\b\s*[:\-–]?\s*{ruled}|{ruled}\s+F\d+\b",
+                                                                  reason, re.I):
             refused.append(f'"{part}" gives another finding a decision inside its reason; ask for each decision in this '
-                           f'form: F1 fix; F2 accept: <the reason>; F3 drop')
-        elif kind == "dispute" and not re.search(POINTER, reason, re.I):
-            refused.append(f'"{part}" disputes with no pointer; give a file and line, a commit or the finding it '
-                           f'contradicts, such as F2 dispute: <why>, see R/a.R:12')
+                           f'form: {form}')
+        elif kind in OWN and re.search(rf"\b(?:{'|'.join(EVERY)})\b", head, re.I):
+            refused.append(f'"{part}" {kind}s all at once; give each finding its own {kind}, by its ID')
+        elif kind == "amend" and not re.search(r"\b[SC]\d+\b", reason):
+            refused.append(f'"{part}" names no slice or check of the plan; name the one it changes or adds, such as '
+                           f'F2 amend: add GLOSSARY.md to the files of S2')
+        elif kind == "dispute" and not (re.search(POINTER, reason, re.I) or set(re.findall(
+                r"\bF\d+\b", reason.upper())) & set(ids) - set(named)):
+            refused.append(f'"{part}" disputes with no pointer; give a file and line, a commit or another finding of '
+                           f'this review that it contradicts, such as F2 dispute: <why>, see R/a.R:12')
         elif re.search(rf"\b(?:{'|'.join(EVERY)})\b", head, re.I):
             every.append((kind, reason * (kind in reasoned)))
         elif not named and len(waiting) != 1:
@@ -2999,11 +3020,13 @@ def cmd_route(args) -> int:
         refused += [f"{f['id']} is a {f['priority']}: the coordinator fixes, amends or disputes each P0 and P1, and "
                     f"only the human accepts or drops one, in the final reply" for f in found if agent and decided.get(
                         f["id"], ("fix",))[0] not in ("fix", *OWN) and f["priority"] not in ("P2", "P3")]  # R79
+        refused += [f"{f['id']} holds the human's {f['decision']}: the coordinator decides only findings that wait"
+                    for f in found if agent and f["id"] in decided and f["by"] == "human"]
         if refused:
             return say(refused)
         record = {"artifact": a["path"], **({"decide": said, "by": "agent"} if agent else {
             "reply": said, "name": name, "email": email}), "time": now(), "decisions": [
-            {**{k: f[k] for k in ("id", "finding", "on", "verifier", "principle", "priority", "where")},
+            {**{k: f[k] for k in ("id", "finding", "on", "plan", "verifier", "principle", "priority", "where")},
              "decision": decided[f["id"]][0], "reason": decided[f["id"]][1], "by": "agent" if agent else "human"}
             for f in found if f["id"] in decided]}
         folder = project / ".cg-docs" / "approvals"

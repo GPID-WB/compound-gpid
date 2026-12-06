@@ -8,7 +8,7 @@ decision as an approval is recorded, on the human's words, refusing a reply that
 import json
 import re
 
-from test_artifacts import CG, HUB, env, load_cg  # noqa: F401  (env is a fixture)
+from test_artifacts import CG, HUB, PLAN, env, load_cg  # noqa: F401  (env is a fixture)
 from test_plan import lines_run
 from test_verifiers import REVIEW_STAGE, dispatched, give, held, working
 from test_work import CODE, REPORT, fill, run_line
@@ -182,15 +182,24 @@ def test_agent_fix_needs_no_amendment(env):
 def test_271_agent_amends_or_disputes_and_nothing_waits(env):
     """#271 (D1, D3, D5): amend; dispute with a pointer; any priority; nothing waits; R79 holds; F2 fix replaces it."""
     ok = "F1 amend: add R/b.R to the files of S1; F2 dispute: a test fixture, see R/x.R:3; F4 drop: named in the log"
-    runs = decide(env, "F2 dispute: the token is a dummy", "F1 amend", "F2 drop: see R/x.R:3", ok,
-                  "F2 dispute: wrong, see 9b0cbe4f", "F2 dispute: F1 asks the opposite", "F3 amend: add check C4 to S1")
-    assert [code for code, _ in runs] == [1, 1, 1, 0, 0, 0, 0] and "pointer" in runs[0][1] and len(answered(env)) == 4
+    bad = ("F2 dispute: the token is a dummy", "F1 amend", "F2 drop: see R/x.R:3", "all amend: S1 lists it", "F1 amend: "
+           "add a check", "F2 dispute: 3.5:1, e.g.:2, deadbeef, 1234567, F9 and F2 say so", "F1 amendment: S1", "F2 disputed")
+    good = (ok, "F2 dispute: wrong, see 9b0cbe4f", "F2 dispute: see Makefile:12", "F2 dispute: see x.org/a.R#L2", "F2 "
+            "dispute: F1 fix covers it", "F2 dispute: when the work began, R/headcount.R:1 already held this line",
+            "F3 amend: add check C4 to S1")
+    runs = decide(env, *bad, *good)
+    assert [code for code, _ in runs] == [1] * len(bad) + [0] * len(good) and len(answered(env)) == len(good), runs
+    assert "pointer" in runs[0][1] and all("F5 dispute: <why" in out for _, out in runs[6:8]), runs[6:8]
     code, listed = route(env)
     assert code == 0 and [f["decision"] for f in listed["findings"]] == ["amend", "dispute", "amend", "drop"], listed
     assert {f["by"] for f in listed["findings"]} == {"agent"} and "/cg plan" in listed["findings"][0]["next"]
     assert json.loads(env["cg"]("status", "--json")[1])["waiting-on-human"] == []  # nor the plan, unchanged (D4)
-    assert env["cg"]("route", REPORT, "--reply", "F1 amend: add a check")[0] == 1 and len(answered(env)) == 4
+    assert env["cg"]("route", REPORT, "--reply", "F1 amend: add a check")[0] == 1 and len(answered(env)) == len(good)
     assert env["cg"]("route", REPORT, "--reply", "F2 fix")[0] == 0 and route(env)[1]["findings"][1]["by"] == "human"
+    assert env["cg"]("route", REPORT, "--decide", "F2 dispute: see R/x.R:3")[0] == 1  # the human's F2 fix holds
+    plan = env["project"] / PLAN  # the plan amended and approved again: each amend waits again
+    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-27: S1 lists R/b.R\n", encoding="utf-8")
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and route(env)[1]["waiting"] == ["F1", "F3"]
 
 
 # ---------------------------------------------------------------- the text
