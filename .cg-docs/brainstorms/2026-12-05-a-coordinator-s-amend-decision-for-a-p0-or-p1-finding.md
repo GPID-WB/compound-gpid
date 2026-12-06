@@ -3,7 +3,8 @@ type: intent
 schema: 2
 title: "a coordinator's amend decision for a P0 or P1 finding"
 date: 2026-12-05
-status: draft
+status: decided
+approval: .cg-docs/approvals/2026-12-05-a-coordinator-s-amend-decision-for-a-p0-or-p1-finding.adc51ac3ac24c112.1.json
 ---
 
 # a coordinator's amend decision for a P0 or P1 finding
