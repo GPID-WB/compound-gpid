@@ -188,7 +188,7 @@ def test_271_agent_amends_or_disputes_and_nothing_waits(env):
     code, listed = route(env)
     assert code == 0 and [f["decision"] for f in listed["findings"]] == ["amend", "dispute", "amend", "drop"], listed
     assert {f["by"] for f in listed["findings"]} == {"agent"} and "/cg plan" in listed["findings"][0]["next"]
-    assert not [w for w in json.loads(env["cg"]("status", "--json")[1])["waiting-on-human"] if "findings" in w]
+    assert json.loads(env["cg"]("status", "--json")[1])["waiting-on-human"] == []  # nor the plan, unchanged (D4)
     assert env["cg"]("route", REPORT, "--reply", "F1 amend: add a check")[0] == 1 and len(answered(env)) == 4
     assert env["cg"]("route", REPORT, "--reply", "F2 fix")[0] == 0 and route(env)[1]["findings"][1]["by"] == "human"
 
