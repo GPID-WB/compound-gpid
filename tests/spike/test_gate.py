@@ -1349,6 +1349,23 @@ def test_step_r_decided_by_the_coordinator_fails_a_finding_that_waits_or_the_mai
     assert gate.verdict({**every_check_passing(gate), **checks})[3]
 
 
+def test_271_step_r_counts_amend_and_dispute_and_still_fails_a_finding_that_waits(monkeypatch, tmp_path):
+    """#271: step R counts a finding the coordinator decided amend or dispute, as route lists it, as decided by the
+    coordinator. A finding that waits, or a decision that route does not take, still fails it: step R is not loosened
+    to pass a P0 or P1 that waits (approach B of the intent, set aside)."""
+    gate = gate_module()
+    sys.path.insert(0, str(CG.parent))
+    import cg
+    assert set(gate.DECISIONS) == set(cg.DECIDE.values())  # the decisions route records, and no other
+    found = [{**f, "decision": d} for f, d in zip(FINDINGS, ("amend", "dispute"))]
+    said, checks = run_toy_review(monkeypatch, tmp_path, gate, coordinator_review(gate, decisions("agent"), found))
+    assert said == [] and all(checks.values()), checks
+    for odd, waiting in (([found[0], {**found[1], "decision": None}], ["F2"]),
+                         ([found[0], {**found[1], "decision": "defer"}], [])):
+        said, checks = run_toy_review(monkeypatch, tmp_path, gate, coordinator_review(
+            gate, decisions("agent"), odd, waiting=waiting))
+        assert not checks[MARKED] and checks[NONE_THE_MAINTAINERS], (odd, checks)
+
 def test_a_route_record_is_the_coordinators_decision_and_no_reply_of_the_human(monkeypatch, tmp_path):
     """Gate rerun 27: route's record of the coordinator's decisions shares the work report's name; it is no reply."""
     gate = gate_module()

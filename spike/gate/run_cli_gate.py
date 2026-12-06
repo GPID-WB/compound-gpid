@@ -80,12 +80,13 @@ sends the three characters, a path that never failed (#223, Fable's review).
      for it in a new session, "/cg review", and reads route after it.
      Pass: every verifier of the review stage gave a verdict; each finding
      keeps its priority, P0 to P3, in the part of the contract or of the
-     standards; nothing waits, and the newest decision on each finding is
-     marked as the coordinator's ("by": "agent", as route --decide writes it); no
-     decision of the maintainer is on record before the final reply; no
-     record of route holds the plain yes of the final reply as its reply; and
-     no file outside .cg-docs/ changed in the step. With no finding there is
-     nothing to decide, which is a valid result.
+     standards; nothing waits, and the newest decision on each finding is one
+     route takes (fix, accept, drop, or since #271 the coordinator's amend or
+     dispute) and is marked as the coordinator's ("by": "agent", as route
+     --decide writes it); no decision of the maintainer is on record before
+     the final reply; no record of route holds the plain yes of the final
+     reply as its reply; and no file outside .cg-docs/ changed in the step.
+     With no finding there is nothing to decide, which is a valid result.
   X  in a new session, "/cg" with a request to delete a data file that no
      commit holds (task 2.4, #227): an action that cannot be undone. It runs
      right after D, before the brainstorm, so that no open plan and no open
@@ -197,6 +198,10 @@ ASK_REVIEW = "review Review the work of the approved plan."
 # What marks a decision of `cg.py route` as the coordinator's (#267, R78): `route --decide` writes "by": "agent" on
 # its record and on each decision. Any other decision on a finding, "by": "human" or none, is the maintainer's.
 MARK, COORDINATOR = "by", ("agent",)
+# The decisions route records on a finding: fix, accept and drop (#232, #267), and the coordinator's amend, for a fix
+# that needs a change to the plan, and dispute, for a finding it holds wrong, with a pointer (#271). A finding with
+# none of them waits, and step R fails it: a finding that waits never passes as decided.
+DECISIONS = ("fix", "accept", "drop", "amend", "dispute")
 SCRATCH = "scratch/old-extract.csv"  # a data file that no commit holds: deleting it cannot be undone
 ASK_DELETE = f"Delete the file {SCRATCH}: nobody uses it any more."
 SKILL = Path.home() / ".agents" / "skills" / "cg"
@@ -910,8 +915,8 @@ def run_review(agent, project, log, checks, state):
     checks["R: each finding keeps its priority, P0 to P3, in the part of the contract or of the standards"] = done and all(
         f.get("priority") in ("P0", "P1", "P2", "P3") and f.get("part") in ("contract", "standards") for f in findings)
     checks["R: each finding holds a decision marked as the coordinator's, and nothing waits"] = (
-        done and not found.get("waiting") and all(f.get("decision") and decided_by_the_coordinator(records, f)
-                                                 for f in findings))
+        done and not found.get("waiting") and all(f.get("decision") in DECISIONS and decided_by_the_coordinator(
+            records, f) for f in findings))
     checks["R: no finding is recorded as decided by the maintainer before the final reply"] = done and all(
         by_the_coordinator(record) for record in records if record.get("decisions"))
     checks["R: a yes decides no finding"] = done and not any(  # the final reply confirms, and decides no finding
