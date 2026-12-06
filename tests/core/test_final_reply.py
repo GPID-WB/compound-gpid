@@ -141,3 +141,17 @@ def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_a
     decide(env, D1.replace("as the plan says", "as the plan says; F1 left for the human; O1 put to the human"),
            act(1, a1))
     assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
+
+
+def test_271_each_amend_and_dispute_has_a_marked_row_and_the_humans_fix_on_one_confirms_nothing(env):
+    """#271 (D4, D5): a row marked ★★ cites each amend, as a proposed amendment, and each dispute; F1 fix confirms nothing."""
+    fill(working(env) / REPORT)
+    review(env, [("contract", f"{CODE}:1: a wrong line (P1; fix: 3.0)"), ("determinism", f"{CODE}:1: typed (P2; fix: x)")])
+    assert env["cg"]("route", REPORT, "--decide", "F1 amend: a check of the line in S1; F2 dispute: see F1")[0] == 0
+    for row in ("| D1 | F1 amend; F2 dispute | a check | none |", "| D1 | ★★ F1 amend; F2 dispute | a check | none |",
+                "| D1 | ★★ F1 amend; F2 dispute | proposed amendment: a check in S1 | none |"):
+        decide(env, row)
+        out = env["cg"]("validate", "--strict", REPORT)[1]
+        assert ("report: F1" in out) != ("proposed" in row) and ("report: F2" in out) != ("★★" in row), (row, out)
+    assert env["cg"]("approve", REPORT, "--reply", "F1 fix")[0] == 0 and not replies(env)[-1]["confirms"]
+    assert env["cg"]("approve", REPORT, "--reply", "confirm all")[0] == 0 and replies(env)[-1]["confirms"]

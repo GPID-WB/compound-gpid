@@ -179,6 +179,20 @@ def test_agent_fix_needs_no_amendment(env):
     assert "/cg plan" not in step and "within the plan's slices and checks" in step and "status: in-progress" in report
 
 
+def test_271_agent_amends_or_disputes_and_nothing_waits(env):
+    """#271 (D1, D3, D5): amend; dispute with a pointer; any priority; nothing waits; R79 holds; F2 fix replaces it."""
+    ok = "F1 amend: add R/b.R to the files of S1; F2 dispute: a test fixture, see R/x.R:3; F4 drop: named in the log"
+    runs = decide(env, "F2 dispute: the token is a dummy", "F1 amend", "F2 drop: see R/x.R:3", ok,
+                  "F2 dispute: wrong, see 9b0cbe4f", "F2 dispute: F1 asks the opposite", "F3 amend: add check C4 to S1")
+    assert [code for code, _ in runs] == [1, 1, 1, 0, 0, 0, 0] and "pointer" in runs[0][1] and len(answered(env)) == 4
+    code, listed = route(env)
+    assert code == 0 and [f["decision"] for f in listed["findings"]] == ["amend", "dispute", "amend", "drop"], listed
+    assert {f["by"] for f in listed["findings"]} == {"agent"} and "/cg plan" in listed["findings"][0]["next"]
+    assert not [w for w in json.loads(env["cg"]("status", "--json")[1])["waiting-on-human"] if "findings" in w]
+    assert env["cg"]("route", REPORT, "--reply", "F1 amend: add a check")[0] == 1 and len(answered(env)) == 4
+    assert env["cg"]("route", REPORT, "--reply", "F2 fix")[0] == 0 and route(env)[1]["findings"][1]["by"] == "human"
+
+
 # ---------------------------------------------------------------- the text
 
 def test_the_review_playbook_dispatches_the_review_shows_both_parts_and_records_the_coordinators_decision(env):
