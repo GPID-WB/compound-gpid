@@ -57,7 +57,7 @@ review-mode: self-review
 
 ## Decisions
 
-Each choice the work made alone, and each action it took outside its files, with how to undo it. D1, D2 and so on number the decisions; A1, A2 and so on number the actions that cannot be undone, in the order of the `tier` records that stop for them, and each A row names its record. A row cites by its ID (F1, O1) or its pointer each finding of the review that `route` decided, each P0 or P1 finding still unfixed and each finding of the `ownership` verdict. Change no row after the human's reply: it holds for the list as it then read.
+Each choice the work made alone, and each action it took outside its files, with how to undo it. D1, D2 and so on number the decisions; A1, A2 and so on number the actions that cannot be undone, in the order of the `tier` records that stop for them, and each A row names its record. A row cites by its ID (F1, O1) or its pointer each finding of the review that `route` decided, each P0 or P1 finding still unfixed and each finding of the `ownership` verdict. A row that cites a finding decided `amend` or `dispute` is marked ★★, and an `amend`'s says that it is a proposed amendment. Change no row after the human's reply: it holds for the list as it then read.
 
 | ID | Decision or action | The options, and the choice with its reason | How to undo it |
 |---|---|---|---|

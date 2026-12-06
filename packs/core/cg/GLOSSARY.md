@@ -192,7 +192,7 @@ What the agent presents at sign-off: what changed, why, how it was verified and 
 The choices the agent made that the plan did not settle, numbered D1, D2 and so on, its decisions on the review's findings included: each with what was decided, the options, the choice, why, and how to undo it. The work report holds it under `## Decisions`, and the human confirms or changes it in the reply to the final report.
 
 **Final report**:
-What the coordinator gives the human at the end of `/cg work`, and what the human signs off on. It holds what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, and the actions that cannot be undone, numbered A1, A2 and so on. It asks one question, which the human answers with one reply.
+What the coordinator gives the human at the end of `/cg work`, and what the human signs off on. It holds first each finding of the review the coordinator decided `amend` (its fix needs a change to the plan) or `dispute` (it holds the finding wrong, with a pointer), marked ★★; then what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, and the actions that cannot be undone, numbered A1, A2 and so on. It asks one question, which the human answers with one reply.
 
 **Final reply**:
 The human's one reply to the final report, which `cg.py approve` records word for word.

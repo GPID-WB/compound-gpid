@@ -176,6 +176,11 @@ def test_review_decided_by_the_coordinator():
     assert "fix each P0 and P1" in decides and "accept or drop each P2 and P3" in decides and "written reason" in decides
     assert "the human decides on each finding by its priority" not in verifier and "the coordinator" in verifier
     assert "empty until the human decides" not in template and "The coordinator's decision" in template
+    texts = [(CG / n).read_text(encoding="utf-8") for n in ("playbooks/work.md", "principles/P02-human-decides.md",
+                                                            "GLOSSARY.md", "scripts/cg.py")]  # #271: amend, dispute, ★★
+    assert all("★★" in t and "dispute" in t for t in (review, *texts)) and "stays undecided" not in review
+    assert all("amend: <the change to the plan>" in t and "dispute: <why it is wrong, with a pointer>" in t
+               for t in (review, texts[-1])) and "/cg plan" in review.split("## 6.")[1] and "`F2 fix`" in texts[0]
 
 
 def test_decision_record_of_267():

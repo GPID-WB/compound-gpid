@@ -39,14 +39,16 @@ When the branch of the work has an open pull request, and `gh` is installed and 
 
 The coordinator decides on each finding that waits, within the plan's goal and limits, and asks the human nothing here (#267):
 
-- **fix each P0 and P1:** the work goes back to change it;
+- **fix each P0 and P1 that the plan's slices and checks let you fix:** the work goes back to change it;
+- **amend a finding whose fix needs a change to the plan's slices or checks:** say the change to the plan. It is a proposed amendment, and the plan stays as the human approved it;
+- **dispute a finding that you hold to be wrong:** say why, with a pointer that shows it: a file and line (`R/a.R:12`), a commit, or the finding it contradicts (`F5`);
 - **accept or drop each P2 and P3, with a written reason:** accept keeps it as it is, drop says it is no fault. The reason is a sentence on why, which the human reads in the final report; a word such as "ok" is no reason.
 
-A P0 or P1 that you hold to be wrong, or whose fix the plan's slices and checks do not allow, stays undecided: only the human accepts or drops one, and the final report names it with what it blocks. Record your decisions, then run the `route` line of step 1 again:
+Never amend or dispute a finding that you can fix within the plan's slices and checks. Only the human accepts or drops a P0 or P1, in the final reply. Record your decisions, then run the `route` line of step 1 again:
 
 `"<python>" "<cg>" route "<the work report>" --decide "<the coordinator's decisions>" --project "<project root>"`
 
-Write them in this form: `F1 fix; F2 fix; F3 accept: <the reason>; F4 drop: <the reason>`. Code records them as the agent's, for the human's confirmation, and refuses an accept or a drop of a P0 or a P1. If it prints `refused`, nothing was recorded: read the reason, and decide again. Each one goes into the decisions list of the final report (`playbooks/work.md`). The coding agent's own approval settings are no one's decision.
+Write them in this form: `F1 fix; F2 amend: <the change to the plan>; F3 dispute: <why it is wrong, with a pointer>; F4 accept: <the reason>; F5 drop: <the reason>`. Code records them as the agent's, for the human's confirmation. It refuses an accept or a drop of a P0 or a P1, and a dispute with no pointer. If it prints `refused`, nothing was recorded: read the reason, and decide again. Each one goes into the decisions list of the final report (`playbooks/work.md`). The coding agent's own approval settings are no one's decision.
 
 ## 5. The human's decisions
 
@@ -54,16 +56,18 @@ The human confirms or changes your decisions in their one reply to the final rep
 
 `"<python>" "<cg>" route "<the work report>" --reply "<the human's reply, word for word>" --project "<project root>"`
 
-Run it only for the parts that decide findings. Give `--reply` the human's words as they wrote them, punctuation included, in single quotes, as `grilling.md` says, and never reword a reply into a plain answer: `F1 fix; F2 accept: <the reason>; F3 drop`, or `all fix`. If it prints `refused`, nothing was recorded: read the reason, and ask the human again in that form. The human's decision on a finding takes the place of yours.
+Run it only for the parts that decide findings, and give `--reply` those parts in the human's words as they wrote them, punctuation included, in single quotes, as `grilling.md` says, and never reword a reply into a plain answer: `F1 fix; F2 accept: <the reason>; F3 drop`, or `all fix`. If it prints `refused`, nothing was recorded: read the reason, and ask the human again in that form. The human's decision on a finding takes the place of yours, an `amend` or a `dispute` included.
 
 ## 6. What follows
 
 Each decision goes where `route` says after `next`:
 
-- **fix:** code sets the work report to `in-progress` again. On a plan, `/cg work` fixes it in this work report, within the plan's slices and checks, with no amendment; a fix that needs a change to them is a proposed amendment under `## Decisions` (`playbooks/work.md`). In quick work, quick work does it in the same work report. The close runs this review again, up to two rounds; a P0 or P1 still found after them goes into the final report as unfixed.
+- **fix:** code sets the work report to `in-progress` again. On a plan, `/cg work` fixes it in this work report, within the plan's slices and checks, with no amendment. In quick work, quick work does it in the same work report. The close runs this review again, up to two rounds; a P0 or P1 still found after them goes into the final report as unfixed.
+- **amend:** a proposed amendment, in a row under `## Decisions`, marked ★★, that cites the finding and says that it is a proposed amendment (`playbooks/work.md`). Code changes no word of the plan. A plain yes or `confirm all` in the final reply confirms it as a proposal only: `/cg plan` writes it into the plan, the human approves the amended plan with a plain yes, and then `/cg work` fixes the finding.
+- **dispute:** kept for the final report, in a row marked ★★ that cites the finding, with why it is wrong and its pointer. A plain yes or `confirm all` in the final reply settles it; the human's `F2 fix` sends it back to the work in place of your dispute.
 - **accept:** the finding stays in the record with its reason, for the final report.
 - **drop:** closed, with no change.
 
 When the review runs again after a fix, each decision still holds for the finding it named, and a finding to fix that a verifier finds again on the changed work waits again. Change no file for a decision in this playbook, and start no slice. The records under `.cg-docs/conformance/` and `.cg-docs/approvals/` go in one commit (P8). A push goes as `playbooks/work.md` says under "Commits and pushes", after `check-push`.
 
-**Reply:** the work report and its status; whether every verifier gave its verdict, each with the kind of review that gave it; the findings against the contract, then those against the standards, each part by priority, each finding with its ID, its pointer and its decision, marked as the coordinator's or the human's, or that none was found; the checks of the pull request, when you read them; where each decision sends its finding; the P0 and P1 findings still undecided; what you did not check; and what comes next. Label each claim measured, inferred or guess.
+**Reply:** the work report and its status; whether every verifier gave its verdict, each with the kind of review that gave it; the findings against the contract, then those against the standards, each part by priority, each finding with its ID, its pointer and its decision, marked as the coordinator's or the human's, or that none was found; the checks of the pull request, when you read them; where each decision sends its finding, each `amend` and `dispute` first, marked ★★; the P0 and P1 findings still undecided; what you did not check; and what comes next. Label each claim measured, inferred or guess.
