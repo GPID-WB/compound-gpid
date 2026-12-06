@@ -197,6 +197,12 @@ What the coordinator gives the human at the end of `/cg work`, and what the huma
 **Final reply**:
 The human's one reply to the final report, which `cg.py approve` records word for word.
 
+**Amend**:
+The coordinator's decision on a finding of the review whose fix needs a change to the plan's slices or checks: it proposes that change as an amendment, which reaches the plan only through `/cg plan` and the human's plain yes.
+
+**Dispute**:
+The coordinator's decision on a finding of the review that it holds wrong, with a pointer that shows why: a file and line, a commit, or another finding.
+
 **Conformance record**:
 The file holding the verdicts of the verifiers on one artifact, such as a plan or a work report. Code adds a line for each verdict and keeps every one, and the newest verdict of each verifier at each stage is the one that counts.
 

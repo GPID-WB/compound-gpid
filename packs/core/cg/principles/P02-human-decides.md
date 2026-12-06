@@ -33,7 +33,7 @@ Finding facts is the agent's job. The human takes the important decisions in bra
 
 ### Review
 
-- Fix each finding of priority P0 or P1 within the plan's slices and checks. When its fix needs a change to the plan, amend it: the change is a proposed amendment, which reaches the plan only through `/cg plan` and the human's plain yes. When the agent holds it wrong, dispute it, with a pointer that shows why. Accept or drop each finding of priority P2 or P3 with a written reason. Each of these decisions goes in the decisions list as the agent's, and the final report gives each amend and each dispute first, marked ★★, for the human's last word.
+- Fix each finding of priority P0 or P1 within the plan's slices and checks. When its fix needs a change to the plan, decide `amend` on the finding: a decision that proposes that change as an amendment, which reaches the plan only through `/cg plan` and the human's plain yes. When the agent holds the finding wrong, decide `dispute` on it, with a pointer that shows why. Accept or drop each finding of priority P2 or P3 with a written reason. Each of these decisions goes in the decisions list as the agent's, and the final report gives each amend and each dispute first, marked ★★, for the human's last word.
 
 ### Sign-off: the final report
 

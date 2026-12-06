@@ -1366,6 +1366,7 @@ def test_271_step_r_counts_amend_and_dispute_and_still_fails_a_finding_that_wait
             gate, decisions("agent"), odd, waiting=waiting))
         assert not checks[MARKED] and checks[NONE_THE_MAINTAINERS], (odd, checks)
 
+
 def test_a_route_record_is_the_coordinators_decision_and_no_reply_of_the_human(monkeypatch, tmp_path):
     """Gate rerun 27: route's record of the coordinator's decisions shares the work report's name; it is no reply."""
     gate = gate_module()

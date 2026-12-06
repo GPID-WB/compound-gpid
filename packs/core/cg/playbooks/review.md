@@ -41,10 +41,10 @@ The coordinator decides on each finding that waits, within the plan's goal and l
 
 - **fix each P0 and P1 that the plan's slices and checks let you fix:** the work goes back to change it;
 - **amend a finding whose fix needs a change to the plan's slices or checks:** say the change to the plan. It is a proposed amendment, and the plan stays as the human approved it;
-- **dispute a finding that you hold to be wrong:** say why, with a pointer that shows it: a file and line (`R/a.R:12`), a commit, or the finding it contradicts (`F5`);
+- **dispute a finding that you hold to be wrong:** say why, with a pointer that shows it: a file and line (`R/a.R:12`, `Makefile:12`, or a link that ends in `#L12`), a commit, or another finding of this review that it contradicts (`F5`);
 - **accept or drop each P2 and P3, with a written reason:** accept keeps it as it is, drop says it is no fault. The reason is a sentence on why, which the human reads in the final report; a word such as "ok" is no reason.
 
-Never amend or dispute a finding that you can fix within the plan's slices and checks. Only the human accepts or drops a P0 or P1, in the final reply. Record your decisions, then run the `route` line of step 1 again:
+Never amend or dispute a finding that you can fix within the plan's slices and checks. Name in each `amend` the slice or check it changes or adds (`S2`, `C4`), and decide each finding by its ID, never with `all`. Only the human accepts or drops a P0 or P1, in the final reply. Record your decisions, then run the `route` line of step 1 again:
 
 `"<python>" "<cg>" route "<the work report>" --decide "<the coordinator's decisions>" --project "<project root>"`
 
@@ -63,8 +63,8 @@ Run it only for the parts that decide findings, and give `--reply` those parts i
 Each decision goes where `route` says after `next`:
 
 - **fix:** code sets the work report to `in-progress` again. On a plan, `/cg work` fixes it in this work report, within the plan's slices and checks, with no amendment. In quick work, quick work does it in the same work report. The close runs this review again, up to two rounds; a P0 or P1 still found after them goes into the final report as unfixed.
-- **amend:** a proposed amendment, in a row under `## Decisions`, marked ★★, that cites the finding and says that it is a proposed amendment (`playbooks/work.md`). Code changes no word of the plan. A plain yes or `confirm all` in the final reply confirms it as a proposal only: `/cg plan` writes it into the plan, the human approves the amended plan with a plain yes, and then `/cg work` fixes the finding.
-- **dispute:** kept for the final report, in a row marked ★★ that cites the finding, with why it is wrong and its pointer. A plain yes or `confirm all` in the final reply settles it; the human's `F2 fix` sends it back to the work in place of your dispute.
+- **amend:** a proposed amendment, in a row under `## Decisions` with ★★ in its "Decision or action" cell, that cites the finding and says that it is a proposed amendment (`playbooks/work.md`). Code changes no word of the plan. A plain yes or `confirm all` in the final reply confirms it as a proposal only: `/cg plan` writes it into the plan, the human approves the amended plan with a plain yes, and then `/cg work` fixes the finding.
+- **dispute:** kept for the final report, in a row with ★★ in its "Decision or action" cell that cites the finding, with why it is wrong and its pointer. A plain yes or `confirm all` in the final reply settles it; the human's `F2 fix` sends it back to the work in place of your dispute.
 - **accept:** the finding stays in the record with its reason, for the final report.
 - **drop:** closed, with no change.
 
