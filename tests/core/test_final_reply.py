@@ -152,7 +152,11 @@ def test_271_each_amend_and_dispute_has_a_marked_row_and_the_humans_fix_on_one_c
     path = env["project"] / REPORT
     for row, told, left in (("| D1 | F1 amend; F2 dispute; F3 drop | a check | none |", "filled", ["F1", "F2", "F1", "F2"]),
                             ("| D1 | ★★ F1 amend; F2 dispute; F3 drop | a check | none |", "F1\nF3\n★★ F2", ["F1"] * 2 + ["F2"]),
-                            ("| ★★ D1 | F1 amend; F2 dispute; F3 drop | proposed amendment: S1 | none |", "★★ F1\n★★ F2\nF3", [])):
+                            ("| ★★ D1 | F1 amend; F2 dispute; F3 drop | proposed amendment: S1 | none |", "★★ F1\n★★ F2\nF3", []),
+                            ("| ★★ D1 | F1 amend; F2 dispute; F3 drop | proposed amendment: S1 | none |",
+                             "★★ F2 dispute: it contradicts F3, see F3.\n★★ F1 amend: add C4 to S1.\nF3", []),
+                            ("| ★★ D1 | F1 amend; F2 dispute; F3 drop | proposed amendment: S1 | none |",
+                             "| F1 | ★★ amend |\n| F2 | ★★ dispute |\n| F3 | drop |", [])):
         decide(env, row)
         path.write_text(re.sub(r"(?<=## Final report\n\n)(.|\n)*", told, path.read_text(encoding="utf-8")), encoding="utf-8")
         assert re.findall(r"(F\d) is decided", env["cg"]("validate", "--strict", REPORT)[1]) == left, (row, told)

@@ -1902,10 +1902,13 @@ def final_gaps(project: Path, report: dict, final: dict):
         " that says proposed amendment" * (f["decision"] == "amend")) for f in found if f["decision"] in OWN and not any(
             "★★" in row and cited(f["id"], f["where"], row) and (f["decision"] != "amend" or "proposed amendment" in
                                                                  row.lower()) for row in final["rows"].values())]
-    other = "|".join(f["id"] for f in found if f["decision"] not in OWN) or "(?!)"  # the text before any other finding
-    ahead = re.split(rf"\b(?:{other})\b", section(report["body"], "## Final report"))[0]
-    gaps += [f"{f['id']} is decided {f['decision']}: cite it in '## Final report' on a line with ★★ before it, before "
-             f"any other finding" for f in found if f["decision"] in OWN and not re.search(rf"★★[^\n]*\b{f['id']}\b", ahead)]
+    other, told = "|".join(f["id"] for f in found if f["decision"] not in OWN) or "(?!)", section(
+        report["body"], "## Final report").splitlines()  # read up to the first unmarked line that names another finding
+    told = told[:next((n for n, line in enumerate(told) if "★★" not in line and re.search(rf"\b(?:{other})\b", line)),
+                      len(told))]
+    gaps += [f"{f['id']} is decided {f['decision']}: cite it in '## Final report' on a line with ★★, before any "
+             f"unmarked line that names another finding" for f in found if f["decision"] in OWN and not any(
+                 "★★" in line and re.search(rf"\b{f['id']}\b", line) for line in told)]
     owned = [v for v in verdicts(project, report)[1] if (v.get("stage"), v.get("verifier")) == ("sign-off", "ownership")]
     for n, f in enumerate([*owned[-1].get("findings", []), *owned[-1].get("unverified", [])] if owned else [], 1):
         if not cited(f"O{n}", isinstance(f, dict) and f.get("where")):
@@ -2919,8 +2922,10 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
     said, decided, every, refused = reply.strip(), {}, [], []
     reasoned = ("accept", "drop", *OWN) if agent else ("accept",)
     ruled = r"\b(?:" + "|".join(w for w in DECIDE if agent or DECIDE[w] not in OWN) + r")\b"
-    form = "F1 fix; F2 accept: <the reason>; F3 drop" + ("; F4 amend: <the change to the plan, naming its slice or "
-                                                         "check>; F5 dispute: <why it is wrong, with a pointer>") * agent
+    shape = {"amend": "the change to the plan, naming its slice or check (S<n> or C<n>)",
+             "dispute": "why it is wrong, with a pointer such as R/a.R:12, a commit or another finding"}
+    form = "F1 fix; F2 accept: <the reason>; F3 drop" + (
+        f"; F4 amend: <{shape['amend']}>; F5 dispute: <{shape['dispute']}>" * agent)
     subject = r"(?:\bF\d+\b|\b(?:" + "|".join(EVERY) + r")\b)"
     begins = rf"\s*(?:{subject}(?:\s*(?:,|&|\band\b|\by\b)\s*{subject})*\s*[:\-–]?\s*{ruled}|{ruled}\s+{subject})"
     filler = {w for phrase in FILLER + YES + ("and", "y", "finding", "findings", "of", "them") for w in plain(phrase).split()}
@@ -2956,7 +2961,7 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
         elif kind in reasoned and (not extra(reason) or re.match(SAYS_NO + r"\W*(?:now|yet)?\W*$", reason.lower())
                                    or re.fullmatch(NOT_FILLED, reason.lower().strip(" .!"))):
             refused.append(f'"{part}" {kind}s with no reason; give it in words, such as F2 {kind}: '
-                           f'<{"the change to the plan" if kind == "amend" else "why"}>')
+                           f'<{shape.get(kind, "why")}>')
         elif kind in ("accept", "drop") and re.match(CONDITION, plain(reason)):
             refused.append(f'"{part}" {kind}s on a condition, so it decides nothing yet; ask whether it is decided as it '
                            f'is, and why, or what has to happen first')
@@ -2970,7 +2975,9 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False):
             refused.append(f'"{part}" names no slice or check of the plan; name the one it changes or adds, such as '
                            f'F2 amend: add GLOSSARY.md to the files of S2')
         elif kind == "dispute" and not (re.search(POINTER, reason, re.I) or set(re.findall(
-                r"\bF\d+\b", reason.upper())) & set(ids) - set(named)):
+                r"\bF\d+\b", reason.upper())) & set(ids) - set(named) or any(git(  # or a commit that git knows
+                    project, "cat-file", "-e", f"{sha}^{{commit}}") is not None for sha in re.findall(
+                        r"\b[0-9a-f]{7,40}\b", reason, re.I))):
             refused.append(f'"{part}" disputes with no pointer; give a file and line, a commit or another finding of '
                            f'this review that it contradicts, such as F2 dispute: <why>, see R/a.R:12')
         elif re.search(rf"\b(?:{'|'.join(EVERY)})\b", head, re.I):
@@ -3437,8 +3444,9 @@ def main(argv=None) -> int:
                                          "decision on them")
     route.add_argument("report", help="the work report under review")
     said = route.add_mutually_exclusive_group()
-    said.add_argument("--decide", help="the coordinator's decisions: F1 fix; F2 amend: <the change to the plan>; F3 "
-                      "dispute: <why it is wrong, with a pointer>; F4 accept: <reason>; F5 drop: <reason>")
+    said.add_argument("--decide", help="the coordinator's decisions: F1 fix; F2 amend: <the change to the plan, naming "
+                      "its slice or check (S<n> or C<n>)>; F3 dispute: <why it is wrong, with a pointer>; F4 accept: "
+                      "<reason>; F5 drop: <reason>")
     said.add_argument("--reply", help="the human's reply, word for word: findings by ID, or all, each with fix, accept "
                                       "and the reason, or drop")
     route.add_argument("--json", action="store_true")

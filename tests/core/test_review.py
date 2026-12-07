@@ -179,17 +179,19 @@ def test_agent_fix_needs_no_amendment(env):
     assert "/cg plan" not in step and "within the plan's slices and checks" in step and "status: in-progress" in report
 
 
-def test_271_agent_amends_or_disputes_and_nothing_waits(env):
+def test_271_agent_amends_or_disputes_and_nothing_waits(env, monkeypatch):
     """#271 (D1, D3, D5): amend; dispute with a pointer; any priority; nothing waits; R79 holds; F2 fix replaces it."""
     ok = "F1 amend: add R/b.R to the files of S1; F2 dispute: a test fixture, see R/x.R:3; F4 drop: named in the log"
     bad = ("F2 dispute: the token is a dummy", "F1 amend", "F2 drop: see R/x.R:3", "all amend: S1 lists it", "F1 amend: "
-           "add a check", "F2 dispute: 3.5:1, e.g.:2, deadbeef, 1234567, F9 and F2 say so", "F1 amendment: S1", "F2 disputed")
+           "add a check", "F2 dispute: 3.5:1, e.g.:2, deadbeef, 1234567, F9 and F2 say so", "F1 amendment: S1", "F2 disputed",
+           "F2 dispute")
     good = (ok, "F2 dispute: wrong, see 9b0cbe4f", "F2 dispute: see Makefile:12", "F2 dispute: see x.org/a.R#L2", "F2 "
             "dispute: F1 fix covers it", "F2 dispute: when the work began, R/headcount.R:1 already held this line",
             "F3 amend: add check C4 to S1")
     runs = decide(env, *bad, *good)
     assert [code for code, _ in runs] == [1] * len(bad) + [0] * len(good) and len(answered(env)) == len(good), runs
     assert "pointer" in runs[0][1] and all("F5 dispute: <why" in out for _, out in runs[6:8]), runs[6:8]
+    assert "naming its slice or check" in runs[1][1] and "a pointer such as R/a.R:12" in runs[8][1], (runs[1], runs[8])
     code, listed = route(env)
     assert code == 0 and [f["decision"] for f in listed["findings"]] == ["amend", "dispute", "amend", "drop"], listed
     assert {f["by"] for f in listed["findings"]} == {"agent"} and "/cg plan" in listed["findings"][0]["next"]
@@ -200,6 +202,10 @@ def test_271_agent_amends_or_disputes_and_nothing_waits(env):
     plan = env["project"] / PLAN  # the plan amended and approved again: each amend waits again
     plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-27: S1 lists R/b.R\n", encoding="utf-8")
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and route(env)[1]["waiting"] == ["F1", "F3"]
+    cg = load_cg()  # a commit of digits alone points when git knows it, and not when git fails or is missing
+    for known in ("", None):
+        monkeypatch.setattr(cg, "git", lambda project, *args, known=known: known)
+        assert bool(cg.the_answer(HUB, "F2 dispute: see 1234567", ["F1", "F2"], [], True)[1]) == (known is None)
 
 
 # ---------------------------------------------------------------- the text
