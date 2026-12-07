@@ -1689,6 +1689,9 @@ def cmd_tier(args) -> int:
           f"data: {'; '.join(shown) or 'none'}\nfiles: {len(files)}")
     if report:
         print(f"stop: {'; '.join(state['stop']) or 'none'}\nrecord: {state['record']}")
+        if state["stop"] and not any(r.startswith("data: ") for r in state["stop"]):  # a yes to Risk answers it (#260)
+            print(f"ask: when you ask the human for this yes, show what '## Risk' in {report['path']} says, as the "
+                  f"file reads, and name that path, so that they can open the text they approve")
     return 0
 
 
@@ -1825,8 +1828,8 @@ def open_stop(project: Path, report: dict):
         return "no risk is computed for this work yet; run tier with --report first"
     if held[1].get("stop") and not held[3]:
         return (f"this work stops for the human's yes ({'; '.join(held[1]['stop'])}). Write under '## Risk' in the "
-                f"work report what will be done, show it, ask, and end your turn. Record their reply with: approve "
-                f"{report['path']} --reply")
+                f"work report what will be done, show it as the file reads, with the path of the work report, ask, "
+                f"and end your turn. Record their reply with: approve {report['path']} --reply")
     return None
 
 
@@ -1849,7 +1852,7 @@ def approve_stop(project: Path, report: dict, reply: str) -> int:
     asked = section(report["body"], "## Risk")
     if not asked.strip() or unfilled("work-report", asked):
         refused.append("the work report does not say under '## Risk' what the human is asked to say yes to; write "
-                       "it there, show it to them, and ask again")
+                       "it there, show it to them as the file reads, with the path of the work report, and ask again")
     if refused:
         return say(refused)
     record = {"artifact": report["path"], "tier": path.relative_to(project).as_posix(), "hash": digest, "reply": reply,
@@ -1957,7 +1960,7 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
     asked = section(report["body"], "## Risk")
     if "yes" in answers.values() and (not asked.strip() or unfilled("work-report", asked)):
         refused.append("the work report does not say under '## Risk' what the human lets go ahead; write it there, "
-                       "show it, and ask again")
+                       "show it as the file reads, with the path of the work report, and ask again")
     more, name, email = who(project)
     refused += more + final_gaps(project, report, final)
     if refused:
