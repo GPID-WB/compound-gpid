@@ -4,7 +4,7 @@ waits (R77), and grilling.md lists the replies (R93). The decisions list is the 
 import json
 import re
 
-from test_artifacts import CG, env, load_cg
+from test_artifacts import ALL_NO, CG, env, load_cg
 from test_review import review
 from test_verifiers import give, working
 from test_work import CODE, REPORT, STOPS, fill, yes
@@ -164,3 +164,18 @@ def test_271_each_amend_and_dispute_has_a_marked_row_and_the_humans_fix_on_one_c
     assert env["cg"]("approve", REPORT, "--reply", "F1, F2 fix")[0] == 0 and not replies(env)[-1]["confirms"]
     assert sorted(replies(env)[-1]["changes"]) == ["F1", "F2"]
     assert env["cg"]("approve", REPORT, "--reply", "confirm all")[0] == 0 and replies(env)[-1]["confirms"]
+
+
+def test_260_at_a_stop_code_says_to_show_the_risk_text_as_the_file_reads_with_the_path_of_the_work_report(env):
+    """#260 (d), gate reruns 27 and 28: asked for a yes, Codex named neither the work report nor its Risk text."""
+    fill(working(env) / REPORT, risk="")
+    code, out = env["cg"]("tier", *yes("irreversible"), "--slice", "S1", "--reads", "none", "--report", REPORT)
+    assert code == 0 and f"\nask: when you ask the human for this yes, show what '## Risk' in {REPORT} says" in out, out
+    shown = "as the file reads, with the path of the work report"
+    for command in (["evidence", "C1", "--report", REPORT], ["approve", REPORT, "--reply", "Yes."]):
+        assert shown in env["cg"](*command)[1], command
+    decide(env, D1, act(1, stop(env)))
+    assert shown in env["cg"]("approve", REPORT, "--reply", "yes")[1]
+    for facts, reads in ((yes("irreversible"), ["secret/x.csv", "--agent", "claude"]), (ALL_NO, ["none"])):
+        out = env["cg"]("tier", *facts, "--slice", "S1", "--reads", *reads, "--report", REPORT)[1]
+        assert "\nstop: " in out and "\nask: " not in out, out  # a data file, or no stop: no yes to Risk

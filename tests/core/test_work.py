@@ -585,6 +585,15 @@ def test_the_other_texts_name_the_work_playbook_and_what_code_now_records(env):
     assert cg.ALWAYS_STOP == ("irreversible",) and "evidence" in (hub / "docs" / "adr" / "0006-evidence.md").read_text()
 
 
+def test_260_the_playbooks_say_to_show_the_text_asked_for_with_the_path_of_the_work_report():
+    """#260 (d), gate reruns 27 and 28: Codex showed a summary, or named only the file to delete, not the work report."""
+    quick, work = QUICK_TEXT.read_text(encoding="utf-8"), WORK.read_text(encoding="utf-8")
+    final, rule = work[work.index("## 7."):], work[work.index("1. **An action that cannot"):work.index("2. **A choice")]
+    for text in (quick[quick.index("**`tier: elevated`.**"):quick.index("**A stop with")], rule, final):
+        assert "with the path of the work report, so that the human can open the text they approve" in text, text[:40]
+    assert 'what "Risk" says when an action waits' in final
+
+
 def test_gate_rerun_22_a_request_for_the_work_with_no_approved_plan_goes_to_quick_work(env):
     """Gate rerun 22: asked with /cg for a change, an agent ran status with --playbook work on its own reading,
     got the work playbook, found no approved plan, changed nothing and sent the human to /cg plan. With no plan
