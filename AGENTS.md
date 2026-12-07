@@ -2,7 +2,7 @@
 
 This branch, `v2`, builds Compound GPID 2.0. Read `docs/v2/HANDOFF.md` first: it gives the state of the build, the order to read things in, and the working rules.
 
-The block below is the pointer block that setup writes into every project (`packs/core/cg/templates/pointer-block.md`). It is here so that this repository is built with `/cg` from task 1.7 on. A test keeps the two copies the same.
+The block below is the pointer block that setup writes into every project (`packs/core/cg/templates/pointer-block.md`). It is here so that `/cg` can run in this repository; which tasks use it is under "Which way to build a task". A test keeps the two copies the same.
 
 <!-- cg:start (written by Compound GPID setup, which replaces what is between these two markers) -->
 ## Compound GPID
@@ -27,6 +27,18 @@ This project is bound to the ClickUp task [Compound GPID](https://app.clickup.co
 ## Commits
 
 Commit often, without waiting for the maintainer's yes: small commits with conventional messages on `v2`, unfinished work included. In this repository this overrides the guide's "commit only when the human asks". Commit only the files your own session changed, because another session may be working in the same checkout. Ask before touching `main`, tags or other branches. The other working rules are in `docs/v2/HANDOFF.md` under "Working rules agreed with the maintainer".
+
+## Which way to build a task: the regular way or `/cg`
+
+The maintainer decided on 2026-12-06 (D6 of #271's brainstorm) and 2026-12-07: `/cg` takes longer, so the rest of 2.0 is built the regular way, and `/cg` is used only where a task needs it. The regular way: the GitHub issue, `docs/v2/HANDOFF.md`, one build agent, one fresh review agent, the gate as the test, and one final report that the maintainer answers once.
+
+When the maintainer asks for a task and does not type `/cg`, assess it first, in a few minutes, from the issue and the files it touches. Tell the maintainer the way in one line, with the reason, such as "Way: regular, because the issue says what done is and the approach is settled". Put the same line in a comment on the issue. Assess again if the scope changes during the work. When the maintainer types `/cg`, that is their choice: run it.
+
+- **Regular, the default.** The issue says what done is, and the approach is settled. When one or two decisions are open, ask them in plain words, each with your recommendation, and build once they are answered. Give the line and go on, without waiting.
+- **`/cg brainstorm`, then regular.** The goal or the scope is unclear, or several decisions that depend on each other would change what is built. The brainstorm interviews the maintainer and records the decisions with their yes. The build then runs the regular way, as #271's did. Ask before you start it.
+- **Full `/cg`.** Only for a dogfood run: the task uses a part of `/cg` that no real task has used yet, and fits in about half a day. Label its issue `cg-run` and tag its ClickUp task `cg-run`, and file what slows the run down as a `dogfood` issue. Ask before you start it.
+
+None of these is a reason for `/cg` by itself: an action that cannot be undone (it waits for the maintainer's yes either way), a large change, or a change to text that decides how agents behave.
 
 ## Work and review without stops (temporary, until #267 is done)
 
