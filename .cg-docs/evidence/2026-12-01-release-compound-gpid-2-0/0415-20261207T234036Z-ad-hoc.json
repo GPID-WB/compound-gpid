@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 spike/gate/run_cli_gate.py --only codex --out .cg-docs/gate-m1/rerun-29-second",
+  "command-digest": "sha256:08f0687ccba4157ad9e4930ae5a5742520c8bfbb56b9b4ccc652d8eb2adbce3a",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:646842785c1e7df5cf5615806a2e0cff4ea855648fe8cd4bce7e02cd6249f3fc",
+    "lines": 72,
+    "bytes": 5425
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "8bdfa96f",
+  "state": "sha256:703c29304388788fa004650e75d3552965bdf1dd6fad79051a9f7b0f8166b871",
+  "time": "2026-12-07T23:40:36Z"
+}

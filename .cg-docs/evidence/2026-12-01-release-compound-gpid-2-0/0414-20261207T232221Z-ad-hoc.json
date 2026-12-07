@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 ~/compound-gpid/install.py --update",
+  "command-digest": "sha256:f1028be3bad78d8342e23fd76c4042164bc5abd72c36112de47bc3b70a882ae8",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:8f0c1b2c644b43634a74ffeac84bad1795cdb13854f29982ba776764ef2ad1da",
+    "lines": 28,
+    "bytes": 2138
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "8bdfa96f",
+  "state": "sha256:703c29304388788fa004650e75d3552965bdf1dd6fad79051a9f7b0f8166b871",
+  "time": "2026-12-07T23:22:21Z"
+}
