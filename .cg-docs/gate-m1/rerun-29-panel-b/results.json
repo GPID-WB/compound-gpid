@@ -1,0 +1,24 @@
+{
+  "install": {
+    "guide_digest": "79e8172e93860e71ccf8a50805b2f6c00b9b8d5956cd1b7d6f58d8b5433c227c",
+    "hub_commit": "9fe9070518e8b07461a6e3a8e12e35cd01770d23"
+  },
+  "agents": {
+    "kilo-panel": {
+      "model": "openai/gpt-6-luna",
+      "cli_version": "7.8.40",
+      "checks": {
+        "B: nothing written before the yes": true,
+        "B: proposal names lang-r and data.table-collapse": true,
+        "B: phase ready": true,
+        "B: data rule recorded": true
+      },
+      "required_failed": [],
+      "optional_failed": {
+        "count": 0,
+        "of": 3,
+        "names": []
+      }
+    }
+  }
+}
