@@ -3444,9 +3444,9 @@ def main(argv=None) -> int:
                                          "decision on them")
     route.add_argument("report", help="the work report under review")
     said = route.add_mutually_exclusive_group()
-    said.add_argument("--decide", help="the coordinator's decisions: F1 fix; F2 amend: <the change to the plan, naming "
-                      "its slice or check (S<n> or C<n>)>; F3 dispute: <why it is wrong, with a pointer>; F4 accept: "
-                      "<reason>; F5 drop: <reason>")
+    said.add_argument("--decide", help="the coordinator's decisions: F1 fix; "
+                      "F2 amend: <the change to the plan, naming its slice or check (S<n> or C<n>)>; "
+                      "F3 dispute: <why it is wrong, with a pointer>; F4 accept: <reason>; F5 drop: <reason>")
     said.add_argument("--reply", help="the human's reply, word for word: findings by ID, or all, each with fix, accept "
                                       "and the reason, or drop")
     route.add_argument("--json", action="store_true")

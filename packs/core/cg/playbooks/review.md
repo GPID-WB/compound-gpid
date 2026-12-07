@@ -48,7 +48,7 @@ Never amend or dispute a finding that you can fix within the plan's slices and c
 
 `"<python>" "<cg>" route "<the work report>" --decide "<the coordinator's decisions>" --project "<project root>"`
 
-Write them in this form: `F1 fix; F2 amend: <the change to the plan>; F3 dispute: <why it is wrong, with a pointer>; F4 accept: <the reason>; F5 drop: <the reason>`. Code records them as the agent's, for the human's confirmation. It refuses an accept or a drop of a P0 or a P1, and a dispute with no pointer. If it prints `refused`, nothing was recorded: read the reason, and decide again. Each one goes into the decisions list of the final report (`playbooks/work.md`). The coding agent's own approval settings are no one's decision.
+Write them in this form: `F1 fix; F2 amend: <the change to the plan, naming its slice or check (S<n> or C<n>)>; F3 dispute: <why it is wrong, with a pointer>; F4 accept: <the reason>; F5 drop: <the reason>`. Code records them as the agent's, for the human's confirmation. It refuses an accept or a drop of a P0 or a P1, an amend that names no slice or check, a dispute with no pointer, `all` with amend or dispute, and any decision on a finding that holds the human's decision. If it prints `refused`, nothing was recorded: read the reason, and decide again. Each one goes into the decisions list of the final report (`playbooks/work.md`). The coding agent's own approval settings are no one's decision.
 
 ## 5. The human's decisions
 
