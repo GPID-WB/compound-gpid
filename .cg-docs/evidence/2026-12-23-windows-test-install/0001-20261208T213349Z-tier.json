@@ -1,0 +1,24 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-23-windows-test-install.md",
+  "kind": "tier",
+  "slice": null,
+  "tier": "low",
+  "reasons": [],
+  "stop": [],
+  "files": [
+    ".cg-docs/evidence/2026-12-23-windows-test-install",
+    ".cg-docs/work-reports/2026-12-23-windows-test-install.md"
+  ],
+  "facts": {
+    "number": "no",
+    "personal": "no",
+    "irreversible": "no",
+    "interface": "no",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "64c56c2dbe83f161d3dde392c86648aea07ded5a",
+  "before": {},
+  "data": [],
+  "time": "2026-12-08T21:33:49Z"
+}
