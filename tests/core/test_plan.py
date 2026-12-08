@@ -512,4 +512,3 @@ def test_review_of_2_7_a_check_ends_the_slice_whose_change_makes_it_pass():
     assert "the check that fails until the work is done" not in first
     assert "A check ends the slice whose change makes it pass" in step and "with the code it tests" in step
     assert len(text.splitlines()) <= 120
-
