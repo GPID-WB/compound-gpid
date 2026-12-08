@@ -6,8 +6,9 @@ Checked here (line budgets of skill files are in tools/lint_skills.py):
 - a pack's tooling, excluding tests: core at most 4,000 lines (ADR 0007), any other
   pack at most 1,500;
 - hub tooling (tools/ and install.py), excluding tests: at most 2,000;
-- tests at most 1.5 times the code they cover, per group: tests/<pack>/
-  covers packs/<pack>/, tests/hub/ covers tools/ and install.py;
+- tests at most 1.5 times the code they cover, and the lines TEST_RAISE grants a group
+  by name (ADR 0015), per group: tests/<pack>/ covers packs/<pack>/, tests/hub/ covers
+  tools/ and install.py;
 - `pack.json` at most six keys;
 - user-invoked skills in core (`disable-model-invocation: true`): one.
 
@@ -24,6 +25,7 @@ PACK_BUDGET = {"core": 4000}
 DEFAULT_PACK_BUDGET = 1500
 HUB_BUDGET = 2000
 TEST_RATIO = 1.5
+TEST_RAISE = {"core": 10}  # lines over TEST_RATIO, by name: D24, ADR 0015
 PACK_KEYS_MAX = 6
 CORE_USER_INVOKED_MAX = 1
 
@@ -80,10 +82,11 @@ def check_tests(root: Path, name: str, code: int, errors, report):
     tests = count_lines(code_files(root / "tests" / name, True, root))
     if not tests:
         return
-    limit = int(code * TEST_RATIO)
+    limit = int(code * TEST_RATIO) + TEST_RAISE.get(name, 0)
     report.append(f"tests/{name}: {tests} lines for {code} lines of code (at most {limit})")
     if tests > limit:
-        errors.append(f"tests/{name}: {tests} lines, over {TEST_RATIO} times the {code} lines they cover")
+        errors.append(f"tests/{name}: {tests} lines, over {TEST_RATIO} times the {code} lines they cover"
+                      + (f" and its raise of {TEST_RAISE[name]}" if name in TEST_RAISE else ""))
 
 
 def main(argv):
