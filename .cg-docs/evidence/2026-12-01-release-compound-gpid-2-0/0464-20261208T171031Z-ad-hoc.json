@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "test \"$(gh issue list --repo GPID-WB/compound-gpid --state closed --search '\"v2 test install on a World Bank Windows machine\" in:title' --json number --jq length)\" -eq 1",
+  "command-digest": "sha256:e9ee91419c7f25972971d1061b0156572c2f7520a50946158db9b2e9c3cc5351",
+  "exit": 1,
+  "verdict": "not verified",
+  "output": {
+    "digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 0,
+    "bytes": 0
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "e386403a",
+  "state": "sha256:703c29304388788fa004650e75d3552965bdf1dd6fad79051a9f7b0f8166b871",
+  "time": "2026-12-08T17:10:31Z"
+}
