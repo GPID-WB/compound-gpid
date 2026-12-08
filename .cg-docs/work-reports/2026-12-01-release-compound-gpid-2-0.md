@@ -448,3 +448,22 @@ The maintainer's reply, word for word: "confirm all". Recorded by `cg.py approve
 - #271 as the next work, to be brainstormed and planned with the maintainer (`/cg brainstorm #271`); gate rerun 28 follows once it is built.
 
 No action that cannot be undone was asked or taken. S4 stays blocked on #271.
+
+### After the reply: #271, gate reruns 28 and 29, and #260 closed (2026-12-07)
+
+Built the regular way (AGENTS.md, "Which way to build a task"), each with one final report on its issue, which the maintainer answered once. No row above changes.
+
+| Step | What was done | Record | Undo |
+|---|---|---|---|
+| #271 | Brainstormed with the maintainer (decisions D1 to D6, `9b0cbe4f`), then built: `route --decide` records the coordinator's `amend` (names a slice or check) and `dispute` (names a pointer) for a P0 or P1 finding it cannot fix inside the plan; the final report lists each first (`1f4b96a8` to `5d9398a4`, `fe4ced01`). Closed on the reply "confirm all; Q1 yes; Q2 yes" | #271 | reopen #271; `git revert` the commits named |
+| S4 | Gate rerun 28: step R passes in Codex and Kilo (first attempt, `48254925`) and in Kilo and the panel shape (second attempt, `51551dc0`), each coordinator recording `amend` and `dispute`. Step W still failed: Kilo stopped mid-work for its action A1 | 0400 to 0407 | none needed |
+| #260 (d) | When an agent asks for a yes, `tier` and the playbooks now say to show the Risk text as the file reads and to name the work report's path (`e37cc912`, `3ce15d09`, `9fe90705`); the approval check of #259 is unchanged | — | `git revert` the commits named |
+| S4 | Gate rerun 29 (`8bdfa96f`, `9662d739`; Codex on every step, kilo-panel on B only). The approval check passes in every Codex step; Codex passes B to H and X; kilo-panel passes B. Codex's W fails as a whole in both attempts, for reasons under #267's rules, recorded on #267 as cases 5 and 6: a broken check command in Codex's own plan (attempt 1), and a `.git` folder the gate's `workspace-write` sandbox keeps read-only (attempt 2) | 0408 to 0415 | none needed |
+| #260 | The maintainer's reply to #260's final report, word for word: "Confirm all". #260 closed with a comment that quotes it; its ClickUp subtask set to `done` | GitHub and ClickUp activity | reopen #260; set the subtask back to `in review` |
+
+### Where the run stands on 2026-12-08
+
+- S4 is done for #260: (a) to (d) are accepted. A whole pass of step W by Codex moved to #267, and S36 (the temporary section of `AGENTS.md` removed, the handoff updated) waits for it.
+- Open for the maintainer: does gate rerun 29 count as the gate pass that D26 (the joins of S19 and S11) and D31 (the acceptances of #259, #230 and #232) wait for, with Codex's W left to #267?
+- Still waiting as before: S34 on `work/s34` and S16 on `work/s16` (budgets D24 and D25; S16 also the Windows run); S21 on D45; S7 to S10, S18, S20, S22 and S24 to S26 each on its own plan; S17, S23 and S27 on the slices they name.
+- `docs/v2/HANDOFF.md` stops at item 72 (2026-11-30); S36 updates it.
