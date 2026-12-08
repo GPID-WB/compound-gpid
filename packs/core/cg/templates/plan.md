@@ -39,8 +39,8 @@ What no check would catch: <what could still be wrong while every check passes, 
 
 ### Boundaries
 
-- Always: <what the agent does without asking>
-- Ask first: <what needs the human's yes each time>
+- Always: <what the agent does without asking>. When options compete: <the rules for choosing between options, in order, such as correctness before speed>. The choices expected: <the choices you expect the work to make, which it makes by those rules and records>
+- Ask first: <only the actions that cannot be undone, and the decisions this plan leaves to the human by name>
 - Never: <what the agent does not do in this work>
 
 ## Data register
