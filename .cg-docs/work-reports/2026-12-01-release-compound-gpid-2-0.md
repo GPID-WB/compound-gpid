@@ -467,3 +467,25 @@ Built the regular way (AGENTS.md, "Which way to build a task"), each with one fi
 - Open for the maintainer: does gate rerun 29 count as the gate pass that D26 (the joins of S19 and S11) and D31 (the acceptances of #259, #230 and #232) wait for, with Codex's W left to #267?
 - Still waiting as before: S34 on `work/s34` and S16 on `work/s16` (budgets D24 and D25; S16 also the Windows run); S21 on D45; S7 to S10, S18, S20, S22 and S24 to S26 each on its own plan; S17, S23 and S27 on the slices they name.
 - `docs/v2/HANDOFF.md` stops at item 72 (2026-11-30); S36 updates it.
+
+### The reply of 2026-12-08, and what it let go ahead
+
+The maintainer's reply, word for word: "rerun 29 counts; D24 yes; D25 yes; D45 keep; D14 a". It answered the list of next steps given in the conversation, not a `cg.py approve` record. Built the regular way: one build agent, one fresh review agent, then the fixes below.
+
+| Part | What was done | Record | Undo |
+|---|---|---|---|
+| rerun 29 counts (D26, D31) | Gate rerun 29 is the gate pass. S11, S34, S19 and S16 joined `v2` by merge (`ca5739eb`, `fe5f4f3d`, `d8446a2b`, `e386403a`); S16's one conflict, `docs/v2/start.md`, kept `v2`'s page, which differs only in #271's Review line. S5: #259, #230 and #232 closed with a comment that quotes the reply, their ClickUp tasks `done` | 0429 to 0470 | `git revert -m 1` the merge; reopen the issue |
+| D24 yes | `tests/core` may hold 10 lines over its ratio (`TEST_RAISE` in `tools/check_budgets.py`, `0667385c`), with ADR 0015 | 0423 to 0428 | `git revert 0667385c` |
+| D25 yes | The hub tooling limit is 2,150 (`7662c41b`), with ADR 0015 | 0423 to 0428 | `git revert 7662c41b` |
+| D45 keep | S21: the research workbench keeps its own `secure_fs.py`; #242 closed with a comment that quotes the reply, its ClickUp task `done` | GitHub and ClickUp activity | reopen #242 |
+| D14 a | `tools/check_glossary.py` leaves `docs/v2/reviews/` out of its default run, test first (`5c5d073b`, `302b14f5`); C45 and C40 pass with no deselect. This also settles F5 and F6 of round 1 (D47) | 0416 to 0422 | `git revert 302b14f5` |
+| ★★ The equal deletion | `SCOPE.md` asks for an equal deletion elsewhere with each raise. The build agent lowered the core tooling limit from 4,000 to 3,840 (`0b0eabe8`), which removes room the core does not use (it is at 3,475) and no code. The fresh review called this a P1: it bends the rule, since ADR 0007 read "deletion" as real lines, and the source is the maintainer's by name (R116). Waits for the maintainer: (a) keep the cut, and ADR 0015 and `SCOPE.md` call it a transfer of limits; (b) a waiver as in ADR 0007, with the core limit back to 4,000; (c) a real deletion of 160 lines that the maintainer names | review | `git revert 0b0eabe8` |
+| Review P3 | Four small findings fixed: `guard` now ends a silenced assert's reach at a capture that starts with `qui` or `noi`, test first (`0d4d7f70`, `380b2df6`); the hint for an unseeded sample names pandas' `random_state=` (`380b2df6`); a docstring of D24's test and a trailing blank line (`fcc8e852`) | 0471 to 0477 | `git revert` the commit named |
+
+Still failing, as expected: C85 (record 0463) and C25 (record 0464), until the test install on a World Bank Windows machine (#263).
+
+### Where the run stands after the reply of 2026-12-08
+
+- Joined: S11, S16, S19, S34. Done: S5 and S21.
+- Waits for the maintainer: the equal deletion above; the Windows run for S16's C85 and C25.
+- Next: #267's step W (cases 5 and 6), then S36; then the slices with their own plans (S7 to S10, S18, S20, S22, S24 to S26), the pilot (S17), the methodology pass (S23) and the release (S27).
