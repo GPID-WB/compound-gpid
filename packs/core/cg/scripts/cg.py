@@ -196,7 +196,10 @@ GUARD = (
                           r"\b(filterwarnings|simplefilter)\s*\(|\bwarn\s*=\s*-\s*\d|\bsilent\s*=\s*T(RUE)?\b|"
                           r"@ts-(ignore|nocheck|expect-error)|eslint-disable|\|\|\s*(true\b|:)|\bset\s+\+e\b|"
                           r"\bexcept\b[^:\n]*:\s*(pass|\.\.\.)\s*$|\berror\s*=\s*function\s*\([^)]*\)\s*(NULL|NA\b|\{\s*\})|"
-                          r"\bcap(t|tu|tur|ture)?\s+(noi(sily)?\s+)?(assert|confirm)\b", False, True),
+                          # unless a later line, before the next capture and outside a comment or a string, reads its _rc (#239)
+                          r"\bcap(t|tu|tur|ture)?\s+(noi(sily)?\s+)?(assert|confirm)\b(?!.*\n((?![ \t]*cap(t|tu|tur|ture)?\b)"
+                          r".*\n)*?(?![ \t]*(cap(t|tu|tur|ture)?\b|\*|//))"
+                          r'([^"/\n]|/(?![/*])|"[^"\n]*"|/\*.*?\*/)*\b_rc\b)', False, True),
 )
 # A line that is only a comment holds no test, assertion or skip: # in R, Python and the shell, * and // in Stata.
 COMMENT = r"^[ \t]*(#|//|\*).*$"
@@ -2175,6 +2178,8 @@ def cmd_guard(args) -> int:
             found += [f"test-deleted: {name}"] * test
         elif file.suffix.lower() not in (".md", ".txt", ".rst") and file.stat().st_size < 1_000_000:
             new, old = file.read_text(encoding="utf-8", errors="replace"), git(project, "show", f"{base}:./{name}") or ""
+            if file.suffix.lower() in STATA:  # a /* */ block is a comment in Stata, also over several lines (#239)
+                new, old = (re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), t, flags=re.S) for t in (new, old))
             # A test, an assertion or a skip in a comment is not run (review of #227); a suppression is a comment.
             run = [re.sub(COMMENT, "", text, flags=re.M) for text in (new, old)]
             for rule, pattern, tests_only, more in GUARD:
