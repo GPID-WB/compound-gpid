@@ -499,3 +499,14 @@ The maintainer's reply, word for word: "accept #239; accept #265". With it, on t
 | accept #239; accept #265 | #239 (Stata pack) and #265 (Python pack) closed with a comment that quotes the reply; their ClickUp tasks `done` | GitHub and ClickUp activity | reopen the issue |
 | ★★ ADR 0016 | Decided by this session on the maintainer's delegation; it replaces the row "★★ The equal deletion" above and its line under "Where the run stands". A limit is a signal to look, not a wall: going over still fails the build; a code limit is raised by the agent doing the work, with a record of the lines added and why each is needed, and listed among its decisions for the one reply; every other limit stays the human's; no equal deletion. The core tooling limit is 4,000 again. Test first (`8205fbe0`), then `32dfd036`, `05fc5805` and the review's wording fixes. A fresh review found no P0 or P1; its three P2 and four P3 findings were fixed | 0478 to 0483 | `git revert` the commits named |
 | ★ Proposed amendment | R116, Q25 and the Ask first list of the plan still give each raise to the maintainer by name, with an equal deletion. Proposed: a code limit is raised as ADR 0016 says. The plan's text stays as approved; until the maintainer confirms, this work raises no limit on its own | — | — |
+
+### The third reply of 2026-12-08: ADR 0016 confirmed
+
+The maintainer's reply, word for word: "confirm ADR 0016".
+
+| Part | What was done | Record | Undo |
+|---|---|---|---|
+| confirm ADR 0016 | The rows "★★ ADR 0016" and "★ Proposed amendment" above are confirmed. ADR 0016's status says so. The amendment of R116, Q25 and the Ask first list is confirmed here, and governs over their text: a code limit is raised by the agent doing the work, with a record, and listed among its decisions; every other limit stays the maintainer's; no equal deletion. The plan's text stays as approved, as with D48 and C5's amendment: `cg.py approve` refused the reply, since it records only a plain yes | git | `git revert` the commit |
+
+- Waits for the maintainer: the Windows run for S16's C85 and C25 (#263).
+- Next: #267's step W (cases 5 and 6), then S36; then the slices with their own plans, the pilot (S17), the methodology pass (S23) and the release (S27).

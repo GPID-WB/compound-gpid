@@ -1,6 +1,6 @@
 # ADR 0016: A budget is a signal to look, not a wall; no equal deletion with a raise
 
-Date: 2026-12-08. Status: decided by the session that ran the 2.0 release work, on the maintainer's delegation of 2026-12-08: "I don't want us to keep stopping for questions that should have been settled by earlier decisions", after they asked what the limit on code is for. The maintainer confirms it in the final reply. It replaces the equal deletion of ADR 0015.
+Date: 2026-12-08. Status: decided by the session that ran the 2.0 release work, on the maintainer's delegation of 2026-12-08: "I don't want us to keep stopping for questions that should have been settled by earlier decisions", after they asked what the limit on code is for. Confirmed by the maintainer on 2026-12-08: "confirm ADR 0016". It replaces the equal deletion of ADR 0015.
 
 ## Context
 
@@ -24,5 +24,5 @@ The rule stopped the work three times. ADR 0007 waived the deletion, since none 
 ## Consequences
 
 - `SCOPE.md` and `tools/check_budgets.py` say 4,000 for the core.
-- The 2.0 release plan still says a raise is the maintainer's by name, with an equal deletion: R116, Q25 and its Ask first list. The plan is left as approved; the release work report lists this record as a decision for the maintainer and the change to the plan as a proposed amendment. Until the maintainer confirms, the release work raises no limit on its own: a raise waits, as the plan says, for the one reply.
+- The 2.0 release plan said a raise was the maintainer's by name, with an equal deletion: R116, Q25 and its Ask first list. The maintainer confirmed the amendment on 2026-12-08, recorded in the release work report ("The third reply of 2026-12-08"). The plan's text stays as approved, since `cg.py approve` records only a plain yes; the work report's confirmed amendment governs over R116, Q25 and the Ask first list.
 - This rule rests on the one reply to the final report of ADR 0014, still marked proposed there.
