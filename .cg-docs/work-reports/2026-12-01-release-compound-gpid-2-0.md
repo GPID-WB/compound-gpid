@@ -510,3 +510,16 @@ The maintainer's reply, word for word: "confirm ADR 0016".
 
 - Waits for the maintainer: the Windows run for S16's C85 and C25 (#263).
 - Next: #267's step W (cases 5 and 6), then S36; then the slices with their own plans, the pilot (S17), the methodology pass (S23) and the release (S27).
+
+### The fourth message of 2026-12-08: the Windows run, the research pack and ClickUp
+
+The maintainer's words: "should we commit and push before I initiatie the work on 263 in the Windows computer? what branch shoudl I work on there?" and "I don't think my colleague [...] will be able to work on the Research module, so we will have to do it for v2.0. We need to add that part for the v2.0. Please, make sure that all the tasks in clickup are up to date and the labels are correct."
+
+| ID | Decision or action | The options, and the choice with its reason | How to undo it |
+|---|---|---|---|
+| D57 | S16's work report `.cg-docs/work-reports/2026-12-23-windows-test-install.md` and its tier record `0001` made on the Mac and pushed (`c25768a1`), as step 2 of the checklist's "Before you start" asks | `cg.py new work-report --plan` refuses a second unfinished work report on this plan. Options: a report with no `plan:` (chosen: the checklist's commands stay as they are, and the result comes back here, to S16), or change the checklist to name this report (a change to S16's files and to C85's input). | `git revert c25768a1` |
+| D58 | The research pack (3.2, #240) is already in 2.0: slice S20, C31, label `v2.0`, ClickUp tag `v2.0`, dates 2026-12-30 to 2027-01-12. The maintainer's message confirms the core team builds it; no change of scope or of the plan | — | — |
+| D59 | ClickUp, checked against the plan: every date of a `v2.0` task matches the table of Estimated dates (computed from `label_v2_issues.py --payload`); C75 passes. Fourteen descriptions held stale "Tentative dates" or "Not started" lines and were brought up to date, each with a comment: 2.10, 2.11, 2.13, 2.14, 2.15, 3.2, 4.1, 5.3, 7.1, 7.2, 7.3, 7.4, 7.5, #263. The tag `after-v2.0` was added to #269 (this report already said so), #268 and #272, which no slice of the plan holds | Tags: `after-v2.0` (chosen: the plan leads ClickUp) or `v2.0` (a change of scope that is the maintainer's) | Remove the tag; the old descriptions are in each task's history |
+
+- Seen and left for the maintainer: eighteen v2 tasks of M0 to M2 (#212 to #222, #224 to #229, #231) are `in review` with their issues open, waiting for an acceptance that no slice of the plan asks for; #211 (0.1) is `in progress`. ClickUp's tag `v2.0` on #261 and #271 has no GitHub label to match (C75 holds the label to the plan's 25 issues).
+

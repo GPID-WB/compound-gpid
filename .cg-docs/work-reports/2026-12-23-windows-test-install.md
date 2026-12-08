@@ -18,7 +18,14 @@ Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-
 
 ## Risk
 
-<your reason for each fact you answered no. At a hard stop, written before you ask: the short contract, or the action that cannot be undone, as the human is asked to say yes to it>
+`tier`, 2026-12-08 (record `0001`): low.
+
+- `number`: no. The install computes no estimate and changes no value.
+- `personal`: no. The records hold exit codes, digests and counts; the checklist asks for no path that holds a login.
+- `irreversible`: no. The records are committed and pushed to `v2`, which a revert undoes.
+- `interface`: no. Nothing a user types or sees changes; the run reads `docs/v2/start.md` as it is.
+- `choice`: no. The checklist fixes every step.
+- `no-check`: no. C85 and C25 of the plan are the checks, run after the records are pushed.
 
 ## Changed
 
