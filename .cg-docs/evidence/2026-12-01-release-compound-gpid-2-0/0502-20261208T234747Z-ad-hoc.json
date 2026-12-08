@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "\"/opt/homebrew/opt/python@3.14/bin/python3.14\" \"packs/core/cg/scripts/cg.py\" check-push --against \"origin/v2\" --project \"/Users/acastanedaa/Library/CloudStorage/OneDrive-WBG/Documents/projects_WBG/GPID/compound-gpid\"",
+  "command-digest": "sha256:7105a6b4f6d8d0fe6215013fa34a8139d32a7c9d295afb6f2e9f587683b765a3",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:ae60d70d3d74b2cc03dd20d7b1e6babc8155d20c5b8f29d89e006c67e7f55e0a",
+    "lines": 1,
+    "bytes": 63
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "a58339f1",
+  "state": "sha256:2aab4dceb182e4bd03509af633e334c34cce4966f39d33043a5ff7d2ff8a9af0",
+  "time": "2026-12-08T23:47:47Z"
+}
