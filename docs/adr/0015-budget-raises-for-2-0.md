@@ -1,6 +1,6 @@
 # ADR 0015: Two budget raises for 2.0, `tests/core` by 10 lines and the hub tooling to 2,150, with the equal deletion from the core tooling
 
-Date: 2026-12-08. Status: the two raises decided by the maintainer on 2026-12-08, in the one reply to the final report of the 2.0 release work (`.cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md`, decisions D24 and D25): "rerun 29 counts; D24 yes; D25 yes; D45 keep; D14 a". Where the equal deletion comes from was chosen by the session that built the raises, and waits for the maintainer's confirmation (see "Open").
+Date: 2026-12-08. Status: the two raises decided by the maintainer on 2026-12-08, in the one reply to the final report of the 2.0 release work (`.cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md`, decisions D24 and D25): "rerun 29 counts; D24 yes; D25 yes; D45 keep; D14 a". The equal deletion below is replaced by ADR 0016 (2026-12-08): no equal deletion, and the core limit is 4,000 again.
 
 ## Context
 

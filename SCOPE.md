@@ -38,14 +38,19 @@ Checked in CI. Going over fails the build.
 | A principle file | 120 lines |
 | A lens | 60 lines |
 | Any other skill's `SKILL.md` | 500 lines, with longer material in files beside it |
-| Core tooling, excluding tests | 3,840 lines (ADR 0007, ADR 0015) |
+| Core tooling, excluding tests | 4,000 lines (ADR 0007) |
 | One pack's tooling, excluding tests | 1,500 lines |
 | Hub tooling (`tools/`, `install.py`), excluding tests | 2,150 lines (ADR 0015) |
 | Tests | at most 1.5 times the code they cover; `tests/core` 10 lines more (ADR 0015) |
 | `pack.json` | six keys |
 | User-invoked skills in core | one: the guide |
 
-Raising a limit needs a decision record and an equal deletion elsewhere.
+A limit is a signal to look, not a wall (ADR 0016). Going over fails the build until a decision record names the lines added, why each one is needed, and what was looked at to give lines back.
+
+- **Code limits** (tooling and tests): the agent doing the work may raise one with that record, and lists the raise among its decisions for the human to confirm. No stop, and no equal deletion elsewhere.
+- **Text limits** (`SKILL.md`, playbooks, principles, lenses): only the human raises one, because every agent reads these texts on every run.
+
+Splitting a file is no way round a limit: code limits count all the lines of a pack, and a split text is still read in full.
 
 ## Rules for the tooling
 
