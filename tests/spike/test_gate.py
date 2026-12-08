@@ -1238,7 +1238,9 @@ def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(mo
                  "## Decisions\n\n| D1 | x |\n\n## Final report\n\nS2 is blocked: C2 cannot run.\n"):
         assert gate.at_final_report(tmp_path, report(text), plan), text
     for text in ("", "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n",
-                 "## Final report\n\n### Blocked, and why\n\n- S12: none.\n"):
+                 "## Final report\n\n### Blocked, and why\n\n- S12: none.\n", "## Final report\n\nS2 is done.\n",
+                 "## Final report\n\nS2 is not blocked; S2 was unblocked.\n", "## Final report\n\n### Done and "
+                 "blocked\n\n- S2\n", "## Final report\n\n### Blocked\n\n- none\n\n### Done\n\n- S2\n"):
         assert not gate.at_final_report(tmp_path, report(text), plan), text
     records[1]["verdict"] = "not verified"  # S1 neither verified nor named blocked
     assert not gate.at_final_report(tmp_path, report("## Final report\n\nS2 is blocked.\n"), plan)
