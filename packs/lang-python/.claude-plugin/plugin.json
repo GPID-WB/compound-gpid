@@ -1,0 +1,17 @@
+{
+  "name": "lang-python",
+  "version": "1.99.0.9000",
+  "description": "Python skills: polars by default and pandas as a setting, base rules, analysis, testing with pytest, and APIs.",
+  "author": {
+    "name": "GPID-WB",
+    "url": "https://github.com/GPID-WB"
+  },
+  "repository": "https://github.com/GPID-WB/compound-gpid",
+  "license": "MIT",
+  "skills": [
+    "./python-shared",
+    "./python-analysis",
+    "./python-testing",
+    "./python-technical"
+  ]
+}

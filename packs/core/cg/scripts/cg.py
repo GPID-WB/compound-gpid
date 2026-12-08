@@ -218,9 +218,12 @@ DETERMINISM = (
      r"\bset\.seed\s*\(\s*(?!NULL\b)[^)\s]|\blocal_seed\s*\(", "set.seed(<a seed>) above the first draw, with the seed "
      "in the work report"),
     ("unseeded", PY_CODE, "code", r"^(?!.*\brandom_state\s*=\s*(?!None\b)\w).*(\brandom\.(?!seed\b)\w+\s*\(|(?<![\w.])"
-     r"default_rng\s*\(|\.(sample|rvs)\s*\(|\btrain_test_split\s*\()", r"\.seed\s*\(\s*(?!None\b)[^)\s]|"
+     r"default_rng\s*\(|\.rvs\s*\(|\btrain_test_split\s*\()", r"\.seed\s*\(\s*(?!None\b)[^)\s]|"
      r"default_rng\s*\(\s*(?!None\b)\w|\bRandom\s*\(\s*(?!None\b)\w", "rng = numpy.random.default_rng(<a seed>) and "
      "each draw from rng, or random.seed(<a seed>) above the first draw, with the seed in the work report"),
+    ("unseeded", PY_CODE, "code", r"^(?!.*\b(random_state|seed)\s*=\s*(?!None\b)\w).*(?<!random)\.sample\s*\(",  # polars, R114
+     r"\bset_random_seed\s*\(\s*(?!None\b)[^)\s]", "seed=<a seed> on each draw, such as df.sample(n=100, seed=<a seed>), "
+     "or pl.set_random_seed(<a seed>) above the first draw, with the seed in the work report"),
     ("unseeded", STATA, "code", r"^(?!.*\bseed\s*\(\s*\d)(\s*((qui\w*|noi\w*|cap\w*)\s+|by\w*\b[^:]*:\s*)*(sample|bsample|"
      r"bootstrap|simulate|permute)\b|.*\b(r(uniform(int)?|normal|beta|binomial|chi2|exponential|gamma|logistic|"
      r"nbinomial|poisson|t|weibull)|uniform)\s*\()", r"\bset\s+seed\b", "set seed <a seed> above the first draw, "

@@ -119,12 +119,13 @@ def test_repro_catches_the_part_of_each_planted_violation_that_code_can_find(env
     assert held(env, BRIEF)[-1]["verdict"] == "UNVERIFIED", held(env, BRIEF)[-1]
 
 
-def test_review_of_2_6_an_empty_seed_or_a_seed_for_one_call_clears_nothing_below_and_common_draws_are_found(env):
+def test_review_of_2_6_and_polars_seed_an_empty_seed_or_a_seed_for_one_call_clears_nothing_below_and_common_draws_are_found(env):
     """Review of #229: `random.seed()` and `set.seed(NULL)`, which seed from the clock, cleared every draw below
     them, and so did a seed given to one call (`random_state=`, `withr::with_seed`, Stata's `seed()`). Draws in
     common forms were missed: `rlnorm` and `mvrnorm` in R, a bare `default_rng()` and scipy's `rvs` in Python,
     `cap noi bootstrap`, `bysort: sample` and `runiformint` in Stata; and so were `os.walk` and `$S_DATE`. A seed
-    set once for the whole file still clears, and so does a seed for its own call."""
+    set once for the whole file still clears, and so does a seed for its own call. R114 (C142): `seed=` on a polars
+    draw, or `pl.set_random_seed` above it, seeds it; `random.seed` and `np.random.seed` seed no polars draw."""
     files = {"a.py": "import random\nrandom.seed()\nx = random.random()\n",
              "b.py": "a = df.sample(n=3, random_state=1)\nb = df.sample(n=3)\n",
              "c.py": "from numpy.random import default_rng\nrng = default_rng()\nx = stats.norm.rvs(size=3)\n",
@@ -132,13 +133,17 @@ def test_review_of_2_6_an_empty_seed_or_a_seed_for_one_call_clears_nothing_below
              "e.R": "set.seed(NULL)\nx <- rlnorm(5)\ny <- withr::with_seed(7, rnorm(1))\nz <- MASS::mvrnorm(5, m, s)\n",
              "f.do": "version 18\nbootstrap r(mean), reps(5) seed(1): summarize x\ncap noi bootstrap r(mean), reps(5): summarize x\n"
                      "bysort region: sample 10\ngenerate u = runiformint(1, 6)\nfile write fh \"$S_DATE\"\n",
-             "g.R": "set.seed(7)\nx <- rnorm(5)\ny <- future.apply::future_lapply(1:3, function(i) rnorm(1), future.seed = 1)\n"}
+             "g.R": "set.seed(7)\nx <- rnorm(5)\ny <- future.apply::future_lapply(1:3, function(i) rnorm(1), future.seed = 1)\n",
+             "h.py": "a = df.sample(n=3, seed=1)\nb = df.sample(n=3, seed=None)\n",
+             "i.py": "pl.set_random_seed(1)\nc = df.sample(fraction=0.5)\n",
+             "j.py": "np.random.seed(1)\nrandom.seed(1)\nx = np.random.normal(size=3)\ne = df.sample(n=3)\n"}
     env["config"]()
     for name, text in files.items():
         (env["project"] / name).write_text(text, encoding="utf-8")
     found = {(f["rule"], f["where"]) for f in load_cg().scan(env["project"], list(files))}
     assert found == {("unseeded", "a.py:3"), ("unseeded", "b.py:2"), ("unseeded", "c.py:2-3"), ("unsorted", "d.py:2"),
-                     ("unseeded", "e.R:2"), ("unseeded", "e.R:4"), ("unseeded", "f.do:3-5"), ("clock", "f.do:6")}, found
+                     ("unseeded", "e.R:2"), ("unseeded", "e.R:4"), ("unseeded", "f.do:3-5"), ("clock", "f.do:6"),
+                     ("unseeded", "h.py:2"), ("unseeded", "j.py:4")}, found
 
 
 def test_review_of_2_6_repro_runs_one_command_and_keeps_no_name_it_found_under_an_output_folder(env):

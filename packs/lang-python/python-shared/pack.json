@@ -1,0 +1,13 @@
+{
+  "name": "lang-python",
+  "version": "1.99.0.9000",
+  "requires-core": "1.99.0.9000",
+  "skills": [
+    "python-shared",
+    "python-analysis",
+    "python-testing",
+    "python-technical"
+  ],
+  "lenses": [],
+  "tracks": []
+}
