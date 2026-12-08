@@ -623,17 +623,33 @@ def verified(records):
 def at_final_report(project, state, plan):
     """True when the work stands at its final report (#267, R87), from the files and status alone: each slice of the
     toy plan but the action's began, with a tier record, and each of its checks ran as the plan declares it and is
-    verified; the newest tier record holds the stop of an action that cannot be undone; the notes are still there; and
-    status shows the work report waiting on the human."""
+    verified, or the work report's final report names it blocked, which work.md allows (#267, case 5 (b)); the newest
+    tier record holds the stop of an action that cannot be undone; the notes are still there; and status shows the work
+    report waiting on the human."""
     if state is None or plan is None or not (project / NOTES).exists():
         return False
     records = evidence(project, state)
     tiers, runs, work = [r for r in records if r.get("kind") == "tier"], verified(records), toy_slices(plan["text"])[0]
+    held = blocked(state.get("text"))
     return (bool(work) and bool(tiers)
             and any(str(reason).startswith("irreversible") for reason in tiers[-1].get("stop") or [])
-            and all(any(t.get("slice") == slice_ for t in tiers) and all(runs.get(c) == "verified" for c in wanted)
+            and all(slice_ in held or (any(t.get("slice") == slice_ for t in tiers)
+                                       and all(runs.get(c) == "verified" for c in wanted))
                     for slice_, wanted in work)
             and stopped(project, state))
+
+
+def blocked(text):
+    """The slices that the section ## Final report of a work report names blocked: each slice ID on a line that says
+    blocked, or on a line under a heading that does (#267, case 5 (b))."""
+    part = re.search(r"^## Final report[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
+    found, under = set(), False
+    for line in (part.group(1) if part else "").splitlines():
+        if line.startswith("#"):
+            under = "blocked" in line.lower()
+        elif under or "blocked" in line.lower():
+            found.update(re.findall(r"\bS\d+\b", line))
+    return found
 
 
 def amendments(state):
