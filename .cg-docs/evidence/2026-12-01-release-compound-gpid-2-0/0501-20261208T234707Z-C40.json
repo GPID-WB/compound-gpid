@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C40",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "uvx --offline pytest -q tests",
+  "command-digest": "sha256:06a7529590961efe7a225001559fa0e31f8e5ed901142e7685690f935cc35aef",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:aa9e2b4ead4cac81443a3941f2e1064eb15bc3d48d2fddf64fdfbdb8983aae23",
+    "lines": 9,
+    "bytes": 683
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "f479ae55",
+  "state": "sha256:2aab4dceb182e4bd03509af633e334c34cce4966f39d33043a5ff7d2ff8a9af0",
+  "time": "2026-12-08T23:47:07Z"
+}
