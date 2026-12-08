@@ -641,13 +641,13 @@ def at_final_report(project, state, plan):
 
 def blocked(text):
     """The slices that the section ## Final report of a work report names blocked: each slice ID on a line that says
-    blocked, or on a line under a heading that does (#267, case 5 (b))."""
+    blocked, not negated, or on a line under a heading that begins with Blocked (#267, case 5 (b), and its review)."""
     part = re.search(r"^## Final report[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
     found, under = set(), False
     for line in (part.group(1) if part else "").splitlines():
         if line.startswith("#"):
-            under = "blocked" in line.lower()
-        elif under or "blocked" in line.lower():
+            under = re.match(r"#+\s*blocked\b", line, re.I) is not None
+        elif under or (re.search(r"\bblocked\b", line, re.I) and not re.search(r"\b(not|no|none)\b", line, re.I)):
             found.update(re.findall(r"\bS\d+\b", line))
     return found
 
