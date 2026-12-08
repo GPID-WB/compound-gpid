@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "uvx --offline pytest -q",
+  "command-digest": "sha256:9b09b71aa3d275a8b79fc6ee34b8315e845c6a9cf90b21edabf3b9aecf607546",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:9c394e5815d0487c57aa3b40ba2e29d8415eee2bb49502e5cad837c3ee308030",
+    "lines": 9,
+    "bytes": 683
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "3225700f",
+  "state": "sha256:c4c3862028257bd5aa168e2b7e8ed19f70c8bc0329640b0d9000f3b0ec28f82a",
+  "time": "2026-12-08T23:10:57Z"
+}

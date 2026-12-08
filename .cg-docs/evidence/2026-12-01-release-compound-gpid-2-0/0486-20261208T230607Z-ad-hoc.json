@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/lint_skills.py packs",
+  "command-digest": "sha256:1395a0156d4a463769d23ed87dbb3fa6edcae3cf9a9b2afe2033b3033cbb0b6c",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:eeaeeb273866f404a8dfb3a774646bae175dbf02304535e333adbd8d4a7591e1",
+    "lines": 1,
+    "bytes": 27
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "3225700f",
+  "state": "sha256:c4c3862028257bd5aa168e2b7e8ed19f70c8bc0329640b0d9000f3b0ec28f82a",
+  "time": "2026-12-08T23:06:07Z"
+}
