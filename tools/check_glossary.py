@@ -6,13 +6,13 @@ With no FILE_OR_DIR, the hub's own text is checked (DEFAULT_PATHS), from
 whatever folder the command runs in. CI, CONTRIBUTING.md and the handoff
 call it that way, so this list is the one place a new document is added.
 
-An avoided word with no condition is an error. An avoided word with a
-condition in brackets, such as "test (when it is not a unit test)", needs
-judgement, so it is only counted, and listed when --notes is given. It never
-fails the run.
+An avoided word with no condition is an error. One with a condition in
+brackets, such as "test (when it is not a unit test)", needs judgement, so it
+is only counted, and listed when --notes is given; it never fails the run.
 
-Skipped: YAML frontmatter, fenced code blocks, inline code, and the
-glossary file itself. Exit code 1 when any error is found.
+Skipped: YAML frontmatter, fenced code blocks, inline code, the glossary file
+itself and, with no FILE_OR_DIR, VERBATIM: review copies pinned by SHA-256 and
+never edited (R17). Exit code 1 when any error is found.
 """
 import re
 import sys
@@ -22,6 +22,7 @@ HUB = Path(__file__).resolve().parent.parent
 DEFAULT_GLOSSARY = HUB / "packs" / "core" / "cg" / "GLOSSARY.md"
 DEFAULT_PATHS = ["packs", "docs/adr", "docs/v2", "docs/adoption-ledger.md", "docs/install-block.md",
                  "SCOPE.md", ".out-of-scope", "spike", "evals", "README.md", "CONTRIBUTING.md", "AGENTS.md"]
+VERBATIM = HUB / "docs" / "v2" / "reviews"
 
 
 def read_avoided(glossary: Path):
@@ -69,13 +70,12 @@ def main(argv):
         glossary, argv = Path(argv[1]), argv[2:]
     show_notes = "--notes" in argv
     argv = [a for a in argv if a != "--notes"]
-    if not argv:
-        argv = [str(HUB / p) for p in DEFAULT_PATHS]
+    skip, argv = (None, argv) if argv else (VERBATIM, [str(HUB / p) for p in DEFAULT_PATHS])
     errors, notes = read_avoided(glossary)
     files = []
     for arg in argv:
         p = Path(arg)
-        files += sorted(p.rglob("*.md")) if p.is_dir() else [p]
+        files += [f for f in (sorted(p.rglob("*.md")) if p.is_dir() else [p]) if skip not in f.parents]
     found_errors = found_notes = 0
     for path in files:
         if path.resolve() == glossary.resolve():
