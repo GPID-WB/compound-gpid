@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "python3 tools/check_glossary.py",
+  "command-digest": "sha256:2ee7c4e875455df69b74f497a14827a81a7954c51c19f9569fa84452e7dd624d",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:6819a735c55f776b01b7c20ff69dc58629c98d25e700b42af03634a4225f5d25",
+    "lines": 1,
+    "bytes": 47
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "302b14f5",
+  "state": "sha256:703c29304388788fa004650e75d3552965bdf1dd6fad79051a9f7b0f8166b871",
+  "time": "2026-12-08T16:33:37Z"
+}
