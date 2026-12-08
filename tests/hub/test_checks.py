@@ -291,14 +291,14 @@ def test_budgets_fail_on_hub_tooling_over_2150_lines(tmp_path):
     assert code == 1 and "hub tooling (tools/, install.py) is 2151 lines, over its budget of 2150" in out
 
 
-def test_budgets_fail_on_core_tooling_over_3840_lines(tmp_path):
-    """ADR 0015: the equal deletion for D24 and D25, 160 lines, comes off the core's 4,000 (ADR 0007)."""
+def test_budgets_fail_on_core_tooling_over_4000_lines(tmp_path):
+    """ADR 0016: no equal deletion with a raise, so the core keeps its 4,000 (ADR 0007)."""
     pack = make_pack(tmp_path, name="core", skills=("cg",))
-    (pack / "cg" / "cg.py").write_text("x = 1\n" * 3840)
+    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4000)
     assert run("check_budgets.py", "--pack", pack)[0] == 0
-    (pack / "cg" / "cg.py").write_text("x = 1\n" * 3841)
+    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4001)
     code, out = run("check_budgets.py", "--pack", pack)
-    assert code == 1 and "pack core: tooling is 3841 lines, over its budget of 3840" in out
+    assert code == 1 and "pack core: tooling is 4001 lines, over its budget of 4000" in out
 
 
 def test_budgets_fail_on_two_user_invoked_skills_in_core(tmp_path):
