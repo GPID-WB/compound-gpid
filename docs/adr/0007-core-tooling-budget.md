@@ -18,7 +18,7 @@ After the review of task 2.3, `cg.py` stood at 1,705 lines, with `evidence`, `gu
 ## Decision
 
 - **The limit for core tooling is 4,000 lines.** `SCOPE.md` and `tools/check_budgets.py` hold the number. The other budgets stay as they are, and so does the rule that tests are at most 1.5 times the code they cover.
-- **The equal deletion is waived this once.** `SCOPE.md` asks that a raised limit comes with a decision record and an equal deletion elsewhere. No deletion of 1,500 lines exists: version 2 already removed the version 1 tree. So this record stands alone. The rule itself stays in force for the next time.
+- **The equal deletion is waived this once.** `SCOPE.md` asks that a raised limit comes with a decision record and an equal deletion elsewhere. No deletion of 1,500 lines exists: version 2 already removed the version 1 tree. So this record stands alone. The rule itself stays in force for the next time (replaced by ADR 0016 on 2026-12-08: no equal deletion with a raise).
 - **The trims are still taken.** Task 2.4 took those the review of task 2.3 listed, except the one that changes the lists of replies and `grilling.md` with them: 29 lines.
 - **The limit is looked at again at the end of milestone 2**, when every command of the loop exists and the line count is a measurement.
 

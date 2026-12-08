@@ -489,3 +489,13 @@ Still failing, as expected: C85 (record 0463) and C25 (record 0464), until the t
 - Joined: S11, S16, S19, S34. Done: S5 and S21.
 - Waits for the maintainer: the equal deletion above; the Windows run for S16's C85 and C25.
 - Next: #267's step W (cases 5 and 6), then S36; then the slices with their own plans (S7 to S10, S18, S20, S22, S24 to S26), the pilot (S17), the methodology pass (S23) and the release (S27).
+
+### The second reply of 2026-12-08: #239 and #265, and the budget rule
+
+The maintainer's reply, word for word: "accept #239; accept #265". With it, on the equal deletion: "I honestly don't know which option is best [...] I still don't understand why we need a code limit. I don't care if we need 8,000 or 20,000 lines of code, as long as every line matters to the work we're doing. [...] That's why I defer to you. [...] I don't want us to keep stopping for questions that should have been settled by earlier decisions."
+
+| Part | What was done | Record | Undo |
+|---|---|---|---|
+| accept #239; accept #265 | #239 (Stata pack) and #265 (Python pack) closed with a comment that quotes the reply; their ClickUp tasks `done` | GitHub and ClickUp activity | reopen the issue |
+| ★★ ADR 0016 | Decided by this session on the maintainer's delegation; it replaces the row "★★ The equal deletion" above and its line under "Where the run stands". A limit is a signal to look, not a wall: going over still fails the build; a code limit is raised by the agent doing the work, with a record of the lines added and why each is needed, and listed among its decisions for the one reply; every other limit stays the human's; no equal deletion. The core tooling limit is 4,000 again. Test first (`8205fbe0`), then `32dfd036`, `05fc5805` and the review's wording fixes. A fresh review found no P0 or P1; its three P2 and four P3 findings were fixed | review | `git revert` the commits named |
+| ★ Proposed amendment | R116, Q25 and the Ask first list of the plan still give each raise to the maintainer by name, with an equal deletion. Proposed: a code limit is raised as ADR 0016 says. The plan's text stays as approved; until the maintainer confirms, this work raises no limit on its own | — | — |

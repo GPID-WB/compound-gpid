@@ -45,12 +45,12 @@ Checked in CI. Going over fails the build.
 | `pack.json` | six keys |
 | User-invoked skills in core | one: the guide |
 
-A limit is a signal to look, not a wall (ADR 0016). Going over fails the build until a decision record names the lines added, why each one is needed, and what was looked at to give lines back.
+A limit is a signal to look, not a wall (ADR 0016). Going over fails the build. A raise changes the number in `tools/check_budgets.py` or `tools/lint_skills.py`, and comes with a decision record that names the lines added, why each one is needed, and what was looked at to give lines back.
 
-- **Code limits** (tooling and tests): the agent doing the work may raise one with that record, and lists the raise among its decisions for the human to confirm. No stop, and no equal deletion elsewhere.
-- **Text limits** (`SKILL.md`, playbooks, principles, lenses): only the human raises one, because every agent reads these texts on every run.
+- **Code limits** (core, pack and hub tooling, and their tests): the agent doing the work may raise one with that record, and lists the raise among its decisions for the human to confirm. No stop, and no equal deletion elsewhere.
+- **Every other limit** (`SKILL.md`, playbooks, principles, lenses, `pack.json` keys, user-invoked skills, and a text length a test holds, such as `grilling.md`'s): only the human raises one. A text is read each time its part of the loop runs, so its length costs attention every time.
 
-Splitting a file is no way round a limit: code limits count all the lines of a pack, and a split text is still read in full.
+Splitting a playbook, a principle or a lens into files read together is no way round its limit, and a code limit counts all the lines of a pack, so a split changes nothing. The files beside a `SKILL.md` are the place for longer material, read only when needed.
 
 ## Rules for the tooling
 

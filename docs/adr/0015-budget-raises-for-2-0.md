@@ -24,9 +24,8 @@ Date: 2026-12-08. Status: the two raises decided by the maintainer on 2026-12-08
 
 ## Consequences
 
-- `SCOPE.md` names this record beside the three numbers.
-- The core tooling has about 365 lines left for the slices still to come; a slice that needs more asks for a raise, as R116 says.
+- `SCOPE.md` names this record beside the raises.
 
-## Open
+## Changes
 
-- The source of the equal deletion, the core tooling limit, is the build session's choice. The maintainer confirms it in the final reply, or names another source. Undo: revert the commit that lowers `PACK_BUDGET`, and this line of the record.
+- 2026-12-08, ADR 0016: no equal deletion with a raise. The core tooling limit is 4,000 again (commit `32dfd036`), and the question this record left open, where the deletion comes from, is closed.
