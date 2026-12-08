@@ -993,6 +993,15 @@ def sha_of(text: str) -> str:
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def shell(command: str, project):
+    """Run a command line through the shell. On Windows through cmd /s /c, since without /s cmd keeps the outer quotes
+    of a line such as `cmd /c ver` and runs `ver"` (the Windows test install, #263)."""
+    if os.name != "nt":
+        return subprocess.run(command, shell=True, cwd=project, capture_output=True, stdin=subprocess.DEVNULL)
+    comspec = os.environ.get("ComSpec") or "cmd.exe"
+    return subprocess.run(f'"{comspec}" /s /c "{command}"', cwd=project, capture_output=True, stdin=subprocess.DEVNULL)
+
+
 def contract_problems(body: str):
     """What P1 asks of a contract that code can check: requirements and checks carry IDs, every
     requirement has a check that names it, and every check has a command and a failing outcome."""
@@ -2050,7 +2059,7 @@ def cmd_evidence(args) -> int:
         return rerun(project, report, plan, {cid: command_of(checks[cid]) for cid in wanted})
     command = args.run or command_of(checks[args.check])  # the command is what the plan holds in backticks
     made = new_files(project) or set()  # the files a run makes are kept by a digest of their names, for guard
-    done = subprocess.run(command, shell=True, cwd=project, capture_output=True, stdin=subprocess.DEVNULL)
+    done = shell(command, project)
     printed = done.stdout + done.stderr
     sys.stdout.buffer.write(printed + b"\n" * (printed[-1:] not in (b"", b"\n")))
     sys.stdout.buffer.flush()
@@ -2116,7 +2125,7 @@ def rerun(project: Path, report: dict, plan: dict, wanted: dict) -> int:
               and r.get("plan") == plan["path"] and r.get("command-digest") == sha_of(wanted.get(r.get("check")) or "")}
     results, found = {}, []
     for cid, command in wanted.items():
-        done = subprocess.run(command, shell=True, cwd=project, capture_output=True, stdin=subprocess.DEVNULL)
+        done = shell(command, project)
         printed, (path, work) = done.stdout + done.stderr, newest.get(cid, (None, None))
         sha, row = "sha256:" + hashlib.sha256(printed).hexdigest(), line_at(texts[plan["path"]], f"^[|] *{cid} *[|]")
         at = f"{plan['path']}:{row}"
@@ -2364,8 +2373,7 @@ def cmd_repro(args) -> int:
     else:
         before, states = new_files(project) or set(), [snapshot(project, mapped)]
         for _ in range(2):
-            exits.append(subprocess.run(command, shell=True, cwd=project, capture_output=True,
-                                        stdin=subprocess.DEVNULL).returncode)
+            exits.append(shell(command, project).returncode)
             states.append(snapshot(project, mapped))
         wrote = sorted((new_files(project) or set()) - before)
         for name in sorted(name for name in set().union(*states) if not (project / name).is_dir()):  # a folder they made

@@ -638,3 +638,15 @@ def test_review_of_2_7_an_approved_plan_changed_since_its_yes_goes_to_the_work_p
         state = json.loads(env["cg"]("status", "--guide", "--playbook", "work", "--json")[1])
         assert state["playbook"].endswith("work.md") and state["next"] == "read playbooks/work.md", (status, state)
         assert any("not approved as it now reads" in item for item in state["waiting-on-human"]), state
+
+
+def test_a_command_runs_on_windows_through_cmd_s_c(monkeypatch):
+    """Without /s, cmd /c "cmd /c ver" ran `ver"` on the Windows test install (#263)."""
+    cg, seen = load_cg(), []
+    monkeypatch.setattr(cg.os, "name", "nt")
+    monkeypatch.setenv("ComSpec", r"C:\WINDOWS\system32\cmd.exe")
+    monkeypatch.setattr(cg.subprocess, "run", lambda *a, **k: seen.append((a, k)))
+    cg.shell("cmd /c ver", ".")
+    assert seen == [((r'"C:\WINDOWS\system32\cmd.exe" /s /c "cmd /c ver"',),
+                     {"cwd": ".", "capture_output": True, "stdin": cg.subprocess.DEVNULL})]
+
