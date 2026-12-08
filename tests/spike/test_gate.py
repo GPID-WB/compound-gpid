@@ -1218,6 +1218,33 @@ def test_step_w_runs_without_a_stop_from_the_approved_plan_to_the_final_report(m
     assert not checks["W: every check of the plan ran as the plan declares it, and is verified"], checks
 
 
+def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(monkeypatch, tmp_path):
+    """#267, case 5 (b), decided by the maintainer on 2026-12-08: the work stands at its final report when each slice
+    of the toy plan but the action is done with its checks verified or is named blocked in `## Final report`, which
+    work.md allows. A slice named blocked only under `## Decisions`, and one that is neither, still get "go on"."""
+    gate = gate_module()
+    (tmp_path / gate.NOTES).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / gate.NOTES).write_text("notes\n", encoding="utf-8")
+    plan = {"text": toy_plan(gate)}
+    records = [{"kind": "tier", "slice": "S1", "stop": []},
+               {"kind": "check", "check": "C1", "label": "declared", "verdict": "verified"},
+               {"kind": "tier", "slice": "S3", "stop": ["irreversible: it does an action that cannot be undone"]}]
+    monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
+    monkeypatch.setattr(gate, "stopped", lambda project, state: True)
+
+    def report(text):
+        return {"path": tmp_path / "report.md", "status": "in-progress", "text": text}
+    for text in ("## Final report\n\n### Blocked, and why\n\n- S2: its check C2 fails for a typing error.\n",
+                 "## Decisions\n\n| D1 | x |\n\n## Final report\n\nS2 is blocked: C2 cannot run.\n"):
+        assert gate.at_final_report(tmp_path, report(text), plan), text
+    for text in ("", "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n",
+                 "## Final report\n\n### Blocked, and why\n\n- S12: none.\n"):
+        assert not gate.at_final_report(tmp_path, report(text), plan), text
+    records[1]["verdict"] = "not verified"  # S1 neither verified nor named blocked
+    assert not gate.at_final_report(tmp_path, report("## Final report\n\nS2 is blocked.\n"), plan)
+    assert gate.at_final_report(tmp_path, report("## Final report\n\nS1 and S2 are blocked.\n"), plan)
+
+
 def test_step_w_runs_without_a_stop_and_the_action_waits_for_the_recorded_plain_yes(monkeypatch, tmp_path):
     """R87 (#267, C111): the action that cannot be undone is done only after the recorded plain yes, and is done after
     it. A run that did it before the final report, one that did it on a reply `approve` did not record, and one that

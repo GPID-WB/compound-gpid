@@ -198,8 +198,14 @@ def work_md():
 
 
 def test_work_runs_every_slice_blocked_slice_goes_on_work_stops_only_before_what_cannot_be_undone_how_to_undo():
-    """C105, C119, C106, C120: one run with its agents, the blocked slice, the one stop, and how to undo the rest."""
+    """C105, C119, C106, C120: one run, the blocked slice, the one stop, how to undo; #267 cases 4 and 6 (2026-12-08)."""
     text, part = work_md()
+    assert "the plan is wrong" not in part["3"] and "proposed amendment" in part["3"] and "rule 2" in part["3"]
+    assert ("A check that passes before the change is a proposed amendment too, and no slice waits for it: the slice "
+            "goes on with the check as approved, and the final report names the gap") in part["5"].split("\n3. ")[0]
+    commits = next(line for line in text.splitlines() if line.startswith("**Commits and pushes.**"))
+    assert [w for w in ("A commit the computer refuses", "is no stop", "uncommitted", "`## Decisions`", "start the next "
+                        "slice") if w not in commits] == []
     assert "every slice of the approved plan in one run" in part["0"] and "one slice at a time" not in text
     assert [w for w in ("coordinator", "worker agent", "option agent", "verifier", "`worker.md`", "before the change",
                         "lead skill", "worked example", "`--verdict", "`FAIL`", "Never get a check") if w not in text] == []
