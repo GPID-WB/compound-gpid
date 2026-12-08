@@ -14,7 +14,7 @@ plan:
 
 The maintainer, on 2026-12-08: "should we commit and push before I initiatie the work on 263 in the Windows computer? what branch shoudl I work on there?"
 
-Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md`, R60, C85, C25). The maintainer installs Compound GPID on a World Bank Windows machine from `docs/v2/start.md` alone, running each step of `.cg-docs/windows-install-checklist.md` through `cg.py evidence` with this file as `--report`, then commits the records on `v2` and pushes them. This report is made on the Mac beforehand, with its tier record, as step 2 of the checklist's "Before you start" asks. It is separate work, not tied to the plan by `plan:`, since `cg.py new` refuses a second unfinished work report on that plan (decision D57 of the release work report); its result goes back to the release work report, which holds S16.
+Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md`, R60, C85, C25). The maintainer installs Compound GPID on a World Bank Windows machine from `docs/v2/start.md` alone, running each step of `.cg-docs/windows-install-checklist.md` through `cg.py evidence` with this file as `--report`, then commits the records and pushes them to a branch of their own, `s16-windows`, which the coordinator merges into `v2` on the Mac (decision D61 of the release work report). This report is made on the Mac beforehand, with its tier record, as step 2 of the checklist's "Before you start" asks. It is separate work, not tied to the plan by `plan:`, since `cg.py new` refuses a second unfinished work report on that plan (decision D57 of the release work report); its result goes back to the release work report, which holds S16.
 
 ## Risk
 
@@ -22,7 +22,7 @@ Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-
 
 - `number`: no. The install computes no estimate and changes no value.
 - `personal`: no. The records hold exit codes, digests and counts; the checklist asks for no path that holds a login.
-- `irreversible`: no. The records are committed and pushed to `v2`, which a revert undoes.
+- `irreversible`: no. The records are pushed to the branch `s16-windows`, made for this run alone, and merged into `v2` on the Mac; a revert undoes the merge, and the branch can be deleted.
 - `interface`: no. Nothing a user types or sees changes; the run reads `docs/v2/start.md` as it is.
 - `choice`: no. The checklist fixes every step.
 - `no-check`: no. C85 and C25 of the plan are the checks, run after the records are pushed.

@@ -523,3 +523,14 @@ The maintainer's words: "should we commit and push before I initiatie the work o
 
 - Seen and left for the maintainer: eighteen v2 tasks of M0 to M2 (#212 to #222, #224 to #229, #231) are `in review` with their issues open, waiting for an acceptance that no slice of the plan asks for; #211 (0.1) is `in progress`. ClickUp's tag `v2.0` on #261 and #271 has no GitHub label to match (C75 holds the label to the plan's 25 issues).
 
+### The fifth message of 2026-12-08: eighteen acceptances, and a branch for the Windows run
+
+The maintainer's message, word for word: "accept #212-#222, #224-#229, #231
+
+Regarding the prompt 2 for Windows, it is not clear to me the management of the branches. It says that it must push into v2 branch but we already agreed that it needs push into another branch to avoid conflicts. Please check and give me a revised version of the prompt."
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D60 | The eighteen tasks of M0 to M2 named in the reply (#212 to #222, #224 to #229, #231) are accepted: each issue closed with a comment that quotes the reply, each ClickUp task set to `done` with a comment. #211 (0.1) stays `in progress`, since the reply does not name it | — | reopen the issue; set the task back to `in review` |
+| D61 | The Windows run (S16) pushes its records to a branch of its own, `s16-windows`, never to `v2`; the coordinator merges it into `v2` on the Mac, then runs C85. The checklist's step 8 and its last block change to match, and the last block no longer pulls, since a rebase after step 8 would rewrite the pushed commit. No earlier record of this agreement was found in the work reports or the sessions; the maintainer's message settles it | Push to `v2` (the checklist as built: the records are new files no one else writes, so `pull --rebase` would not conflict, but the run would write to the branch other sessions push to) or a branch of its own (chosen, as the maintainer asks: the run never touches `v2`, and the merge is checked on the Mac). C85 reads each step's text from the checklist, so the change is made in the checklist, not only in the prompt | `git revert` of the commit; delete the branch `s16-windows` |
+
