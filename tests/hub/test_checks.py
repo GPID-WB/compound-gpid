@@ -346,6 +346,14 @@ def test_glossary_check_with_no_argument_checks_the_hub_from_any_folder(tmp_path
     assert int(out.split(" files,")[0].split()[-1]) > 30
 
 
+def test_glossary_check_leaves_the_verbatim_review_copies_out_only_by_default(tmp_path):
+    """The copies in docs/v2/reviews/ are pinned by SHA-256 and never edited (R17, D14)."""
+    reviews = HUB / "docs" / "v2" / "reviews"
+    assert "reviews" not in run("check_glossary.py", cwd=tmp_path)[1]
+    out = run("check_glossary.py", reviews, cwd=tmp_path)[1]
+    assert out.startswith("ERROR") and f"{len(list(reviews.rglob('*.md')))} files," in out, out
+
+
 def test_sync_version_finds_the_hub_from_any_folder(tmp_path):
     code, out = run("sync_version.py", "--check", cwd=tmp_path)
     assert code == 0 and "manifests in step" in out, out
