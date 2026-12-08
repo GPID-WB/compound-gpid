@@ -21,7 +21,7 @@ This project is bound to the ClickUp task [Compound GPID](https://app.clickup.co
 - Each v2 milestone is a subtask of that task, and each task of a milestone (0.1, 1.1, ...) is a subtask of its milestone. Each one links to its GitHub milestone or issue, and the GitHub side links back.
 - Review these subtasks whenever the state of the work changes: a task starts, is built, is reviewed, waits on the maintainer, or is accepted; a date moves; or the scope changes. Update the status, the dates and the description, and add a comment to the activity that says what changed and why, with links to the commits, pull requests and branch.
 - When new work appears, open its GitHub issue first (label `v2`, the right milestone), then add a subtask under its milestone, with the same links both ways. Do not wait to be asked.
-- Statuses: `to do`, `in progress`, `in review` (finished, waiting for the maintainer's acceptance and the close of the issue) and `done` (accepted and closed). Do not use `backlog` for v2 work. Assign v2 subtasks to the maintainer.
+- Statuses: `to do`, `in progress`, `in review` (finished, waiting for the maintainer's acceptance and the close of the issue) and `done` (accepted and closed). Do not use `backlog` for v2 work. Assign v2 subtasks to the maintainer. Close an issue or set its subtask `done` only after the maintainer's acceptance; set `in review` meanwhile.
 - Dates are tentative. When one moves, change it in ClickUp and say why in a comment.
 
 ## Commits
