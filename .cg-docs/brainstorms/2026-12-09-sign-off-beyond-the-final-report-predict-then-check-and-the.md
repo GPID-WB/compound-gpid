@@ -3,7 +3,8 @@ type: intent
 schema: 2
 title: "sign-off beyond the final report: predict-then-check and the lenses of ownership and record"
 date: 2026-12-09
-status: draft
+status: decided
+approval: .cg-docs/approvals/2026-12-09-sign-off-beyond-the-final-report-predict-then-check-and-the.59df234330d9eb9e.1.json
 ---
 
 # sign-off beyond the final report: predict-then-check and the lenses of ownership and record
