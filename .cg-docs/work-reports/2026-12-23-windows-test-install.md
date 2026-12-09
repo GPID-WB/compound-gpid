@@ -3,7 +3,7 @@ type: work-report
 schema: 2
 title: "Windows test install (S16, #263)"
 date: 2026-12-23
-status: in-progress
+status: completed
 size: quick
 plan: 
 ---
@@ -85,3 +85,8 @@ Each choice the work made alone, and each action it took outside its files, with
 S16 is done: the install from `docs/v2/start.md` ran on a World Bank Windows machine (Windows Server 2022, build 20348, Python 3.15.2) and every step exited 0. C85 passes. Step 1 first failed because cmd kept the outer quotes of the command line; `cg.py` now starts a command on Windows through `cmd /s /c` (D62). C25 passes once #263 is closed.
 
 The one question: do you accept S16, so that #263 is closed, its ClickUp task is set to done, and the branch `s16-windows` is deleted on GitHub (its commits are in `v2`)? Reply `accept #263`, or say what to leave open.
+
+### The reply of 2026-12-09
+
+The maintainer's reply, word for word: "accept #263". With it: #263 closed with a comment that quotes the reply, its ClickUp task set to `done`, and the branch `s16-windows` deleted on GitHub after a check that all its commits are in `v2`. C25 passes (record `0506` of the release work report; its first run, `0505`, exited 1 because GitHub's search did not yet list the issue as closed). C85 passes again (record `0017`). Undo: reopen the issue; recreate the branch from `28cb70de`.
+

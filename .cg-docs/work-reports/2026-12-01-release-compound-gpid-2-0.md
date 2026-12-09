@@ -574,3 +574,6 @@ The maintainer's reply, word for word: "Confirm all". Recorded by `cg.py approve
 ### 2026-12-09: S16 done on Windows
 
 The maintainer ran the checklist on a World Bank Windows machine after the fix of D62. Every step exited 0; the records came through `s16-windows` and are merged into `v2` (`3151038e`). C85 passes (record `0504`). C25 waits for #263 to close, which waits for the maintainer's acceptance. The result and its decisions are in `.cg-docs/work-reports/2026-12-23-windows-test-install.md`.
+
+The maintainer's reply of 2026-12-09, word for word: "accept #263". #263 is closed, its ClickUp task `done`, the branch `s16-windows` deleted, and C25 passes (record `0506`; `0505` exited 1 before GitHub's search listed the issue as closed). S16 is accepted.
+
