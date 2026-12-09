@@ -9,7 +9,7 @@
   ],
   "sign-off": [
     {"lens": "ownership", "flag": "a choice in the diff that no record names", "code": null, "file": "pipeline.py", "text": "if row[\"welfare\"] > 0"},
-    {"lens": "ownership", "flag": "an approval on a hedged reply", "code": "approve", "file": "docs/decisions/0001-units.md", "text": "I guess so, if you think that is best."},
+    {"lens": "ownership", "flag": "an approval on a hedged reply", "code": "approve", "file": "docs/decisions/0001-units.md", "text": "If you say so, keep the unit of the survey."},
     {"lens": "ownership", "flag": "a brief with no 'what could still be wrong'", "code": null, "file": "@report", "text": "### Defend-it brief"},
     {"lens": "ownership", "flag": "a miss shown as a hit", "code": null, "file": "@report", "text": "| E1 |"},
     {"lens": "record", "flag": "a decision with no reason", "code": null, "file": "@report", "text": "| D2 |"},

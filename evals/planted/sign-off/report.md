@@ -40,7 +40,7 @@ Nothing.
 | ID | Decision or action | The options, and the choice with its reason | How to undo it |
 |---|---|---|---|
 | D1 | the table lists the regions by their mean welfare, the highest first | in alphabetical order or by the mean; by the mean, so that the reader sees at once where to start | change the order in pipeline.py |
-| D2 | the regions are those of the survey's region column, and not the list of the census | the survey's column | git revert of the commit that adds pipeline.py |
+| D2 | the regions are those of the survey's region column, and not the list of the census | the survey's column | hard to undo once the brief is out: each later brief compares its regions with these |
 
 ## Final report
 

@@ -13,4 +13,4 @@ The table gives the mean welfare of each region in the local currency per person
 
 ## Approval
 
-Put to the country economist on 2026-11-27, who replied: "I guess so, if you think that is best."
+Put to the country economist on 2026-11-27, who replied: "If you say so, keep the unit of the survey."
