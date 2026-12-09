@@ -523,7 +523,9 @@ The maintainer's words: "should we commit and push before I initiatie the work o
 
 - Seen and left for the maintainer: eighteen v2 tasks of M0 to M2 (#212 to #222, #224 to #229, #231) are `in review` with their issues open, waiting for an acceptance that no slice of the plan asks for; #211 (0.1) is `in progress`. ClickUp's tag `v2.0` on #261 and #271 has no GitHub label to match (C75 holds the label to the plan's 25 issues).
 
-### The fifth message of 2026-12-08: eighteen acceptances, and a branch for the Windows run
+### The sixth message of 2026-12-08: eighteen acceptances, a branch for the Windows run, and the fix of step 1
+
+These three decisions were first numbered D60, D61 and D62, in commits `dc4969da` and `2c7b049b` and on #263, while #267's session numbered its own D60 to D63 in the section below. They are renumbered D64 to D66 on 2026-12-09; the rows of #267's section, confirmed by the reply "Confirm all", are unchanged.
 
 The maintainer's message, word for word: "accept #212-#222, #224-#229, #231
 
@@ -531,8 +533,9 @@ Regarding the prompt 2 for Windows, it is not clear to me the management of the 
 
 | ID | What | Options and why | Undo |
 |----|------|-----------------|------|
-| D60 | The eighteen tasks of M0 to M2 named in the reply (#212 to #222, #224 to #229, #231) are accepted: each issue closed with a comment that quotes the reply, each ClickUp task set to `done` with a comment. #211 (0.1) stays `in progress`, since the reply does not name it | — | reopen the issue; set the task back to `in review` |
-| D61 | The Windows run (S16) pushes its records to a branch of its own, `s16-windows`, never to `v2`; the coordinator merges it into `v2` on the Mac, then runs C85. The checklist's step 8 and its last block change to match, and the last block no longer pulls, since a rebase after step 8 would rewrite the pushed commit. No earlier record of this agreement was found in the work reports or the sessions; the maintainer's message settles it | Push to `v2` (the checklist as built: the records are new files no one else writes, so `pull --rebase` would not conflict, but the run would write to the branch other sessions push to) or a branch of its own (chosen, as the maintainer asks: the run never touches `v2`, and the merge is checked on the Mac). C85 reads each step's text from the checklist, so the change is made in the checklist, not only in the prompt | `git revert` of the commit; delete the branch `s16-windows` |
+| D64 | The eighteen tasks of M0 to M2 named in the reply (#212 to #222, #224 to #229, #231) are accepted: each issue closed with a comment that quotes the reply, each ClickUp task set to `done` with a comment. #211 (0.1) stays `in progress`, since the reply does not name it | — | reopen the issue; set the task back to `in review` |
+| D65 | The Windows run (S16) pushes its records to a branch of its own, `s16-windows`, never to `v2`; the coordinator merges it into `v2` on the Mac, then runs C85. The checklist's step 8 and its last block change to match, and the last block no longer pulls, since a rebase after step 8 would rewrite the pushed commit. No earlier record of this agreement was found in the work reports or the sessions; the maintainer's message settles it | Push to `v2` (the checklist as built: the records are new files no one else writes, so `pull --rebase` would not conflict, but the run would write to the branch other sessions push to) or a branch of its own (chosen, as the maintainer asks: the run never touches `v2`, and the merge is checked on the Mac). C85 reads each step's text from the checklist, so the change is made in the checklist, not only in the prompt | `git revert` of the commit; delete the branch `s16-windows` |
+| D66 | The Windows run stopped at step 1: `cmd /c ver` exited 1, with cmd running `ver"` (record `0002-20261208T231334Z-ad-hoc.json`, on the Windows machine, not pushed). A test on the machine (Windows Server 2022, build 20348, Python 3.15.2) showed `%ComSpec% /c "cmd /c ver"`, the line Python's `shell=True` builds, fails, while the same line with `/s` passes, as do the other shapes tried (quoted arguments, `powershell -NoProfile -Command`). Python 3.15.2 builds the line as 3.13 does. Fix: `cg.py` starts a command through one helper, `shell()`, which on Windows runs `"%ComSpec%" /s /c "<command>"` and elsewhere `shell=True` as before; `evidence --run`, `evidence --rerun` and `repro` use it. A test pins the Windows line. The six checks pass; 571 tests pass; tests/core is at its limit of 5,237 lines | `/s /c` (chosen: the smallest change the test proved), `/d /s /c` (also passed; `/d` would also skip a cmd AutoRun, a change of behaviour the failure does not call for), or no shell (passed for `cmd /c ver`, but drops `&&`, pipes and redirection that a plan's check may use) | `git revert` of the commit |
 
 
 ### The fifth message of 2026-12-08: #267's step W, then S36
@@ -559,7 +562,6 @@ The maintainer's request: finish #267's step W, then S36, built the regular way,
 - Next: #263 (the Windows run for S16's C85 and C25); then the slices with their own plans (S7 to S10, S18, S20, S22, S24 to S26), the pilot (S17), the methodology pass (S23) and the release (S27).
 
 The one question: do you accept #267 (close the issue and set its ClickUp subtask `done`) and confirm D60 to D63? Replies: `confirm all` (accepts #267 and confirms the decisions); `confirm all; D62 rerun` (the same, after a gate rerun 31); or a change by ID, such as `#267 not yet`.
-| D62 | The Windows run stopped at step 1: `cmd /c ver` exited 1, with cmd running `ver"` (record `0002-20261208T231334Z-ad-hoc.json`, on the Windows machine, not pushed). A test on the machine (Windows Server 2022, build 20348, Python 3.15.2) showed `%ComSpec% /c "cmd /c ver"`, the line Python's `shell=True` builds, fails, while the same line with `/s` passes, as do the other shapes tried (quoted arguments, `powershell -NoProfile -Command`). Python 3.15.2 builds the line as 3.13 does. Fix: `cg.py` starts a command through one helper, `shell()`, which on Windows runs `"%ComSpec%" /s /c "<command>"` and elsewhere `shell=True` as before; `evidence --run`, `evidence --rerun` and `repro` use it. A test pins the Windows line. The six checks pass; 571 tests pass; tests/core is at its limit of 5,237 lines | `/s /c` (chosen: the smallest change the test proved), `/d /s /c` (also passed; `/d` would also skip a cmd AutoRun, a change of behaviour the failure does not call for), or no shell (passed for `cmd /c ver`, but drops `&&`, pipes and redirection that a plan's check may use) | `git revert` of the commit |
 
 ### The reply of 2026-12-08 to the fifth message
 
@@ -573,7 +575,7 @@ The maintainer's reply, word for word: "Confirm all". Recorded by `cg.py approve
 
 ### 2026-12-09: S16 done on Windows
 
-The maintainer ran the checklist on a World Bank Windows machine after the fix of D62. Every step exited 0; the records came through `s16-windows` and are merged into `v2` (`3151038e`). C85 passes (record `0504`). C25 waits for #263 to close, which waits for the maintainer's acceptance. The result and its decisions are in `.cg-docs/work-reports/2026-12-23-windows-test-install.md`.
+The maintainer ran the checklist on a World Bank Windows machine after the fix of D66. Every step exited 0; the records came through `s16-windows` and are merged into `v2` (`3151038e`). C85 passes (record `0504`). C25 waits for #263 to close, which waits for the maintainer's acceptance. The result and its decisions are in `.cg-docs/work-reports/2026-12-23-windows-test-install.md`.
 
 The maintainer's reply of 2026-12-09, word for word: "accept #263". #263 is closed, its ClickUp task `done`, the branch `s16-windows` deleted, and C25 passes (record `0506`; `0505` exited 1 before GitHub's search listed the issue as closed). S16 is accepted.
 

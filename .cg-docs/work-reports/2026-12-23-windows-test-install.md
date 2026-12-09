@@ -14,7 +14,7 @@ plan:
 
 The maintainer, on 2026-12-08: "should we commit and push before I initiatie the work on 263 in the Windows computer? what branch shoudl I work on there?"
 
-Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md`, R60, C85, C25). The maintainer installs Compound GPID on a World Bank Windows machine from `docs/v2/start.md` alone, running each step of `.cg-docs/windows-install-checklist.md` through `cg.py evidence` with this file as `--report`, then commits the records and pushes them to a branch of their own, `s16-windows`, which the coordinator merges into `v2` on the Mac (decision D61 of the release work report). This report is made on the Mac beforehand, with its tier record, as step 2 of the checklist's "Before you start" asks. It is separate work, not tied to the plan by `plan:`, since `cg.py new` refuses a second unfinished work report on that plan (decision D57 of the release work report); its result goes back to the release work report, which holds S16.
+Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md`, R60, C85, C25). The maintainer installs Compound GPID on a World Bank Windows machine from `docs/v2/start.md` alone, running each step of `.cg-docs/windows-install-checklist.md` through `cg.py evidence` with this file as `--report`, then commits the records and pushes them to a branch of their own, `s16-windows`, which the coordinator merges into `v2` on the Mac (decision D65 of the release work report). This report is made on the Mac beforehand, with its tier record, as step 2 of the checklist's "Before you start" asks. It is separate work, not tied to the plan by `plan:`, since `cg.py new` refuses a second unfinished work report on that plan (decision D57 of the release work report); its result goes back to the release work report, which holds S16.
 
 ## Risk
 
@@ -33,8 +33,8 @@ Restated: slice S16 of the 2.0 release plan (`.cg-docs/plans/2026-11-30-release-
 |---|---|
 | `.cg-docs/evidence/2026-12-23-windows-test-install/0002` to `0015` | The records of the run on the Windows machine, 2026-12-08 and 2026-12-09, pushed to `s16-windows` (`a8d2c527`, `28cb70de`) and merged into `v2` on the Mac (`3151038e`) |
 | `.cg-docs/evidence/2026-12-23-windows-test-install/0016` | C85 run on the Mac after the merge |
-| `.cg-docs/windows-install-checklist.md` | Step 8 and the last block push to `s16-windows`, never to `v2`; the last block no longer pulls (D61 of the release work report, `dc4969da`) |
-| `packs/core/cg/scripts/cg.py`, `tests/core/test_work.py` | A command starts on Windows through `cmd /s /c`, after step 1 failed on 2026-12-08 (D62 of the release work report, `2c7b049b`) |
+| `.cg-docs/windows-install-checklist.md` | Step 8 and the last block push to `s16-windows`, never to `v2`; the last block no longer pulls (D65 of the release work report, `dc4969da`) |
+| `packs/core/cg/scripts/cg.py`, `tests/core/test_work.py` | A command starts on Windows through `cmd /s /c`, after step 1 failed on 2026-12-08 (D66 of the release work report, `2c7b049b`) |
 | this file | The result of the run |
 
 ## Checks
@@ -59,7 +59,7 @@ Step 1 failed once, on 2026-12-08 (record `0002`, exit 1: cmd ran `ver"`), and p
 |---|---|---|
 | P3 Deterministic by default | PASS | none |
 | P4 Prove it works | PASS | none: the steps ran on Windows (step 1 exits 0 only there) and C85 holds every one to its record |
-| P6 Smallest change | PASS | none: the fix of D62 is one helper used by the three places that start a command |
+| P6 Smallest change | PASS | none: the fix of D66 is one helper used by the three places that start a command |
 
 review-mode: self-review
 
@@ -82,7 +82,7 @@ Each choice the work made alone, and each action it took outside its files, with
 
 ## Final report
 
-S16 is done: the install from `docs/v2/start.md` ran on a World Bank Windows machine (Windows Server 2022, build 20348, Python 3.15.2) and every step exited 0. C85 passes. Step 1 first failed because cmd kept the outer quotes of the command line; `cg.py` now starts a command on Windows through `cmd /s /c` (D62). C25 passes once #263 is closed.
+S16 is done: the install from `docs/v2/start.md` ran on a World Bank Windows machine (Windows Server 2022, build 20348, Python 3.15.2) and every step exited 0. C85 passes. Step 1 first failed because cmd kept the outer quotes of the command line; `cg.py` now starts a command on Windows through `cmd /s /c` (D66). C25 passes once #263 is closed.
 
 The one question: do you accept S16, so that #263 is closed, its ClickUp task is set to done, and the branch `s16-windows` is deleted on GitHub (its commits are in `v2`)? Reply `accept #263`, or say what to leave open.
 
