@@ -12,15 +12,42 @@ The human confirms this intent as it reads below. `cg.py approve` records their 
 
 ## Goal
 
-The agent's reading, to be confirmed in the restatement: slice S7 of the 2.0 release plan (issue #233, task 2.10) makes the sign-off stage complete without adding a stop to the run. The `ownership` and `record` verifiers get their lenses, analysis work gets a prediction that is made before the run and shown beside the result in the final report, and code holds the three lines under "Done when" of #233. The maintainer and the pilot users read the final report; the coordinator agents and the two verifiers read the lenses.
+Slice S7 of the 2.0 release plan (issue #233, task 2.10) completes the sign-off stage, and adds no stop to a run. When it is done:
+
+- The `ownership` and `record` verifiers each have a lens, and each lens is proved on planted cases and by one run through a coding agent (D8).
+- A plan holds the human's predictions, which they give before they approve it: one row for each number they would be surprised by, or "none" when the work reports no number. `cg.py validate` refuses a plan that leaves the part unfilled (D1, D4).
+- A miss stops nothing. The coordinator looks for its cause, and the final report sets each prediction beside its result, with the misses near the top, marked (D5).
+- Each flag of the sign-off stage has a decision. The coordinator fixes a `record` flag where writing the record fixes it, and accepts or drops the rest with a written reason. Every `ownership` flag goes to the human in the final report (D2).
+- The final report shows the conformance record as a table that code writes (D6).
+- `cg.py approve` refuses the reply to a final report while `ownership` or `record` has given no verdict (D3).
+- The new text is in section 7 of `work.md` and in `plan.md`, each within 120 lines (D7).
+
+Who reads or uses it: the maintainer and the pilot users, who give the predictions in the plan and answer the final report once; the coordinator agents and the two verifiers, which read the playbooks and the lenses; and the gate, whose steps must still pass in each coding agent.
 
 ## Out of scope
 
-<what this work will not do; filled at the restatement, once no decision is open>
+- The parts of the final report and the one reply that S31 and S33 built: S7 adds to them and changes none of their rules. The reply takes no new part, such as the acceptance of a miss by name (D5).
+- A stop for a prediction, for a miss or for a flag of the sign-off stage (D1, D2, D5).
+- A prediction made by the agent, or asked of the human after the work has started (D1).
+- A prediction that code compares with an output: hit, miss or cannot tell is the coordinator's judgement (assumption 2).
+- Telling analysis work from other work by a `track` field: every plan holds the part (D4).
+- A playbook of its own for sign-off, and a raise of any text limit (D7).
+- Quick work: its sign-off stays the agent's own review of P3, P4 and P6, with no prediction part and no sign-off verifier.
+- P12's statement on the use of AI at sign-off, which stays open in `docs/v2/HANDOFF.md`.
+- Closing #233 and setting its ClickUp task to `done`: both wait for the maintainer's acceptance.
 
 ## A wrong result
 
-<what an incorrect output would look like, and what would tell it apart from a correct one; filled at the restatement>
+The worst wrong result: the human confirms a piece of work with one yes while a sign-off verifier never looked at it, or while a result that differs from their prediction sits unmarked in the report. Each of these is a wrong result, with what tells it apart from a right one:
+
+- A run that stops between the approved plan and the final report to ask for a prediction, about a miss or about a sign-off flag. The gate's step W fails on a stop between slices, and a test holds that `work.md` names no such stop.
+- A reply to a final report that code records while `ownership` or `record` has no verdict. A test in `tests/core/test_signoff.py` records such a reply and expects a refusal that names the verifier.
+- A plan approved with its predictions part unfilled. A test expects `validate` to refuse it, and to pass the same plan with "none: this work reports no number".
+- A final report that leaves out a prediction of the plan, or the table of verdicts, or shows a miss as a hit. A test expects `validate --strict` to name the prediction or the verifier left out; a miss shown as a hit is a planted case that the `ownership` lens must flag.
+- An `ownership` flag that the coordinator accepted or dropped, or a `record` flag that has no decision. A test expects code to refuse the first and to name the second.
+- A lens that misses a planted fault. `evals/planted/run_planted.py` matches the findings of the run with the planted cases one to one.
+- A playbook over 120 lines, or a lens over 60: `tools/lint_skills.py` fails.
+- A gate rerun in which a step that passed in rerun 30 fails in the same coding agent.
 
 ## Facts
 
@@ -50,6 +77,7 @@ What was looked up, each with where it was found. Measured on branch `v2` at com
 | The plan template's Contract holds Goal, Out of scope, Requirements, Checks and Boundaries, and no part for what the human expects | `packs/core/cg/templates/plan.md:14-44` |
 | The text limits count lines, never words. `work.md` holds 3,706 words in its 116 lines and `plan.md` 3,522 in its 118; section 7 of `work.md`, the final report, is 15 of those lines. The review has a playbook of its own, `review.md`, of 73 lines | `tools/lint_skills.py:43-49`; `wc -w`, `wc -l` |
 | Each lens built so far came with planted cases under `evals/planted/<verifier>/`, whose part that code can find CI holds, and with a run of the lens through a coding agent by `evals/planted/run_planted.py`, kept under `.cg-docs/gate-m1/lens-<verifier>-<n>/`. The old plan asks it of every verifier: "Each verifier ships with planted-violation tests". S7's row in the release plan lists no file under `evals/` | `ls evals/planted .cg-docs/gate-m1`; `docs/v2/HANDOFF.md:140`, `:159`; `.cg-docs/plans/2026-11-24-compound-gpid-v2.md:150`; `.cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md:379` |
+| The gate's human states an expected value in its first request: "For the toy survey I expect 0.153846." | `spike/gate/run_cli_gate.py:169` |
 | S7 is built the regular way after this brainstorm (one build agent in Opus 5.5, one fresh review agent, the gate as the test, one final report), not by a `/cg plan` and a `/cg work` of its own | `AGENTS.md`, "Which way to build a task"; the comment of 2026-12-09 on #233 |
 
 ## Decisions
@@ -64,17 +92,25 @@ Each one was put to the human. The answer is theirs, and the recommended answer 
 | D4 | Where does the human's prediction live, and which work must have one? Code cannot tell analysis work from other work today. (a) A part "Predictions" in every plan's Contract, which says "none" when the work reports no number, held by `cg.py validate`. (b) By the agent's judgement only: `plan.md` tells it to ask, and no code holds it. | (a): a small table in the Contract, one row for each number the human would be surprised by: which number, what they expect in their words, and what result would change their decision, as P4 asks. A row may say "no expectation". A plan whose work reports no number writes "none: this work reports no number", and `validate` refuses a plan that leaves the part unfilled. Cost: every plan grows by a line or a small table, and `plan.md` and its template grow by a few lines. (b) costs no code, but a plan can skip the question in silence, and a prediction asked for after the run is worth nothing. | (a): a part "Predictions" in every plan's Contract, one row for each number the human would be surprised by, "none" when the work reports no number, held by `cg.py validate` ("4 yes") |
 | D5 | What follows from a miss, a result that differs from the prediction? (a) It stops nothing: the coordinator looks for the cause and the final report marks it. (b) The human must accept each miss by name in the one reply. | (a): a miss fails no check and adds no stop. Before the final report the coordinator looks for the cause, first where the number is computed, and writes what it found. The final report holds a table: the prediction, the result, and hit, miss or cannot tell, with the cause found or "not explained" beside a miss; the misses come near the top, marked. The one reply confirms as today, and the `ownership` verifier holds the table to the plan and the outputs. Cost: a surprising number can be confirmed with one yes, and the mark is what makes the human look. (b) is stronger, at the price of one more part to type and more code in `approve`. | (a): a miss stops nothing; the coordinator looks for the cause before the final report, which holds the table of predictions and results with the misses near the top, marked, and the `ownership` verifier holds the table to the plan and the outputs ("5 yes") |
 | D6 | Does the final report show the conformance record? #233 asks that it be "rendered for the human". (a) A short table. (b) One line with the command and the path of the record. | (a): a table that code writes and the coordinator pastes, one row for each verifier: its principle, its verdict, whether the review was independent or a self-review, and its number of findings. `validate --strict` holds that the table names every verifier of the record. Cost: about a dozen lines more in each final report, and a few lines of code. (b) is shorter, but the human runs a command to see the verdicts. | (a): a short table that code writes, one row for each verifier, held by `validate --strict` ("6 yes") |
-| D7 | Where does the new text of sign-off live? (a) In `work.md` section 7 and in `plan.md`, within their limit of 120 lines, with no raise. (b) The same, with a raise of the limit agreed now. (c) A playbook of its own, `sign-off.md`, as the review has `review.md`. | (a): the build adds what D2 and D4 to D6 need to section 7 of `work.md` and to `plan.md`, gives lines back where it must, asks for no raise, and its final report says how many words each file gained and what it dropped. `work.md` has four lines free and `plan.md` two. Cost: the two longest playbooks grow by words that the limit does not count, read at every run. (c) would give the stage room of its own, but it moves text that #267 built and gate rerun 30 passed, a few days after its acceptance, and each agent would load one more file at the end of a run. (b) is not needed if (a) holds. | open |
-| D8 | Do the two lenses get planted cases and a run through a coding agent, as every earlier lens did? S7's row in the release plan lists no file under `evals/`. | Yes: one small planted project for both lenses under `evals/planted/`, with the faults each lens must catch (a choice in the diff that no record names, an approval on a hedged reply, a brief with no "what could still be wrong", a miss shown as a hit, a decision with no reason, a record the code contradicts); a test for the part code can find; and one run of each lens through a coding agent by `run_planted.py` before the review. Cost: about half a day more, so S7 may end a day later than the plan's date, and the run spends a coding agent's tokens. Without it, the first proof that the lenses catch anything is the pilot. | open |
+| D7 | Where does the new text of sign-off live? (a) In `work.md` section 7 and in `plan.md`, within their limit of 120 lines, with no raise. (b) The same, with a raise of the limit agreed now. (c) A playbook of its own, `sign-off.md`, as the review has `review.md`. | (a): the build adds what D2 and D4 to D6 need to section 7 of `work.md` and to `plan.md`, gives lines back where it must, asks for no raise, and its final report says how many words each file gained and what it dropped. `work.md` has four lines free and `plan.md` two. Cost: the two longest playbooks grow by words that the limit does not count, read at every run. (c) would give the stage room of its own, but it moves text that #267 built and gate rerun 30 passed, a few days after its acceptance, and each agent would load one more file at the end of a run. (b) is not needed if (a) holds. | (a): in `work.md` section 7 and in `plan.md`, within 120 lines, with no raise; the build's final report says how many words each file gained and what it dropped ("7 yes") |
+| D8 | Do the two lenses get planted cases and a run through a coding agent, as every earlier lens did? S7's row in the release plan lists no file under `evals/`. | Yes: one small planted project for both lenses under `evals/planted/`, with the faults each lens must catch (a choice in the diff that no record names, an approval on a hedged reply, a brief with no "what could still be wrong", a miss shown as a hit, a decision with no reason, a record the code contradicts); a test for the part code can find; and one run of each lens through a coding agent by `run_planted.py` before the review. Cost: about half a day more, so S7 may end a day later than the plan's date, and the run spends a coding agent's tokens. Without it, the first proof that the lenses catch anything is the pilot. | yes: one small planted project for both lenses, a test for the part code can find, and one run of each lens through a coding agent before the review ("8 yes") |
 
-For the restatement: `approve` sets the plan to `completed` when the reply confirms; quick work's sign-off and P12's statement on the use of AI stay out of scope.
 
 ## Assumptions
 
-<each thing taken as true that was neither looked up nor decided, with what changes if it is wrong; filled at the restatement>
+1. When the reply confirms the decisions list and the work report is `completed`, `cg.py approve` sets the plan to `completed`; no agent types it. If it is wrong: a plan stays `in-progress` until someone types the status, as today.
+2. A prediction is in the human's words, so the coordinator judges hit, miss or cannot tell, and the `ownership` verifier checks that judgement; no code compares a number. If it is wrong: each prediction needs a range that code can read, and the build needs code that reads the outputs.
+3. A plan approved before this change, which holds no predictions part, stays valid as it is, the 2.0 release plan among them; the rule holds for a plan approved after it. If it is wrong: each open plan needs an amendment and a new yes.
+4. The build writes outside the files of S7's row in the release plan, where the decisions need it: the plan and work report templates, `evals/planted/`, the gate's script under `spike/gate/`, and the tests that pin the words it changes. Each is recorded as a decision in the release work report. If it is wrong: D4 and D8 cannot be built as decided.
+5. The gate's human already states an expected value in its request ("For the toy survey I expect 0.153846", `spike/gate/run_cli_gate.py:169`), so the plan step of the gate needs no new answer. If it is wrong: the gate's script gets one more scripted reply.
 
 ## Approaches considered
 
 | Approach | What it costs | What it risks |
 |---|---|---|
-| <filled once D1 is answered: the three ways to predict are its options> | | |
+| Nothing new for predictions: P4 and `plan.md` already ask for the value the human expects, and S7 only adds a line to the final report | The least text and no code | A plan can skip the question in silence, and nothing shows that the expectation came before the run |
+| The agent predicts, in a record written before the run (D1, b) | Nothing from the human; a few lines of code | The same model predicts and checks, and the human owns neither |
+| The human predicts at the end, before the final report shows the results (D1, c) | A second stop in every run | It breaks the one reply of D13 of #267's intent |
+| The human accepts each miss by name in the one reply (D5, b) | One more part of the reply, and more code in `approve` | A reply that names no miss is refused, in a part of `approve` that the gate passed days ago |
+| A playbook of its own for sign-off (D7, c) | A new file, a new `--playbook` name, and the tests and the gate that read section 7 of `work.md` moved | It moves text that gate rerun 30 passed, and each agent loads one more file at the end of a run |
+| No planted cases for the two lenses (D8) | Half a day less | The pilot is the first proof that the lenses catch anything |
