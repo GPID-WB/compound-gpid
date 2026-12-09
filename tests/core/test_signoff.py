@@ -47,8 +47,8 @@ def test_a_plan_is_approved_only_with_the_humans_predictions_and_a_plan_approved
         path.unlink()
     env["put"]("plan", front("plan", "approved") + old)
     (env["project"] / ".cg-docs" / "approvals" / "2026-11-25-headcount.before.1.json").write_text(json.dumps(
-        {"artifact": PLAN, "hash": cg.text_hash(old), "reply": "Yes.", "name": "Test Human", "email": "human@example.org",
-         "time": "2026-11-20T00:00:00Z", "text": cg.approved_text(old)}), encoding="utf-8")
+        {"artifact": PLAN, "hash": cg.text_hash(old), "reply": "Yes.", "name": "Test Human", "time": "2026-11-20T00:00:00Z",
+         "text": cg.approved_text(old)}), encoding="utf-8")
     assert env["cg"]("validate", "--strict", PLAN)[0] == 0
     env["put"]("plan", front("plan", "approved") + old + "\n## Amendments\n\n- 2026-11-26: C2 runs on an empty survey too\n")
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and status(env) == "approved"
