@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C85",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "python3 tools/admin/check_install_evidence.py",
+  "command-digest": "sha256:2b014194df3a65bd678088bf37e5f481602de641d425f32de471223b42e96448",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:fe1d3dca6fc6ea9be1158e08e1c9322965af4968281555e83c831c8858cee510",
+    "lines": 1,
+    "bytes": 148
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "3151038e",
+  "state": "sha256:2aab4dceb182e4bd03509af633e334c34cce4966f39d33043a5ff7d2ff8a9af0",
+  "time": "2026-12-09T15:08:40Z"
+}

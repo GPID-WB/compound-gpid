@@ -570,3 +570,7 @@ The maintainer's reply, word for word: "Confirm all". Recorded by `cg.py approve
 | #267 accepted | #267 closed with a comment that quotes the reply; its ClickUp subtask set to `done`, with a comment. S28 to S36 are done | GitHub and ClickUp activity | reopen #267; set the subtask back to `in review` |
 
 - Next: #263 (the Windows run for S16's C85 and C25); then the slices with their own plans (S7 to S10, S18, S20, S22, S24 to S26), the pilot (S17), the methodology pass (S23) and the release (S27).
+
+### 2026-12-09: S16 done on Windows
+
+The maintainer ran the checklist on a World Bank Windows machine after the fix of D62. Every step exited 0; the records came through `s16-windows` and are merged into `v2` (`3151038e`). C85 passes (record `0504`). C25 waits for #263 to close, which waits for the maintainer's acceptance. The result and its decisions are in `.cg-docs/work-reports/2026-12-23-windows-test-install.md`.
