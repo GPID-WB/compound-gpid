@@ -579,3 +579,11 @@ The maintainer ran the checklist on a World Bank Windows machine after the fix o
 
 The maintainer's reply of 2026-12-09, word for word: "accept #263". #263 is closed, its ClickUp task `done`, the branch `s16-windows` deleted, and C25 passes (record `0506`; `0505` exited 1 before GitHub's search listed the issue as closed). S16 is accepted.
 
+
+### 2026-12-09: S7 (#233) started, by a brainstorm
+
+The maintainer asked for S7 and for its way to be assessed first, as `AGENTS.md` says under "Which way to build a task". The way is posted on #233. The brainstorm's intent is `.cg-docs/brainstorms/2026-12-09-sign-off-beyond-the-final-report-predict-then-check-and-the.md`, a draft whose decisions D1 to D3 are put to the maintainer; no file of the guide has changed.
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D67 | S7 is built by `/cg brainstorm`, then the regular way: one build agent in Opus 5.5, one fresh review agent, the gate as the test, one final report | Options: the regular way at once; `/cg brainstorm`, then regular (chosen); the `/cg plan` and `/cg work` of its own that Q18 gave it. Why: the "Done when" of #233 was written before #267 and part of it is built; no file defines predict-then-check; and the open choices depend on each other (who predicts and when, what follows from a flag of the sign-off stage, whether code refuses the reply while a verdict is missing, and whether `work.md` and `plan.md`, near their limit of 120 lines, may grow). The maintainer's rule of 2026-12-07 keeps `/cg plan` and `/cg work` for dogfood runs, and S7 uses no part of `/cg` that no task has used | build S7 by its own `/cg plan` and `/cg work`: the intent serves both |
