@@ -13,9 +13,10 @@ import re
 from test_adversary_and_simplicity import REPORT as PLANTED, build
 from test_artifacts import CG, HUB, PLAN, PLAN_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
 from test_final_reply import D1, decide, replies, sign
+from test_review import review
 from test_verification import where
 from test_verifiers import dispatched, give, working
-from test_work import CODE, REPORT, fill
+from test_work import BODY, CODE, REPORT, fill
 
 PART = re.search(r"### Predictions\n.*?(?=### Boundaries)", PLAN_BODY, re.S).group(0)
 NONE = "### Predictions\n\nnone: this work reports no number\n\n"
@@ -23,6 +24,25 @@ NONE = "### Predictions\n\nnone: this work reports no number\n\n"
 
 def status(env, path=PLAN):
     return re.search(r"^status: (\S+)", (env["project"] / path).read_text(encoding="utf-8"), re.M).group(1)
+
+
+def before(env, body, state):
+    """The plan as the human approved it before #233: no part ### Predictions, in the record of its first yes too."""
+    cg, old = load_cg(), body.replace(PART, "")
+    for path in env["plan-records"]():
+        path.unlink()
+    env["put"]("plan", front("plan", state) + old)
+    (env["project"] / ".cg-docs" / "approvals" / "2026-11-25-headcount.before.1.json").write_text(json.dumps(
+        {"artifact": PLAN, "hash": cg.text_hash(old), "reply": "Yes.", "name": "Test Human", "time": "2026-11-20T00:00:00Z",
+         "text": cg.approved_text(old)}), encoding="utf-8")
+    return old
+
+
+def completed(env):
+    """Completed work on the plan, with its checks verified, the coordinator's decision on F1, and its decisions list."""
+    fill(working(env) / REPORT, status="completed")
+    assert all(env["cg"]("evidence", cid, "--report", REPORT)[0] == 0 for cid in ("C1", "C2"))
+    review(env, [("determinism", f"{CODE}:1: the share is typed in (P2; fix: compute it)")])
 
 
 def test_a_plan_is_approved_only_with_the_humans_predictions_and_a_plan_approved_before_keeps_its_text(env):
@@ -40,15 +60,11 @@ def test_a_plan_is_approved_only_with_the_humans_predictions_and_a_plan_approved
         assert code == 1 and said in out, (said, out)
         code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
         assert code == 1 and said in out and not env["plan-records"](), (said, out)
-    env["put"]("plan", front("plan", "draft") + PLAN_BODY.replace(PART, NONE))
-    assert env["cg"]("validate", "--strict", PLAN)[0] == 0 and env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
-    cg, old = load_cg(), PLAN_BODY.replace(PART, "")  # approved before the part was, by the record of that yes
-    for path in env["plan-records"]():
-        path.unlink()
-    env["put"]("plan", front("plan", "approved") + old)
-    (env["project"] / ".cg-docs" / "approvals" / "2026-11-25-headcount.before.1.json").write_text(json.dumps(
-        {"artifact": PLAN, "hash": cg.text_hash(old), "reply": "Yes.", "name": "Test Human", "time": "2026-11-20T00:00:00Z",
-         "text": cg.approved_text(old)}), encoding="utf-8")
+    for none in (NONE, NONE.replace("number", "numbers")):  # R12 of the review
+        env["put"]("plan", front("plan", "draft") + PLAN_BODY.replace(PART, none))
+        assert env["cg"]("validate", "--strict", PLAN)[0] == 0, none
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    old = before(env, PLAN_BODY, "approved")
     assert env["cg"]("validate", "--strict", PLAN)[0] == 0
     env["put"]("plan", front("plan", "approved") + old + "\n## Amendments\n\n- 2026-11-26: C2 runs on an empty survey too\n")
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and status(env) == "approved"
@@ -87,57 +103,103 @@ def test_validate_strict_names_a_prediction_and_each_verifier_that_the_final_rep
     assert "the verifier record at the sign-off stage" in out and "K1" in out and "ownership at" not in out, out
     table = env["cg"]("conformance", REPORT, "--table")[1]
     assert re.search(r"^\| sign-off \| P8 \| record \| FLAG \| independent \| 1 \|$", table, re.M), table
+    (env["project"] / CODE).write_text("headcount <- function(dt) 2\n", encoding="utf-8")  # R5 of the review
+    table = env["cg"]("conformance", REPORT, "--table")[1]
+    assert "| record | FLAG | independent, on an earlier state | 1 |" in table, table
 
 
 def test_route_at_sign_off_refuses_the_coordinators_decision_on_an_ownership_flag_and_names_a_record_flag_left_open(env):
-    """D2: a flag of ownership goes to the human, cited in the decisions list; the coordinator accepts or drops a flag of
-    record with its reason, a P1 too, and code names one with no decision; the human's reply is no part of route here."""
+    """D2, and R79 at sign-off too (R3 of the review): a flag of ownership, and one of record of P0 or P1, goes to the
+    human, cited in the decisions list and in the final report (R7); the coordinator accepts or drops a flag of record of
+    P2 or P3 with its reason, which decides no other finding (R13), and code names one left with no decision; the
+    human's reply is no part of route at sign-off (D77, R9)."""
     fill(working(env) / REPORT)
     decide(env, D1)
     assert give(env, REPORT, "sign-off", "ownership", "FLAG", "independent", "--finding",
                 f"{CODE}:1: the cap of 50 was chosen alone (P2; fix: put it to the human)")[0] == 0
-    assert give(env, REPORT, "sign-off", "record", "FLAG", "independent", "--finding",
-                f"{CODE}:1: no record says why the weights are trimmed (P1; fix: a decision record)")[0] == 0
+    assert give(env, REPORT, "sign-off", "record", "FLAG", "independent", "--finding", f"{CODE}:1: no record says why "
+                "the weights are trimmed (P1; fix: a decision record)", "--finding",
+                f"{CODE}:1: the README says unweighted (P2; fix: say weighted)")[0] == 0
     sign(env)
     code, out = env["cg"]("route", REPORT, "--stage", "sign-off", "--json")
     listed = json.loads(out)
-    assert code == 1 and [f["id"] for f in listed["findings"]] == ["O1", "K1"] and listed["waiting"] == ["K1"], out
-    for said in ("O1 accept: the cap is the team's usual one", "O1 drop: asked before", "K1 fix", "K1 amend: S1",
-                 "K1 accept"):
+    assert code == 1 and [f["id"] for f in listed["findings"]] == ["O1", "K1", "K2"] and listed["waiting"] == ["K2"], out
+    for said, why in (("O1 accept: the cap is the team's usual one", "goes to the human"), ("O1 drop: asked", "goes to "
+                      "the human"), ("K1 drop: the plan's Boundaries say why", "only the human accepts or drops"),
+                      ("K2 fix", "no decision"), ("K2 amend: S1", "no decision"), ("K2 accept", "no reason"),
+                      ("K2 accept: K1 drop", "inside its reason"), ("K2 accept: F2 fix", "inside its reason")):
         code, out = env["cg"]("route", REPORT, "--stage", "sign-off", "--decide", said)
-        assert code == 1 and "refused" in out and ("goes to the human" in out) == said.startswith("O1"), (said, out)
+        assert code == 1 and "refused" in out and why in out, (said, out)
     out = env["cg"]("validate", "--strict", REPORT)[1]
-    assert "K1 (P1, record) has no decision" in out and "O1, a finding of the ownership verdict" in out, out
-    assert env["cg"]("route", REPORT, "--stage", "sign-off", "--reply", "K1 drop: none")[0] == 1
-    assert env["cg"]("route", REPORT, "--stage", "sign-off", "--decide", "K1 accept: the plan's Boundaries say why")[0] == 0
-    assert "K1 (P1, record) is not cited" in env["cg"]("validate", "--strict", REPORT)[1]
-    decide(env, D1.replace("as the plan says", "as the plan says; O1 put to the human; K1 accepted"))
-    assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
+    assert [w for w in ("K2 (P2, record) has no decision", "O1, a finding of the ownership verdict", "K1 (P1, record) "
+                        "goes to the human") if w not in out] == [] and "K1 (P1, record) has no decision" not in out, out
+    code, out = env["cg"]("route", REPORT, "--stage", "sign-off", "--reply", "K2 drop")
+    assert code == 1 and "the human answers in the one reply to the final report" in out, out
+    assert env["cg"]("route", REPORT, "--stage", "sign-off", "--decide", "K2 accept: the plan's Boundaries say why")[0] == 0
+    assert "K2 (P2, record) is not cited" in env["cg"]("validate", "--strict", REPORT)[1]
+    decide(env, D1.replace("as the plan says", "as the plan says; O1 and K1 put to the human; K2 accepted"))
+    out = env["cg"]("validate", "--strict", REPORT)[1]
+    assert "O1, a flag of ownership, is not cited in '## Final report'" in out and "K1 (P1, record) is not cited in" in out
+    path = env["project"] / REPORT
+    path.write_text(path.read_text(encoding="utf-8").replace("E1: about", "O1 and K1 are yours, under D1. E1: about"))
+    assert "Final report" not in env["cg"]("validate", "--strict", REPORT)[1]
     assert env["cg"]("approve", REPORT, "--reply", "confirm all")[0] == 0
 
 
 def test_a_reply_that_confirms_the_decisions_of_completed_work_completes_the_plan(env):
-    """Assumption 1: code set a plan in-progress and never completed; a change to a decision confirms nothing."""
-    fill(working(env) / REPORT, status="completed")
-    for cid in ("C1", "C2"):
-        assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
-    decide(env, D1)
+    """Assumption 1: code set a plan in-progress and never completed; a change to a decision confirms nothing; a later
+    fix that the human decides reopens the work and the plan, whose checks then run (R2 of the review)."""
+    completed(env)
+    assert env["cg"]("route", REPORT, "--decide", "F1 accept: it is the plan's own value")[0] == 0
+    decide(env, D1.replace("as the plan says", "as the plan says; F1 accepted"))
     sign(env)
     assert env["cg"]("approve", REPORT, "--reply", "D1: take CPI")[0] == 0 and status(env) == "in-progress"
     code, out = env["cg"]("approve", REPORT, "--reply", "confirm all")
     assert code == 0 and status(env) == "completed" and PLAN in out, out
     assert env["cg"]("validate", "--strict", PLAN, REPORT)[0] == 0
+    code, out = env["cg"]("route", REPORT, "--reply", "F1 fix")
+    assert code == 0 and status(env) == status(env, REPORT) == "in-progress", out
+    assert env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0
+
+
+def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can_be_approved(env):
+    """R2 of the review, which narrows assumption 1: while a finding is decided amend, or a row says proposed amendment,
+    the reply that confirms completed work leaves the plan in-progress, and the human approves the amended plan."""
+    completed(env)
+    assert env["cg"]("route", REPORT, "--decide", "F1 amend: C1 computes the share")[0] == 0
+    decide(env, D1, "| D2 | ★★ F1: C1 computes the share, a proposed amendment | amend or fix; amend | drop it |")
+    path = env["project"] / REPORT
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n★★ F1, a proposed amendment: D2.\n")
+    sign(env)
+    code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
+    assert code == 0 and replies(env)[-1]["confirms"] and status(env) == "in-progress", out
+    plan = env["project"] / PLAN
+    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-28: C1 computes the share\n")
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+
+
+def test_the_rules_of_the_final_report_for_predictions_leave_work_on_a_plan_approved_before_them_as_it_was(env):
+    """D69, R6 of the review: on a plan first approved with no part ### Predictions, a final report with no prediction,
+    no table of verdicts and a flag of record with no decision passes validate --strict, as before #233."""
+    fill(working(env) / REPORT)
+    before(env, BODY, "in-progress")
+    decide(env, D1)
+    assert give(env, REPORT, "sign-off", "record", "FLAG", "independent", "--finding",
+                f"{CODE}:1: the README says unweighted (P2; fix: say weighted)")[0] == 0
+    code, out = env["cg"]("validate", "--strict", REPORT)
+    assert code == 0, out
 
 
 def test_the_playbooks_name_no_stop_for_a_prediction_a_miss_or_a_flag_and_the_lenses_hold_their_shape():
-    """D2, D5, D7, D8: section 7 of work.md ends its turn once, at the one question; plan.md asks for the predictions
+    """D2, D5, D7, D8: section 7 of work.md ends its turn once, at the one question, and neither stops, asks nor waits
+    before it (R10 of the review: a stop in other words, such as "pause", passes); plan.md asks for the predictions
     before the yes and suggests none; each playbook within 120 lines, and each lens within 60, in the shape of the others."""
     work, plan = ((CG / "playbooks" / name).read_text(encoding="utf-8") for name in ("work.md", "plan.md"))
     final = work[work.index("## 7. The final report"):]
     assert "A miss stops nothing" in final and final.count("end your turn") == 1 and "stop" not in final.replace(
         "A miss stops nothing", "")[:final.index("end your turn")]
     assert [w for w in ("`MISS`", "not explained", "`--stage sign-off`", "--table", "never accept or drop", "once more")
-            if w not in final] == []
+            if w not in final] == [] and not re.search(r"\b(?:ask|wait)\b", final[:final.index("Ask one")], re.I)
     bullet = next(line for line in plan.splitlines() if line.startswith("- **Predictions.**"))
     assert [w for w in ("no expectation", "none: this work reports no number", "never", "before")
             if w not in bullet] == [] and "predictions" in plan[plan.index("## 7. Approve"):]

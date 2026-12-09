@@ -221,14 +221,16 @@ def test_work_runs_every_slice_blocked_slice_goes_on_work_stops_only_before_what
     assert "each action it took outside its files, with how to undo it" in (CG / "templates" / "work-report.md").read_text()
 
 
-def test_ownership_checks_the_final_report_and_its_brief_before_the_one_reply_and_a_push_that_adds_data_stops():
-    """C127, C107, C139; #233 (D2, D5, D6): the final report with its predictions and its brief, then the sign-off
-    verifiers, which read them, and the table of verdicts, then the one question; check-push before a push."""
+def test_ownership_before_the_final_report_is_the_sign_off_and_a_push_that_adds_data_stops():
+    """C127, C107, C139; since #233 (D70) "before the final report" means before it is shown and asked: the final report
+    is written with its predictions and its brief, the sign-off verifiers read it, each flag of ownership gets its row of
+    the decisions list, the table of verdicts is pasted, and then it is shown, with one question; check-push before a push."""
     final = work_md()[1]["7"]
     assert lines_run(final) == ['verifiers "<the work report>" --stage sign-off', 'conformance "<the work report>" --table',
                                 'approve "<the work report>" --reply "<the human\'s reply, word for word>"']
-    assert -1 < final.index("against each slice") < final.index("`ownership`") < final.index("--table") < final.index(
-        "one question")
+    assert -1 < final.index("against each slice") < final.index("--stage sign-off") < final.index("`ownership`") < \
+        final.index("--table") < final.index("Show the final report") < final.index("one question")
+    assert "`ownership` verifier flags goes to the human: its row of the decisions list cites it" in final
     assert [w for w in ("blocked and why", "P0 or P1 still unfixed", "proposed amendments, each check that passed before "
                         "the change among them", "defend-it brief", "D1, D2", "A1, A2", "`route`", "`tier`",
                         "one question", "Replies to a final report", "questions")

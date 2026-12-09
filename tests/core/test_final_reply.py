@@ -156,6 +156,8 @@ def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_a
     decide(env, D1.replace("as the plan says", "as the plan says; F1 left for the human; O1 put to the human"),
            act(1, a1))
     sign(env)
+    path = env["project"] / REPORT  # the final report cites O1 too (R7 of #233's review)
+    path.write_text(path.read_text(encoding="utf-8").replace("E1: about", "O1 is yours, under D1. E1: about"))
     assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
 
 
