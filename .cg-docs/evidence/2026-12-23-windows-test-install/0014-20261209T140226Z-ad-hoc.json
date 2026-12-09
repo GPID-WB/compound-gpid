@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-23-windows-test-install.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "py -3 packs/core/cg/scripts/cg.py check-push",
+  "command-digest": "sha256:a3642dab2f73c0377a17b80348c115191d64dc4586aa8a26774b33349985e171",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:b94101f823780cd20e10210c513ad9f291308a6bee3d7bda59e80a7286d44368",
+    "lines": 1,
+    "bytes": 63
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "a8d2c527",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-09T14:02:26Z"
+}

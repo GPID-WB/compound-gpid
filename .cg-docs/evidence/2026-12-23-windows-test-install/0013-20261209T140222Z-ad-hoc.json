@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-23-windows-test-install.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "git pull --rebase origin v2",
+  "command-digest": "sha256:87cf1919617770ae96639b88df03d18302f69b4dc6ab9c21594ecec83f7c3485",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:4704eddfeb7bf951fd4acc6f7ebf2cb5f077ac44d637c72c46eb4db426a184a4",
+    "lines": 3,
+    "bytes": 127
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "a8d2c527",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-09T14:02:22Z"
+}

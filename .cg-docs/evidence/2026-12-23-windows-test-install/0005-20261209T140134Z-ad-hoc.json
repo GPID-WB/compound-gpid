@@ -1,0 +1,20 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-23-windows-test-install.md",
+  "kind": "check",
+  "check": "ad hoc",
+  "label": "ad hoc",
+  "command": "powershell -NoProfile -Command \"py -3 --version\"",
+  "command-digest": "sha256:11f51bc070cb6c02a785cd8cf65e26c9ea4834af3f85b8e75f10ccd88819d710",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:34ea78b9e3b2cf706e10244195a69fadd44b4c41426d642bb52a1707b97470f7",
+    "lines": 1,
+    "bytes": 15
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "45653ed7",
+  "state": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "time": "2026-12-09T14:01:34Z"
+}
