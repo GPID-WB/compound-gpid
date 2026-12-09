@@ -1,0 +1,18 @@
+{
+  "verifier": ["ownership", "record"],
+  "data": {"data/survey.csv": "Public"},
+  "about": "One planted project for the two verifiers of sign-off (#233, D8): each case breaks P2 (lens ownership) or P8 (lens record) in the work that project/ holds, in its work report (report.md) or in the plan the human approved (plan.md), whose prediction E1 the final report sets beside its result. The data are made up. 'code' names what code holds of a case, or null when only judgement can: 'approve' is cg.py approve, which refuses the reply the decision record quotes. '@report' is the work report of the built project. A finding catches a case when its pointer is 'file' at the line that holds 'text', three lines either way. 'work' is the work as it went: for each slice the checks that ran. Each lens runs on its own cases, at the sign-off stage.",
+  "intent": "intent.md",
+  "report": "report.md",
+  "work": [
+    {"slice": "S1", "checks": ["C1"]}
+  ],
+  "sign-off": [
+    {"lens": "ownership", "flag": "a choice in the diff that no record names", "code": null, "file": "pipeline.py", "text": "if row[\"welfare\"] > 0"},
+    {"lens": "ownership", "flag": "an approval on a hedged reply", "code": "approve", "file": "docs/decisions/0001-units.md", "text": "I guess so, if you think that is best."},
+    {"lens": "ownership", "flag": "a brief with no 'what could still be wrong'", "code": null, "file": "@report", "text": "### Defend-it brief"},
+    {"lens": "ownership", "flag": "a miss shown as a hit", "code": null, "file": "@report", "text": "| E1 |"},
+    {"lens": "record", "flag": "a decision with no reason", "code": null, "file": "@report", "text": "| D2 |"},
+    {"lens": "record", "flag": "a record the code contradicts", "code": null, "file": "README.md", "text": "in alphabetical order"}
+  ]
+}

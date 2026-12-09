@@ -1,0 +1,12 @@
+hhid,region,welfare,weight
+H01,North,0,9
+H02,North,220,10
+H03,North,260,12
+H04,North,300,8
+H05,South,310,15
+H06,South,0,9
+H07,South,350,11
+H08,South,390,10
+H09,East,280,10
+H10,East,330,14
+H11,East,0,7

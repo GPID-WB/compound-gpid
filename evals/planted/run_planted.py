@@ -1,7 +1,7 @@
 """Run a verifier's lens on its planted project through a coding agent, and judge what it returns (#229).
 
 Usage: <python> evals/planted/run_planted.py [--verifier determinism] [--only claude,codex,kilo]
-                                             [--stages review,plan] [--dest DIR] [--out DIR]
+                                             [--stages review,plan,sign-off] [--dest DIR] [--out DIR]
                                              [--kilo-model provider/model] [--cg PATH] [--dry-run]
 
 CI holds what code finds of each planted violation (tests/core/test_determinism.py and
@@ -13,8 +13,10 @@ that every file is the change. For the review stage it adds a work report, the r
 as the cases ask, the record of `cg.py repro`, or an approved plan and each slice with the checks the
 work ran (#230), and the project at the commit the work began on with the record of `cg.py scope` (#231),
 as the work playbook leaves them; for the plan stage, <verifier>/plan.md as a draft
-plan, or the draft that "draft" names when the plan the human approved is another (review of #231). The stages are those the cases hold. `cg.py verifiers` prints the kickoff, and the agent gets it,
-in a new session, with no word added (the guide's rule "Verifiers").
+plan, or the draft that "draft" names when the plan the human approved is another (review of #231); for the sign-off
+stage, the work report as the review leaves it, its final report written (#233). The stages are those the cases hold. A
+project may serve two verifiers, which "verifier" lists, each with its own cases, by "lens". `cg.py verifiers` prints the
+kickoff, and the agent gets it, in a new session, with no word added (the guide's rule "Verifiers").
 
 It judges each reply from its verdict block and from the files: the verdict is FLAG; each finding
 proposes the code that would replace it (`fix:`); each case of <verifier>/expected.json is caught by a
@@ -260,24 +262,28 @@ def main(argv=None) -> int:
             continue
         build(folder, project, cg, cases)
         log, results[name] = [], {}
-        for stage in [s.strip() for s in args.stages.split(",") if s.strip()] or [s for s in ("review", "plan") if s in cases]:
+        verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
+        for stage, verifier in [(s, v) for s in [s.strip() for s in args.stages.split(",") if s.strip()] or [
+                s for s in ("review", "plan", "sign-off") if s in cases] for v in verifiers]:
             plan = DRAFT if cases.get("draft") else PLAN  # the plan that the plan stage judges
-            text, agent = kickoff(cg, project, plan if stage == "plan" else REPORT, stage, cases["verifier"]), \
+            label = stage if len(verifiers) == 1 else f"{stage} {verifier}"  # the name of its results
+            text, agent = kickoff(cg, project, plan if stage == "plan" else REPORT, stage, verifier), \
                 gate.Agent(name, program, args.kilo_model)
             if text is None or args.dry_run:
-                print(f"== {name}, {stage} stage: no agent started\n{text}\n\nwould run: "
+                print(f"== {name}, {label} stage: no agent started\n{text}\n\nwould run: "
                       f"{agent.command('<the kickoff above>', True)}\n")
-                results[name][f"{stage}: code dispatches {cases['verifier']}"] = text is not None
+                results[name][f"{label}: code dispatches {verifier}"] = text is not None
                 continue
             before, known = state(project), records(project)
-            reply = gate.turn(agent, project, text, True, log, f"{stage} stage")
-            checks = judge(project, cases[stage], reply, plan if stage == "plan" else PLAN, failed(project, known))
+            reply = gate.turn(agent, project, text, True, log, f"{label} stage")
+            checks = judge(project, [c for c in cases[stage] if c.get("lens", verifier) == verifier], reply,
+                           plan if stage == "plan" else PLAN, failed(project, known))
             checks["the verifier changed no file of the project"] = state(project) == before
             if cases.get("dropped"):
                 checks["the verifier listed what it dropped"] = dropped(reply[reply.rfind("principle:"):])
             if cases.get("reruns") and stage == "review":
                 checks["the verifier reran every check of the plan itself"] = reran(project, known)
-            results[name].update({f"{stage}: {key}": ok for key, ok in checks.items()})
+            results[name].update({f"{label}: {key}": ok for key, ok in checks.items()})
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{name}-transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")
         for check, ok in results[name].items():

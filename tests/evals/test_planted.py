@@ -296,3 +296,26 @@ def test_lens_run_2_a_finding_near_a_case_another_finding_took_goes_to_no_other_
     assert len(records) == 2 and result[f"{cases[0]['flag']}: pipeline.py, at '{cases[0]['text']}'"], result
     assert not result[f"{cases[2]['flag']}: pipeline.py, at '{cases[2]['text']}'"], result
     assert sum(result.values()) == 3, result  # the verdict, the fixes and the one case
+
+
+def test_233_one_planted_project_serves_the_ownership_and_the_record_lenses_each_judged_on_its_own_cases(tmp_path):
+    """#233 (D8): one planted project for the two verifiers of sign-off. A dry run builds it once, as the work leaves it
+    before sign-off, and prints the kickoff of each verifier with its lens; each is judged on the cases of its lens alone,
+    so a reply that catches each case of its own at its line passes, and the other lens's cases are not asked of it."""
+    sys.path.insert(0, str(RUNNER.parent))
+    import run_planted
+    done = subprocess.run([sys.executable, str(RUNNER), "--dry-run", "--cg", str(CG), "--dest", str(tmp_path / "lens"),
+                           "--only", "kilo", "--verifier", "sign-off"], capture_output=True, text=True)
+    out, project = done.stdout + done.stderr, tmp_path / "lens" / "toy-poverty-kilo"
+    assert done.returncode == 0 and "lenses/ownership.md" in out and "lenses/record.md" in out, out
+    assert "sign-off ownership: code dispatches ownership" in out and "sign-off record: code dispatches record" in out
+    cases = json.loads((RUNNER.parent / "sign-off" / "expected.json").read_text(encoding="utf-8"))
+    for verifier in cases["verifier"]:
+        own = [case for case in cases["sign-off"] if case["lens"] == verifier]
+        spots = [(run_planted.PLACES.get(case["file"], case["file"]), case) for case in own]
+        lines = [(name, next(n for n, text in enumerate((project / name).read_text(encoding="utf-8").splitlines(), 1)
+                             if case["text"] in text)) for name, case in spots]
+        block = "principle: P2\nverdict: FLAG\nfindings:\n" + "".join(
+            f"  - {name}:{n}: it breaks the principle (P1; fix: the change)\n" for name, n in lines) + "note: none\n"
+        result = run_planted.judge(project, own, block)
+        assert all(result.values()) and len(result) == len(own) + 2, (verifier, result)
