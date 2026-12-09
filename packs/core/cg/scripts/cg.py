@@ -1113,7 +1113,7 @@ def prediction_problems(project: Path, a: dict):
                 'would surprise them, asked before their yes, or "none: this work reports no number"']
     rows = rows_of(a["body"], "### Predictions", 4, problems)
     told = re.search(r"^### Predictions[ \t]*$(.*?)(?=^#{1,3} |\Z)", a["body"], re.M | re.S).group(1)
-    if not rows and not re.search(r"^\W*none\b.*\bno number\b", told, re.I | re.M):
+    if not rows and not re.search(r"^\W*none\b.*\bno numbers?\b", told, re.I | re.M):
         problems.append('nothing is written under "### Predictions": a row for each number of the work that would '
                         'surprise the human, or "none: this work reports no number"')
     problems += [f"the prediction {row[0]} leaves a cell unfilled: the number, what the human expects in their words or "
@@ -1943,7 +1943,7 @@ def final_gaps(project: Path, report: dict, final: dict):
     finding of the newest ownership verdict, by O1, O2 and so on or its pointer, and of record that route decided, by K1;
     and each action that waits, by its number and its tier record. For work on a plan with predictions (#233), the final
     report names each by its ID and holds the table of verdicts as the record now reads, and each flag of record has a
-    decision (D2, D5, D6)."""
+    decision (D2, D5, D6), or goes to the human, cited there as a flag of ownership is (R3, R7 of the review)."""
     def cited(ref, where, rows="\n".join(final["rows"].values())):  # in a row: the text above the table names F1, O1
         return re.search(rf"\b{ref}\b", rows) or where and where in rows
     found, signed = review_of(project, report)[1], review_of(project, report, "sign-off")[1]
@@ -1961,8 +1961,9 @@ def final_gaps(project: Path, report: dict, final: dict):
     gaps += [f"{f['id']} is decided {f['decision']}: cite it in '## Final report' on a line with ★★, before any "
              f"unmarked line that names another finding" for f in found if f["decision"] in OWN and not any(
                  "★★" in line and re.search(rf"\b{f['id']}\b", line) for line in told)]
-    gaps += [f"{f['id']}, a finding of the ownership verdict, is not cited under '## Decisions' by {f['id']} or its "
-             f"pointer" for f in signed if f["id"][0] == "O" and not cited(f["id"], f["where"])]
+    gaps += [(f"{f['id']}, a finding of the ownership verdict," if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, "
+              f"{f['verifier']}) goes to the human and") + f" is not cited under '## Decisions' by {f['id']} or its pointer"
+             for f in signed if to_human(f) and not cited(f["id"], f["where"])]
     plan, told = plan_of(project, report), section(report["body"], "## Final report")
     expected = predictions(plan["body"]) if plan else None
     if expected is not None:  # #233: work on a plan with predictions; one approved before them keeps the rules it had
@@ -1975,7 +1976,11 @@ def final_gaps(project: Path, report: dict, final: dict):
                  not in rows]
         gaps += [f"{f['id']} ({f['priority']}, {f['verifier']}) has no decision: fix what it names by writing the record and "
                  f"run the verifiers of sign-off once more, or accept or drop it with route --stage sign-off --decide"
-                 for f in signed if f["id"][0] == "K" and not f["decision"]]
+                 for f in signed if not to_human(f) and not f["decision"]]
+        gaps += [(f"{f['id']}, a flag of ownership, is not cited in '## Final report': bring the final report up to date "
+                  f"with each row you add" if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, {f['verifier']}) is not "
+                  f"cited in '## Final report' among the findings of P0 or P1 still unfixed") for f in signed
+                 if to_human(f) and not re.search(rf"\b{f['id']}\b", told)]  # R7, R3 of #233's review
     for a in final["actions"]:
         if a["answer"] != "yes" and a["file"] not in final["rows"].get(a["id"], ""):
             gaps.append(f"{a['id']} is the action of the tier record {a['file']}, which waits; its row names that record")
@@ -2037,10 +2042,13 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
           f"{'are confirmed' if record['confirms'] else 'wait'}" + "".join(f"; {i} {w}" for i, w in sorted(answers.items()))
           + "".join(f"; {i} changes" for i in changes) + f"\nrecord: {write_record(project, target, record)}\n"
           f"by: {name} <{email}>")
-    plan = plan_of(project, report)  # assumption 1 of #233: no agent types the status
+    plan = plan_of(project, report)  # assumption 1 of #233, narrowed by R2 of its review: an amend keeps the plan open
+    amended = any(f["decision"] == "amend" for f in review_of(project, report)[1]) or any(
+        "proposed amendment" in row.lower() for row in final["rows"].values())
     if record["confirms"] and report["status"] == "completed" and plan and plan["status"] != "completed":
-        set_front(project / plan["path"], {"status": "completed"})
-        print(f"plan: {plan['path']} is completed, since the reply confirms the decisions of the completed work")
+        set_front(project / plan["path"], {"status": "in-progress" if amended else "completed"})
+        print(f"plan: {plan['path']} is " + ("in-progress, since a proposed amendment waits for /cg plan" if amended else
+                                             "completed, since the reply confirms the decisions of the completed work"))
     return 0
 
 
@@ -2939,8 +2947,8 @@ def cmd_conformance(args) -> int:
     if args.table:  # D6 of #233: the record as the final report shows it, written by code
         count = [len(g.get("findings") or []) + len(g.get("unverified") or []) if g else 0 for *_, g in rows]
         print("\n".join(["| Stage | Principle | Verifier | Verdict | Review | Findings |", "|---|---|---|---|---|---|"] + [
-            f"| {s} | {v['principle']} | {v['verifier']} | " + (f"{g['verdict']} | {g['review']}" if g else
-                                                                 "no verdict | none") + f" | {n} |"
+            f"| {s} | {v['principle']} | {v['verifier']} | " + (f"{g['verdict']} | {g['review']}" + (
+                ", on an earlier state" if g["earlier"] else "") if g else "no verdict | none") + f" | {n} |"
             for (s, v, g), n in zip(rows, count)]))
         return 1 if missing else 0
     if args.json:
@@ -2996,6 +3004,12 @@ def review_of(project: Path, a: dict, stage: str = "review"):
     return [f"{stage} {v['verifier']}" for _, v, g in rows if not g], found
 
 
+def to_human(f):
+    """A flag of sign-off that goes to the human (D2 of #233): each of ownership, and one of record that the coordinator
+    may not accept or drop, of P0 or P1 or with no priority, as R79 has it at the review (R3 of #233's review)."""
+    return f["id"][0] == "O" or f["id"][0] == "K" and f["priority"] not in ("P2", "P3")
+
+
 def the_answer(project: Path, reply: str, ids, waiting, agent=False, stage="review"):
     """(decisions, refused, name, email): what the human decided on findings of a review, from their reply alone (P2,
     #232). Each part of the reply names findings by ID, or all of those that wait, and one decision: fix, accept with
@@ -3004,7 +3018,7 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False, stage="revi
     yes that says more, and the human is asked again. The coordinator's decisions (agent, #267) are read the same way,
     and a drop needs its written reason too. Only the coordinator amends, with the change, which names a slice or a
     check, or disputes, with why and a pointer, each finding by its ID (#271). At sign-off it accepts or drops a flag,
-    K1, with its reason, and decides nothing else (D2 of #233)."""
+    K1, with its reason, which decides no other finding, and decides nothing else (D2 of #233)."""
     said, decided, every, refused, signing = reply.strip(), {}, [], [], stage == "sign-off"
     reasoned = ("accept", "drop", *OWN) if agent else ("accept",)
     ruled = r"\b(?:" + "|".join(w for w in DECIDE if (agent or DECIDE[w] not in OWN) and (
@@ -3014,6 +3028,7 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False, stage="revi
     form = "K1 accept: <the reason>; K2 drop: <the reason>" if signing else "F1 fix; F2 accept: <the reason>; F3 drop" + (
         f"; F4 amend: <{shape['amend']}>; F5 dispute: <{shape['dispute']}>" * agent)
     tag = r"\b[OK]\d+\b" if signing else r"\bF\d+\b"
+    other, deciding = (r"\b[FOK]\d+\b", r"\b(?:" + "|".join(DECIDE) + r")\b") if signing else (tag, ruled)  # R13 of #233's review
     subject = rf"(?:{tag}|\b(?:" + "|".join(EVERY) + r")\b)"
     begins = rf"\s*(?:{subject}(?:\s*(?:,|&|\band\b|\by\b)\s*{subject})*\s*[:\-–]?\s*{ruled}|{ruled}\s+{subject})"
     filler = {w for phrase in FILLER + YES + ("and", "y", "finding", "findings", "of", "them") for w in plain(phrase).split()}
@@ -3053,7 +3068,7 @@ def the_answer(project: Path, reply: str, ids, waiting, agent=False, stage="revi
         elif kind in ("accept", "drop") and re.match(CONDITION, plain(reason)):
             refused.append(f'"{part}" {kind}s on a condition, so it decides nothing yet; ask whether it is decided as it '
                            f'is, and why, or what has to happen first')
-        elif kind in reasoned and kind != "dispute" and re.search(rf"{tag}\s*[:\-–]?\s*{ruled}|{ruled}\s+{tag}",
+        elif kind in reasoned and kind != "dispute" and re.search(rf"{other}\s*[:\-–]?\s*{deciding}|{deciding}\s+{other}",
                                                                   reason, re.I):
             refused.append(f'"{part}" gives another finding a decision inside its reason; ask for each decision in this '
                            f'form: {form}')
@@ -3090,13 +3105,13 @@ def cmd_route(args) -> int:
     with the decision on each and where it goes; or record the coordinator's decisions (--decide, #267; amend and
     dispute, #271), marked as the agent's for the human's confirmation, or the human's from their reply (#232). Exit
     code 1 while a verifier of the review stage gave no verdict or a finding waits for a decision. At sign-off (D2 of
-    #233) a flag of ownership goes to the human, and the coordinator decides the flags of record alone."""
+    #233) a flag of ownership, and one of record of P0 or P1, goes to the human; the coordinator decides the others."""
     project, stage = project_from(args.project), args.stage
     a = staged(project, args.report, stage) if project else None
     if a is None:
         return 2
     (missing, found), plan = review_of(project, a, stage), plan_of(project, a)
-    waiting = [f["id"] for f in found if not f["decision"] and f["id"][0] != "O"]
+    waiting = [f["id"] for f in found if not f["decision"] and not (stage == "sign-off" and to_human(f))]
     goes = {"fix": "back to the work: " + ("/cg work fixes it in this work report, within the plan's slices and checks, "
                                            "with no amendment" if plan else "quick work does it in this work report"),
             "accept": "kept for the final report, with its reason", "drop": "closed, with no change",
@@ -3115,10 +3130,12 @@ def cmd_route(args) -> int:
                   "nothing to decide: no verifier found anything in this work")
             return 1 if missing else 0
         decided, refused, name, email = the_answer(project, said, [f["id"] for f in found], waiting, agent, stage)
-        refused += [f"{f['id']} is a {f['priority']}: the coordinator fixes, amends or disputes each P0 and P1, and "
-                    f"only the human accepts or drops one, in the final reply" for f in found if agent and decided.get(
-                        f["id"], ("fix",))[0] not in ("fix", *OWN) and f["priority"] not in ("P2", "P3")
-                    and stage == "review"]  # R79; at sign-off D2 of #233 has the coordinator decide each flag of record
+        refused += [f"{f['id']} is a {f['priority']}: " + ("the coordinator fixes, amends or disputes each P0 and P1, and "
+                    "only the human accepts or drops one, in the final reply" if stage == "review" else "only the human "
+                    "accepts or drops a P0 or P1: fix what it names by writing the record and run the verifiers once more, "
+                    "or cite it in its row of the decisions list and in the final report") for f in found
+                    if agent and decided.get(f["id"], ("fix",))[0] not in ("fix", *OWN) and f["priority"] not in ("P2", "P3")
+                    and f["id"][0] != "O"]  # R79, at sign-off too (R3 of #233's review)
         refused += [f"{f['id']} is a flag of {f['verifier']}: it goes to the human, cited in its row of the decisions list, "
                     f"and the coordinator never accepts or drops one" for f in found if f["id"] in decided and f["id"][0] == "O"]
         refused += [f"{f['id']} holds the human's {f['decision']}: the coordinator decides only findings that wait"
@@ -3136,27 +3153,31 @@ def cmd_route(args) -> int:
         print("".join(f"recorded: {d['id']} {d['decision']}{': ' + d['reason'] if d['reason'] else ''}\n"
                       for d in record["decisions"]) + f"record: {write_record(project, target, record)}\nby: " + (
                           "the coordinator, for the human's confirmation" if agent else f"{name} <{email}>"))
-        if back:  # a finding the human sends back to the work reopens it
-            set_front(project / a["path"], {"status": "in-progress"})
-            print(f"work report: {a['path']} is in-progress again, since a finding goes back to the work")
+        if back:  # a finding the human sends back to the work reopens it, and its plan (R2 of #233's review)
+            for path in [a["path"]] + [plan["path"]] * bool(plan and plan["status"] == "completed"):
+                set_front(project / path, {"status": "in-progress"})
+                print(f"{path} is in-progress again, since a finding goes back to the work")
         return 0
     shown = [{**{k: f[k] for k in ("id", "part", "priority", "principle", "verifier", "where", "what", "proven", "earlier",
                                    "decision", "reason", "by")}, "next": goes.get(f["decision"], "waits for a decision") if
-              f["id"][0] != "O" else "to the human: cite it in its row of the decisions list"} for f in found]
+              not (stage == "sign-off" and to_human(f)) else "to the human: cite it in its row of the decisions list and "
+              "in the final report"} for f in found]
     if args.json:
         print(json.dumps({"report": a["path"], "missing": missing, "findings": shown, "waiting": waiting}, indent=2))
         return 1 if missing or waiting else 0
-    lines = [f"review: {a['path']}", f"missing: {'; '.join(missing) or 'none'}"] + ["findings: none"] * (not found)
-    for part in ("contract", "standards") if found else ():
-        lines.append(f"{part} findings: {sum(f['part'] == part for f in shown)}")
+    lines = [f"{stage}: {a['path']}", f"missing: {'; '.join(missing) or 'none'}"] + ["findings: none"] * (not found)
+    for part in (("contract", "standards") if stage == "review" else ("contract standards",)) if found else ():
+        lines.append(f"{part} findings: {sum(f['part'] == part for f in shown)}" if stage == "review" else
+                     f"findings: {len(shown)}")
         lines += [f"{f['id']} {f['priority']} {f['verifier']} ({f['principle']}): {f['where'] or 'no proof'}: {f['what']}"
                   + ", given on an earlier state of the change" * f["earlier"] + "\n  decision: " + (
                       f"{f['decision']}{': ' + f['reason'] if f['reason'] else ''}" + " (the coordinator's, for the "
                       "human's confirmation)" * (f["by"] == "agent") if f["decision"] else "none yet")
-                  + f"; next: {f['next']}" for f in shown if f["part"] == part]
+                  + f"; next: {f['next']}" for f in shown if f["part"] in part.split()]
+    guide = "the review playbook" if stage == "review" else "section 7 of the work playbook"
     print("\n".join(lines + [f"waiting: {', '.join(waiting) or 'none'}", "next: " + (
-        "start each verifier under missing, as the review playbook says" if missing else
-        "the coordinator decides on each finding under waiting, as the review playbook says, and route records it with "
+        f"start each verifier under missing, as {guide} says" if missing else
+        f"the coordinator decides on each finding under waiting, as {guide} says, and route records it with "
         "--decide" if waiting else "the work goes back for each finding to fix" if any(f["decision"] == "fix" for f in
                                                                                          found) else
         "nothing waits; the final report puts the coordinator's decisions to the human, each amend and dispute first, "

@@ -24,7 +24,7 @@ The valuable output is the record of reasoning: what the problem was, which appr
 ### Work
 
 - Commit the artifacts with the code they explain.
-- At sign-off, fix what a flag of the `record` verifier names where writing the record fixes it, and run the verifiers of sign-off once more. Accept or drop each flag left with a written reason.
+- At sign-off, fix what a flag of the `record` verifier names where writing the record fixes it, and run the verifiers of sign-off once more. Accept or drop each flag of P2 or P3 left with a written reason; one of P0 or P1 left goes to the human, cited in the decisions list and the final report.
 
 ### Every stage
 
@@ -59,4 +59,4 @@ Also flag when:
 
 - Every link between artifacts resolves to a file.
 - Frontmatter is valid and flat.
-- `cg.py route --stage sign-off` lists each flag of `record` as K1, K2 and so on, and records the coordinator's accept or drop with its reason. For work on a plan with predictions, `validate --strict` names a flag left with no decision.
+- `cg.py route --stage sign-off` lists each flag of `record` as K1, K2 and so on, records the coordinator's accept or drop of one of P2 or P3 with its reason, and refuses it for one of P0 or P1. For work on a plan with predictions, `validate --strict` names a flag of P2 or P3 left with no decision, and one of P0 or P1 that the final report does not cite.

@@ -11,7 +11,7 @@ This lens is for the verifier of P8. It says what code holds, what is left to yo
 ## What code holds
 
 - `cg.py validate` held each artifact of the work to its schema: its sections, its frontmatter and its links, each to a file that is there. Each yes of the human is a record under `.cg-docs/approvals/`.
-- `cg.py route --stage sign-off` lists each of your findings as K1, K2 and so on. The coordinator fixes what a finding names where writing the record fixes it, and then runs you once more, on the work as it then is; it accepts or drops each one left with a written reason, and code names a finding left with no decision. So name in each finding the record to write or the line to correct.
+- `cg.py route --stage sign-off` lists each of your findings as K1, K2 and so on. The coordinator fixes what a finding names where writing the record fixes it, and then runs you once more, on the work as it then is; it accepts or drops each one of P2 or P3 left with a written reason, and code names one left with no decision; one of P0 or P1 left goes to the human, never accepted or dropped by the coordinator. So name in each finding the record to write or the line to correct.
 - No code reads whether a record says why, or whether it says what the code does: you do.
 
 ## What you read

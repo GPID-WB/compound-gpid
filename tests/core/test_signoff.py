@@ -124,6 +124,8 @@ def test_route_at_sign_off_refuses_the_coordinators_decision_on_an_ownership_fla
     code, out = env["cg"]("route", REPORT, "--stage", "sign-off", "--json")
     listed = json.loads(out)
     assert code == 1 and [f["id"] for f in listed["findings"]] == ["O1", "K1", "K2"] and listed["waiting"] == ["K2"], out
+    out = env["cg"]("route", REPORT, "--stage", "sign-off")[1]  # R14 of the review: the listing names its own stage
+    assert out.startswith("sign-off: ") and "findings: 3" in out and "review" not in out and "contract" not in out, out
     for said, why in (("O1 accept: the cap is the team's usual one", "goes to the human"), ("O1 drop: asked", "goes to "
                       "the human"), ("K1 drop: the plan's Boundaries say why", "only the human accepts or drops"),
                       ("K2 fix", "no decision"), ("K2 amend: S1", "no decision"), ("K2 accept", "no reason"),
