@@ -38,6 +38,12 @@ Other poverty measures, and other surveys.
 
 What no check would catch: a share computed on the wrong households.
 
+### Predictions
+
+| ID | Number | What the human expects | What result would change their decision |
+|---|---|---|---|
+| E1 | the weighted headcount ratio of the whole survey | "no expectation" | none |
+
 ### Boundaries
 
 - Always: run the checks of the slice.

@@ -6,16 +6,28 @@ import re
 
 from test_artifacts import ALL_NO, CG, env, load_cg
 from test_review import review
-from test_verifiers import give, working
+from test_verifiers import give, held, working
 from test_work import CODE, REPORT, STOPS, fill, yes
 
 D1 = "| D1 | the deflator | CPI or PPP; PPP, as the plan says | git revert abc1234 |"
 
 
+def sign(env, report=REPORT):
+    """What sign-off holds since #233: a verdict of ownership and of record, PASS when none is given, and the final
+    report with the prediction of the plan beside its result and, last, the table of verdicts that code writes."""
+    for verifier in ("ownership", "record"):
+        if not any((v["stage"], v["verifier"]) == ("sign-off", verifier) for v in held(env, report)):
+            assert give(env, report, "sign-off", verifier)[0] == 0
+    path, table = env["project"] / report, env["cg"]("conformance", report, "--table")[1]
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + f"\n\nE1: about one in six, and 0.15: hit.\n\n{table}",
+                    encoding="utf-8")
+
+
 def decide(env, *rows, report=REPORT):
     """Write rows D1, A1 and so on in the `## Decisions` table of a work report, in place of the rows it holds."""
     path = env["project"] / report
-    text = re.sub(r"(?<=\|---\|---\|---\|---\|\n)(\|.*\n)+", "".join(row + "\n" for row in rows), path.read_text())
+    text = re.sub(r"(?<=^\|---\|---\|---\|---\|\n)(\|.*\n)+", "".join(row + "\n" for row in rows), path.read_text(),
+                  flags=re.M)  # the table of four columns alone, and not the table of verdicts (#233)
     path.write_text(text, encoding="utf-8")
 
 
@@ -50,6 +62,7 @@ def test_approve_records_each_reply_grilling_lists_the_final_replies_and_status_
     assert code == 1 and "F1" in out and not replies(env), out  # the list leaves out route's decision on F1
     decide(env, D1.replace("as the plan says", "as the plan says; F1 accepted"), act(1, a1), act(2, a2),
             "| D3 | the cap | 50 or none; 50 | git revert def5678 |")
+    sign(env)
     assert len(waits(env)) == 1
     text = (CG / "grilling.md").read_text(encoding="utf-8")
     told = text[text.index("## Replies to a final report"):]
@@ -85,6 +98,7 @@ def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_
     fill(working(env) / REPORT, risk="Tag v2.0, then publish it.")
     a1, a2 = stop(env), stop(env)
     decide(env, D1, act(1, a1), act(2, a2))
+    sign(env)
     for said in ("confirm all", "D1: take CPI", "A2 no", "A1 yes"):
         assert env["cg"]("approve", REPORT, "--reply", said)[0] == 0, said
         code, out = env["cg"]("evidence", "C1", "--report", REPORT)
@@ -110,6 +124,7 @@ def test_a_work_report_of_a_plan_completed_needs_confirmation_of_its_decisions_a
         assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
     assert env["cg"]("validate", "--strict", REPORT)[0] == 0  # no row D1: written before S31
     decide(env, D1)
+    sign(env)
     for said in (None, "D1: take CPI"):
         assert said is None or env["cg"]("approve", REPORT, "--reply", said)[0] == 0
         code, out = env["cg"]("validate", "--strict", REPORT)
@@ -140,6 +155,7 @@ def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_a
         assert code == 1 and all(word in out for word in named), out
     decide(env, D1.replace("as the plan says", "as the plan says; F1 left for the human; O1 put to the human"),
            act(1, a1))
+    sign(env)
     assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
 
 
@@ -160,6 +176,7 @@ def test_271_each_amend_and_dispute_has_a_marked_row_and_the_humans_fix_on_one_c
         decide(env, row)
         path.write_text(re.sub(r"(?<=## Final report\n\n)(.|\n)*", told, path.read_text(encoding="utf-8")), encoding="utf-8")
         assert re.findall(r"(F\d) is decided", env["cg"]("validate", "--strict", REPORT)[1]) == left, (row, told)
+    sign(env)
     assert "no reason" in env["cg"]("approve", REPORT, "--reply", "F2 accept")[1] and not replies(env)
     assert env["cg"]("approve", REPORT, "--reply", "F1, F2 fix")[0] == 0 and not replies(env)[-1]["confirms"]
     assert sorted(replies(env)[-1]["changes"]) == ["F1", "F2"]

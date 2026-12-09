@@ -57,11 +57,17 @@ A small piece of the plan that ends in a check and can be reviewed in one sittin
 _Avoid_: ticket, task (for a piece of the plan)
 
 **Contract**:
-The part of the plan the human approves: goal, out of scope, requirements, checks, boundaries.
+The part of the plan the human approves: goal, out of scope, requirements, checks, predictions, boundaries.
 _Avoid_: spec (for the approved document)
 
 **Requirement**:
 One thing the contract says the work must do.
+
+**Prediction**:
+What the human expects of a number the work reports, in their words, such as a sign, a range or "no expectation", with the result that would change their decision. The contract holds one for each number that would surprise them, numbered E1, E2 and so on, given before they approve the plan; a plan whose work reports no number says so. The final report sets each prediction beside its result.
+
+**Miss**:
+A result that differs from the human's prediction. It stops nothing: the coordinator looks for its cause before the final report, which marks it `MISS`, near the top, with the cause found or "not explained".
 
 **Amendment**:
 A change to an approved plan. The plan says what changed and why, the human approves it again, and the record of the earlier approval keeps the text they approved before.
@@ -192,7 +198,7 @@ What the agent presents at sign-off: what changed, why, how it was verified and 
 The choices the agent made that the plan did not settle, numbered D1, D2 and so on, its decisions on the review's findings included: each with what was decided, the options, the choice, why, and how to undo it. The work report holds it under `## Decisions`, and the human confirms or changes it in the reply to the final report.
 
 **Final report**:
-What the coordinator gives the human at the end of `/cg work`, and what the human signs off on. It holds first each finding of the review the coordinator decided `amend` (its fix needs a change to the plan) or `dispute` (it holds the finding wrong, with a pointer), marked ★★; then what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, and the actions that cannot be undone, numbered A1, A2 and so on. It asks one question, which the human answers with one reply.
+What the coordinator gives the human at the end of `/cg work`, and what the human signs off on. It holds first each finding of the review the coordinator decided `amend` (its fix needs a change to the plan) or `dispute` (it holds the finding wrong, with a pointer), marked ★★; then the table of predictions and results, the misses first; what was done against each slice, the slices blocked and why, the findings of priority P0 or P1 still unfixed, the decisions list, the proposed amendments, the defend-it brief, the actions that cannot be undone, numbered A1, A2 and so on, and the conformance record as the table `cg.py conformance --table` writes. It asks one question, which the human answers with one reply.
 
 **Final reply**:
 The human's one reply to the final report, which `cg.py approve` records word for word.
@@ -204,7 +210,7 @@ The coordinator's decision on a finding of the review whose fix needs a change t
 The coordinator's decision on a finding of the review that it holds wrong, with a pointer that shows why: a file and line, a commit, or another finding.
 
 **Conformance record**:
-The file holding the verdicts of the verifiers on one artifact, such as a plan or a work report. Code adds a line for each verdict and keeps every one, and the newest verdict of each verifier at each stage is the one that counts.
+The file holding the verdicts of the verifiers on one artifact, such as a plan or a work report. Code adds a line for each verdict and keeps every one, and the newest verdict of each verifier at each stage is the one that counts. The final report shows it as a table that code writes: one row for each verifier, with its verdict, the kind of review and its number of findings.
 
 ## Packaging
 
@@ -221,7 +227,7 @@ _Avoid_: kernel
 
 ## Relationships
 
-- A plan holds one **contract**. A contract lists **requirements** and **checks**.
+- A plan holds one **contract**. A contract lists **requirements**, **checks** and the human's **predictions**. A result that differs from a prediction is a **miss**.
 - A plan is cut into **slices**. Each slice ends in a check.
 - A plan is built on a decided **intent**. An approved plan changes only by an **amendment**.
 - A check that ran leaves **evidence** and gets a **verdict**.

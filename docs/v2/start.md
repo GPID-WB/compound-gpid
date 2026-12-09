@@ -74,10 +74,10 @@ After setup, type one of these in the chat:
 ## 6. What the guide asks, and when it stops
 
 - **Brainstorm** asks you questions in rounds, each with the answer it recommends. It writes what you want into an intent, a short record, and waits for your yes.
-- **Plan** turns the intent into a plan: the goal, what is out of scope, and the checks that prove the work. It waits for your yes. Only a clear yes counts.
+- **Plan** turns the intent into a plan: the goal, what is out of scope, the checks that prove the work, and your predictions: what you expect of each number that would surprise you, in your words, or that you have no expectation. It waits for your yes. Only a clear yes counts.
 - **Work** then does the plan one slice (a small piece that ends in a check) at a time, without asking again. It stops and asks you first only before an action that cannot be undone, such as deleting data that no copy holds, pushing to a shared branch, publishing, sending a message to people, or reading data that no data rule clears. It is told to stop there even when your coding agent approves its own actions.
 - **A small change** (`/cg <your request>`) goes ahead when the risk is low. When it is riskier, for example when it could change a number someone will read, touch personal data, or do something that cannot be undone, the guide first shows you a short contract (the goal, what is out of scope, and the checks it will run) and waits for your yes.
-- **Review** has the work checked by fresh agents, and the agent decides on every finding (a fault they report): it fixes each serious one (priority P0 or P1), and accepts or drops each minor one (P2 or P3) with a reason. At the end, the final report lists these decisions, and you confirm or change each one in your one reply.
+- **Review** has the work checked by fresh agents, and the agent decides on every finding (a fault they report): it fixes each serious one (priority P0 or P1), and accepts or drops each minor one (P2 or P3) with a reason. At the end, the final report sets each prediction beside its result, with each miss marked near the top, lists these decisions and the verdict of each checking agent, and you confirm or change each decision in your one reply.
 
 The record of all this is in the folder `.cg-docs` in your project. A new session starts from those files, not from the chat.
 

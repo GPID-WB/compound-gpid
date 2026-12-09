@@ -41,7 +41,7 @@ Checked in CI. Going over fails the build.
 | Core tooling, excluding tests | 4,000 lines (ADR 0007) |
 | One pack's tooling, excluding tests | 1,500 lines |
 | Hub tooling (`tools/`, `install.py`), excluding tests | 2,150 lines (ADR 0015) |
-| Tests | at most 1.5 times the code they cover; `tests/core` 10 lines more (ADR 0015) |
+| Tests | at most 1.5 times the code they cover; `tests/core` 94 lines more (ADR 0015, ADR 0017) |
 | `pack.json` | six keys |
 | User-invoked skills in core | one: the guide |
 

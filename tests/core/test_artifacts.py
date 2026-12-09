@@ -54,6 +54,12 @@ Other poverty measures.
 | C1 | R1 | `Rscript -e "devtools::test()" | tail -1` | the share differs from 0.153846 |
 | C2 | R2 | `Rscript tests/missing-weight.R` | no error is raised |
 
+### Predictions
+
+| ID | Number | What the human expects | What result would change their decision |
+|---|---|---|---|
+| E1 | the weighted share of households below the line | "about one in six" | a share above one in four |
+
 ### Boundaries
 
 - Always: run both checks.

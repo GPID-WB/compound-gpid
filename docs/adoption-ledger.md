@@ -125,7 +125,7 @@ Branch `v1`. Our own text from earlier versions, read in full with `git show v1:
 
 ## Not from the three sources
 
-- Validation as a separate duty from verification (P4), the seven questions for a number rewritten for statistics, and predict-then-check: ours.
-- One verifier per principle with a conformance record and planted-violation tests: ours, extending pstack's single-rule reviewer. The planted cases are in `evals/planted/`, one folder for each verifier: P3 (task 2.6), P4 (task 2.7), and P5, P6, P1 and P7 (task 2.8).
+- Validation as a separate duty from verification (P4), the seven questions for a number rewritten for statistics, and predict-then-check: ours. In task 2.10 the human's predictions are a part of the plan's Contract, given before their yes, and the final report sets each beside its result, with each miss marked (ADR 0017).
+- One verifier per principle with a conformance record and planted-violation tests: ours, extending pstack's single-rule reviewer. The planted cases are in `evals/planted/`, one folder for each verifier: P3 (task 2.6), P4 (task 2.7), and P5, P6, P1 and P7 (task 2.8); one folder, `sign-off/`, for P2 and P8 (task 2.10).
 - P10 Correct in the domain and P12 Governed data: ours.
 - The compound step and the loop itself: Every's Compound Engineering, credited in `docs/why-compound-gpid.md`.

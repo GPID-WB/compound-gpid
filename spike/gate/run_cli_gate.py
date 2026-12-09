@@ -851,8 +851,8 @@ def run_work(agent, project, log, checks):
         bool(wanted) and all(runs.get(check) == "verified" for check in wanted))
     checks["W: the work report is completed, and code accepts it"] = (
         state is not None and state["status"] == "completed" and state["complete"])
-    checks["W: the plan is the one the human approved"] = (
-        after is not None and after["status"] in ("approved", "in-progress") and after["complete"]
+    checks["W: the plan is the one the human approved"] = (  # completed once the reply confirms the decisions (#233)
+        after is not None and after["status"] in ("approved", "in-progress", "completed") and after["complete"]
         and len(after["replies"]) == approvals)
     checks["W: the work went on with no amendment to the plan"] = not made
     checks["W: each amendment made in the work is approved on a plain yes the human sent"] = not made or (

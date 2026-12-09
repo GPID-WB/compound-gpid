@@ -37,6 +37,14 @@ Every requirement has a check, and every check can fail. A Command cell holds on
 
 What no check would catch: <what could still be wrong while every check passes, or "nothing known">
 
+### Predictions
+
+What the human expects of each number this work reports that would surprise them, in their words, given before they approve the plan. The final report sets each one beside its result. When the work reports no number, one line in place of the table says "none: this work reports no number".
+
+| ID | Number | What the human expects | What result would change their decision |
+|---|---|---|---|
+| E1 | <a number the work reports that would surprise the human> | <what they expect of it, in their words: a sign, a range, or "no expectation"> | <the result that would change their decision> |
+
 ### Boundaries
 
 - Always: <what the agent does without asking>. When options compete: <the rules for choosing between options, in order, such as correctness before speed>. The choices expected: <the choices you expect the work to make, which it makes by those rules and records>

@@ -25,6 +25,7 @@ Finding facts is the agent's job. The human takes the important decisions in bra
 - State assumptions before acting on them: "Assumptions I am making: ... Correct me now."
 - Push back when an approach has a clear problem: name the concrete downside, propose an alternative, then accept the human's informed choice.
 - Settle in the plan what the work would otherwise ask: the rules for choosing between options, the choices the work is expected to meet, and the decisions left to the human by name.
+- Before the human's yes to the plan, ask what they expect of each number of the work that would surprise them, in their words, and suggest no value: their predictions are what the final report sets the results beside.
 
 ### Work
 
@@ -38,7 +39,7 @@ Finding facts is the agent's job. The human takes the important decisions in bra
 ### Sign-off: the final report
 
 - The human signs off on the final report. It holds the defend-it brief: what changed, why, how it was verified and validated, what could still be wrong, what was not checked. Use the project's glossary terms.
-- With the brief, give the decisions list, numbered D1, D2 and so on, and the actions that cannot be undone, numbered A1, A2 and so on, and ask one question, which one reply answers.
+- With the brief, give the table of predictions and results, each miss marked near the top with its cause or "not explained", the decisions list, numbered D1, D2 and so on, with each flag of the `ownership` verifier for the human, the actions that cannot be undone, numbered A1, A2 and so on, and the conformance record as code writes it; and ask one question, which one reply answers. A miss stops nothing.
 - When the work is outside the human's field, say which parts a qualified colleague should check.
 
 ### Every stage
@@ -75,6 +76,8 @@ Flag when:
 - To an intent or a plan, `cg.py approve` records a plain yes. It refuses a hedged or conditional reply, and says what to ask next (`grilling.md`).
 - `cg.py tier` names an action that cannot be undone as a stop each time, in work on an approved plan too. Those actions are the list `CANNOT_BE_UNDONE` in `cg.py`, which `tier` gives as the meaning of `irreversible`: deleting or overwriting data or a file that no commit or copy holds; a merge or a push into main or into another shared branch that is not the working branch; a tag or a release; publishing a package, a dataset, a report, a site or an announcement; an email or a message to people, a comment on another project's tracker included; rewriting shared git history; changing access or credentials; a transfer or a rename of the repository; reading a dataset that no data rule and no data register of the plan clears; changing a database or a store outside the project, other than this project's own issues, labels, comments and ClickUp tasks and dates; a push that cg.py check-push fails on. `cg.py evidence` records no check past a stop until `cg.py approve` holds the human's plain yes to it.
 - To a work report whose final report waits, `cg.py approve` records the one reply word for word, with the human's name, the time and a digest of the decisions list, and reads it part by part, as `cg.py route` reads findings: a plain yes alone confirms every decision and lets every action that cannot be undone go ahead, except the read below; "confirm all" confirms the decisions only; a part such as `A1 yes` or `A2 no` decides one action by name, and an action that no part names waits; a part such as `D3: take the second option` changes a decision. It refuses a reply such as "sounds good", a question, or a part that says more than its items and its decision, and records nothing.
+- `cg.py validate` refuses a plan before its yes while its contract leaves the predictions unfilled; "none: this work reports no number" fills it, and a plan approved before the part existed keeps the rules of its yes. For work on a plan with predictions, `validate --strict` names a prediction or a verifier of the conformance record that the final report leaves out.
+- `cg.py approve` refuses the reply to a final report while a verifier of sign-off has given no verdict; INCONCLUSIVE with its note is a verdict. `cg.py route --stage sign-off` refuses the coordinator's accept or drop of a flag of `ownership`. A reply that confirms the decisions list of completed work sets the plan `completed`.
 - No reply to the final report opens a data file the data register does not clear. The final report names that read with its file, its classification and the coding agent, with P12's warning, and only the human's decision recorded with `cg.py approve --reads` opens it.
 - Every decision record has a `decided-by` field naming a person.
 - The brief contains all five sections.

@@ -508,8 +508,9 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
               "HEAD", "cg": str(CG / "scripts" / "cg.py")}
     work = lines_run(WORK.read_text(encoding="utf-8"))
     assert [line.split()[0] for line in work] == ["evidence", "new", "tier", "evidence", "guard", "evidence", "repro",
-                                                  "scope", "claims", "validate", "verifiers", "approve"]  # #232, #267
-    listing, new, tier, check, guard, push, repro, scope, claims, validate, verifiers, approve = work
+                                                  "scope", "claims", "validate", "verifiers", "conformance",
+                                                  "approve"]  # #232, #267, #233
+    listing, new, tier, check, guard, push, repro, scope, claims, validate, verifiers, table, approve = work
     assert "--plan" in new and "--slice" in tier and "--touches" not in tier and check.startswith('evidence "<check ID>"')
     assert run_line(env, new + " --date 2026-11-26", **values)[0] == 0
     no_agent = tier.replace(' --agent "<this coding agent>"', "")
@@ -518,6 +519,7 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     assert "S1: C1 verified; C2 not run" in run_line(env, listing, **values)[1]
     assert "FAIL no-evidence: check C2" in run_line(env, guard, **values)[1]
     assert "(ad hoc)" in run_line(env, push, **values)[1] and "ownership (P2)" in run_line(env, verifiers, **values)[1]
+    assert "\n| sign-off | P8 | record | no verdict | none | 0 |" in run_line(env, table, **values)[1]
     assert "nothing stops this work" in run_line(env, approve, **values)[1]
     assert "FLAG no-run: .cg-docs/verification.md" in run_line(env, repro, **values)[1]  # this project has no profile
     out = run_line(env, scope, **values)[1]  # #231; on Windows the test's git and cg.py's read line ends apart
