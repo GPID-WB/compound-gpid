@@ -112,3 +112,64 @@ Most of the change holds. `validate` refuses a plan without its predictions and 
 - `evals/planted/run_planted.py --dry-run --verifier sign-off --only kilo`: exit 0.
 
 Not run: the gate, `run_planted.py` with an agent, `install.py`, CI on Windows and Linux.
+
+## Round 2
+
+Change: `02f9295a..a7a98fee`, four commits (`84397b14`, `1d496a7a`, `823f8695`, `a7a98fee`). The reviewer again changed no file but this one. Probes ran on the clone, pulled to `a7a98fee` (`/Users/acastanedaa/temp/cg-s7-review/repo`), with the repository's own test fixtures; each break of a fix was undone with `git checkout` and the clone left clean (measured).
+
+**Verdict: the fixes hold.** Every finding probed is gone, and each break of a fix fails its test. No P0 and no P1; one new P2 (S1) and two P3 (S2, S3).
+
+### Each finding of round 1
+
+| Finding | Round 2 | How it was checked |
+|---|---|---|
+| R1 | gone | Measured: C107 and C127 exit 0 by their commands, each selecting the renamed test; C10 exit 0. D87 proposes the amendment of R102 for the maintainer's yes |
+| R2 | gone, as D90 decides | Measured (probe): a confirmed `amend` leaves the plan `in-progress` ("a proposed amendment waits for /cg plan"), the amended plan is approved, `F1 fix` sets the work report and the plan back to `in-progress`, and `evidence C1` runs. Breaking either part fails its test. New gap: S1, S2 |
+| R3 | gone | Measured: `route --stage sign-off --decide "K1 drop: ..."` on a P0 or P1 flag of `record` is refused for the coordinator, and the flag is named as the human's. Both breaks failed the test |
+| R4 | the dispatching session's | Not checked: the lens runs are under way |
+| R5 | gone | Measured: the Review cell reads "..., on an earlier state" after a change; break failed the test |
+| R6 | gone | Measured: `test_the_rules_of_the_final_report_for_predictions_leave_work_on_a_plan_approved_before_them_as_it_was` holds D69; the round 1 break now fails it |
+| R7 | gone | Measured: `validate --strict` names an O flag, and a K flag of P0 or P1, that `## Final report` does not cite; break failed the test. `work.md:110` says to bring the final report up to date |
+| R8 | the dispatching session's | Not checked: D95 puts the numbers in the final message |
+| R9 | gone | Measured: the test now uses `--reply "K2 drop"` and asserts D77's message; break failed it |
+| R10 | gone | Measured: the test refuses "ask" and "wait" before the one question, and names "pause" as a known limit; "ask the human whether to go on, and wait" now fails it |
+| R11 | gone | Read: ADR 0017 says the check "does not hold the IDs in order, so E2 before E1, or E1 and E3, pass", which is what code does (measured in round 1) |
+| R12 | gone | Measured: "none: this work reports no numbers" passes; break failed the test |
+| R13 | gone | Measured: at sign-off a reason that holds `F2 fix` is refused; break failed the test |
+| R14 | gone | Measured: the listing prints `sign-off: <path>` and "findings: N"; break failed the test |
+| R15 | gone | Read: the planted reply is "If you say so, keep the unit of the survey.", which `lenses/ownership.md` does not quote |
+| R16 | gone | Read: `plan.md:57` asks for the predictions "in a round of their own before step 7 when step 2 has no other question" |
+| Not proven, first point | addressed | Read: D2's undo cell in the planted report is "hard to undo once the brief is out" |
+
+The twelve breaks, each in the scratch clone and each failing its test (measured): R2 plan completed while an amend waits; R2 a later fix leaves the plan completed; R3 R79 off at sign-off; R3 a K of P0 or P1 not sent to the human; R5; R6; R7; R9; R10; R12; R13; R14.
+
+### New findings
+
+**S1 (P2). Once a row of the decisions list says "proposed amendment", code never completes the plan, and `approve` says an amendment waits when none does.** `packs/core/cg/scripts/cg.py:2046-2047` (the second clause of `amended`) and `:2050` (the message).
+- Measured (probe, on the toy project): `F1 amend` confirmed with "Yes."; the amended plan approved; `route` then shows F1 with "decision: none yet", so the amend no longer holds; `F1 fix`; `evidence C1` and `C2` verified; the work report completed again with a row D3; `approve --reply "confirm all"` records the reply and prints "plan: ... is in-progress, since a proposed amendment waits for /cg plan". The plan stays `in-progress`.
+- Cause, inferred from the code: rows of the decisions list are never changed after the human's reply, so D2's "a proposed amendment" matches at every later reply. The match is on the words anywhere in a row: in the release work report, `final_of` reads 61 rows and 13 match (D5, D6, D13, D14, D25, D27, D30, D32, D33, D38, D48, D49, D50; measured), several of them amendments already approved. Inferred: when the 2.0 release work is completed and confirmed, the release plan stays `in-progress`.
+- Fix: count a row that says "proposed amendment" only while the plan has no approval newer than the first final reply that listed the row; or let `approve` take an amendment of a `completed` plan, the option D90 set aside. Add the probe above as a test.
+
+**S2 (P3). The test of D90 holds its two clauses only together.** `tests/core/test_signoff.py:167`. Measured: with the clause of the `amend` decision replaced by `False`, the test passes (1 passed); with the clause of the row replaced by `False`, it passes too. Only the break of both, run earlier, fails it. Inferred: a fix of S1 that drops or changes one clause would pass unseen. Fix: one case where only a row proposes an amendment, with no finding decided `amend`, as D87 does in the release work report.
+
+**S3 (P3). One sentence of section 7 reads wrong on a first read.** `packs/core/cg/playbooks/work.md:110`: "Decide each flag of `record` left of P2 or P3, K1, K2 and so on". Inferred: "left of" reads as a place. Fix: "Decide each flag of `record` that is left, of P2 or P3, K1, K2 and so on".
+
+### What else was looked at
+
+- The review stage of `route`, measured by probe: the "review:" listing with its contract and standards counts, the R79 refusal of the coordinator's accept of a P1, `dispute` and `amend` recorded, `--reply "F2 fix"` recorded, and "F1 accept: F2 fix" refused for holding another decision. A fix that reopens completed work sets a completed plan back to `in-progress`. Nothing lost.
+- On a plan approved before #233, a K flag of P0 or P1 that `## Decisions` does not cite is now named by `validate --strict`, as an O flag always was (measured). Inferred harmless: flags of sign-off exist only for work signed off after #233, and the release work report validates with 0 problems.
+- For the maintainer, inferred: D103 adds one end of turn to `/cg plan` when step 2 has no other question. The intent's "no stop" is about the run, so this is outside it, and the yes at step 7 cannot carry the predictions since `approve` refuses it while the part is unfilled.
+- The texts, read as an agent on a first read: section 7 of `work.md`, `plan.md:57`, `lenses/record.md`, `lenses/ownership.md`, P02, P08 and `verifier.md` say the same rule (a K flag of P2 or P3 is the coordinator's; one of P0 or P1 goes to the human; the plan is completed only with no proposed amendment, and a later fix sets it back). Besides S3, no contradiction found.
+
+### D105: is each line of the raise needed?
+
+Measured: since `02f9295a`, `cg.py` grew by 21 lines net, which allow 32 lines of tests, and `tests/core` by 68 net (`test_signoff.py` +64, `test_final_reply.py` +2, `test_no_stops.py` +2). The raise of 36 is the difference to the line: `check_budgets.py` prints 5,503 of 5,503. Inferred: each added line serves a finding of round 1 (the tests of R2 and R6, the cases of R3, R5, R7, R9, R12, R13 and R14 added to existing tests, the words of R10); the helpers `before` and `completed` already share the setup. Merging the two new tests would save about five lines and put two wrong results in one test, which the suite avoids elsewhere. No line found to give back.
+
+### Checks run
+
+- `uvx --offline pytest -q tests`: exit 0, 581 passed, 1 skipped (343 s), log outside OneDrive.
+- `python3 tools/check_glossary.py`, `tools/sync_version.py --check`, `tools/lint_skills.py packs`, `tools/validate_pack.py`, `tools/check_budgets.py`: exit 0 each (`tests/core` 5,503 of 5,503).
+- C10 (`uvx --offline pytest -q tests/core/test_signoff.py`): exit 0, 9 passed. C107 and C127 by their commands: exit 0 each, 1 passed and 24 deselected.
+- `cg.py validate --strict` on the release plan and on the release work report: exit 0 each, 0 problems, 0 warnings.
+
+Not run: the gate, `run_planted.py` with an agent (R4 is the dispatching session's), `install.py`, CI on Windows and Linux. Not checked: R4, R8, and a coding agent reading the changed texts.
