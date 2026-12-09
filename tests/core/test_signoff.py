@@ -166,10 +166,13 @@ def test_a_reply_that_confirms_the_decisions_of_completed_work_completes_the_pla
 
 def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can_be_approved(env):
     """R2 of the review, which narrows assumption 1: while a finding is decided amend, or a row says proposed amendment,
-    the reply that confirms completed work leaves the plan in-progress, and the human approves the amended plan."""
+    the reply that confirms completed work leaves the plan in-progress, and the human approves the amended plan. Once
+    the plan's yes is newer than the reply that confirmed the row, the row waits no more; a new one, with no finding
+    decided amend, keeps the plan in-progress (S1, S2 of round 2)."""
     completed(env)
     assert env["cg"]("route", REPORT, "--decide", "F1 amend: C1 computes the share")[0] == 0
-    decide(env, D1, "| D2 | ★★ F1: C1 computes the share, a proposed amendment | amend or fix; amend | drop it |")
+    amend = "| D2 | ★★ F1: C1 computes the share, a proposed amendment | amend or fix; amend | drop it |"
+    decide(env, D1, amend)
     path = env["project"] / REPORT
     path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n★★ F1, a proposed amendment: D2.\n")
     sign(env)
@@ -178,6 +181,15 @@ def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can
     plan = env["project"] / PLAN
     plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-28: C1 computes the share\n")
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert env["cg"]("route", REPORT, "--decide", "F1 fix")[0] == 0 and status(env, REPORT) == "in-progress"
+    assert all(env["cg"]("evidence", cid, "--report", REPORT)[0] == 0 for cid in ("C1", "C2"))
+    path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed", 1))
+    for row, state in (("| D3 | C2 on an empty survey too, a proposed amendment | now or later; later | drop it |",
+                        "in-progress"), ("| D3 | the README | as it is | none |", "completed")):
+        decide(env, D1, amend, row)
+        sign(env)
+        code, out = env["cg"]("approve", REPORT, "--reply", "confirm all")
+        assert code == 0 and status(env) == state, (row, out)
 
 
 def test_the_rules_of_the_final_report_for_predictions_leave_work_on_a_plan_approved_before_them_as_it_was(env):
