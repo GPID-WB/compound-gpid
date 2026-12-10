@@ -16,7 +16,7 @@ This lens is for the verifier of P8. It says what code holds, what is left to yo
 
 ## What you read
 
-As a reader who was not present: the intent, the plan, the work report with its decisions list and its final report, the decision records, and each text the work wrote or changed for its readers, such as a README or a codebook, against the code of the change your kickoff names.
+As a reader who was not present: the intent, the plan, the work report with its decisions list and its final report, the decision records, and each text the work wrote or changed for its readers, such as a README or a codebook, against the code of the change your kickoff names. Take each row of the decisions list in turn, and each sentence of a text for readers that says what the code does: one finding does not show that there is no other.
 
 ## The flags
 
