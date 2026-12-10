@@ -12,6 +12,7 @@ import re
 
 from test_adversary_and_simplicity import REPORT as PLANTED, build
 from test_artifacts import CG, HUB, PLAN, PLAN_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
+from test_determinism import PROFILE
 from test_final_reply import D1, decide, replies, sign
 from test_review import review
 from test_verification import where
@@ -109,18 +110,20 @@ def test_validate_strict_names_a_prediction_and_each_verifier_that_the_final_rep
 
 
 def test_validate_strict_holds_the_result_beside_a_prediction_to_the_output_its_line_names(env):
-    """#274: a decimal beside E1, outside the human's words in quotes, is held to the output its line names."""
+    """#274: a decimal beside E1, outside the human's words in quotes, is held to an output of the outputs map."""
     fill(working(env) / REPORT)
     decide(env, D1)
     sign(env)
-    (env["project"] / "out.csv").write_text("share\n0.15\n", encoding="utf-8")
+    (env["project"] / "out.csv").write_text("share\n-0.145\n", encoding="utf-8")  # a sign, and half a unit of -0.15
+    (env["project"] / ".cg-docs" / "verification.md").write_text(PROFILE.format(run="none"), encoding="utf-8")
     path = env["project"] / REPORT
-    for result in ("0.21", "0.15"):
-        path.write_text(re.sub(r"^E1: .*", f'E1: "about one in six"; {result}, in `out.csv`: hit.', path.read_text(
+    for result in ("0.21", "-0.15"):
+        path.write_text(re.sub(r"^E1: .*", f'E1: "about 0.17"; {result}, in `out.csv`: hit.', path.read_text(
             encoding="utf-8"), flags=re.M), encoding="utf-8")
         code, out = env["cg"]("validate", "--strict", REPORT)
         gaps = [line for line in out.splitlines() if "out.csv" in line]
         assert (code == 1 and len(gaps) == 1 and "E1" in gaps[0] and "0.21" in gaps[0]) if result == "0.21" else not gaps, out
+        assert result != "0.21" or "0.21" in env["cg"]("approve", REPORT, "--reply", "yes")[1] and not replies(env)
 
 
 def test_route_at_sign_off_refuses_the_coordinators_decision_on_an_ownership_flag_and_names_a_record_flag_left_open(env):
