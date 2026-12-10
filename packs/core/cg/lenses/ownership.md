@@ -11,7 +11,7 @@ This lens is for the verifier of P2. It says what code holds, what is left to yo
 ## What code holds
 
 - `cg.py approve` recorded each yes of the human word for word under `.cg-docs/approvals/`, and refused a hedged or conditional reply. A reply written anywhere else, in a decision record, the work report or a commit message, was never held by code.
-- `cg.py validate` held the plan to its predictions, given by the human before their yes, under `### Predictions`: for each number that would surprise them, what they expect in their words and what result would change their decision; or "none: this work reports no number". It holds the final report to a line for each prediction by its ID, E1, E2, and never compares a result with a prediction.
+- `cg.py validate` held the plan to its predictions, given by the human before their yes, under `### Predictions`: for each number that would surprise them, what they expect in their words and what result would change their decision; or "none: this work reports no number". It holds the final report to a line for each prediction by its ID, E1, E2, and each decimal or share of a result to the output its line names, and never compares a result with a prediction.
 - Code holds the decisions list to your verdict: each of your findings is cited in a row by O1, O2 and so on, and in the final report, for the human. The coordinator never accepts or drops one, so each finding of yours is a question the human answers in their one reply.
 - No code reads a choice in the diff, a reply outside the approvals, the defend-it brief, or whether a result meets its prediction: you do.
 
@@ -39,4 +39,4 @@ The plan, with its predictions; the work report, with its decisions list and its
 
 ## Leave alone
 
-Choices with one reasonable answer; choices the plan delegated to the agent in so many words; whether a prediction was a good one; a miss the final report marks with its cause, which is the human's to weigh in their reply; whether the result in the table is the one its output holds, which you open no output to prove, and which nobody holds yet; and the AI-use statement, which no verifier holds yet. Say in your note what you left and why.
+Choices with one reasonable answer; choices the plan delegated to the agent in so many words; whether a prediction was a good one; a miss the final report marks with its cause, which is the human's to weigh in their reply; whether the result in the table is the one its output holds, which you open no output to prove, and which `cg.py validate` holds as far as the number is in the output, though no one holds a figure written beside the wrong label; and the AI-use statement, which no verifier holds yet. Say in your note what you left and why.
