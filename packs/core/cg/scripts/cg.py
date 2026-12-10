@@ -325,6 +325,7 @@ CLAIMS = {
 }
 FILE_NAME = (r"(?<![\w/.\-])((?:\.?[\w\-]+/)*[\w.\-]*[\w\-]\.(?:py|r|rmd|qmd|do|ado|csv|tsv|json|jsonl|md|txt|rds|rda|"
              r"dta|parquet|xlsx?|sav|ya?ml|toml|lock|sh|tex|html|pdf|png|svg))(?::(\d+)(?:-(\d+))?)?(?![\w/\-])")
+TYPED = r"(?<![\w.])(\d+(?:\.\d+)?\s?%|\d+\.\d+)(?![\w.]*\d)"  # a share in %, or a decimal: claims, and validate (#274)
 MEASURED = r"(^[\s>*-]*|\(|\|\s*)\**measured\**\s*[:,)|]"  # the label of a claim (P7), and no verb
 # The stages a principle file may name under `stages`, each with the type of artifact its verifiers
 # look at. Which verifiers run at a stage is the principle files' to say, and no list here (#228).
@@ -1981,6 +1982,13 @@ def final_gaps(project: Path, report: dict, final: dict):
                   f"with each row you add" if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, {f['verifier']}) is not "
                   f"cited in '## Final report' among the findings of P0 or P1 still unfixed") for f in signed
                  if to_human(f) and not re.search(rf"\b{f['id']}\b", told)]  # R7, R3 of #233's review
+        for line in told.splitlines():  # #274: each decimal or share of a result, held to the output its line names
+            ids, names = [e for e in expected if re.search(rf"\b{e}\b", line)], [
+                m.group(1) for m in re.finditer(FILE_NAME, line, re.I)]  # in backticks or in prose
+            words = re.sub(r'"[^"]*"|“[^”]*”|`[^`]*`|' + FILE_NAME, " ", line, flags=re.I)  # not the human's words
+            gaps += [f"{', '.join(ids)}: the result {n} is not in {', '.join(names)}, the output its line names; write the "
+                     f"result as the output holds it" for n in re.findall(TYPED, words) if ids and names and not any(
+                         held(project, data_rules(project), n, name) for name in names)]
     for a in final["actions"]:
         if a["answer"] != "yes" and a["file"] not in final["rows"].get(a["id"], ""):
             gaps.append(f"{a['id']} is the action of the tier record {a['file']}, which waits; its row names that record")
@@ -2575,6 +2583,17 @@ def cmd_check_push(args) -> int:
     return 1 if found else 0
 
 
+def held(project: Path, rules, typed: str, name: str) -> bool:
+    """A number as the output holds it, at its decimals; one that code may not read is no finding (claims; #274)."""
+    path = project / name
+    if not path.is_file() or covers(rules, name) or path.stat().st_size >= 1_000_000:
+        return True
+    value, places = typed.rstrip("% "), len(typed.rstrip("% ").partition(".")[2])
+    return any(f"{x * scale:.{places}f}" == f"{float(value):.{places}f}" for x in map(float, re.findall(
+        r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", path.read_text(encoding="utf-8", errors="replace")))
+               for scale in (1, 100) if scale == 1 or typed.endswith("%"))
+
+
 def cmd_claims(args) -> int:
     """Hold what the plan and the work report name to the project and its records (#231). Of P7, in the work report: a
     file or a record it names that is not there, or a line past the end of its file; a file its Changed table names that
@@ -2598,28 +2617,19 @@ def cmd_claims(args) -> int:
         if path.is_file() and first and not covers(rules, name) and path.stat().st_size < 1_000_000:
             return int(last or first) <= len(path.read_bytes().splitlines())
         return path.exists() or any(within(c, name) for c in changed)
-
-    def held(typed, name):  # a number as the output holds it, at its decimals; one that code may not read is no finding
-        path = project / name
-        if not path.is_file() or covers(rules, name) or path.stat().st_size >= 1_000_000:
-            return True
-        value, places = typed.rstrip("% "), len(typed.rstrip("% ").partition(".")[2])
-        return any(f"{x * scale:.{places}f}" == f"{float(value):.{places}f}" for x in map(float, re.findall(
-            r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", path.read_text(encoding="utf-8", errors="replace")))
-                   for scale in (1, 100) if scale == 1 or typed.endswith("%"))
     for n, heading, line in said((project / report["path"]).read_text(encoding="utf-8", errors="replace")):
         spans, prose, read = re.findall(r"`([^`]+)`", line), re.sub(r"`[^`]*`", "", line), read + 1
         names = [m.groups() for m in (re.fullmatch(FILE_NAME, s, re.I) for s in spans) if m] + [
             m.groups() for m in re.finditer(FILE_NAME, prose, re.I) if m.group(2)]  # a file in prose counts with a line
         cell = line.strip().strip("|").split("|")[0].strip(" `*'\"") if heading == "## Changed" else ""
         cell = cell if line.lstrip().startswith("|") and not re.search(r"[\s*]", cell) else ""  # no prose, no pattern
-        typed = re.findall(r"(?<![\w.])(\d+(?:\.\d+)?\s?%|\d+\.\d+)(?![\w.]*\d)", prose)  # a share in %, or a decimal
+        typed = re.findall(TYPED, prose)
         found += [(rule, f"{report['path']}:{n}") for rule, on in (
             ("no-such-file", any(not there(*m) for m in names) or cell and not there(cell)),
             ("unchanged", cell and (project / cell).exists() and not any(within(c, cell) for c in changed)),
             ("unpointed", re.search(MEASURED, line, re.I) and not names and not re.search(r"\bC\d+\b", line)),
             ("undefined", any(name not in known for name in re.findall(r"^([A-Za-z_]\w*)\(", "\n".join(spans), re.M))),
-            ("unmatched", any(not held(number, s) for s in spans if s in mapped for number in typed))) if on]
+            ("unmatched", any(not held(project, rules, number, s) for s in spans if s in mapped for number in typed))) if on]
     wanted, heading, count = ("### Goal", "### Requirements", "### Checks", "## Data register", "## Slices"), "", set()
     for n, line in enumerate((project / plan["path"]).read_text(encoding="utf-8").splitlines() if plan else [], 1):
         heading = " ".join(line.split()) if re.match(r"#{1,6} ", line) else heading  # a command is no file it builds,

@@ -109,8 +109,7 @@ def test_validate_strict_names_a_prediction_and_each_verifier_that_the_final_rep
 
 
 def test_validate_strict_holds_the_result_beside_a_prediction_to_the_output_its_line_names(env):
-    """#274: a decimal of the result, outside the human's words in quotes, that the output its line names does not hold
-    is named with its prediction and that output; written as the output holds it, nothing is named."""
+    """#274: a decimal beside E1, outside the human's words in quotes, is held to the output its line names."""
     fill(working(env) / REPORT)
     decide(env, D1)
     sign(env)
