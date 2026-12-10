@@ -26,7 +26,7 @@ def sign(env, report=REPORT):
 def decide(env, *rows, report=REPORT):
     """Write rows D1, A1 and so on in the `## Decisions` table of a work report, in place of the rows it holds."""
     path = env["project"] / report
-    text = re.sub(r"(?<=^\|---\|---\|---\|---\|\n)(\|.*\n)+", "".join(row + "\n" for row in rows), path.read_text(),
+    text = re.sub(r"(?<=^\|---\|---\|---\|---\|\n)(\|.*\n)+", "".join(row + "\n" for row in rows), path.read_text(encoding="utf-8"),
                   flags=re.M)  # the table of four columns alone, and not the table of verdicts (#233)
     path.write_text(text, encoding="utf-8")
 

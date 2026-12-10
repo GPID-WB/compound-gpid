@@ -174,7 +174,7 @@ def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can
     amend = "| D2 | ★★ F1: C1 computes the share, a proposed amendment | amend or fix; amend | drop it |"
     decide(env, D1, amend)
     path = env["project"] / REPORT
-    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n★★ F1, a proposed amendment: D2.\n")
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n★★ F1, a proposed amendment: D2.\n", encoding="utf-8")
     sign(env)
     code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
     assert code == 0 and replies(env)[-1]["confirms"] and status(env) == "in-progress", out
