@@ -25,7 +25,7 @@ PACK_BUDGET = {"core": 4000}
 DEFAULT_PACK_BUDGET = 1500
 HUB_BUDGET = 2150
 TEST_RATIO = 1.5
-TEST_RAISE = {"core": 136}  # lines over TEST_RATIO, by name: D24, ADR 0015; ADR 0017 (three times)
+TEST_RAISE = {"core": 148}  # lines over TEST_RATIO, by name: D24, ADR 0015; ADR 0017 (three times); #273 (D125)
 PACK_KEYS_MAX = 6
 CORE_USER_INVOKED_MAX = 1
 
