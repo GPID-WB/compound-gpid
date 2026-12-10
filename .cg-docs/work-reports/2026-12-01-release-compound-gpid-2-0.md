@@ -733,3 +733,18 @@ What the work decided after the reply:
 | D119 | D87's amendment is confirmed and not yet written into the plan: R102 and the "fails" cell of C127 read as before | Writing it changes the text of an approved plan, which takes `/cg plan` and the maintainer's yes to the plan as amended; the reply confirmed the row, and by D106 it keeps the plan open no longer. C127's command passes either way (record `0510`). To write it with the plan's next amendment | none needed |
 | D120 | The three follow-ups of the final report are not opened as issues | The one question named four parts for a plain yes, and the follow-ups were asked by name. They change what 2.0 holds, which is the maintainer's; #273 is a fault in what is already there. They wait for the maintainer's word | open them |
 | D121 | 158 files of version 1 came back into the OneDrive checkout on 2026-12-10 as untracked files, with dates of May and November; left as they are, and none committed | Seen in `git status` between two commits of D117. The same happened before 2026-12-07 (D4; three stashes hold the earlier ones). With them, `tools/check_budgets.py` fails in this checkout, since it counts `tools/admin/create_v2_issues.py`; the workflow's job on GitHub passes. Whether to stash or delete them is the maintainer's: they are no file of this session | none needed |
+
+### The reply of 2026-12-10 on the follow-ups and the files of version 1
+
+The maintainer's reply, word for word: "follow-ups 1, 2, 3 yes; stash the v1 files." It answered the two questions of the conversation that D120 and D121 left open, not a `cg.py approve` record.
+
+| Part | What was done | Record | Undo |
+|---|---|---|---|
+| Follow-up 1 | Issue #274, the result in the table of predictions held to its output (D108), with its ClickUp subtask under M2 | GitHub and ClickUp activity | close #274 and its subtask |
+| Follow-up 2 | Issue #275, a second scripted reply in the gate for the final report, and a check that asks for its record (D115), with its ClickUp subtask under M2 | GitHub and ClickUp activity | close #275 and its subtask |
+| Follow-up 3 | Issue #276, `check-push` on the made-up projects of `evals/planted/`, with its ClickUp subtask under M2 | GitHub and ClickUp activity | close #276 and its subtask |
+| The files of version 1 | 285 untracked files, 127 more than D121 counted an hour before, put into the stash "v1 leftovers 2026-12-10: files OneDrive brought back". Each was once held in git's history and none is dated after 2026-11-26. `git status` is clean and `tools/check_budgets.py` passes again in this checkout | `git stash list` | `git stash pop` of that stash |
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D122 | #273 to #276 have no slice and no date in the plan, and each ClickUp subtask says so | The plan leads ClickUp, and adding a slice is an amendment of the plan, which is the maintainer's through `/cg plan`. Options: dates by guess; or none until the plan holds them (chosen) | none needed |
