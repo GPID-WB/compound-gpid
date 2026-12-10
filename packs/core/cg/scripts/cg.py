@@ -325,7 +325,7 @@ CLAIMS = {
 }
 FILE_NAME = (r"(?<![\w/.\-])((?:\.?[\w\-]+/)*[\w.\-]*[\w\-]\.(?:py|r|rmd|qmd|do|ado|csv|tsv|json|jsonl|md|txt|rds|rda|"
              r"dta|parquet|xlsx?|sav|ya?ml|toml|lock|sh|tex|html|pdf|png|svg))(?::(\d+)(?:-(\d+))?)?(?![\w/\-])")
-TYPED = r"(?<![\w.])(\d+(?:\.\d+)?\s?%|\d+\.\d+)(?![\w.]*\d)"  # a share in %, or a decimal: claims, and validate (#274)
+TYPED = r"(?<![\w.,])([-−]?\d+(?:\.\d+)?\s?%|[-−]?\d+\.\d+)(?![\w.]*\d)"  # a share in % or a decimal, signed (#274)
 MEASURED = r"(^[\s>*-]*|\(|\|\s*)\**measured\**\s*[:,)|]"  # the label of a claim (P7), and no verb
 # The stages a principle file may name under `stages`, each with the type of artifact its verifiers
 # look at. Which verifiers run at a stage is the principle files' to say, and no list here (#228).
@@ -1982,19 +1982,20 @@ def final_gaps(project: Path, report: dict, final: dict):
                   f"with each row you add" if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, {f['verifier']}) is not "
                   f"cited in '## Final report' among the findings of P0 or P1 still unfixed") for f in signed
                  if to_human(f) and not re.search(rf"\b{f['id']}\b", told)]  # R7, R3 of #233's review
-        for line in told.splitlines():  # #274: each decimal or share of a result, held to the output its line names
-            ids, names = [e for e in expected if re.search(rf"\b{e}\b", line)], [
-                m.group(1) for m in re.finditer(FILE_NAME, line, re.I)]  # in backticks or in prose
-            words = re.sub(r'"[^"]*"|“[^”]*”|`[^`]*`|' + FILE_NAME, " ", line, flags=re.I)  # not the human's words
+        rules, mapped = data_rules(project), profile(project)[1]  # #274: each decimal or share of a result, held to
+        for line in told.splitlines():  # an output of the outputs map that its line names, in backticks or in prose
+            ids, names = [e for e in expected if re.search(rf"\b{e}\b", line)], [m.group(1) for m in re.finditer(
+                FILE_NAME, line, re.I) if data_path(project, m.group(1)) in mapped]
+            words = re.sub(r'"[^"]*"|“[^”]*”|‘[^’]*’|«[^»]*»|`[^`]*`|' + FILE_NAME, " ", line, flags=re.I)  # no result
             gaps += [f"{', '.join(ids)}: the result {n} is not in {', '.join(names)}, the output its line names; write the "
-                     f"result as the output holds it" for n in re.findall(TYPED, words) if ids and names and not any(
-                         held(project, data_rules(project), n, name) for name in names)]
+                     f"result as the output holds it, or put a number that is no result in quotes" for n in re.findall(
+                         TYPED, words) if ids and names and not any(held(project, rules, n, name) for name in names)]
     for a in final["actions"]:
         if a["answer"] != "yes" and a["file"] not in final["rows"].get(a["id"], ""):
             gaps.append(f"{a['id']} is the action of the tier record {a['file']}, which waits; its row names that record")
-    return gaps + [f"{rid} names no tier record that stops for an action that cannot be undone as {rid}"
-                   for rid, row in final["rows"].items() if rid[0] == "A" and not any(
-                       a["id"] == rid and a["file"] in row for a in final["actions"])]
+    return list(dict.fromkeys(gaps + [f"{rid} names no tier record that stops for an action that cannot be undone as "
+                                      f"{rid}" for rid, row in final["rows"].items() if rid[0] == "A" and not any(
+                                          a["id"] == rid and a["file"] in row for a in final["actions"])]))  # once each
 
 
 def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
@@ -2584,14 +2585,15 @@ def cmd_check_push(args) -> int:
 
 
 def held(project: Path, rules, typed: str, name: str) -> bool:
-    """A number as the output holds it, at its decimals; one that code may not read is no finding (claims; #274)."""
+    """A number as the output holds it, to half a unit of its last place; one that code may not read, or in a file that
+    is no text, is no finding (claims; #274)."""
     path = project / name
     if not path.is_file() or covers(rules, name) or path.stat().st_size >= 1_000_000:
         return True
-    value, places = typed.rstrip("% "), len(typed.rstrip("% ").partition(".")[2])
-    return any(f"{x * scale:.{places}f}" == f"{float(value):.{places}f}" for x in map(float, re.findall(
-        r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", path.read_text(encoding="utf-8", errors="replace")))
-               for scale in (1, 100) if scale == 1 or typed.endswith("%"))
+    value, data = typed.rstrip("% ").replace("−", "-"), path.read_bytes()
+    return b"\0" in data[:8192] or any(abs(x * scale - float(value)) <= 0.5 * 10 ** -len(value.partition(".")[2]) + 1e-9
+                                       for x in map(float, re.findall(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", data.decode(
+                                           "utf-8", "replace"))) for scale in (1, 100) if scale == 1 or "%" in typed)
 
 
 def cmd_claims(args) -> int:
