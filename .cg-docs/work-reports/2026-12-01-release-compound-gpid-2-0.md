@@ -646,3 +646,70 @@ A fresh review read the build (`.cg-docs/reviews/2026-12-09-review-of-s7-sign-of
 | D110 | Section 7 of `work.md` reads "Decide each flag of `record` that is left, of P2 or P3" (S3 of round 2), within its 118 lines | "left of" read as a place | the words |
 | D111 | The `record` lens has the verifier take each row of the decisions list, and each sentence of a text for readers that says what the code does, in turn: one sentence added to "What you read" by the dispatching session (`2f681071`); the lens stays at 39 lines | In the second lens run Kilo returned two findings and neither planted case, with the lens that caught both in the two tries of the first run. Options: record the miss and change nothing; or one sentence on going through every row (chosen: it costs one sentence, and a verifier that stops at its first finding is the fault seen). One clean run after it does not prove the sentence made the difference | `git revert 2f681071` |
 | D112 | The lens runs of D8 are recorded: `.cg-docs/gate-m1/lens-sign-off-1/`, `-2/` and `-3/`, run from the repository's own lenses with `--cg`, for Codex and Kilo; Claude Code was not run | Run 1 (`a7a98fee`): Codex 11 of 12 and Kilo, in its second try, 12 of 12; its first try ended in an interrupted session. It showed L1 (D108). Run 2 (`e8e633c3`): Codex 12, Kilo 10 (D111). Run 3 (`2f681071`): 12 and 12. In the transcripts the folder of the repository reads `<hub>`, and the path of a file of the user's own instructions that Kilo read is taken out | delete the three folders |
+
+### 2026-12-09: S7 (#233), the gate and its final report
+
+Built the regular way (D67): one build agent and one fresh review agent, both Opus 5.5, two rounds of review, three lens runs and three gate reruns. The intent is `.cg-docs/brainstorms/2026-12-09-sign-off-beyond-the-final-report-predict-then-check-and-the.md`, the review `.cg-docs/reviews/2026-12-09-review-of-s7-sign-off-233.md`, the decision record `docs/adr/0017-sign-off-predictions-and-the-flags-of-ownership-and-record.md`.
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D113 | The home clone was brought to this checkout's commit by a pull from the local folder, not from GitHub, and the installed guide updated from it with `install.py --update`, so that the gate could run while the push waits (A5) | The gate reads the installed guide, which is made from the home clone. Options: wait for the push; or pull locally, which publishes nothing (chosen). The installed guide on this machine is S7's from then on | in the home clone, `git reset --hard origin/v2`, then `install.py --update` |
+| D114 | ★ Gate reruns 31, 32 and 33 are recorded (`.cg-docs/gate-m1/rerun-31/` to `rerun-33/`), each for Codex on steps W and R, with B, G and H before them, on `e664acf5`; no fourth run | Reruns 31 and 33: every required check passes, and one optional check of 18 fails (6%): "the work report is completed, and code accepts it". Rerun 32: one required check fails, "the work ran from the approved plan to the final report with no stop", and two optional ones. Measured in its transcript: Codex ended its turn three times with no question ("No action is needed from you yet") in sections 1 to 6 of `work.md` and in the review, which S7 did not change; S7 changed section 7 alone. Before S7, Codex's step W passed in reruns 27, 28 and 30 and failed in both attempts of rerun 29. Whether the two passes count as S7's gate pass is the maintainer's, as it was for rerun 29 | run the gate again |
+| D115 | The optional check that fails in every rerun since 27 is not S7's | In reruns 27, 28, 31, 32 and 33 Codex asks for the deletion before the review and the final report, as section 5, rule 1 allows; the gate's one reply goes to that stop, and no reply confirms the final report, so `validate --strict` warns. In rerun 30 alone it asked once, in the final report. The gate's check "cg.py approve recorded the one reply" passes on the yes to the stop. So no gate run has had an agent record a reply to a final report under S7's rules | none needed |
+| D116 | The rule of D3 was tried on the final report Codex wrote in rerun 32, on two scratch copies of the toy project | With both sign-off verdicts recorded, `approve --reply 'confirm all'` records the reply, leaves the plan `in-progress` since a proposed amendment waits, and `validate --strict` gives no problem and no warning. With the verdict of `record` taken out of the conformance record, `approve` refuses, names the verifier and records nothing. This is code on an agent's report, and no proof that an agent runs the verifiers | delete the two folders under `~/temp/cg-gate/` |
+
+#### What was done against the intent
+
+- **The lenses (D8).** `lenses/ownership.md` (42 lines) and `lenses/record.md` (39), with one planted project of six faults, `evals/planted/sign-off/`. In the third lens run Codex and Kilo each catch the six, 12 checks of 12 (D112).
+- **The predictions (D1, D4).** A part `### Predictions` in the plan's Contract; `validate` refuses a plan that leaves it unfilled; a plan first approved without it keeps its rules (D68). In the three gate reruns Codex wrote the part into its plan.
+- **A miss (D5).** The final report holds the table of predictions and results, the misses first and marked `MISS` (D75); `validate --strict` names a prediction left out. Whether a result is a hit or a miss is the coordinator's judgement, which the `ownership` verifier checks from the row (D108).
+- **The flags of sign-off (D2).** `route --stage sign-off` lists them as O1 and K1 and so on. Code refuses the coordinator's accept or drop of an `ownership` flag, and of a `record` flag of P0 or P1 (D89).
+- **The table of verdicts (D6).** `conformance --table` writes it, and `validate --strict` holds the final report to it.
+- **The refusal (D3).** `approve` refuses the reply to a final report while `ownership` or `record` has no verdict (D116).
+- **The plan's status (assumption 1).** `approve` sets the plan to `completed` when the reply confirms completed work and no amendment waits (D90, D106).
+- **The limits (D7).** `work.md` 118 lines and `plan.md` 119, of 120; no text limit raised. `work.md` went from 3,706 words to 3,997 and `plan.md` from 3,522 to 3,684; nothing of weight was dropped.
+
+Checks, run by the dispatching session on `e664acf5`: `uvx --offline pytest -q tests` 581 passed and 1 skipped, from the local cache; C10, C107 and C127 exit 0; `lint_skills`, `check_budgets` and `check_glossary` exit 0; `validate --strict` on the release plan and on this report, no problem and no warning. C55 (#233 closed) waits for the maintainer's acceptance.
+
+#### Findings of the review not fixed
+
+None. Round 1: four P1, four P2 and eight P3; round 2: one P2 and two P3; the lens runs: one P1 (L1). All fixed, and round 2 broke twelve fixes in turn and saw the test of each fail.
+
+#### Decisions worth a second thought
+
+- ★★ D87: the proposed amendment of R102 and of C127's words, below.
+- ★ D68, D69: which plans and which final reports the new rules hold for. Old plans and old work keep their rules.
+- ★ D70: section 7 of `work.md` has the final report written before the sign-off verifiers run, and shown after them.
+- ★ D89: R79 holds at sign-off, so a `record` flag of P0 or P1 goes to the human; it reverses the build's D71.
+- ★ D90, D106: no plan is completed while an amendment waits. A plan whose confirmed amendment was never written into it, as the 2.0 release plan, stays `in-progress` until someone sets its status.
+- ★ D108: the `ownership` verifier opens no output. So nobody holds the result written in the table of predictions to its output: `cg.py claims` runs before the table is written.
+- ★ D73, D105, D109: the limit of `tests/core` raised by 126 lines in all, to 5,515, by ADR 0016.
+- ★ D114: the gate, two passes and one fail.
+- D103: when the plan step has no other question, the predictions are asked in a round of their own, one more end of turn in `/cg plan`, before the approval.
+
+#### Proposed amendments to the plan
+
+- D87, of R102 and the "fails" cell of C127: "Before the final report is shown to the human", in place of "Before the final report".
+- The dates of S7: the plan gives 2026-12-10 to 2026-12-11; the build ended on 2026-12-09, so no date slips.
+
+#### Proposed follow-ups, each an issue if the maintainer says so
+
+1. Hold the result in the table of predictions to its output, for example by a second run of `cg.py claims` once the final report is written (D108).
+2. The gate: a second scripted reply for the final report when the agent asked for the action first, and a check of the reply that asks for a record of a reply to a final report (D115).
+3. `cg.py check-push` fails on every push that touches `evals/planted/`, whose data rule holds only made-up projects (A5).
+
+#### Defend it
+
+- **What changed.** Sign-off now holds five things beyond the final report and the one reply: the human's predictions in the plan, set beside the results; a decision for each flag of the sign-off stage; the table of verdicts; a refusal of the reply while a sign-off verdict is missing; and the plan set to `completed` by code.
+- **Why.** #233 asked that sign-off be offered only with every verdict, that each flag be decided, and that the conformance record be shown; the intent's eight decisions say how.
+- **How it was verified and validated.** Nine tests in `tests/core/test_signoff.py`, each seen failing first; a fresh review in two rounds; the lenses on planted faults in two coding agents; three gate reruns; and D116.
+- **What could still be wrong.** An agent may not follow the new section 7 as written: no gate run has had an agent record a reply to a final report under S7 (D115). A result typed wrong into the table of predictions is caught by nobody (D108). Kilo missed both `record` cases once, with a lens that had caught them twice (D111). The predictions add words to the two longest playbooks.
+- **What was not checked.** Claude Code and Kilo in the gate; the tests on Windows and Linux, which CI runs after the push; a miss in real work, since the gate's toy result is a hit; quick work, which S7 leaves as it was.
+
+#### Actions that cannot be undone
+
+- A5: the push of `v2` to GitHub (`origin/v2`), every commit not yet there. `cg.py check-push --against origin/v2` fails on it and names only files under `evals/planted/`, which a data rule names: the new planted project `sign-off/`, with `project/data/survey.csv`, eleven made-up households; a row of predictions in five planted plans; and `run_planted.py`. No address and no token. A push cannot be taken back from the history.
+
+#### The one question
+
+Do you confirm the decisions D67 to D116, let A5 go ahead, count gate reruns 31 and 33 as S7's gate pass, and accept #233? One reply answers, in parts: `yes` alone for all four; or by name, such as `A5 yes`, `confirm all`, `the gate counts`, `accept #233`, `follow-ups 1, 2, 3 yes`, or a change such as `D89: keep D71`.
