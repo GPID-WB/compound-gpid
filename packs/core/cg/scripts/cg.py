@@ -2032,6 +2032,13 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
         f"work playbook says, record its verdict, then ask again" for _, v, g in standing(project, report, "sign-off") if not g]
     if refused:
         return say(refused)
+    plan = plan_of(project, report)  # assumption 1 of #233, narrowed by R2 and S1 of its review: an amend keeps the plan
+    newest = max((str(r.get("time", "")) for r in approvals(project, plan)), default="") if plan else ""  # open until
+    settled = {" ".join(row) for r in approvals(project, report) if r.get("kind") == "final-reply" and r.get("confirms")
+               and str(r.get("time", "")) <= newest for row in table_rows("## Decisions\n" + str(r.get("text", "")),
+                                                                          "## Decisions") if row}  # the plan's next yes
+    amended = any(f["decision"] == "amend" for f in review_of(project, report)[1]) or any(
+        "proposed amendment" in row.lower() and row not in settled for row in final["rows"].values())
     record = {"artifact": report["path"], "kind": "final-reply", "hash": final["digest"], "reply": reply, "name": name,
               "email": email, "time": now(), "confirms": (whole or confirms) and not changes, "changes": changes,
               "actions": [{"id": i, "tier": waiting[i]["tier"], "hash": waiting[i]["hash"], "answer": answers[i]}
@@ -2042,9 +2049,6 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
           f"{'are confirmed' if record['confirms'] else 'wait'}" + "".join(f"; {i} {w}" for i, w in sorted(answers.items()))
           + "".join(f"; {i} changes" for i in changes) + f"\nrecord: {write_record(project, target, record)}\n"
           f"by: {name} <{email}>")
-    plan = plan_of(project, report)  # assumption 1 of #233, narrowed by R2 of its review: an amend keeps the plan open
-    amended = any(f["decision"] == "amend" for f in review_of(project, report)[1]) or any(
-        "proposed amendment" in row.lower() for row in final["rows"].values())
     if record["confirms"] and report["status"] == "completed" and plan and plan["status"] != "completed":
         set_front(project / plan["path"], {"status": "in-progress" if amended else "completed"})
         print(f"plan: {plan['path']} is " + ("in-progress, since a proposed amendment waits for /cg plan" if amended else
