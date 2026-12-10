@@ -713,3 +713,23 @@ None. Round 1: four P1, four P2 and eight P3; round 2: one P2 and two P3; the le
 #### The one question
 
 Do you confirm the decisions D67 to D116, let A5 go ahead, count gate reruns 31 and 33 as S7's gate pass, and accept #233? One reply answers, in parts: `yes` alone for all four; or by name, such as `A5 yes`, `confirm all`, `the gate counts`, `accept #233`, `follow-ups 1, 2, 3 yes`, or a change such as `D89: keep D71`.
+
+### The reply of 2026-12-10 to S7's final report
+
+The maintainer's reply, word for word: "yes". Recorded by `cg.py approve` in `.cg-docs/approvals/2026-12-01-release-compound-gpid-2-0.final.4.json`. By the words of the one question it confirms D67 to D116, lets A5 go ahead, counts gate reruns 31 and 33 as S7's gate pass, and accepts #233.
+
+| Part | What was done | Record | Undo |
+|---|---|---|---|
+| A5, the push | `v2` pushed to GitHub on 2026-12-10, `cef91418..36a6dde6`; the home clone then pulled from GitHub and the installed guide updated from it, so D113's undo is no longer needed | the branch on GitHub | none: a push stays in the history |
+| #233 accepted | #233 closed with a comment that quotes the reply; its ClickUp subtask set to `done`, its description brought up to date, with a comment. C55 passes (record `0507`), and C10, C107 and C127 on `10aa8d9a` (records `0508` to `0510`). S7 is done | GitHub and ClickUp activity | reopen #233; set the subtask back to `in review` |
+| The gate | Reruns 31 and 33 count as S7's gate pass (D114); the "Never" line of the plan on a failed required check is answered for S7 by the maintainer, as for rerun 29 | this section | run the gate again |
+
+What the work decided after the reply:
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D117 | Two test files of S7 name the encoding of each file they read and write (`b99e79d4`, `10aa8d9a`), pushed after `check-push` passed | After the push, the workflow `v2 checks` failed on Windows in tests of S7 that wrote a work report holding "★" with no encoding named. The first fix named it in two lines and the run then failed in three more tests, since a file now read right was written back wrong; the second fix names it in every call of the two files, found by reading the code's tree and not by a search for words. The code of the guide is untouched. On `10aa8d9a` the tests that fail in the workflow are the ones that failed on `cef91418`, before S7 | `git revert` of the two commits |
+| D118 | ★ The workflow `v2 checks` has failed on every push since 2026-11-30, and no file said so: issue #273 opened for it, with a ClickUp subtask under M2, as `AGENTS.md` asks for new work | Measured on runs `48414661730` (before S7) and `48595595102` (after): on every system 8 tests of the language packs fail, since they read older commits and the workflow downloads the newest alone; on Windows 8 more cases fail (time zone data, a file name Windows refuses, an encoding, one cause not found). The suite passes on a full checkout on macOS. Options: fix it inside S7, which it is no part of; or an issue (chosen). M2 was chosen since M1, where CI was built (#222), is closed; no date, since the plan holds no slice for it | close #273 and its subtask |
+| D119 | D87's amendment is confirmed and not yet written into the plan: R102 and the "fails" cell of C127 read as before | Writing it changes the text of an approved plan, which takes `/cg plan` and the maintainer's yes to the plan as amended; the reply confirmed the row, and by D106 it keeps the plan open no longer. C127's command passes either way (record `0510`). To write it with the plan's next amendment | none needed |
+| D120 | The three follow-ups of the final report are not opened as issues | The one question named four parts for a plain yes, and the follow-ups were asked by name. They change what 2.0 holds, which is the maintainer's; #273 is a fault in what is already there. They wait for the maintainer's word | open them |
+| D121 | 158 files of version 1 came back into the OneDrive checkout on 2026-12-10 as untracked files, with dates of May and November; left as they are, and none committed | Seen in `git status` between two commits of D117. The same happened before 2026-12-07 (D4; three stashes hold the earlier ones). With them, `tools/check_budgets.py` fails in this checkout, since it counts `tools/admin/create_v2_issues.py`; the workflow's job on GitHub passes. Whether to stash or delete them is the maintainer's: they are no file of this session | none needed |
