@@ -108,6 +108,22 @@ def test_validate_strict_names_a_prediction_and_each_verifier_that_the_final_rep
     assert "| record | FLAG | independent, on an earlier state | 1 |" in table, table
 
 
+def test_validate_strict_holds_the_result_beside_a_prediction_to_the_output_its_line_names(env):
+    """#274: a decimal of the result, outside the human's words in quotes, that the output its line names does not hold
+    is named with its prediction and that output; written as the output holds it, nothing is named."""
+    fill(working(env) / REPORT)
+    decide(env, D1)
+    sign(env)
+    (env["project"] / "out.csv").write_text("share\n0.15\n", encoding="utf-8")
+    path = env["project"] / REPORT
+    for result in ("0.21", "0.15"):
+        path.write_text(re.sub(r"^E1: .*", f'E1: "about one in six"; {result}, in `out.csv`: hit.', path.read_text(
+            encoding="utf-8"), flags=re.M), encoding="utf-8")
+        code, out = env["cg"]("validate", "--strict", REPORT)
+        gaps = [line for line in out.splitlines() if "out.csv" in line]
+        assert (code == 1 and len(gaps) == 1 and "E1" in gaps[0] and "0.21" in gaps[0]) if result == "0.21" else not gaps, out
+
+
 def test_route_at_sign_off_refuses_the_coordinators_decision_on_an_ownership_flag_and_names_a_record_flag_left_open(env):
     """D2, and R79 at sign-off too (R3 of the review): a flag of ownership, and one of record of P0 or P1, goes to the
     human, cited in the decisions list and in the final report (R7); the coordinator accepts or drops a flag of record of
