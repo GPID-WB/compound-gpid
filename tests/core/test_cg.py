@@ -47,7 +47,7 @@ def env(tmp_path):
 
     def cg(*args, cwd=project):
         done = subprocess.run([sys.executable, str(skills / "cg" / "scripts" / "cg.py"), *args],
-                              capture_output=True, text=True, cwd=cwd, env=environ)
+                              capture_output=True, text=True, encoding="utf-8", cwd=cwd, env=environ)
         return done.returncode, done.stdout + done.stderr
 
     return {"home": home, "project": project, "skills": skills, "cg": cg}
@@ -57,7 +57,7 @@ def env(tmp_path):
 
 def test_packs_in_the_hub_lists_core():
     done = subprocess.run([sys.executable, str(CG / "scripts" / "cg.py"), "packs", "--json"],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stdout
     names = [p["name"] for p in json.loads(done.stdout)["packs"]]
     assert "core" in names

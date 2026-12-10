@@ -112,7 +112,8 @@ def test_no_file_of_the_core_pack_holds_an_email_address():
 def run_cg(home: Path, project: Path, *args):
     environ = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
     done = subprocess.run([sys.executable, str(home / ".agents" / "skills" / "cg" / "scripts" / "cg.py"),
-                           *args, "--project", str(project)], capture_output=True, text=True, env=environ)
+                           *args, "--project", str(project)], capture_output=True, text=True, encoding="utf-8",
+                          env=environ)
     return done.returncode, done.stdout + done.stderr
 
 

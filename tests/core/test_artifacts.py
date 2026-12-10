@@ -142,9 +142,10 @@ def env(tmp_path):
     environ = dict(os.environ, HOME=str(home), USERPROFILE=str(home),
                    GIT_CONFIG_GLOBAL=str(home / ".gitconfig"), GIT_CONFIG_NOSYSTEM="1")
 
-    def cg(*args):
+    def cg(*args, **extra):  # extra: more of the environment, such as PYTHONIOENCODING (#273)
         done = subprocess.run([sys.executable, str(home / ".agents" / "skills" / "cg" / "scripts" / "cg.py"),
-                               *args, "--project", str(project)], capture_output=True, text=True, env=environ)
+                               *args, "--project", str(project)], capture_output=True, text=True, encoding="utf-8",
+                              env=dict(environ, **extra))
         return done.returncode, done.stdout + done.stderr
 
     def base():
@@ -232,7 +233,7 @@ def test_the_version_1_artifacts_of_this_repository_are_read():
     folder = HUB / ".cg-docs"
     before = digest(folder / "plans")
     done = subprocess.run([sys.executable, str(CG / "scripts" / "cg.py"), "validate", "--json", "--project", str(HUB)],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8")
     found = json.loads(done.stdout)
     assert done.returncode == 0 and found["problems"] == 0, done.stdout[-2000:]
     assert found["version-1"] > 600 and digest(folder / "plans") == before
@@ -305,11 +306,12 @@ def test_template_text_left_in_a_record_is_a_warning_while_open_and_a_failure_on
     env["cg"]("new", "work-report", "Fix the label", "--date", "2026-11-25")
     path = env["project"] / ".cg-docs" / "work-reports" / "2026-11-25-fix-the-label.md"
     assert env["cg"]("validate", ".cg-docs/work-reports/2026-11-25-fix-the-label.md")[0] == 0
-    path.write_text(path.read_text().replace("status: in-progress", "status: completed"))
+    text = path.read_text(encoding="utf-8")  # a code page may read a byte of ★ as a line break (#273)
+    path.write_text(text.replace("status: in-progress", "status: completed"), encoding="utf-8")
     code, out = env["cg"]("validate", str(path))
     assert code == 1 and "the template's text is still in it, first: <the request" in out, out
-    filled = "\n".join("filled in" if "<" in line else line for line in path.read_text().splitlines())
-    path.write_text(filled)
+    filled = "\n".join("filled in" if "<" in line else line for line in path.read_text(encoding="utf-8").splitlines())
+    path.write_text(filled, encoding="utf-8")
     env["proved"](path)
     assert env["cg"]("validate", str(path)) == (0, CLEAN)
 

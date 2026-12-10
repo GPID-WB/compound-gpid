@@ -26,7 +26,8 @@ def env(tmp_path):
 
     def cg(*args):
         done = subprocess.run([sys.executable, str(home / ".agents" / "skills" / "cg" / "scripts" / "cg.py"),
-                               *args, "--project", str(project)], capture_output=True, text=True, env=environ)
+                               *args, "--project", str(project)], capture_output=True, text=True, encoding="utf-8",
+                              env=environ)
         return done.returncode, done.stdout + done.stderr
 
     return {"project": project, "cg": cg}

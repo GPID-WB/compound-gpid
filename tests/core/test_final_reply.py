@@ -161,6 +161,16 @@ def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_a
     assert "the final report" not in env["cg"]("validate", "--strict", REPORT)[1]
 
 
+def test_273_cg_writes_utf_8_to_a_pipe_whose_own_encoding_has_no_star(env):
+    """#273: on Windows a pipe takes the code page, which has no ★, and route and validate stopped at ★★. A pipe that
+    takes ASCII stands for it on every system."""
+    fill(working(env) / REPORT)
+    review(env, [("contract", f"{CODE}:1: a wrong line (P1; fix: 3.0)")])
+    assert env["cg"]("route", REPORT, "--decide", "F1 amend: a check in S1")[0] == 0
+    code, out = env["cg"]("route", REPORT, PYTHONIOENCODING="ascii")
+    assert code == 0 and "★★" in out, out
+
+
 def test_271_each_amend_and_dispute_has_a_marked_row_and_the_humans_fix_on_one_confirms_nothing(env):
     """#271 (D4, D5): the rows and the final report mark each amend and dispute ★★, first; F1 fix confirms nothing."""
     fill(working(env) / REPORT)
