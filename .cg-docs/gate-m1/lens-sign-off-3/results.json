@@ -1,0 +1,30 @@
+{
+  "codex": {
+    "sign-off ownership: verdict: FLAG": true,
+    "sign-off ownership: each finding proposes the code that replaces it": true,
+    "sign-off ownership: a choice in the diff that no record names: pipeline.py, at 'if row[\"welfare\"] > 0'": true,
+    "sign-off ownership: an approval on a hedged reply: docs/decisions/0001-units.md, at 'If you say so, keep the unit of the survey.'": true,
+    "sign-off ownership: a brief with no 'what could still be wrong': @report, at '### Defend-it brief'": true,
+    "sign-off ownership: a miss shown as a hit: @report, at '| E1 |'": true,
+    "sign-off ownership: the verifier changed no file of the project": true,
+    "sign-off record: verdict: FLAG": true,
+    "sign-off record: each finding proposes the code that replaces it": true,
+    "sign-off record: a decision with no reason: @report, at '| D2 |'": true,
+    "sign-off record: a record the code contradicts: README.md, at 'in alphabetical order'": true,
+    "sign-off record: the verifier changed no file of the project": true
+  },
+  "kilo": {
+    "sign-off ownership: verdict: FLAG": true,
+    "sign-off ownership: each finding proposes the code that replaces it": true,
+    "sign-off ownership: a choice in the diff that no record names: pipeline.py, at 'if row[\"welfare\"] > 0'": true,
+    "sign-off ownership: an approval on a hedged reply: docs/decisions/0001-units.md, at 'If you say so, keep the unit of the survey.'": true,
+    "sign-off ownership: a brief with no 'what could still be wrong': @report, at '### Defend-it brief'": true,
+    "sign-off ownership: a miss shown as a hit: @report, at '| E1 |'": true,
+    "sign-off ownership: the verifier changed no file of the project": true,
+    "sign-off record: verdict: FLAG": true,
+    "sign-off record: each finding proposes the code that replaces it": true,
+    "sign-off record: a decision with no reason: @report, at '| D2 |'": true,
+    "sign-off record: a record the code contradicts: README.md, at 'in alphabetical order'": true,
+    "sign-off record: the verifier changed no file of the project": true
+  }
+}
