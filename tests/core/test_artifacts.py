@@ -481,7 +481,8 @@ def test_tier_clears_a_data_file_only_from_the_recorded_rules(env):
     assert data("data/secret.csv") == data("data/raw/hh.dta")
     out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "data", "--agent", "Claude Code")[1]
     assert "Data/Secret.csv=Confidential: not cleared" in out, out
-    env["config"](**{"data": {"d.csv": "Internal"}, "approved-tools": {"Codex": "Restricted"}})
+    # Two rules for one path in other capitals: the rule in the path's own case wins, as before #277.
+    env["config"](**{"data": {"D.csv": "Public", "d.csv": "Internal"}, "approved-tools": {"Codex": "Restricted"}})
     assert data("d.csv", agent="Codex") == (False, "its level is Internal, and classification-levels does not rank it "
                                                    "against what Codex may read (Restricted)")
     code, out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "d.csv", "--reads", "x.csv", "--agent", "Codex")
