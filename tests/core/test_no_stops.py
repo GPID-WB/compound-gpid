@@ -27,7 +27,7 @@ KEPT = {key: level for key, level in RULES.items() if key != RULED}  # the rules
 
 def pushed(env, name, text, made=("planted",), *later):
     """A repository whose branch base holds one file, and one commit that adds name to it; planted/ is made-up. Each of
-    later, a (name, text), is one more commit, which removes the file when its text is None (#278)."""
+    later, a (name, text or bytes), is one more commit, which removes the file when its text is None (#278)."""
     project = env["project"]
     env["config"](**{"data": RULES, "made-up": made})
     (project / "README.md").write_text("start\n")
@@ -36,8 +36,9 @@ def pushed(env, name, text, made=("planted",), *later):
     git(project, "commit", "-q", "-m", "base")
     git(project, "branch", "base")
     for name, text in [(name, text)][:bool(name)] + list(later):
-        (project / name).parent.mkdir(parents=True, exist_ok=True)
-        (project / name).unlink() if text is None else (project / name).write_text(text)
+        path, data = project / name, text.encode() if isinstance(text, str) else text
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink() if data is None else path.write_bytes(data)
         git(project, "add", "-A")
         git(project, "commit", "-q", "-m", "one more")
     return env["cg"]("check-push", "--against", "base")
@@ -112,17 +113,41 @@ def test_check_push_holds_a_push_to_the_config_of_the_remote_branch(env, later, 
     assert (run := pushed(env, None, None, ["planted"], *later))[0] == bool(finding) and (finding or "ok: 1 files") in run[1], run
 
 
-def test_check_push_names_only_what_a_merge_adds_itself(env):
-    """A merge of the remote branch, as git pull makes, does not name again what that branch holds (#278, D184)."""
+def test_check_push_searches_what_a_commit_holds_as_text_whatever_its_parent_and_the_git_config(env):
+    """A file a commit holds as text has its added lines searched, also when git reads its parent's version as binary or
+    the git config drops the b/ of the names; one it holds as binary is not searched (#278, review findings 1 and 2)."""
+    text = f"a\n{EMAIL}\n"
+    pushed(env, "notes/n.md", text, ("planted",), ("notes/n.md", "a\n".encode("utf-16") + EMAIL.encode()), ("notes/n.md", text))
+    git(env["project"], "config", "diff.noprefix", "true")
+    code, out = env["cg"]("check-push", "--against", "base")
+    assert code == 1 and re.fullmatch(r"(notes/n\.md:2: email address)\n\1 \(commit [0-9a-f]{7}\)\n", out), out
+
+
+def test_check_push_names_what_a_commit_or_a_merge_adds_itself_and_no_more(env):
+    """A merge of the remote branch, as git pull makes, does not name again what that branch holds; what a merge adds
+    itself is named, also against a parent that holds the file as binary, and what a commit with no parent adds (#278,
+    D184; review findings 1, 10 and 11)."""
     project = env["project"]
+    def elsewhere(name, data, *branch):  # one commit on base, or on a new branch with no parent
+        git(project, "switch", "-q", *branch)
+        (project / name).write_bytes(data)
+        git(project, "add", name)
+        git(project, "commit", "-q", "-m", "elsewhere")
+        git(project, "switch", "-q", "work")  # by name: a branch with no parent leaves no way back in the reflog
     pushed(env, "src/a.py", "x = 1\n")
-    git(project, "checkout", "-q", "base")
-    (project / "out.csv").write_text("1,2\n")
-    git(project, "add", "-A")
-    git(project, "commit", "-q", "-m", "the remote's")
-    git(project, "checkout", "-q", "-")
+    git(project, "branch", "-m", "work")
+    elsewhere("out.csv", b"1,2\n", "base")
     git(project, "merge", "-q", "--no-edit", "base")
     assert (run := env["cg"]("check-push", "--against", "base"))[0] == 0 and "ok: 1 files" in run[1], run
+    elsewhere("README.md", b"\0", "base")
+    elsewhere("root.csv", b"1,2\n", "--orphan", "root")
+    git(project, "merge", "-q", "--no-commit", "base")
+    (project / "README.md").write_bytes(f"start\n{EMAIL}\n".encode())
+    git(project, "commit", "-qam", "a merge that adds an address")
+    git(project, "merge", "-q", "--no-edit", "--allow-unrelated-histories", "root")
+    code, out = env["cg"]("check-push", "--against", "base")
+    assert code == 1 and sorted(re.sub(r" [0-9a-f]{7}\)$", ")", line) for line in out.splitlines()) == [
+        "README.md:2: email address (commit)", "root.csv: data suffix (commit)"], out
 
 
 def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no_branch_to_compare_with(env):
