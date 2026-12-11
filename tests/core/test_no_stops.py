@@ -1,7 +1,7 @@
 """Tests for #267, work and review without stops (the 2.0 release plan, S28 to S36).
 
 `cg.py check-push` (R107, C133): made-up git repositories, each with a branch `base` that stands for the remote
-branch and one made-up commit on top. The planted address and token are built from parts, so this file holds
+branch and made-up commits on top. The planted address and token are built from parts, so this file holds
 neither, and the output must never hold them.
 """
 import ast
@@ -22,10 +22,12 @@ EMAIL, TOKEN = "planted.person" + "@example.org", "ghp_" + "A1b2C3d4e5" * 4
 RULED = "survey/households.txt"
 RULES = {RULED: "Confidential", "inst/extdata/survey.csv": "Public",  # the second for the plan; planted/ as this
          "planted": "Public", "planted/real": "Confidential"}  # repository's evals/planted, with a stricter rule inside
+KEPT = {key: level for key, level in RULES.items() if key != RULED}  # the rules of a push that drops RULED
 
 
-def pushed(env, name, text, made=("planted",)):
-    """A repository whose branch base holds one file, and one commit that adds name to it; planted/ is made-up."""
+def pushed(env, name, text, made=("planted",), *later):
+    """A repository whose branch base holds one file, and one commit that adds name to it; planted/ is made-up. Each of
+    later, a (name, text), is one more commit, which removes the file when its text is None (#278)."""
     project = env["project"]
     env["config"](**{"data": RULES, "made-up": made})
     (project / "README.md").write_text("start\n")
@@ -33,12 +35,17 @@ def pushed(env, name, text, made=("planted",)):
     git(project, "add", "-A")
     git(project, "commit", "-q", "-m", "base")
     git(project, "branch", "base")
-    if name:
+    for name, text in [(name, text)][:bool(name)] + list(later):
         (project / name).parent.mkdir(parents=True, exist_ok=True)
-        (project / name).write_text(text)
+        (project / name).unlink() if text is None else (project / name).write_text(text)
         git(project, "add", "-A")
         git(project, "commit", "-q", "-m", "one more")
     return env["cg"]("check-push", "--against", "base")
+
+
+def config(**keys):
+    """A commit's (name, text) for pushed that writes the config: RULES and planted/ made-up, unless keys change them."""
+    return ".cg-docs/config.json", json.dumps({"packs": ["core"], "data": RULES, "made-up": ["planted"], **keys})
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)
@@ -71,14 +78,51 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
     ("planted/b.csv", "9" * 10_000, ["planted"], "planted/b.csv: data suffix"),
     ("planted/notes.md", "one\n", {"planted": "Public"}, "planted/notes.md: data rule"),
     ("planted/a.dta", "\0x", ["planted"], "planted/a.dta: data suffix\nplanted/a.dta: data rule"),
+    ("planted/c.csv", "version https://git-lfs.github.com/spec/v1\nsize 9\n", ["planted"],
+     "planted/c.csv: data suffix\nplanted/c.csv: data rule"),
     ("planted/real/a.txt", "one\n", ["planted"], "planted/real/a.txt: data rule"),
     ("planted/REAL/a", "1", ["planted"], "planted/REAL/a: data rule"), ("Planted/a", "1", ["planted"], "Planted/a: data rule"),
     ("out/a.csv", "1,2\n", ["."], "out/a.csv: data suffix")])
 def test_check_push_lets_a_small_made_up_file_through(env, name, text, made, finding):
     """A file under a made-up path (#276), in its own case, is no data rule, nor a data suffix under 10,000 bytes, unless
-    git reads it as binary or a nearer data rule covers it, in any case (#277); the root, or a "made-up" that is no list
-    of text, is no made-up path."""
+    git reads it as binary, it is a git-lfs pointer (#278, D182) or a nearer data rule covers it, in any case (#277); the
+    root, or a "made-up" that is no list of text, is no made-up path."""
     assert (run := pushed(env, name, text, made))[0] == bool(finding) and (finding or "ok: 1 files") in run[1], run
+
+
+@pytest.mark.parametrize("name, last, finding", [("out/table.csv", None, "out/table.csv: data suffix"),
+                                                 ("notes/a.md", "one\n", "notes/a.md:2: email address"),
+                                                 ("planted/b.csv", "9", "planted/b.csv: data suffix")])
+def test_check_push_reads_each_commit_of_the_push(env, name, last, finding):
+    """What an earlier commit adds is named, with that commit, also when HEAD removes the file or the address, or cuts a
+    made-up file under 10,000 bytes (#278, D184)."""
+    code, out = pushed(env, name, "9" * 10_000 + f"\n{EMAIL}\n", ("planted",), (name, last))
+    assert code == 1 and re.search(rf"^{re.escape(finding)} \(commit [0-9a-f]{{7,}}\)$", out, re.M) and EMAIL not in out, out
+
+
+@pytest.mark.parametrize("later, finding", [
+    ([config(**{"made-up": ["planted", "survey"]}), ("survey/households.csv", "1,2\n")],
+     ".cg-docs/config.json: made-up path added\nsurvey/households.csv: data suffix"),
+    ([config(data=KEPT), (RULED, "1\n")], ".cg-docs/config.json: data rule dropped\nsurvey/households.txt: data rule"),
+    ([config(**{"made-up": ["planted", "survey"]})], ".cg-docs/config.json: made-up path added"),
+    ([config(data={**KEPT, "Survey": "Confidential"})], None)])
+def test_check_push_holds_a_push_to_the_config_of_the_remote_branch(env, later, finding):
+    """A push is held to the remote branch's data rules too, and to the made-up paths both configs list; one that adds a
+    made-up path or drops a data rule is named, also alone, and a rule kept, widened or respelled is no finding (#278)."""
+    assert (run := pushed(env, None, None, ["planted"], *later))[0] == bool(finding) and (finding or "ok: 1 files") in run[1], run
+
+
+def test_check_push_names_only_what_a_merge_adds_itself(env):
+    """A merge of the remote branch, as git pull makes, does not name again what that branch holds (#278, D184)."""
+    project = env["project"]
+    pushed(env, "src/a.py", "x = 1\n")
+    git(project, "checkout", "-q", "base")
+    (project / "out.csv").write_text("1,2\n")
+    git(project, "add", "-A")
+    git(project, "commit", "-q", "-m", "the remote's")
+    git(project, "checkout", "-q", "-")
+    git(project, "merge", "-q", "--no-edit", "base")
+    assert (run := env["cg"]("check-push", "--against", "base"))[0] == 0 and "ok: 1 files" in run[1], run
 
 
 def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no_branch_to_compare_with(env):
