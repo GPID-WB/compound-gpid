@@ -806,3 +806,13 @@ Result: run `48668328326` of `v2 checks`, on the commit of D142, is green on all
 #274 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
 
 **Accepted on 2026-12-11.** The maintainer's reply, word for word: "yes". It answered the final report of #274 in the conversation, not a `cg.py approve` record: it confirms D132 to D142 and accepts #274, which is closed, its ClickUp subtask `done`.
+
+### 2026-12-11: #276, `check-push` and the made-up projects of `evals/planted/`
+
+Built the regular way (`AGENTS.md`; the line is on #276): one build agent in Opus 5.5, then one fresh review agent. Another session builds #275 in the same checkout at the same time, so the decisions of this section start at D160. The one open point of the issue went to the maintainer before the build.
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D160 | The maintainer's decision: the config names made-up paths in a new list, `"made-up"`. A file the push adds or changes there gets no "data rule" finding, and no "data suffix" finding while the pushed commit holds it under 10,000 bytes; each of its added lines is still searched for an address or a token. This repository's config lists `evals/planted`, which stays among its data rules | Put to the maintainer in four options: the made-up folder with a limit on the size of a data file (recommended, chosen); the same with no limit, which lets a real file of any size through; every file under a data rule of level Public, which also lets through the other Public files and anything put under a Public folder; each made-up data file listed with its fingerprint, which still stops each new planted case once. The made-up `.csv` files there are all under 400 bytes. A small real table put there would pass: the limit stops an extract, not a table of a few dozen rows | remove the list from the config |
+
+The maintainer's reply: the first option, chosen in the conversation on 2026-12-11.
