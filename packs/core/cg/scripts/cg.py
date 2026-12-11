@@ -1624,7 +1624,7 @@ def clearance(project: Path, config: dict, path: str, agent: str) -> dict:
     over = [key for key in rules if within(path.casefold(), key.casefold())]
     if not over:
         return {"path": path, "level": None, "cleared": False, "why": "no classification is recorded for it"}
-    level = rules[max(over, key=len)]
+    level = rules[max(over, key=lambda key: (len(key), within(path, key)))]  # a tie: the rule in the path's own case
     found = {"path": path, "level": level, "cleared": True, "why": f"its level is {level}"}
     if level.casefold() == "public":
         return found
