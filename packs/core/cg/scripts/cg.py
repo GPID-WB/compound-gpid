@@ -2554,9 +2554,9 @@ PUSHED_LINES = {"email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
 def cmd_check_push(args) -> int:
     """Search what a push adds to its remote branch (R107): a file with a data suffix or that the data rules name,
     whose lines it never reads, and an added line with an email address or a token. A file under a path the config
-    lists as "made-up" is no data rule, nor a data suffix while HEAD holds it under MADE_UP_BYTES, and its lines are
-    searched (#276). It prints where and of what kind, never the text, and skips the records under
-    .cg-docs/approvals/, which name the approver by design."""
+    lists as "made-up", that git reads as text and that no nearer data rule covers, is no data rule, nor a data suffix
+    while HEAD holds it under MADE_UP_BYTES, and its lines are searched (#276). It prints where and of what kind,
+    never the text, and skips the records under .cg-docs/approvals/, which name the approver by design."""
     project = project_from(args.project)
     if project is None:
         return 2
@@ -2566,9 +2566,15 @@ def cmd_check_push(args) -> int:
         return 2
     added = f"{against}...HEAD"
     names = [n for n in (git(project, "diff", "-z", "--name-only", "--no-renames", "--diff-filter=d", added) or "").split("\0") if n]
-    made = (read_config(project)[0] or {}).get("made-up")
-    made = [data_path(project, p) for p in made] if isinstance(made, list) and all(isinstance(p, str) for p in made) else []
-    made = {n for n in names if any(within(n, place) for place in made if place)}  # the root ("") is no made-up path
+    places = (read_config(project)[0] or {}).get("made-up")
+    places = [data_path(project, p) for p in places] if isinstance(places, list) and all(
+        isinstance(p, str) for p in places) else []
+    # Made-up when the nearest path over a file is a made-up path, not a data rule (a tie is one path: made-up, D160);
+    # never under the root (""), nor a file that git reads as binary, whose lines it does not give (#276).
+    made = {n for n in names if max((len(p) for p in places if p and within(n, p)), default=-1) >= max(
+        (len(r) for r in rules if within(n, r)), default=0)}
+    made -= {r[4:] for r in (git(project, "diff", "-z", "--numstat", "--no-renames", added) or "").split("\0")
+             if r[:4] == "-\t-\t"}
     found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES) and not (
         n in made and int(git(project, "cat-file", "-s", f"HEAD:{n}") or MADE_UP_BYTES) < MADE_UP_BYTES)]
     found += [f"{n}: data rule" for n in names if n not in made and any(within(n, rule) for rule in rules)]
