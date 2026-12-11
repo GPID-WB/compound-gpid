@@ -13,6 +13,9 @@
     "clickup-connector-responses": "Internal",
     "dogfood-issues-and-pilot-records": "Public"
   },
+  "made-up": [
+    "evals/planted"
+  ],
   "approved-tools": {
     "Claude Code": "Public",
     "Codex": "Public",
