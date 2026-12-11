@@ -873,6 +873,8 @@ Result: run `48824886182` of `v2 checks`, on `441d6d01`, the commit of D166 to D
 
 #276 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
 
+**Accepted on 2026-12-11.** The maintainer's reply, word for word: "yes to 276 and yes to 277." It answered the final report of #276 in the conversation, not a `cg.py approve` record: it confirms D160 to D170 and accepts #276, which is closed, its ClickUp subtask `done`. #278 stays open.
+
 ### 2026-12-11: #277, a data rule holds a path whatever its case
 
 Built the regular way (`AGENTS.md`; the line is on #277), after #276: one build agent in Opus 5.5, then one fresh review agent. The issue gave the approach, so no decision went to the maintainer first. The tests failed before the code: `1411b6bc` before `83fdaa1f` (a pushed `Survey/Households.Txt` under the rule `survey/households.txt` passed `check-push`, and `covers` missed `DATA/x.csv` under the rule `data`), and `aff8999d` and `82068e77` before `90e18888` and `d6904fa0` (`tier` cleared `data/secret.csv` at the level of the folder `data` while its own rule, `Data/Secret.csv`, says Confidential). ADR 0017 says so under "Open" (`1339e0be`, `db6baca7`). The code stands at 3,618 lines of 4,000, and `tests/core` at 5,575 of 5,575: no raise.
@@ -899,3 +901,5 @@ A fresh review (Opus 5.5) of `1411b6bc` to `d6904fa0` found eight points: one P1
 Result: run `48839059475` of `v2 checks`, on `3d70d15c`, after the commits of D177 to D181, is green on all six jobs at the first try. One review round, as the brief asked; every finding of it is fixed. `check-push --against origin/v2` passed before the push.
 
 #277 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
+
+**Accepted on 2026-12-11.** The maintainer's reply, word for word: "yes to 276 and yes to 277." It answered the final report of #277 in the conversation, not a `cg.py approve` record: it confirms D171 to D181, D177 reversing D175, and accepts #277, which is closed, its ClickUp subtask `done`.
