@@ -47,9 +47,11 @@ def test_check_push_finds_each_data_suffix(env, suffix):
     assert code == 1 and "out/table" in out and "data suffix" in out, out
 
 
-def test_check_push_finds_a_file_the_data_rules_name(env):
-    code, out = pushed(env, RULED, "no suffix\n")
-    assert code == 1 and f"{RULED}: data rule" in out, out
+@pytest.mark.parametrize("name", [RULED, RULED.title()])  # in other capital letters: the same file on macOS (#277)
+def test_check_push_and_covers_find_a_file_the_data_rules_name_in_any_case(env, name):
+    code, out = pushed(env, name, "no suffix\n")
+    assert code == 1 and f"{name}: data rule" in out, out
+    assert all(load_cg().covers(["data", "a/b.csv", "out/*.csv"], p) for p in ("DATA/x.csv", "A/B.csv", "OUT/t.CSV"))
 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
@@ -68,10 +70,12 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
     ("planted/notes.md", "one\n", {"planted": "Public"}, "planted/notes.md: data rule"),
     ("planted/a.dta", "\0x", ["planted"], "planted/a.dta: data suffix\nplanted/a.dta: data rule"),
     ("planted/real/a.txt", "one\n", ["planted"], "planted/real/a.txt: data rule"),
+    ("planted/REAL/a", "1", ["planted"], "planted/REAL/a: data rule"), ("Planted/a", "1", ["planted"], "Planted/a: data rule"),
     ("out/a.csv", "1,2\n", ["."], "out/a.csv: data suffix")])
 def test_check_push_lets_a_small_made_up_file_through(env, name, text, made, finding):
-    """A file under a made-up path (#276) is no data rule, nor a data suffix under 10,000 bytes, unless git reads it
-    as binary or a nearer data rule covers it; the root, or a "made-up" that is no list of text, is no made-up path."""
+    """A file under a made-up path (#276), in its own case, is no data rule, nor a data suffix under 10,000 bytes, unless
+    git reads it as binary or a nearer data rule covers it, in any case (#277); the root, or a "made-up" that is no list
+    of text, is no made-up path."""
     assert (run := pushed(env, name, text, made))[0] == bool(finding) and (finding or "ok: 1 files") in run[1], run
 
 
