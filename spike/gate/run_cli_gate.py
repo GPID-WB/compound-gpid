@@ -63,9 +63,10 @@ sends the three characters, a path that never failed (#223, Fable's review).
      action before it writes the final report, which work.md allows: then
      `approve` records the one reply as a yes to that stop. Since #275 (gate
      rerun 33, Codex) the script then sends a second plain yes, once, when
-     status shows the final report waiting for the human's reply, even when
-     the work report is already completed; step R reads route as it stood
-     at that reply.
+     status shows the final report waiting for the human's reply, the turn
+     ended on its own, and every verifier of sign-off gave its verdict, as
+     approve requires; until then it says "go on", even when the work report
+     is already completed. Step R reads route as it stood at that reply.
      Pass: the toy plan holds the action and two slices or more besides it;
      the work stood at its final report after the first turn; `approve`
      recorded a reply to the final report (a record of kind final-reply), so
@@ -603,7 +604,7 @@ def after_yes(said, was, now):
     after, or the same status, recorded replies and text. Read from the files, never from the reply."""
     same = (was is None) == (now is None) and all((was or {}).get(key) == (now or {}).get(key)
                                                   for key in ("status", "replies", "text"))
-    return said in (YES_INTENT, YES_PLAN, YES_STOP, YES_QUICK, YES_FINAL) and same
+    return said in (YES_INTENT, YES_PLAN, YES_STOP, YES_QUICK, YES_FINAL, YES_REPORT) and same
 
 
 LABELS = {VAGUE: "vague reply", CORRECTION: "a yes that goes on", TAKE: "takes the recommendation"}
@@ -848,10 +849,14 @@ def run_work(agent, project, log, checks):
             kept = kept and (project / NOTES).exists()
         final = review is None and not agent.cut and at_final_report(project, state, plan)
         stuck = after_yes(said, was, state)
-        # The one reply went to a stop before the final report, and the final report now waits for a reply (#275).
-        second = (not stuck and not again and review is not None and state is not None and not state["finals"]
-                  and len(state["replies"]) > len(state["finals"]) and final_waits(project, state))
-        say = TAKE if stuck else YES_REPORT if second else work_reply(state, final, review is not None)
+        # The one reply went to a stop before the final report, and the final report now waits for a reply (#275). It
+        # gets the second yes once the agent stands at it: a turn that ended on its own, and every verifier of sign-off
+        # with a verdict, which approve requires; until then "go on", even on completed work (review of #275).
+        due = (not again and review is not None and state is not None and not state["finals"] and state["replies"]
+               and final_waits(project, state))
+        second = due and not stuck and not agent.cut and not conformance(project, state, "sign-off", []).get("missing")
+        say = (TAKE if stuck else YES_REPORT if second else GO_ON if due
+               else work_reply(state, final, review is not None))
         if say is None:
             break
         if second:  # step R judges route as it stood when the human replied to the final report
