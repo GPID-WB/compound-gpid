@@ -20,13 +20,14 @@ from test_work import PY, git, yes
 SUFFIXES = [".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav"]
 EMAIL, TOKEN = "planted.person" + "@example.org", "ghp_" + "A1b2C3d4e5" * 4
 RULED = "survey/households.txt"
+RULES = {RULED: "Confidential", "inst/extdata/survey.csv": "Public",  # the second for the plan; planted/ as this
+         "planted": "Public", "planted/real": "Confidential"}  # repository's evals/planted, with a stricter rule inside
 
 
 def pushed(env, name, text, made=("planted",)):
     """A repository whose branch base holds one file, and one commit that adds name to it; planted/ is made-up."""
     project = env["project"]
-    env["config"](**{"data": {RULED: "Confidential", "inst/extdata/survey.csv": "Public", "planted": "Public"},
-                     "made-up": made})  # the second for the plan; the third as this repository's evals/planted (#276)
+    env["config"](**{"data": RULES, "made-up": made})
     (project / "README.md").write_text("start\n")
     git(project, "init", "-q")
     git(project, "add", "-A")
@@ -52,8 +53,9 @@ def test_check_push_finds_a_file_the_data_rules_name(env):
 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
-@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", "planted/notes.md", pytest.param(
-    'notes/a "b\\c\td.md', marks=pytest.mark.skipif(os.name == "nt", reason="Windows refuses a quote or a tab in a file name"))])
+@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", "planted/notes.md", "planted/a.csv",
+                                  pytest.param('notes/a "b\\c\td.md', marks=pytest.mark.skipif(
+                                      os.name == "nt", reason="Windows refuses a quote or a tab in a file name"))])
 def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line, name):
     code, out = pushed(env, name, f"one\n{line}\n")
     assert code == 1 and f"{name}:2: {kind}" in out, out
@@ -63,10 +65,13 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
 @pytest.mark.parametrize("name, text, made, finding", [
     ("planted/a.csv", "9" * 9_999, ["planted"], None), ("planted/notes.md", "one\n", ["planted"], None),
     ("planted/b.csv", "9" * 10_000, ["planted"], "planted/b.csv: data suffix"),
-    ("planted/notes.md", "one\n", {"planted": "Public"}, "planted/notes.md: data rule")])
+    ("planted/notes.md", "one\n", {"planted": "Public"}, "planted/notes.md: data rule"),
+    ("planted/a.dta", "\0x", ["planted"], "planted/a.dta: data suffix\nplanted/a.dta: data rule"),
+    ("planted/real/a.txt", "one\n", ["planted"], "planted/real/a.txt: data rule"),
+    ("out/a.csv", "1,2\n", ["."], "out/a.csv: data suffix")])
 def test_check_push_lets_a_small_made_up_file_through(env, name, text, made, finding):
-    """Under a path the config lists as made-up (#276, D160), no data rule, nor a data suffix under 10,000 bytes; a
-    "made-up" that is no list of text is ignored. The test above searches the lines of a made-up file."""
+    """A file under a made-up path (#276) is no data rule, nor a data suffix under 10,000 bytes, unless git reads it
+    as binary or a nearer data rule covers it; the root, or a "made-up" that is no list of text, is no made-up path."""
     assert (run := pushed(env, name, text, made))[0] == bool(finding) and (finding or "ok: 1 files") in run[1], run
 
 
