@@ -2545,6 +2545,7 @@ def cmd_scope(args) -> int:
 
 # What check-push names in a push (R107): a file of data, and an added line with an email address or a token.
 DATA_SUFFIXES = (".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav")
+MADE_UP_BYTES = 10_000  # a made-up file with a data suffix of this size or more is named as data (#276, D160)
 PUSHED_LINES = {"email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
                 "token": r"\b(?:gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|"
                          r"sk-[\w-]{20,}|AIza[\w-]{35}|pk_\d+_[A-Z0-9]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
@@ -2552,8 +2553,10 @@ PUSHED_LINES = {"email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
 
 def cmd_check_push(args) -> int:
     """Search what a push adds to its remote branch (R107): a file with a data suffix or that the data rules name,
-    whose lines it never reads, and an added line with an email address or a token. It prints where and of what kind,
-    never the text, and skips the records under .cg-docs/approvals/, which name the approver by design."""
+    whose lines it never reads, and an added line with an email address or a token. A file under a path the config
+    lists as "made-up" is no data rule, nor a data suffix while HEAD holds it under MADE_UP_BYTES, and its lines are
+    searched (#276). It prints where and of what kind, never the text, and skips the records under
+    .cg-docs/approvals/, which name the approver by design."""
     project = project_from(args.project)
     if project is None:
         return 2
@@ -2563,8 +2566,12 @@ def cmd_check_push(args) -> int:
         return 2
     added = f"{against}...HEAD"
     names = [n for n in (git(project, "diff", "-z", "--name-only", "--no-renames", "--diff-filter=d", added) or "").split("\0") if n]
-    found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES)]
-    found += [f"{n}: data rule" for n in names if any(within(n, rule) for rule in rules)]
+    made = (read_config(project)[0] or {}).get("made-up")
+    made = [data_path(project, p) for p in made] if isinstance(made, list) and all(isinstance(p, str) for p in made) else []
+    made = {n for n in names if any(within(n, place) for place in made if place)}  # the root ("") is no made-up path
+    found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES) and not (
+        n in made and int(git(project, "cat-file", "-s", f"HEAD:{n}") or MADE_UP_BYTES) < MADE_UP_BYTES)]
+    found += [f"{n}: data rule" for n in names if n not in made and any(within(n, rule) for rule in rules)]
     scanned = {n for n in names if not any(f.startswith(n + ": ") for f in found) and not (
         re.fullmatch(r"\.cg-docs/approvals/[^/]+\.json", n) and record_at(project / n))}
     name, at, left = None, 0, 0

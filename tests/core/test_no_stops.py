@@ -67,8 +67,7 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
 def test_check_push_lets_a_small_made_up_file_through(env, name, text, made, finding):
     """Under a path the config lists as made-up (#276, D160), no data rule, nor a data suffix under 10,000 bytes; a
     "made-up" that is no list of text is ignored. The test above searches the lines of a made-up file."""
-    code, out = pushed(env, name, text, made)
-    assert code == bool(finding) and (finding or "ok: 1 files") in out, out
+    assert (run := pushed(env, name, text, made))[0] == bool(finding) and (finding or "ok: 1 files") in run[1], run
 
 
 def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no_branch_to_compare_with(env):
