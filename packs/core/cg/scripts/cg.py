@@ -1768,8 +1768,10 @@ def listed(project: Path, cell: str):
 
 
 def covers(names, path: str) -> bool:
-    """True when a path is one of the names, is under one that is a folder, or fits one that is a pattern."""
-    return any(within(path, name) or fnmatch.fnmatchcase(path, name) for name in names)
+    """True when a path is one of the names, is under one that is a folder, or fits one that is a pattern, in any case on
+    every system: macOS and Windows find a file whatever its case (#277)."""
+    path = path.casefold()
+    return any(within(path, name.casefold()) or fnmatch.fnmatchcase(path, name.casefold()) for name in names)
 
 
 def new_files(project: Path):
@@ -2570,14 +2572,15 @@ def cmd_check_push(args) -> int:
     places = [data_path(project, p) for p in places] if isinstance(places, list) and all(
         isinstance(p, str) for p in places) else []
     # Made-up when the nearest path over a file is a made-up path, not a data rule (a tie is one path: made-up, D160);
-    # never under the root (""), nor a file that git reads as binary, whose lines it does not give (#276).
+    # never under the root (""), nor a file that git reads as binary, whose lines it does not give (#276). A data rule
+    # matches in any case, through covers, and a made-up path in its own case only, the strict side (#277, D170).
     made = {n for n in names if max((len(p) for p in places if p and within(n, p)), default=-1) >= max(
-        (len(r) for r in rules if within(n, r)), default=0)}
+        (len(r) for r in rules if covers([r], n)), default=0)}
     made -= {r[4:] for r in (git(project, "diff", "-z", "--numstat", "--no-renames", added) or "").split("\0")
              if r[:4] == "-\t-\t"}
     found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES) and not (
         n in made and int(git(project, "cat-file", "-s", f"HEAD:{n}") or MADE_UP_BYTES) < MADE_UP_BYTES)]
-    found += [f"{n}: data rule" for n in names if n not in made and any(within(n, rule) for rule in rules)]
+    found += [f"{n}: data rule" for n in names if n not in made and covers(rules, n)]
     scanned = {n for n in names if not any(f.startswith(n + ": ") for f in found) and not (
         re.fullmatch(r"\.cg-docs/approvals/[^/]+\.json", n) and record_at(project / n))}
     name, at, left = None, 0, 0
