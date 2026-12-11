@@ -485,7 +485,7 @@ def test_tier_clears_a_data_file_only_from_the_recorded_rules(env):
     assert "Data/Secret.csv=Confidential: not cleared" in out and out.count("survey.csv=") == 1, out
     env["config"](data={"data": "Public", "DATA": "Confidential"})  # one path in two spellings is a stop (#277)
     code, out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "none")
-    assert code == 1 and "stop: .cg-docs/config.json data names one path twice, as data and DATA; keep one" in out, out
+    assert code == 1 and "stop: .cg-docs/config.json data names one path more than once, as data and DATA; keep" in out, out
     env["config"](**{"data": {"d.csv": "Internal"}, "approved-tools": {"Codex": "Restricted"}})
     assert data("d.csv", agent="Codex") == (False, "its level is Internal, and classification-levels does not rank it "
                                                    "against what Codex may read (Restricted)")

@@ -52,6 +52,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 CG_DIR = Path(__file__).resolve().parent.parent  # the cg skill folder
@@ -684,8 +685,8 @@ RULE_KEYS = {"data": "map file paths to a classification level",
              "approved-tools": "map coding agent names to a classification level"}
 
 
-def rule_problems(config):
-    """Shape problems in the data rules of a config, worded as stops."""
+def rule_problems(config, project: Path):
+    """Shape problems in the data rules of a config, worded as stops; two rules for one path in two spellings too."""
     problems = []
     for key, shape in RULE_KEYS.items():
         value = (config or {}).get(key, {})
@@ -695,7 +696,11 @@ def rule_problems(config):
     if not isinstance(levels, list) or not all(isinstance(v, str) for v in levels):
         problems.append('.cg-docs/config.json classification-levels must be a list of level names, '
                         'from public to most restricted, such as ["Public", "Internal"]')
-    return problems
+    data, twins = (config or {}).get("data"), {}
+    for key in data if isinstance(data, dict) else []:  # macOS and Windows read both as one file (#277)
+        twins.setdefault(fold(data_path(project, key)), []).append(key)
+    return problems + [f".cg-docs/config.json data names one path more than once, as {' and '.join(keys)}; keep one"
+                       for keys in twins.values() if len(keys) > 1]
 
 
 def rule_lines(config, key):
@@ -728,7 +733,7 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
             stops.append(f".cg-docs/config.json requires-core: {error}")
     settings, problems = read_settings(config)
     stops += problems
-    stops += rule_problems(config)
+    stops += rule_problems(config, project)
     found = artifacts(project)
     open_ones = [a for a in found if a["state"] != "closed"]
     planned = {a["fields"].get("intent") for a in found if a["type"] == "plan" and a["status"] != "dropped"}
@@ -1065,7 +1070,7 @@ def plan_inputs(project: Path, a: dict):
     problems += [f"the intent {target} is not decided as it now reads; the human confirms it first, in a brainstorm"
                  for target in named if (project / target).is_file() and not decided_intent(project, target)]
     config = read_config(project)[0]
-    config = {} if rule_problems(config) else config or {}
+    config = {} if rule_problems(config, project) else config or {}
     # A row of the template is skipped: unfilled() names it. Any other row is a dataset (review of #226).
     rows = [[cell.strip("`\"'*~<> ") for cell in row] for row in rows_of(a["body"], "## Data register", 6, problems)
             if not unfilled("plan", "| " + " | ".join(row) + " |")]
@@ -1077,7 +1082,7 @@ def plan_inputs(project: Path, a: dict):
         recorded = None if nothing(name) else clearance(project, config, place, "")["level"]
         # A folder is read with every file in it, as tier reads it (#224, #277): a file at another level needs a row.
         hidden = [f"{key} in it is recorded as {rules[key]}" for key in sorted(rules) if key != place and within(
-            key.casefold(), place.casefold()) and key not in listed and not same_level(rules[key], level)]
+            fold(key), fold(place)) and key not in listed and not same_level(rules[key], level)]
         if any(nothing(cell) for cell in [name, level, *cells]):
             problems.append(f"the data register leaves a cell of {name or 'a row'} unfilled")
         elif recorded is None:
@@ -1525,14 +1530,18 @@ def set_front(path: Path, keys: dict) -> None:
 
 # ---------------------------------------------------------------- tier
 
+def fold(text: str) -> str:
+    """The caseless form in which macOS and Windows match a name: no case, and each accent apart (NFD; #277)."""
+    return unicodedata.normalize("NFD", unicodedata.normalize("NFD", text).casefold())
+
+
 def data_path(project: Path, arg: str) -> str:
-    """A path as the data rules write it: from the project root, with forward slashes."""
+    """A path as the data rules write it: from the project root, named in any case (#277), with forward slashes."""
     path = Path(arg)
     if path.is_absolute():
-        try:
-            arg = path.resolve().relative_to(project).as_posix()
-        except ValueError:
-            pass
+        parts, root = path.resolve().parts, project.parts
+        if [fold(part) for part in parts[:len(root)]] == [fold(part) for part in root]:
+            arg = Path(*parts[len(root):]).as_posix()
     arg = posixpath.normpath(arg.replace("\\", "/"))
     return "" if arg == "." else arg
 
@@ -1575,7 +1584,7 @@ def approve_reads(project: Path, args) -> int:
     """Record that the human lets a coding agent read data it is not cleared for: the place,
     the agent, the level it had, their reply word for word, who gave it and when."""
     config, stops = read_config(project)
-    stops = stops + rule_problems(config)
+    stops = stops + rule_problems(config, project)
     if stops:
         return say(stops, "stop")
     if not args.agent:
@@ -1621,10 +1630,10 @@ def clearance(project: Path, config: dict, path: str, agent: str) -> dict:
     this agent that level or a more restricted one in classification-levels.
     """
     rules = rule_paths(project, config)
-    over = [key for key in rules if within(path.casefold(), key.casefold())]
+    over = [key for key in rules if within(fold(path), fold(key))]
     if not over:
         return {"path": path, "level": None, "cleared": False, "why": "no classification is recorded for it"}
-    level = rules[max(over, key=lambda key: (len(key), within(path, key)))]  # a tie: the rule in the path's own case
+    level = rules[max(over, key=lambda key: len(fold(key)))]  # the nearest, as folded; rule_problems stops a tie
     found = {"path": path, "level": level, "cleared": True, "why": f"its level is {level}"}
     if level.casefold() == "public":
         return found
@@ -1659,7 +1668,7 @@ def cmd_tier(args) -> int:
     if project is None:
         return 2
     config, stops = read_config(project)
-    stops = stops + rule_problems(config)
+    stops = stops + rule_problems(config, project)
     if stops:
         return say(stops, "stop")
     facts = pairs(args.fact, "--fact")
@@ -1698,8 +1707,8 @@ def cmd_tier(args) -> int:
         return 2
     # A folder that is read is read with every file in it, so each rule below it is checked too, in any case (#224, #277).
     places, rules = [] if reads == ["none"] else [data_path(project, r) for r in reads], rule_paths(project, config)
-    places += sorted({key for place in places for key in rules if key != place and within(
-        key.casefold(), place.casefold())} - set(places))
+    places += sorted({key for place in places for key in rules if fold(key) != fold(place) and within(
+        fold(key), fold(place))} - set(places))
     data = [clearance(project, config, place, args.agent) for place in places]
     decisions = data_decisions(project)
     for d in data:
@@ -1769,10 +1778,10 @@ def listed(project: Path, cell: str):
 
 
 def covers(names, path: str) -> bool:
-    """True when a path is one of the names, is under one that is a folder, or fits one that is a pattern, in any case on
-    every system: macOS and Windows find a file whatever its case (#277)."""
-    path = path.casefold()
-    return any(within(path, name.casefold()) or fnmatch.fnmatchcase(path, name.casefold()) for name in names)
+    """True when a path is one of the names, is under one that is a folder, or fits one that is a pattern, as written
+    or folded, on every system: macOS and Windows find a file whatever its case (#277)."""
+    return any(within(fold(path), fold(name)) or fnmatch.fnmatchcase(path, name) or fnmatch.fnmatchcase(
+        fold(path), fold(name)) for name in names)
 
 
 def new_files(project: Path):
@@ -3258,7 +3267,7 @@ def planned_setup(project: Path, args):
                 raise ValueError("not a JSON object")
         except (OSError, ValueError) as error:
             return [], [f".cg-docs/config.json is unreadable ({error}); fix it, then run setup again"]
-    shape = rule_problems(config)
+    shape = rule_problems(config, project)
     if shape:
         return [], [f"{line}; fix it, then run setup again" for line in shape]
     if not names and not config.get("packs"):
