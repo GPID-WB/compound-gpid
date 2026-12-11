@@ -476,13 +476,17 @@ def test_tier_clears_a_data_file_only_from_the_recorded_rules(env):
     assert data("data/raw/codebook.csv")[0] is True  # the rule for the file wins over its folder's
     assert data("data/clean/pov.dta", agent="Codex") == (False, "its level is Official Use Only, and no level is recorded for Codex")
     assert data(str(env["project"] / "data" / "clean" / "pov.dta"))[0] is True
+    assert data(str(env["project"]).upper() + "/data/clean/pov.dta")[0] is True  # the project in other capitals (#277)
     assert data("../elsewhere/survey.csv")[0] is False
     env["config"](**{**RULES, "data": {**RULES["data"], "Data/Secret.csv": "Confidential"}})  # in any case (#277)
     assert data("data/secret.csv") == data("data/raw/hh.dta")
-    out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "data", "--agent", "Claude Code")[1]
-    assert "Data/Secret.csv=Confidential: not cleared" in out, out
-    # Two rules for one path in other capitals: the rule in the path's own case wins, as before #277.
-    env["config"](**{"data": {"D.csv": "Public", "d.csv": "Internal"}, "approved-tools": {"Codex": "Restricted"}})
+    reads = ["--reads", "data", "--reads", "INST/extdata/survey.csv"]  # a file read in other capitals is read once
+    out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", *reads, "--agent", "Claude Code")[1]
+    assert "Data/Secret.csv=Confidential: not cleared" in out and out.count("survey.csv=") == 1, out
+    env["config"](data={"data": "Public", "DATA": "Confidential"})  # one path in two spellings is a stop (#277)
+    code, out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "none")
+    assert code == 1 and "stop: .cg-docs/config.json data names one path twice, as data and DATA; keep one" in out, out
+    env["config"](**{"data": {"d.csv": "Internal"}, "approved-tools": {"Codex": "Restricted"}})
     assert data("d.csv", agent="Codex") == (False, "its level is Internal, and classification-levels does not rank it "
                                                    "against what Codex may read (Restricted)")
     code, out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "d.csv", "--reads", "x.csv", "--agent", "Codex")

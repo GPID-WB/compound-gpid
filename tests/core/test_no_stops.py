@@ -51,7 +51,9 @@ def test_check_push_finds_each_data_suffix(env, suffix):
 def test_check_push_and_covers_find_a_file_the_data_rules_name_in_any_case(env, name):
     code, out = pushed(env, name, "no suffix\n")
     assert code == 1 and f"{name}: data rule" in out, out
-    assert all(load_cg().covers(["data", "a/b.csv", "out/*.csv"], p) for p in ("DATA/x.csv", "A/B.csv", "OUT/t.CSV"))
+    pairs = [("data", "DATA/x.csv"), ("a/b.csv", "A/B.csv"), ("out/*.csv", "OUT/t.CSV"), ("Data", "data/x.csv"),
+             ("OUT/*.CSV", "out/t.csv"), ("[!a-z]*.csv", "X.csv"), ("données", "données/x.csv")]  # NFC, NFD
+    assert all(load_cg().covers([rule], path) for rule, path in pairs), pairs
 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
