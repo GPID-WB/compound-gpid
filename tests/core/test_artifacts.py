@@ -477,6 +477,10 @@ def test_tier_clears_a_data_file_only_from_the_recorded_rules(env):
     assert data("data/clean/pov.dta", agent="Codex") == (False, "its level is Official Use Only, and no level is recorded for Codex")
     assert data(str(env["project"] / "data" / "clean" / "pov.dta"))[0] is True
     assert data("../elsewhere/survey.csv")[0] is False
+    env["config"](**{**RULES, "data": {**RULES["data"], "Data/Secret.csv": "Confidential"}})  # in any case (#277)
+    assert data("data/secret.csv") == data("data/raw/hh.dta")
+    out = env["cg"]("tier", *ALL_NO, "--touches", "a.R", "--reads", "data", "--agent", "Claude Code")[1]
+    assert "Data/Secret.csv=Confidential: not cleared" in out, out
     env["config"](**{"data": {"d.csv": "Internal"}, "approved-tools": {"Codex": "Restricted"}})
     assert data("d.csv", agent="Codex") == (False, "its level is Internal, and classification-levels does not rank it "
                                                    "against what Codex may read (Restricted)")

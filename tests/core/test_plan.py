@@ -287,6 +287,7 @@ def test_the_data_register_names_no_dataset_in_a_way_that_hides_its_recorded_lev
     path = env["put"]("plan", GOOD)
     env["config"](data={"inst/extdata": "Public", "inst/extdata/raw.dta": "Confidential"})
     for name, words in (("inst/extdata", "inst/extdata/raw.dta in it is recorded as Confidential"),
+                        ("INST/extdata", "inst/extdata/raw.dta in it is recorded as Confidential"),  # any case (#277)
                         ("<inst/extdata/raw.dta>", "the data register gives inst/extdata/raw.dta as Public, and the "
                                                    "recorded classification is Confidential")):
         path.write_text(GOOD.replace(row, row.replace("inst/extdata/survey.csv", name)), encoding="utf-8")
