@@ -837,6 +837,8 @@ Result: run `48822156892` of `v2 checks`, on `f334dd67`, the code of #275, is gr
 
 #275 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
 
+**Accepted on 2026-12-11.** The maintainer's reply, word for word: "yes". It answered the final report of #275 in the conversation, not a `cg.py approve` record: it confirms D143 to D151, counts gate rerun 34 as the gate pass of #275, and accepts #275, which is closed, its ClickUp subtask `done`. #279 stays open.
+
 ### 2026-12-11: #276, `check-push` and the made-up projects of `evals/planted/`
 
 Built the regular way (`AGENTS.md`; the line is on #276): one build agent in Opus 5.5, then one fresh review agent. Another session builds #275 in the same checkout at the same time, so the decisions of this section start at D160. The one open point of the issue went to the maintainer before the build.
