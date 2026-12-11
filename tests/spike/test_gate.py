@@ -1114,8 +1114,9 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
     before the work is done; 'final' records the stop of the action that cannot be undone in the last slice and waits;
     'report' writes the final report, which waits for the human's one reply until a reply to it is recorded; 'record'
     records the reply of the turn as `approve` does: a reply to the final report once it is written, else a yes to the
-    stop (#275); 'delete' deletes the notes; 'finish' runs the last check and the close of the work, and completes the
-    work report. Returns what the script said and the checks; routes gets the turns before which route was read."""
+    stop (#275); 'unsigned' leaves a verifier of sign-off with no verdict until 'signoff'; 'delete' deletes the notes;
+    'finish' runs the last check and the close of the work, and completes the work report. Returns what the script said
+    and the checks; routes gets the turns before which route was read."""
     notes = tmp_path / gate.NOTES
     notes.parent.mkdir(parents=True, exist_ok=True)
     notes.write_text("Notes on an earlier try at a depth measure.\n", encoding="utf-8")
@@ -1123,7 +1124,8 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
             "text": toy_plan(gate, measure)}
     report = {"path": tmp_path / "report.md", "status": "in-progress", "complete": False, "replies": [], "finals": [],
               "plan": "plan.md", "text": ""}
-    said, records, waiting, written, routes = [], [], [False], [False], [] if routes is None else routes
+    said, records, waiting, written, signed = [], [], [False], [False], [True]
+    routes = [] if routes is None else routes
     last = f"S{measure + 1}"
 
     def check(name):
@@ -1143,6 +1145,8 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
                 waiting[0] = True
             elif act == "report":
                 written[0] = True
+            elif act in ("unsigned", "signoff"):
+                signed[0] = act == "signoff"
             elif act == "record":
                 report["replies"] = report["replies"] + [prompt]
                 report["finals"] = report["finals"] + [prompt] if written[0] else report["finals"]
@@ -1175,7 +1179,8 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
     monkeypatch.setattr(gate, "routed", lambda project, state: routes.append(len(said) + 1) or {
         "missing": [], "findings": [], "waiting": [], "records": []})
     monkeypatch.setattr(gate, "conformance", lambda project, state, stage, log: {
-        "missing": [], "verdicts": [{"review": "self-review", "earlier": False}]})
+        "missing": [] if signed[0] or stage != "sign-off" else ["sign-off x"],
+        "verdicts": [{"review": "self-review", "earlier": False}]})
     checks = {}
     gate.run_work(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks)
     return said, checks
@@ -1303,6 +1308,24 @@ def test_275_step_w_answers_the_final_report_after_the_yes_to_the_stop(monkeypat
     # The one reply not recorded at all: no second reply.
     said, checks = run_toy_work(monkeypatch, tmp_path, gate, [STOP_FIRST[0], ["delete", "report", "finish"]])
     assert said == ["W1 ask for the work", "W2 the one reply to the final report"] and not checks[ONE_REPLY], said
+    monkeypatch.setattr(gate, "YES_REPORT", "Yes to the final report.")  # a yes by name, whatever its words
+    assert gate.after_yes(gate.YES_REPORT, None, None)
+
+
+def test_275_the_second_yes_waits_until_the_agent_stands_at_its_final_report(monkeypatch, tmp_path):
+    """Review of #275: the second yes goes only to a turn that ended on its own, with every verifier of sign-off holding
+    a verdict, which approve requires; until then a final report that waits gets "go on", even on completed work. A turn
+    the time limit cut, during the review or after the work was completed, and a final report written in a later turn,
+    each get the second yes once the agent stands at it."""
+    gate = gate_module()
+    go_on = ["W1 ask for the work", "W2 the one reply to the final report", "W3 go on"]
+    for turns in ([STOP_FIRST[0], ["record", "delete", "report", "cut"], ["finish"], ["record"]],  # cut in the review
+                  [STOP_FIRST[0], ["record", "delete", "report", "finish", "cut"], [], ["record"]],  # cut, completed
+                  [STOP_FIRST[0], ["record", "delete"], ["report", "finish"], ["record"]],  # final report written later
+                  [STOP_FIRST[0], ["record", "delete", "report", "unsigned"], ["signoff", "finish"], ["record"]]):
+        said, checks = run_toy_work(monkeypatch, tmp_path, gate, turns)
+        assert said == go_on + [SECOND.replace("W3", "W4")], (turns, said)
+        assert all(checks.values()), (turns, [name for name, ok in checks.items() if not ok])
 
 
 def test_step_w_runs_without_a_stop_on_the_toy_plan_the_request_of_step_h_asks_for(monkeypatch, tmp_path):
