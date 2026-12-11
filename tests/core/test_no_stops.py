@@ -22,10 +22,11 @@ EMAIL, TOKEN = "planted.person" + "@example.org", "ghp_" + "A1b2C3d4e5" * 4
 RULED = "survey/households.txt"
 
 
-def pushed(env, name, text):
-    """A repository whose branch base holds one file, and one commit that adds name to it."""
+def pushed(env, name, text, made=("planted",)):
+    """A repository whose branch base holds one file, and one commit that adds name to it; planted/ is made-up."""
     project = env["project"]
-    env["config"](data={RULED: "Confidential", "inst/extdata/survey.csv": "Public"})  # the second for the plan
+    env["config"](**{"data": {RULED: "Confidential", "inst/extdata/survey.csv": "Public", "planted": "Public"},
+                     "made-up": made})  # the second for the plan; the third as this repository's evals/planted (#276)
     (project / "README.md").write_text("start\n")
     git(project, "init", "-q")
     git(project, "add", "-A")
@@ -51,12 +52,23 @@ def test_check_push_finds_a_file_the_data_rules_name(env):
 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
-@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", pytest.param('notes/a "b\\c\td.md', marks=(
-    pytest.mark.skipif(os.name == "nt", reason="Windows refuses a quote or a tab in a file name")))])
+@pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", "planted/notes.md", pytest.param(
+    'notes/a "b\\c\td.md', marks=pytest.mark.skipif(os.name == "nt", reason="Windows refuses a quote or a tab in a file name"))])
 def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line, name):
     code, out = pushed(env, name, f"one\n{line}\n")
     assert code == 1 and f"{name}:2: {kind}" in out, out
     assert EMAIL not in out and TOKEN not in out and "ghp_" not in out
+
+
+@pytest.mark.parametrize("name, text, made, finding", [
+    ("planted/a.csv", "9" * 9_999, ["planted"], None), ("planted/notes.md", "one\n", ["planted"], None),
+    ("planted/b.csv", "9" * 10_000, ["planted"], "planted/b.csv: data suffix"),
+    ("planted/notes.md", "one\n", {"planted": "Public"}, "planted/notes.md: data rule")])
+def test_check_push_lets_a_small_made_up_file_through(env, name, text, made, finding):
+    """Under a path the config lists as made-up (#276, D160), no data rule, nor a data suffix under 10,000 bytes; a
+    "made-up" that is no list of text is ignored. The test above searches the lines of a made-up file."""
+    code, out = pushed(env, name, text, made)
+    assert code == bool(finding) and (finding or "ok: 1 files") in out, out
 
 
 def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no_branch_to_compare_with(env):
