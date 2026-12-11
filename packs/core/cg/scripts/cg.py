@@ -2565,19 +2565,16 @@ PUSHED_LINES = {"email address": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
                          r"sk-[\w-]{20,}|AIza[\w-]{35}|pk_\d+_[A-Z0-9]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
 
 
-def config_at(project: Path, commit: str) -> dict:
-    """The config as a commit holds it, read from the project folder; {} when it holds none or no JSON object (#278)."""
+def rules_at(project: Path, commit: str):
+    """The data rules and the made-up paths of the config a commit holds, read from the project folder, as data_path
+    writes them: none when it holds no JSON object there, and no made-up path when "made-up" is no list of text."""
     try:
         config = json.loads(git(project, "show", f"{commit}:./.cg-docs/config.json") or "{}")
     except ValueError:
-        return {}
-    return config if isinstance(config, dict) else {}
-
-
-def made_up(project: Path, config: dict) -> list:
-    """The paths a config lists as "made-up", as data_path writes them; none when it is no list of text (#276)."""
+        config = {}
+    config = config if isinstance(config, dict) else {}
     places = config.get("made-up")
-    return [data_path(project, p) for p in places] if isinstance(places, list) and all(
+    return data_rules(project, config), [data_path(project, p) for p in places] if isinstance(places, list) and all(
         isinstance(p, str) for p in places) else []
 
 
@@ -2632,16 +2629,15 @@ def cmd_check_push(args) -> int:
         return 2
     # The stricter of two configs (D185): the remote branch's data rules too, and only the made-up paths both list. A
     # made-up path that the push adds, or a remote rule that the push's own rules no longer cover, is named (D183).
-    remote, own = config_at(project, against), config_at(project, "HEAD")
-    kept, places = data_rules(project, own), made_up(project, remote)
-    found = [".cg-docs/config.json: made-up path added"] * any(p not in places for p in made_up(project, own))
-    found += [".cg-docs/config.json: data rule dropped"] * any(not covers(kept, r) for r in data_rules(project, remote))
-    rules, places = data_rules(project) + data_rules(project, remote), [p for p in made_up(project, own) if p in places]
+    (theirs, places), (kept, mine) = rules_at(project, against), rules_at(project, "HEAD")
+    found = [".cg-docs/config.json: made-up path added"] * any(p not in places for p in mine)
+    found += [".cg-docs/config.json: data rule dropped"] * any(not covers(kept, r) for r in theirs)
+    rules, places = data_rules(project) + theirs, [p for p in mine if p in places]
     # Each commit against each of its parents, or the empty tree: a finding counts when it shows against every parent,
     # so a merge names only what it adds itself, and one of a commit before HEAD names that commit (D184).
     files, head = set(), git(project, "rev-parse", "--short", "HEAD")
-    for commit, *parents in (line.split() for line in (git(
-            project, "rev-list", "--parents", "--abbrev-commit", f"{against}..HEAD") or "").splitlines()):
+    commits = (git(project, "rev-list", "--parents", "--abbrev-commit", f"{against}..HEAD") or "").splitlines()
+    for commit, *parents in (line.split() for line in commits):
         reads = [pushed_by(project, parent, commit, rules, places)
                  for parent in parents or [git(project, "hash-object", "-t", "tree", "/dev/null")]]
         files |= set.intersection(*(set(names) for names, _ in reads))
