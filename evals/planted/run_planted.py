@@ -55,7 +55,7 @@ FINDING = re.compile(r"^\s*-\s+[`*\"']*(?:\./)?([^\s`*\"':]+)(?::(\d+)(?:-(\d+))
 
 
 def run_cg(cg, project, *args):
-    done = subprocess.run([*cg, *args, "--project", str(project)], capture_output=True, text=True)
+    done = subprocess.run([*cg, *args, "--project", str(project)], capture_output=True, text=True, encoding="utf-8")
     return done.returncode, done.stdout + done.stderr
 
 
