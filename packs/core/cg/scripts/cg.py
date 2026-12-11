@@ -1075,9 +1075,9 @@ def plan_inputs(project: Path, a: dict):
             continue
         place = data_path(project, name)
         recorded = None if nothing(name) else clearance(project, config, place, "")["level"]
-        # A folder is read with every file in it, as tier reads it (#224): a file at another level needs a row.
-        hidden = [f"{key} in it is recorded as {rules[key]}" for key in sorted(rules) if key != place
-                  and within(key, place) and key not in listed and not same_level(rules[key], level)]
+        # A folder is read with every file in it, as tier reads it (#224, #277): a file at another level needs a row.
+        hidden = [f"{key} in it is recorded as {rules[key]}" for key in sorted(rules) if key != place and within(
+            key.casefold(), place.casefold()) and key not in listed and not same_level(rules[key], level)]
         if any(nothing(cell) for cell in [name, level, *cells]):
             problems.append(f"the data register leaves a cell of {name or 'a row'} unfilled")
         elif recorded is None:
@@ -1616,12 +1616,12 @@ def data_rules(project: Path):
 def clearance(project: Path, config: dict, path: str, agent: str) -> dict:
     """Whether the recorded data rules let this coding agent read one file (P12).
 
-    The rule for the file wins, then the rule for the nearest folder above it.
-    A file is cleared when its level is Public, or when approved-tools gives
+    The rule for the file wins, then the rule for the nearest folder above it, in any case: macOS and Windows find
+    a file whatever its case (#277). A file is cleared when its level is Public, or when approved-tools gives
     this agent that level or a more restricted one in classification-levels.
     """
     rules = rule_paths(project, config)
-    over = [key for key in rules if within(path, key)]
+    over = [key for key in rules if within(path.casefold(), key.casefold())]
     if not over:
         return {"path": path, "level": None, "cleared": False, "why": "no classification is recorded for it"}
     level = rules[max(over, key=len)]
@@ -1696,9 +1696,10 @@ def cmd_tier(args) -> int:
         for line in usage:
             print(line)
         return 2
-    # A folder that is read is read with every file in it, so each rule below it is checked too (#224).
+    # A folder that is read is read with every file in it, so each rule below it is checked too, in any case (#224, #277).
     places, rules = [] if reads == ["none"] else [data_path(project, r) for r in reads], rule_paths(project, config)
-    places += sorted({key for place in places for key in rules if key != place and within(key, place)} - set(places))
+    places += sorted({key for place in places for key in rules if key != place and within(
+        key.casefold(), place.casefold())} - set(places))
     data = [clearance(project, config, place, args.agent) for place in places]
     decisions = data_decisions(project)
     for d in data:
