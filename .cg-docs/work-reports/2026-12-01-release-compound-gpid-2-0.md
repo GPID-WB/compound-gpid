@@ -804,3 +804,5 @@ A fresh review of `2cee0263..e6576cec`, already pushed to `origin/v2`, found ten
 Result: run `48668328326` of `v2 checks`, on the commit of D142, is green on all six jobs. The run of the first push, `48664442239`, is green too, after a rerun of its macOS job on Python 3.9, which GitHub had cancelled before any step for want of a runner. One review round, as the brief asked; every finding of it is fixed or, for D136, sent to #277.
 
 #274 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
+
+**Accepted on 2026-12-11.** The maintainer's reply, word for word: "yes". It answered the final report of #274 in the conversation, not a `cg.py approve` record: it confirms D132 to D142 and accepts #274, which is closed, its ClickUp subtask `done`.
