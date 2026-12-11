@@ -903,3 +903,14 @@ Result: run `48839059475` of `v2 checks`, on `3d70d15c`, after the commits of D1
 #277 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
 
 **Accepted on 2026-12-11.** The maintainer's reply, word for word: "yes to 276 and yes to 277." It answered the final report of #277 in the conversation, not a `cg.py approve` record: it confirms D171 to D181, D177 reversing D175, and accepts #277, which is closed, its ClickUp subtask `done`.
+
+### 2026-12-11: #278, `check-push` reads each commit of a push and the remote branch's config
+
+Built the regular way (`AGENTS.md`; the line is on #278): one build agent in Opus 5.5, then one fresh review agent. The decisions of this section are D182 to D199; D200 onward is kept for a session on #279. Two points stayed open after reading the code, and went to the maintainer before the build.
+
+| ID | What | Options and why | Undo |
+|----|------|-----------------|------|
+| D182 | The maintainer's decision: a file stored as a git-lfs pointer is not made-up, as a file that git reads as binary (D166). `check-push` names it as before #276, at any size. Box 2 of the issue is met more strictly than it is worded | git holds only the pointer, so `check-push` cannot search the lines of the real file, which the push uploads. Put to the maintainer in three options: not made-up (recommended, chosen), the least code; the size the pointer gives, the issue's way, which lets a small made-up `.csv` through with its lines never searched, the leak that D166 closed for binary files; or the size and the real file read from the local git-lfs store, the most code, which fails when the real file is not on the machine. The cost: in a project that keeps its planted data files in git-lfs, each push that changes one waits for the human's yes | `git revert` |
+| D183 | The maintainer's decision: a push that adds a made-up path or drops a data rule is itself named, so it waits for the human's yes once, also when it carries no file | Holding a push to the stricter of the two configs (D185) meets box 3, and leaves one route: a first push that changes only the config passes, and a second one adds the files, now exempt. Put to the maintainer in two options: name the change (recommended, chosen), about three lines; or only the box, with the route written as a limit. The cost: taking old data rules out of the config also waits for a yes | `git revert` |
+
+The maintainer's reply: the recommended option of each, chosen in the conversation on 2026-12-11.
