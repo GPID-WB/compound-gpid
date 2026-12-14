@@ -67,10 +67,10 @@ def test_check_push_and_covers_find_a_file_the_data_rules_name_in_any_case(env, 
 
 @pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
 @pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", "planted/notes.md", "planted/a.csv",
-                                  pytest.param('notes/a "b\\c\td\ne.md', marks=pytest.mark.skipif(os.name == "nt",
+                                  pytest.param('notes/a "b\\c\td\ne\ff.md', marks=pytest.mark.skipif(os.name == "nt",
                                       reason="Windows refuses a quote, a tab or a line break in a file name"))])
 def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line, name):
-    code, out = pushed(env, name, f"one\n{line}\n")  # a line break in a name prints as \n, on one line (#280)
+    code, out = pushed(env, name, f"one\n{line}\n")  # a line feed in a name prints as \n, a form feed as it is (#280)
     assert code == 1 and f"{name}:2: {kind}".replace("\n", "\\n") in out, out
     assert EMAIL not in out and TOKEN not in out and "ghp_" not in out
 
@@ -166,21 +166,34 @@ def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no
 
 
 @pytest.mark.parametrize("text, later, finding", [(json.dumps({"by": EMAIL, "note": TOKEN}), [], ["1: token"]), (
-    f"{TOKEN}\n{EMAIL}\n", [(RECORD, json.dumps({"by": EMAIL}))], ["1: token", "2: email address"])])
+    f"{TOKEN}\n{EMAIL}\n", [(RECORD, json.dumps({"by": EMAIL}))], ["1: token", "2: email address"]),
+    pytest.param("€" * 2700 + f"\0\n{TOKEN}\n", [], ["2: token"], id="a NUL past byte 8,000, text to git")])
 def test_check_push_reads_an_approval_record_from_the_commit_and_names_a_token_in_it(env, text, later, finding):
     """A file under .cg-docs/approvals/ that the commit holds as a JSON object is a record: its address is let through
-    and a token named; one the commit holds as plain text is searched in full, whatever the working tree holds (#280)."""
+    and a token named; one the commit holds as plain text is searched in full, whatever the working tree holds (#280),
+    and as git reads text, by bytes (review finding 5)."""
     code, out = pushed(env, RECORD, text, ("planted",), *later)
     assert code == 1 and re.sub(r" \(commit [0-9a-f]{7}\)", "", out) == "".join(f"{RECORD}:{f}\n" for f in finding), out
 
 
 def test_check_push_matches_the_names_of_a_project_in_a_subfolder_of_its_repository(env):
     """The data rules, the made-up paths and the approval records match a name from the project folder, and git and the
-    output give it from the root; a file outside the project keeps the checks of its suffix and its lines (#280)."""
-    code, out = pushed(env, RULED, "1\n", ("planted",), (RECORD, json.dumps({"by": EMAIL})), ("planted/a.csv", "1,2\n"),
-                       ("../out.csv", "1,2\n"), config(**{"made-up": ["planted", "x"]}), ("../n.md", EMAIL), top=True)
-    assert code == 1 and re.sub(r" \(commit [0-9a-f]{7}\)", "", out) == "project/.cg-docs/config.json: made-up path added\n" \
-        "n.md:1: email address\nout.csv: data suffix\nproject/survey/households.txt: data rule\n", out
+    output give it from the root, whatever diff.relative says; a data rule reaches outside the project (../data), while
+    a made-up path or a record does not, nor into a twin folder in other capitals (#280; review findings 3, 6 and 7)."""
+    root = env["project"].parent
+    pushed(env, RULED, "1\n", ("planted",), (RECORD, json.dumps({"by": EMAIL})), ("planted/a.csv", "1,2\n"),
+           ("../planted/b.csv", "1,2\n"), config(data={**RULES, "../data": "Confidential"}, **{"made-up": ["planted", "x"]}),
+           ("../.cg-docs/approvals/y.json", json.dumps({"by": EMAIL})), ("../data/h.txt", "1\n"), top=True)
+    git(root, "read-tree", "--prefix=PROJECT/", "HEAD:project")  # git alone holds both: macOS and Windows hold one
+    git(root, "commit", "-q", "-m", "a twin of project/ in other capitals")
+    git(root, "config", "diff.relative", "true")
+    code, out = env["cg"]("check-push", "--against", "base")
+    assert code == 1 and re.sub(r" \(commit [0-9a-f]{7}\)", "", out).splitlines() == [
+        "project/.cg-docs/config.json: made-up path added", "PROJECT/planted/a.csv: data suffix",
+        "PROJECT/planted/a.csv: data rule", "PROJECT/survey/households.txt: data rule",
+        "PROJECT/.cg-docs/approvals/x.json:1: email address", "data/h.txt: data rule",
+        ".cg-docs/approvals/y.json:1: email address", "planted/b.csv: data suffix",
+        "project/survey/households.txt: data rule"], out
 
 
 # ---------------------------------------------------------------- one list of what cannot be undone (R70, R71)
