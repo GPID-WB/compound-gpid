@@ -2589,26 +2589,28 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     diff = ("-c", "diff.relative=false", "diff")  # names from the root of the repository, whatever the git config says
     names = [n for n in (git(project, *diff, "-z", "--name-only", "--no-renames", "--diff-filter=d", parent, commit)
                          or "").split("\0") if n]
-    # The data rules, the made-up paths and the approval records match a name from the project folder, prefix taken off
-    # in any case, as macOS and Windows find a folder (#277), so none of them matches a file outside the project (#280).
-    own = {n: n[len(prefix):] for n in names if fold(n[:len(prefix)]) == fold(prefix)}
-    ruled = {n for n, o in own.items() if covers(rules, o)}
-    records = {n for n, o in own.items() if re.fullmatch(r"\.cg-docs/approvals/[^/]+\.json", o)}
+    # The data rules match each name from the project folder, the prefix taken off in any case, as macOS and Windows
+    # find a folder (#277), and a file outside the project too, as ../data/x (review finding 3). The made-up paths and
+    # the approval records match only a file inside the project, the prefix in its own case, the strict side (D170).
+    rel = {n: n[len(prefix):] if fold(n[:len(prefix)]) == fold(prefix) else posixpath.relpath(n, prefix) for n in names}
+    own = {n: rel[n] for n in names if n.startswith(prefix)}
+    ruled = {n for n in names if covers(rules, rel[n])}
+    records = {n for n, o in own.items() if re.fullmatch(r"\.cg-docs/approvals/[^/]+\.json", o) and json_object(
+        git(project, "cat-file", "blob", f"{commit}:{n}") or "")}  # read from the commit, never the working tree
     # Made-up when the nearest path over a file is a made-up path, not a data rule (a tie is one path: made-up, D160);
     # never under the root (""), nor a file whose own blob in the commit is binary, a NUL in its first 8,000 characters
     # as git tests it, whose bytes are never searched (#276; #278, review finding 1), nor a git-lfs pointer, whose real
     # file the push uploads (D182). A data rule matches in any case, through covers, and a made-up path in its own case
-    # only, the strict side (#277, D170). A blob is read when the file may be made-up or an approval record, or when git
-    # reads it as binary on either side of the pair and nothing names it anyway.
+    # only, the strict side (#277, D170). A blob is read when the file may be made-up, or when git reads it as binary on
+    # either side of the pair and nothing names it anyway.
     made = {n for n, o in own.items() if max((len(p) for p in places if p and within(o, p)), default=-1) >= max(
         (len(r) for r in rules if covers([r], o)), default=0)}
     pair = {r[4:] for r in (git(project, *diff, "-z", "--numstat", "--no-renames", "--no-textconv", parent, commit)
                             or "").split("\0") if r[:4] == "-\t-\t"}
-    blobs = {n: git(project, "cat-file", "blob", f"{commit}:{n}") or "" for n in made | records | {
+    blobs = {n: git(project, "cat-file", "blob", f"{commit}:{n}") or "" for n in made | {
         n for n in pair if not n.lower().endswith(DATA_SUFFIXES) and n not in ruled}}
     binary = {n for n, blob in blobs.items() if "\0" in blob[:8000]}
     made = {n for n in made - binary if not blobs[n].startswith(LFS_POINTER)}
-    records = {n for n in records if json_object(blobs[n])}  # a JSON object in the commit, never in the working tree
     found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES) and not (
         n in made and int(git(project, "cat-file", "-s", f"{commit}:{n}") or MADE_UP_BYTES) < MADE_UP_BYTES)]
     found += [f"{n}: data rule" for n in names if n not in made and n in ruled]
@@ -2642,11 +2644,11 @@ def cmd_check_push(args) -> int:
     lists as "made-up", that the commit holds as text and not as a git-lfs pointer, and that no nearer data rule covers,
     is no data rule, nor a data suffix while the commit holds it under MADE_UP_BYTES, and its lines are searched. The
     push is held to the remote branch's config too, and one that adds a made-up path or drops a data rule is named. The
-    data rules, the made-up paths and the approval records match a name from the project folder, which may be a
-    subfolder of the repository, and none matches a file outside it (#280). A record is a file under .cg-docs/approvals/
-    that the commit holds as a JSON object: it names the approver by design, so an address in it is no finding, and a
-    token is. It prints where, a file named from the root of the repository, and of what kind, one finding a line,
-    never the text."""
+    data rules match a name from the project folder, which may be a subfolder of the repository, a file outside it too
+    (../data/x); the made-up paths and the approval records match only a file inside it (#280). A record is a file under
+    .cg-docs/approvals/ that the commit holds as a JSON object: it names the approver by design, so an address in it is
+    no finding, and a token is. It prints where, a file named from the root of the repository, and of what kind, one
+    finding a line, never the text of a line."""
     project = project_from(args.project)
     if project is None:
         return 2
@@ -2675,8 +2677,8 @@ def cmd_check_push(args) -> int:
         files |= set.intersection(*(set(names) for names, _ in reads))
         found += [f + f" (commit {commit[:7]})" * (commit != head) for f in reads[0][1] if all(
             f in other for _, other in reads[1:])]
-    # One finding a line, whatever a file name holds: each line break in it, as Python reads one, prints as \n (#280).
-    print("\n".join("\\n".join(f.splitlines()) for f in dict.fromkeys(found))
+    # One finding a line: a carriage return or a line feed in a file name prints as \r or \n, the rest as it is (#280).
+    print("\n".join(f.replace("\r", "\\r").replace("\n", "\\n") for f in dict.fromkeys(found))
           or f"ok: {len(files)} files the push adds, none of data, no address, no token")
     return 1 if found else 0
 
