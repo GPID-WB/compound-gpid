@@ -781,7 +781,7 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
         "core": core["version"] if core else None,
         "phase": phase,
         "reason": "no .cg-docs/config.json" if config is None else ".cg-docs/config.json found",
-        "active": open_ones[0]["path"] if open_ones else None,
+        "active": next((a["path"] for a in open_ones if a["type"] != "solution"), None),  # a lesson is no work (R7)
         "open-artifacts": len(open_ones),
         "waiting-on-human": waiting,
         # A decided intent is closed, so nothing above shows it: name each one no plan is built on yet.
@@ -1208,35 +1208,50 @@ def intent_problems(body: str):
     return problems + asked_problems(decisions, "decision")
 
 
+def one_way(path) -> str:
+    """A path as a lesson cites it, read one way: slashes, and no `.` or `..` (review of #234, R3)."""
+    return posixpath.normpath(str(path).replace("\\", "/")) if path else ""
+
+
+def judged(a: dict):
+    """The reason a lesson gives after "By judgement" at the start of its `## Enforced by`; None when it starts so not."""
+    found = re.match(r"by judge?ment\b\W*(.*)", bare(section(a["body"], "## Enforced by")), re.S)
+    return found.group(1) if found else None
+
+
 def enforced_by(a: dict):
     """What enforces a lesson (P9, #234): None when its `## Enforced by` begins "By judgement", else each name in
     backticks that could be a path, the file of its check among them."""
-    text = section(a["body"], "## Enforced by")
-    return None if re.match(r"by judge?ment\b", bare(text)) else [
-        name for name in re.findall(r"`([\w./-]+)`", text) if not name.startswith("-")]
+    return None if judged(a) is not None else [name for name in re.findall(r"`([\w./-]+)`", section(
+        a["body"], "## Enforced by")) if not name.startswith("-")]
 
 
-def lesson_problems(project: Path, a: dict, named: bool):
+def lesson_problems(project: Path, a: dict, held: bool, named: bool):
     """What keeps a lesson from being kept (P9): it names the work report that fixed the mistake; "By judgement" says
-    why no check can catch it; else it cites under `evidence` two records of one command of that work, the earlier
-    failed and the later passed (D244), and, with named, `## Enforced by` names the file of the check."""
-    report, cited, files = str(a["fields"].get("work-report") or ""), a["fields"].get("evidence") or [], enforced_by(a)
+    why no check can catch it, in three words or more that a placeholder is not (review of #234, R5); else, with held,
+    it cites under `evidence` two records of one command from that work's folder of records, the earlier failed and the
+    later passed (D244), read in the order they ran, by their names (R3); and, with named, `## Enforced by` names the
+    file of the check. A draft waits for its pair and its check with no warning (R7)."""
+    report, cited, reason = one_way(a["fields"].get("work-report")), a["fields"].get("evidence") or [], judged(a)
     at = artifact_at(project, report) if report else None
     problems = [] if at and at[1] == "work-report" else [
         "a lesson names under 'work-report' the work report of the work that fixed the mistake"]
-    if files is None:
-        return problems + ([] if re.match(r"by judge?ment\b\W*\w", bare(section(a["body"], "## Enforced by"))) else [
+    if reason is not None:
+        return problems + ([] if not nothing(reason) and len(re.findall(r"\w+", reason)) >= 3 else [
             "'By judgement' says why no check can catch the mistake"])
-    got = [record_at(project / c) if c.startswith(f".cg-docs/evidence/{Path(report).stem}/") else {}
-           for c in sorted([cited] if isinstance(cited, str) else cited)]
+    if not held:
+        return problems
+    paths = sorted((one_way(c) for c in ([cited] if isinstance(cited, str) else cited)), key=posixpath.basename)
+    got = [record_at(project / c) if posixpath.dirname(c) == f".cg-docs/evidence/{Path(report).stem}" and re.match(
+        r"\d{4}-", posixpath.basename(c)) else {} for c in paths]
     if not (len(got) == 2 and all(r.get("kind") == "check" and r.get("report") == report for r in got)
             and got[0].get("command-digest") == got[1].get("command-digest") and got[0].get("exit") not in (0, None)
             and got[0].get("verdict") == "not verified" and (got[1].get("exit"), got[1].get("verdict")) == (0, "verified")):
-        problems.append("a lesson enforced by a check cites under 'evidence' two records of one command of the work "
-                        "report it names, the earlier failed before the fix and the later passed after it (D244), as "
-                        "evidence --report lists them; with no such pair it stays a draft, or its '## Enforced by' begins "
-                        "'By judgement:' with why no check can catch the mistake")
-    return problems + ([] if not named or any((project / f).is_file() for f in files) else [
+        problems.append("a lesson enforced by a check cites under 'evidence', by their paths from the project root, two "
+                        "records of one command from the folder of records of the work report it names, the earlier "
+                        "failed before the fix and the later passed after it (D244); with no such pair it stays a "
+                        "draft, or its '## Enforced by' begins 'By judgement:' with why no check can catch the mistake")
+    return problems + ([] if not named or any((project / f).is_file() for f in enforced_by(a)) else [
         "'## Enforced by' names the file of the check in backticks, from the project root"])
 
 
@@ -1318,7 +1333,7 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
         (errors if approving or rests_on_yes else warnings).extend(intent_problems(a["body"]))
     if a["type"] == "solution" and not missing and a["status"] not in SETTLED and not unfilled("solution", a["body"]):
         (errors if approving or rests_on_yes else warnings).extend(  # after the yes, `lessons` names a moved file
-            lesson_problems(project, a, approving or a["status"] == "draft"))
+            lesson_problems(project, a, approving or rests_on_yes, approving))
     if rests_on_yes and not approving and not is_approved(project, a):
         errors.append(f"its status is {a['status']}, but no approval is recorded for the {a['type']} as it now "
                       f"reads; show the human the {a['type']}, and record their reply with approve")
@@ -1531,9 +1546,14 @@ def cmd_approve(args) -> int:
                        f"write the {kind} with new")
     else:
         refused += artifact_problems(project, plan, approving=True)[0]
-        if kind == "solution":  # the human keeps a lesson once its verifiers have spoken (D246)
-            refused += [f"the verifier {v['verifier']} has given no verdict on this lesson; run verifiers with "
-                        f"--stage compound first" for _, v, given in standing(project, plan, "compound") if not given]
+        for _, v, given in standing(project, plan, "compound") if kind == "solution" else []:  # once they have spoken
+            held = given or {}  # on its text (D251), and never over a P0 or a P1 of theirs (review of #234, R1)
+            said = [f.get("priority") for f in (held.get("findings") or []) + (held.get("unverified") or [])
+                    if isinstance(f, dict)]
+            refused += [f"the verifier {v['verifier']} has given no verdict on this lesson as it now reads; run "
+                        f"verifiers with --stage compound first"] if not given or given["earlier"] else [
+                f"the verifier {v['verifier']} holds a finding of {p} on this lesson: fix what it names and have the "
+                f"verifier check the lesson once more, or leave the lesson a draft" for p in ("P0", "P1") if p in said][:1]
         if plan["status"] not in takes:
             refused.append(f"its status is {plan['status']}; {article(kind)} takes an approval while it is "
                            f"{', '.join(takes[:-1])} or {takes[-1]}")
@@ -2792,9 +2812,11 @@ def cmd_claims(args) -> int:
 # ---------------------------------------------------------------- the rule table
 
 def words(*parts) -> set:
-    """The words of four letters or more of a title and its tags, caseless: what a near duplicate shares (P9, #234)."""
+    """The words of four letters or more of a title and its tags, caseless, but for a few that any lesson may use: what
+    a near duplicate shares (P9, #234; review of #234, R11)."""
     return set(re.findall(r"\w{4,}", fold(" ".join(str(p) for part in parts for p in ([part] if isinstance(
-        part, str) else part)))))
+        part, str) else part))))) - {"after", "before", "check", "checks", "from", "into", "must", "that", "this", "then",
+                                    "when", "where", "which", "while", "with"}
 
 
 def near(one: set, other: set) -> bool:
@@ -2827,8 +2849,11 @@ def cmd_lessons(args) -> int:
         state = "; ".join(f"{'changed' if (project / name).is_file() else 'gone'} since {commit}: {name}" for name in moved)
         print(f"| {a['path']} | {a['status']} | {'by judgement' if files is None else shown or 'no file named'} | "
               f"{state or ('no' if commit or files is None else 'not committed')} |")
+    linked = {(a["path"], one_way(s)) for a, _ in found for v in [a["fields"].get("supersedes")]  # a lesson and the
+              for s in ([v] if isinstance(v, str) else v if isinstance(v, list) else [])}  # one it replaced: no pair (R11)
     pairs = [f"near: {a['path']} and {b['path']}" for n, (a, x) in enumerate(found) for b, y in found[n + 1:]
-             if SCHEMA in (a["schema"], b["schema"]) and near(x, y)]
+             if SCHEMA in (a["schema"], b["schema"]) and near(x, y) and not {(a["path"], b["path"]), (
+                 b["path"], a["path"])} & linked]
     print("\n".join(pairs) or "near: none")
     return 1 if stale else 0
 
