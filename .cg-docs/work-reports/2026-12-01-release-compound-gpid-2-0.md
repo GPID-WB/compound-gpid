@@ -989,3 +989,5 @@ Result: run `49327466856` of `v2 checks`, on `bfb62e75`, the push of the four co
 #280 stays open, and its ClickUp subtask `in review`, until the maintainer accepts it.
 
 **Accepted on 2026-12-14.** The maintainer's reply, word for word: "Yes to 228". It answered the final report of #280 in the conversation, not a `cg.py approve` record. Since #228 is another issue, the session asked which one was meant, and the maintainer chose #280: the reply confirms D230 to D242 and accepts #280, which is closed, its ClickUp subtask `done`. #281 stays open.
+
+**#281 joins 2.0, decided on 2026-12-14.** The maintainer's reply, word for word: "281 joins 2.0". It answered the question whether #281 joins 2.0 or comes after it, asked with the recommendation to do it before the release and before the pilot (#243), since `check-push` is the last guard before data, an address or a token leaves a machine. #281 now carries the label `v2.0`, and its ClickUp subtask the tag `v2.0`. Its place in the order of the 2.0 work is not decided, and it has no slice and no date in the plan.
