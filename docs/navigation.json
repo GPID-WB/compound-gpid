@@ -6,15 +6,15 @@
       "description": "Install, understand the approach, and choose your first workflow.",
       "pages": [
         {"id": "getting-started", "title": "Getting Started", "file": "getting-started/index.md", "description": "Install, select suites, configure, and complete a first useful workflow."},
-        {"id": "installation", "title": "Installation Details", "file": "installation.md", "description": "Complete platform-specific installation, repair, and uninstall procedures."},
-        {"id": "modular-guide", "title": "Modular Guide", "file": "modular-guide.md", "description": "Choose technical or research suites and understand capability composition."},
-        {"id": "philosophy", "title": "Working with AI Responsibly", "file": "philosophy.md", "description": "The epistemic risks, principles, and human responsibilities behind the plugin."},
+        {"id": "installation", "title": "Installation", "file": "installation.md", "description": "Complete platform-specific installation, repair, and uninstall procedures."},
+        {"id": "modular-guide", "title": "Choose a module", "file": "modular-guide.md", "description": "Choose technical or research suites and understand capability composition."},
+        {"id": "philosophy", "title": "Philosophy", "file": "philosophy.md", "description": "Working with AI responsibly, human judgment and the principles behind Compound GPID."},
         {"id": "why-compound-gpid", "title": "Why Compound GPID?", "file": "why-compound-gpid.md", "description": "Purpose, institutional fit, tradeoffs, and inspiration."},
         {"id": "whats-new", "title": "What's New", "file": "whats-new.md", "description": "Release-backed history of Compound GPID changes, newest first, from validated release payloads."}
       ]
     },
     {
-      "title": "Standard module · CG",
+      "title": "Standard workflows",
       "description": "The foundation: plan, build, review, resolve, and retain verified lessons.",
       "pages": [
         {"id": "standard-module", "title": "Standard Module: Start Here", "file": "workflows/standard.md", "description": "Understand the default technical suite, its workflow, artifacts, and relationship to research."},
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "title": "Research module · CR",
+      "title": "Research workflows",
       "description": "From research question to evidence, methods, verified results, and publication.",
       "pages": [
         {"id": "research", "title": "Research Handbook: Start Here", "file": "research/index.md", "description": "Activate the research suite and complete a first Compound Research workflow."},
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "title": "Find and manage skills",
+      "title": "Skills",
       "description": "Find guidance for your task, then follow the appropriate user or maintainer path.",
       "pages": [
         {"id": "skills", "title": "Skills Catalog", "file": "skills/index.md", "description": "All canonical skills, availability, and maintenance rules.", "section": "Skill catalog"},
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "title": "Skill command reference",
+      "title": "Skill commands",
       "description": "Detailed contracts for each cg-skill operation.",
       "pages": [
         {"id": "skill-management-help", "title": "`cg-skill help`", "file": "skills/management/commands/help.md", "description": "List complete descriptor-backed operations and their contracts."},
@@ -89,7 +89,7 @@
       ]
     },
     {
-      "title": "Configure and troubleshoot",
+      "title": "Setup and support",
       "description": "Set up project preferences, update an installation, or recover safely.",
       "pages": [
         {"id": "configuration", "title": "Configuration", "file": "configuration/index.md", "description": "Project settings, context files, platforms, and managed content."},
@@ -103,7 +103,7 @@
       ]
     },
     {
-      "title": "Look up a reference",
+      "title": "Reference",
       "description": "Exact commands, file contracts, schemas, and advanced capabilities.",
       "pages": [
         {"id": "commands", "title": "Commands", "file": "reference/commands.md", "description": "Task-oriented prompt and shell-command index."},
@@ -119,7 +119,7 @@
       ]
     },
     {
-      "title": "Contribute and maintain",
+      "title": "Contributing",
       "description": "Develop the plugin and maintain its documentation and releases.",
       "pages": [
         {"id": "development", "title": "Contribute and Develop", "file": "development/index.md", "description": "Repository development, tests, documentation, and releases."},

@@ -1,8 +1,7 @@
 /* Navigation and discovery share the canonical navigation.json manifest. */
 function buildNavigation(groups) {
   if (document.querySelector("[data-page-count]")) document.querySelector("[data-page-count]").textContent = `${pages.length} guides and references`;
-  if (document.querySelector("[data-doc-map]")) document.querySelector("[data-doc-map]").innerHTML = groups.map(group => `<a href="#page=${group.pages[0].id}"><h3>${escapeHtml(group.title)} <span aria-hidden="true">→</span></h3><p>${escapeHtml(group.description || "Browse this section.")}</p><small>${group.pages.length} pages</small></a>`).join("");
-  navigation.innerHTML = '<a href="#home" data-route="home">Documentation home</a>';
+  navigation.innerHTML = '<a href="#home" data-route="home">Overview</a>';
   groups.forEach((group, index) => {
     const section = document.createElement("details");
     section.className = "nav-group";
@@ -27,6 +26,17 @@ function buildNavigation(groups) {
     navigation.append(section);
   });
   hydrateStaticLinks(navigation);
+  // Keep the directory independent of the sidebar filter in raw Markdown previews.
+  const directory = document.querySelector("[data-doc-map]");
+  if (directory && !document.body.dataset.rendered) {
+    const sections = [...navigation.querySelectorAll("details")].map(group => {
+      const copy = group.cloneNode(true);
+      copy.open = false;
+      copy.querySelectorAll("[data-route]").forEach(link => link.removeAttribute("data-route"));
+      return copy;
+    });
+    directory.replaceChildren(...sections);
+  }
 }
 function revealNavigation(page) {
   document.querySelector("[data-nav-filter]").value = "";
@@ -121,7 +131,7 @@ function configureChannel() {
   const current = development ? "Development" : "Stable";
   document.querySelector("[data-channel-label]").textContent = current;
   const other = document.querySelector("[data-other-channel]");
-  other.textContent = development ? "View stable docs →" : "View latest development docs →";
+  other.textContent = development ? "View stable docs" : "View development docs";
   other.href = development ? "https://gpid-wb.github.io/compound-gpid/" : "https://gpid-wb.github.io/compound-gpid/dev/";
   document.body.dataset.channel = development ? "dev" : "main";
 }

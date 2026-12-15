@@ -1,14 +1,12 @@
 # Working with AI Responsibly
 
-Compound GPID was inspired by Compound Engineering, but engineering workflow
-is only part of what high-stakes analytical work requires. This page states the
-second philosophy that grounds the plugin: use AI in ways that preserve human
-judgment, make reasoning inspectable, and prevent the distance between generated
-work and understood work from growing.
+Two ideas guide Compound GPID. Each project should make the next one easier.
+And you should be able to explain and independently check the work you accept
+from AI.
 
-This is not a promise that a tool makes AI safe by itself. It is a standard for
-how people should use the tool, and an explanation of the structures Compound
-GPID provides to make that standard practical.
+Start with the [seven principles for responsible AI use](#seven-principles-for-responsible-ai-use),
+see [how the plugin puts them into practice](#how-compound-gpid-makes-the-philosophy-practical),
+or explore [what Compound Engineering contributes](#relationship-to-compound-engineering).
 
 > **AI is not the risk. The gap is.**
 >
