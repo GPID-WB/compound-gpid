@@ -84,15 +84,15 @@ def test_check_push_names_an_address_or_a_token_in_a_file_name_and_never_prints_
     two = [f"notes/{EMAIL}{j}second" + f"@example.net{j}third" + "@example.com" + (".md" if j != "2" else "Glued123")
            for j in "_-+2"]
     pushed(env, two[0], f"one\n{TOKEN}\n", ("planted",), *[(n, "1\n") for n in [
-        *two[1:], f"out/{TOKEN}.tsv", f"out/{EMAIL}.csv", "out/other" + "@example.net.csv"]])
+        *two[1:], f"out/{TOKEN}/key_{TOKEN}.tsv", f"out/{EMAIL}.csv", "out/other" + "@example.net.csv"]])
     git(env["project"], "reset", "-q", "--soft", "HEAD~2")
     git(env["project"], "commit", "-q", "-m", "two files of data that mask alike, in one commit")
     code, out = env["cg"]("check-push", "--against", "base")
-    shown, csv = "notes/<email address>.md", "out/<email address>.csv"
+    shown, csv, tsv = "notes/<email address>.md", "out/<email address>.csv", "out/<token>/<token>.tsv"  # key_ masked
     assert code == 1 and "@" not in out and "ghp_" not in out and "second" not in out and re.sub(
         r" \(commit \w+\)", "", out).splitlines() == [
-        *[f"{csv}: data suffix"] * 2, *[f"{csv}: email address in the name"] * 2, "out/<token>.tsv: data suffix",
-        "out/<token>.tsv: token in the name", "notes/<email address>: email address in the name",
+        *[f"{csv}: data suffix"] * 2, *[f"{csv}: email address in the name"] * 2, f"{tsv}: data suffix",
+        f"{tsv}: token in the name", "notes/<email address>: email address in the name",
         *[f"{shown}: email address in the name"] * 3, f"{shown}:2: token"], out
 
 
@@ -103,14 +103,15 @@ def test_check_push_searches_a_line_of_5_mb_in_seconds(env):
 
 
 def test_check_push_counts_the_unchanged_lines_a_hunk_may_hold(env):
-    """GIT_DIFF_OPTS or diff.interHunkContext may put unchanged lines in a hunk: they are counted, so the address of the
-    next file is still named, also after an approval record (#281)."""
-    record = '{\n"by": "%s",\n"key": "' + TOKEN + '",\n"note": "%s"\n}\n'  # line 3, the token, stays as it is
+    """GIT_DIFF_OPTS or diff.interHunkContext may put unchanged lines in a hunk, empty with diff.suppressBlankEmpty: they
+    are counted, so the address of the next file is still named, also after an approval record (#281)."""
+    record = '{\n"by": "%s",\n\n"key": "' + TOKEN + '",\n"note": "%s"\n}\n'  # lines 3 and 4 stay as they are
     pushed(env, RECORD, record % ("a", "n"), ("planted",), (RECORD, record % ("b", "m")), ("notes/z.md", f"\n{EMAIL}\n"))
     git(env["project"], "reset", "-q", "--soft", "HEAD~2")
     git(env["project"], "commit", "-q", "-m", "the record and a note in one commit")
+    git(env["project"], "config", "diff.suppressBlankEmpty", "true")
     code, out = env["cg"]("check-push", "--against", "base", GIT_DIFF_OPTS="--unified=1")
-    assert code == 1 and re.sub(r" \(commit \w+\)", "", out) == f"notes/z.md:2: email address\n{RECORD}:3: token\n", out
+    assert code == 1 and re.sub(r" \(commit \w+\)", "", out) == f"notes/z.md:2: email address\n{RECORD}:4: token\n", out
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows git may refuse a name that is no UTF-8")
@@ -216,7 +217,8 @@ def test_check_push_names_what_a_commit_or_a_merge_adds_itself_and_no_more(env):
 
 
 def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no_branch_to_compare_with(env):
-    code, out = pushed(env, "src/a.py", "@functools.cache\ndef f():\n    return 1\n")  # a decorator is no address
+    code, out = pushed(env, "src/a.py", "@functools.cache\ndef f():\n    return 1\n", ("planted",), ("figures/plot.png",
+                       b"\0"), ("figures/plot.png", None))  # no address in a decorator, a deleted binary (#281)
     assert code == 0, out
     env["put"]("plan", front("plan", "draft") + PLAN_BODY)
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
