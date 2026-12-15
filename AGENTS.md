@@ -21,7 +21,7 @@ This project is bound to the ClickUp task [Compound GPID](https://app.clickup.co
 - Each v2 milestone is a subtask of that task, and each task of a milestone (0.1, 1.1, ...) is a subtask of its milestone. Each one links to its GitHub milestone or issue, and the GitHub side links back.
 - Review these subtasks whenever the state of the work changes: a task starts, is built, is reviewed, waits on the maintainer, or is accepted; a date moves; or the scope changes. Update the status, the dates and the description, and add a comment to the activity that says what changed and why, with links to the commits, pull requests and branch.
 - When new work appears, open its GitHub issue first (label `v2`, the right milestone), then add a subtask under its milestone, with the same links both ways. Do not wait to be asked.
-- Statuses: `to do`, `in progress`, `in review` (finished, waiting for the maintainer's acceptance and the close of the issue) and `done` (accepted and closed). Do not use `backlog` for v2 work. Assign v2 subtasks to the maintainer. Close an issue or set its subtask `done` only after the maintainer's acceptance; set `in review` meanwhile.
+- Statuses: `to do`, `in progress`, `in review` (built, waiting for its review and for green checks) and `done` (accepted and closed). Do not use `backlog` for v2 work. Assign v2 subtasks to the maintainer. Close an issue and set its subtask `done` once the task is accepted, as "The rest of 2.0" below says; set `in review` meanwhile.
 - Dates are tentative. When one moves, change it in ClickUp and say why in a comment.
 
 ## Commits
@@ -30,7 +30,7 @@ Commit often, without waiting for the maintainer's yes: small commits with conve
 
 ## Which way to build a task: the regular way or `/cg`
 
-The maintainer decided on 2026-12-06 (D6 of #271's brainstorm) and 2026-12-07: `/cg` takes longer, so the rest of 2.0 is built the regular way, and `/cg` is used only where a task needs it. The regular way: the GitHub issue, `docs/v2/HANDOFF.md`, one build agent, one fresh review agent, the gate as the test, and one final report that the maintainer answers once.
+The maintainer decided on 2026-12-06 (D6 of #271's brainstorm) and 2026-12-07: `/cg` takes longer, so the rest of 2.0 is built the regular way, and `/cg` is used only where a task needs it. The regular way: the GitHub issue, `docs/v2/HANDOFF.md`, one build agent, one fresh review agent, the gate as the test, and the decisions in the work report. Since 2026-12-15 no task waits for the maintainer's reply: see "The rest of 2.0" below.
 
 When the maintainer asks for a task and does not type `/cg`, assess it first, in a few minutes, from the issue and the files it touches. Tell the maintainer the way in one line, with the reason, such as "Way: regular, because the issue says what done is and the approach is settled". Put the same line in a comment on the issue. Assess again if the scope changes during the work. When the maintainer types `/cg`, that is their choice: run it.
 
@@ -39,3 +39,13 @@ When the maintainer asks for a task and does not type `/cg`, assess it first, in
 - **Full `/cg`.** Only for a dogfood run: the task uses a part of `/cg` that no real task has used yet, and fits in about half a day. Label its issue `cg-run` and tag its ClickUp task `cg-run`, and file what slows the run down as a `dogfood` issue. Ask before you start it.
 
 None of these is a reason for `/cg` by itself: an action that cannot be undone (it waits for the maintainer's yes either way), a large change, or a change to text that decides how agents behave.
+
+## The rest of 2.0: one dispatching session, and the maintainer out of the middle
+
+The maintainer decided on 2026-12-15, after days of accepting every recommendation one at a time: "I don't want to be in the middle anymore." Until 2.0 is released, one session is the dispatching session. For each open task of 2.0, in the order of the plan, it dispatches a build agent, then a fresh review agent, has every finding fixed, checks the result itself, and goes on to the next task without asking.
+
+- **A task is accepted when** a fresh review agent leaves no P0 and no P1 open and `v2 checks` is green on the task's last commit. The dispatching session then closes the issue and sets its ClickUp subtask `done`. This replaces the maintainer's acceptance of each task.
+- **Decide alone, and write it down.** Each decision goes in the release work report, with a ★ on the ones worth a second thought. The maintainer reads them in one report when 2.0 is ready, and can reverse any of them. An open point takes the least complicated way; `/cg brainstorm` and full `/cg` need the maintainer, so the dispatching session does not start them.
+- **Three things still wait for the maintainer:** the name (#254), asked once, just before the release; the pilot (#243), which the maintainer runs with real people while the other tasks are built, and whose feedback the release waits for; and each action that cannot be undone, with the release (#255), `main` and tags first.
+- **Agents:** build and review agents in Opus 5.5. A subagent keeps the long reading out of its context; it reads its report, not its files.
+- **Two sessions, one file:** when another session may change the same files, work in a clone outside this checkout.
