@@ -3,7 +3,8 @@ closed issue labelled `v2.0` was accepted first.
 
 Without arguments (C72), fails when no comment on #243 starts with "Pilot started", when an issue of the rows S2 to S16
 and S28 to S36 of the table of Estimated dates is open or closed after that comment, or when an issue the table names
-by its title (one S1 opens) was created after it. With --acceptances (C138, R111), fails when a closed issue labelled
+by its title (one S1 opens) was created after it, or when no work report dates the privacy office's answer, under
+`## Privacy office`, on or before that comment's day. With --acceptances (C138, R111), fails when a closed issue labelled
 `v2.0` has no record of `cg.py approve`, earlier than its close, whose digest holds the decisions list of its work
 report as it now reads, with a line of that list that names the issue and accepts it with no negation word (not, no,
 yet to, wait, pending, ...). Reads GitHub with `gh`, the plan, and of each record under .cg-docs/approvals/ only its
@@ -49,6 +50,14 @@ def problems(start, issues, closed, opened):
     return out
 
 
+def privacy_problems(start, root):
+    """R53: a `Date:` line under `## Privacy office` in a work report, on or before the day the pilot started."""
+    dates = [d for p in sorted((root / ".cg-docs" / "work-reports").glob("*.md")) for d in re.findall(
+        r"(?im)^\W*date:\s*(\d{4}-\d{2}-\d{2})", cg.section(p.read_text(encoding="utf-8"), "## Privacy office"))]
+    return [] if start is None or any(d <= start[:10] for d in dates) else [
+        f"no work report records the privacy office's answer under ## Privacy office dated before {start}"]
+
+
 def accepted(root):
     """(time, issues accepted) of each final reply that confirms its work report's decisions list as it reads."""
     out = []
@@ -92,7 +101,7 @@ def main(argv=None):
                  if i["title"] == title]
         if len(found) == 1:
             issues[title] = found[0]
-    out = problems(start, issues, closed, opened)
+    out = problems(start, issues, closed, opened) + privacy_problems(start, ROOT)
     print("\n".join(out) or "ok")
     return 1 if out else 0
 

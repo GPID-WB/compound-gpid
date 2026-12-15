@@ -153,6 +153,19 @@ def test_pilot_order_fails_while_a_prerequisite_closes_after_the_start():
     assert po.problems(None, issues, closed, opened)  # no comment starts the pilot
 
 
+def test_pilot_order_needs_the_privacy_offices_answer_dated_before_the_start(tmp_path):
+    po = load("check_pilot_order")
+    reports = tmp_path / ".cg-docs" / "work-reports"
+    reports.mkdir(parents=True)
+    (reports / "a.md").write_text("## Decisions\n\n- Date: 2026-12-01\n", encoding="utf-8")  # not under the heading
+    assert po.privacy_problems("2026-12-16T12:00:00Z", tmp_path)
+    (reports / "b.md").write_text("## Privacy office\n\n- Office: <the office>\n- Date: 2026-12-18\n\n## Changed\n",
+                                  encoding="utf-8")
+    assert po.privacy_problems("2026-12-16T12:00:00Z", tmp_path)  # answered after the start
+    assert po.privacy_problems("2026-12-18T12:00:00Z", tmp_path) == []
+    assert po.privacy_problems(None, tmp_path / "none") == []  # problems() already names a pilot not started
+
+
 PILOT_TABLE = TABLE.replace("| S6 |", "| S17 | #99 | 2026-12-09 | 2026-12-09 |\n| S28 | #20 | 2026-12-01 | 2026-12-01 |\n| S6 |")
 
 
