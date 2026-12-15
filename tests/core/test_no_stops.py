@@ -65,14 +65,26 @@ def test_check_push_and_covers_find_a_file_the_data_rules_name_in_any_case(env, 
     assert all(load_cg().covers([rule], path) for rule, path in pairs), pairs
 
 
-@pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")])
+@pytest.mark.parametrize("kind, line", [("email address", f"Write to {EMAIL} first."), ("token", f"key = {TOKEN}")],
+                         ids=["address", "token"])  # no id shows a planted value (#281)
 @pytest.mark.parametrize("name", ["notes/readme.md", "notes/read me.md", "planted/notes.md", "planted/a.csv",
-                                  pytest.param('notes/a "b\\c\td\ne\ff.md', marks=pytest.mark.skipif(os.name == "nt",
+                                  pytest.param(' notes/a "b\\c\td\ne\ff\rg.md', marks=pytest.mark.skipif(os.name == "nt",
                                       reason="Windows refuses a quote, a tab or a line break in a file name"))])
 def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, line, name):
-    code, out = pushed(env, name, f"one\n{line}\n")  # a line feed in a name prints as \n, a form feed as it is (#280)
-    assert code == 1 and f"{name}:2: {kind}".replace("\n", "\\n") in out, out
+    """Also after a lone carriage return, on Windows line ends, and in a first file whose name starts with a space or
+    holds a carriage return (#281); a line break in a name prints as \\r or \\n, a form feed as it is (#280)."""
+    code, out = pushed(env, name, f"one\r\n50%\r{line}\r\n")
+    assert code == 1 and f"{name}:2: {kind}".replace("\r", "\\r").replace("\n", "\\n") in out, out
     assert EMAIL not in out and TOKEN not in out and "ghp_" not in out
+
+
+@pytest.mark.parametrize("name, found", [(f"notes/{EMAIL}.md", ["notes/<email address>: email address in the name",
+    "notes/<email address>:2: email address", "notes/<email address>:2: token"]), (f"out/{TOKEN}.csv", [
+    "out/<token>.csv: data suffix", "out/<token>.csv: token in the name"])], ids=["address", "token"])
+def test_check_push_names_an_address_or_a_token_in_a_file_name_and_searches_a_line_of_5_mb(env, name, found):
+    """An address or a token in a file name is named and masked in every finding; a line of 5 MB, a long run of word
+    characters first, is searched in seconds (#281)."""
+    assert pushed(env, name, f"one\n{'x' * 5_000_000} {TOKEN} {EMAIL}\n") == (1, "".join(f + "\n" for f in found))
 
 
 @pytest.mark.parametrize("name, text, made, finding", [
@@ -84,7 +96,8 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
      "planted/c.csv: data suffix\nplanted/c.csv: data rule"),
     ("planted/real/a.txt", "one\n", ["planted"], "planted/real/a.txt: data rule"),
     ("planted/REAL/a", "1", ["planted"], "planted/REAL/a: data rule"), ("Planted/a", "1", ["planted"], "Planted/a: data rule"),
-    ("out/a.csv", "1,2\n", ["."], "out/a.csv: data suffix")])
+    ("out/a.csv", "1,2\n", ["."], "out/a.csv: data suffix"),
+    pytest.param("planted/d.md", "€" * 2700 + f"\0\n{EMAIL}\n", ["planted"], "planted/d.md:2: email address", id="NUL")])
 def test_check_push_lets_a_small_made_up_file_through(env, name, text, made, finding):
     """A file under a made-up path (#276), in its own case, is no data rule, nor a data suffix under 10,000 bytes, unless
     git reads it as binary, it is a git-lfs pointer (#278, D182) or a nearer data rule covers it, in any case (#277); the
@@ -116,12 +129,22 @@ def test_check_push_holds_a_push_to_the_config_of_the_remote_branch(env, later, 
 
 def test_check_push_searches_what_a_commit_holds_as_text_whatever_its_parent_and_the_git_config(env):
     """A file a commit holds as text has its added lines searched, also when git reads its parent's version as binary or
-    the git config drops the b/ of the names; one it holds as binary is not searched (#278, review findings 1 and 2)."""
-    text = f"a\n{EMAIL}\n"
-    pushed(env, "notes/n.md", text, ("planted",), ("notes/n.md", "a\n".encode("utf-16") + EMAIL.encode()), ("notes/n.md", text))
+    the git config drops the b/ of the names; one it holds as binary is not searched (#278, review findings 1 and 2), also
+    after a carriage return, in a line or a name (#281)."""
+    text, name = f"a\n50%\r{EMAIL}\n", "notes/n.md" if os.name == "nt" else "notes/n\r.md"  # none in a name on Windows
+    pushed(env, name, text, ("planted",), (name, "a\n".encode("utf-16") + EMAIL.encode()), (name, text))
     git(env["project"], "config", "diff.noprefix", "true")
     code, out = env["cg"]("check-push", "--against", "base")
-    assert code == 1 and re.fullmatch(r"(notes/n\.md:2: email address)\n\1 \(commit [0-9a-f]{7}\)\n", out), out
+    finding = re.escape(name.replace("\r", "\\r") + ":2: email address")
+    assert code == 1 and re.fullmatch(rf"({finding})\n\1 \(commit [0-9a-f]{{7}}\)\n", out), out
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows gives a symbolic link to an administrator only")
+def test_check_push_holds_a_project_in_a_folder_whose_name_starts_with_a_space(env):
+    """git gives the prefix with its space, here through a link from project/, and the data rules match (#281)."""
+    (project := env["project"]).rename(project.parent / " project")
+    project.symlink_to(project.parent / " project")
+    assert pushed(env, RULED, "1\n", top=True) == (1, f" project/{RULED}: data rule\n")
 
 
 def test_check_push_names_what_a_commit_or_a_merge_adds_itself_and_no_more(env):
@@ -167,7 +190,7 @@ def test_check_push_finds_nothing_in_a_clean_commit_or_an_approval_record_and_no
 
 @pytest.mark.parametrize("text, later, finding", [(json.dumps({"by": EMAIL, "note": TOKEN}), [], ["1: token"]), (
     f"{TOKEN}\n{EMAIL}\n", [(RECORD, json.dumps({"by": EMAIL}))], ["1: token", "2: email address"]),
-    pytest.param("€" * 2700 + f"\0\n{TOKEN}\n", [], ["2: token"], id="a NUL past byte 8,000, text to git")])
+    ("€" * 2700 + f"\0\n{TOKEN}\n", [], ["2: token"])], ids=["a JSON object", "plain text", "a NUL past byte 8,000"])
 def test_check_push_reads_an_approval_record_from_the_commit_and_names_a_token_in_it(env, text, later, finding):
     """A file under .cg-docs/approvals/ that the commit holds as a JSON object is a record: its address is let through
     and a token named; one the commit holds as plain text is searched in full, whatever the working tree holds (#280),
