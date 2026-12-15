@@ -411,16 +411,16 @@ def write_record(project: Path, path: Path, record: dict) -> str:
     return path.relative_to(project).as_posix()
 
 
-def git(project: Path, *args, raw=""):
+def git(project: Path, *args, encoding=""):
     """What a git command prints in a folder, or None when it fails or git is not installed: trimmed, each line end
-    read as a line feed, or with raw, an encoding, as git prints it (check-push, #281). These commands only read, so
+    read as a line feed, or with an encoding, as git prints it (check-push, #281). These commands only read, so
     none takes the index lock."""
     if shutil.which("git") is None:
         return None
     done = subprocess.run(["git", "--no-optional-locks", "-c", "core.quotepath=off", "-C", str(project), *args],
                           capture_output=True)
-    out = done.stdout.decode(raw or "utf-8", "replace")
-    return None if done.returncode else out if raw else out.replace("\r\n", "\n").replace("\r", "\n").strip()
+    out = done.stdout.decode(encoding or "utf-8", "replace")
+    return None if done.returncode else out if encoding else out.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
 def article(kind: str) -> str:
@@ -2637,6 +2637,16 @@ PUSHED_LINES = {"email address": r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-
                          r"sk-[\w-]{20,}|AIza[\w-]{35}|pk_\d+_[A-Z0-9]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
 
 
+def masked(text: str) -> str:
+    """text with each address and token in it masked: the whole run of characters that holds one, up to a /, a :, <
+    or >, so that one joined to another goes with it. The run keeps a last part of up to 8 letters and digits, as
+    <email address>.csv, and no longer one, which may be text glued to an address (#281)."""
+    for kind, rx in PUSHED_LINES.items():
+        text = re.sub(r"[^/:<>]+", lambda m: f"<{kind}>" + re.search(r"(\.[^\W_]{1,8})?$", m[0])[0] if re.search(
+            rx, m[0]) else m[0], text)
+    return text
+
+
 def rules_at(project: Path, commit: str):
     """The data rules and the made-up paths of the config a commit holds, read from the project folder, as data_path
     writes them: none when it holds no JSON object there, and no made-up path when "made-up" is no list of text."""
@@ -2652,7 +2662,7 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     diff = ("-c", "diff.relative=false", "diff")  # names from the root of the repository, whatever the git config says
     # Each answer of git as it prints it, so that a carriage return or a leading space stays in a name or a line (#281).
     names = [n for n in (git(project, *diff, "-z", "--name-only", "--no-renames", "--diff-filter=d", parent, commit,
-                             raw="utf-8") or "").split("\0") if n]
+                             encoding="utf-8") or "").split("\0") if n]
     # The data rules match each name from the project folder, the prefix taken off in any case, as macOS and Windows
     # find a folder (#277), and a file outside the project too, as ../data/x (review finding 3). The made-up paths and
     # the approval records match only a file inside the project, the prefix in its own case, the strict side (D170).
@@ -2670,29 +2680,33 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     made = {n for n, o in own.items() if max((len(p) for p in places if p and within(o, p)), default=-1) >= max(
         (len(r) for r in rules if covers([r], o)), default=0)}
     pair = {r[4:] for r in (git(project, *diff, "-z", "--numstat", "--no-renames", "--no-textconv", parent, commit,
-                            raw="utf-8") or "").split("\0") if r[:4] == "-\t-\t"}
-    blobs = {n: git(project, "cat-file", "blob", f"{commit}:{n}", raw="latin-1") or "" for n in made | {
+                            encoding="utf-8") or "").split("\0") if r[:4] == "-\t-\t"}
+    blobs = {n: git(project, "cat-file", "blob", f"{commit}:{n}", encoding="latin-1") for n in made | {
         n for n in pair if not n.lower().endswith(DATA_SUFFIXES) and n not in ruled}}
-    binary = {n for n, blob in blobs.items() if "\0" in blob[:8000]}
+    binary = {n for n, blob in blobs.items() if blob is None or "\0" in blob[:8000]}  # None: not read, below
     made = {n for n in made - binary if not blobs[n].startswith(LFS_POINTER)}
     found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES) and not (
         n in made and int(git(project, "cat-file", "-s", f"{commit}:{n}") or MADE_UP_BYTES) < MADE_UP_BYTES)]
     found += [f"{n}: data rule" for n in names if n not in made and n in ruled]
     scanned = {n for n in names if n not in binary and not any(f.startswith(n + ": ") for f in found)}
     found += [f"{n}: {kind} in the name" for n in names for kind, rx in PUSHED_LINES.items() if re.search(rx, n)]
+    # A name git cannot be given back (no UTF-8, or NFD that git turns into NFC on macOS): its content is unread (#281).
+    found += [f"{n}: not read" for n, blob in blobs.items() if blob is None]
     # The added lines whatever the git config or the attributes say (review finding 2); a file that is text in the
     # commit but binary to git on the pair gets them through --text, alone, so that no binary file is diffed as text.
     flags = ("-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--src-prefix=a/",
              "--dst-prefix=b/", parent, commit)
     text = [f":(top,literal){n}" for n in sorted(scanned & pair)]
-    lines = (git(project, *diff, *flags, raw="utf-8") or "") + "\n" + (
-        text and git(project, *diff, "--text", *flags, "--", *text, raw="utf-8") or "")
+    lines = (git(project, *diff, *flags, encoding="utf-8") or "") + "\n" + (
+        text and git(project, *diff, "--text", *flags, "--", *text, encoding="utf-8") or "")
     name, at, left = None, 0, 0
     for line in lines.split("\n"):
         hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
-        if left and line[:1] == "+":  # a record names its approver by design: its address is no finding, a token is
-            found += [f"{name}:{at}: {kind}" for kind, rx in PUSHED_LINES.items() if name in scanned and re.search(
-                rx, line[1:]) and not (kind == "email address" and name in records)]
+        # An unchanged line counts too, which GIT_DIFF_OPTS or diff.interHunkContext may put in a hunk, empty with
+        # diff.suppressBlankEmpty (#281). A record names its approver by design: its address is no finding, a token is.
+        if left and line[:1] in "+ ":
+            found += [f"{name}:{at}: {kind}" for kind, rx in PUSHED_LINES.items() if line[:1] == "+" and name in scanned
+                      and re.search(rx, line[1:]) and not (kind == "email address" and name in records)]
             at, left = at + 1, left - 1
         elif hunk:
             at, left = int(hunk[1]), int(hunk[2] or 1)
@@ -2712,9 +2726,9 @@ def cmd_check_push(args) -> int:
     data rules match a name from the project folder, which may be a subfolder of the repository, a file outside it too
     (../data/x); the made-up paths and the approval records match only a file inside it (#280). A record is a file under
     .cg-docs/approvals/ that the commit holds as a JSON object: it names the approver by design, so an address in it is
-    no finding, and a token is. An address or a token in a file name is named too (#281). It prints where, a file named
-    from the root of the repository, and of what kind, one finding a line, never the text of a line, and an address or
-    a token in a name masked."""
+    no finding, and a token is. An address or a token in a file name is named too, and a file whose content git cannot
+    give back under its name, as not read (#281). It prints where, a file named from the root of the repository, and of
+    what kind, one finding a line, never the text of a line, and an address or a token in a name masked."""
     project = project_from(args.project)
     if project is None:
         return 2
@@ -2727,7 +2741,7 @@ def cmd_check_push(args) -> int:
     # holds as a folder above it, once folded (D183). The config is named as git names a file: from the root of the
     # repository, where the project folder is prefix, "" at the root and "proj/" in a subfolder (#280).
     (theirs, places), (kept, mine) = rules_at(project, against), rules_at(project, "HEAD")
-    prefix = (git(project, "rev-parse", "--show-prefix", raw="utf-8") or "").rstrip("\r\n")  # a space kept (#281)
+    prefix = (git(project, "rev-parse", "--show-prefix", encoding="utf-8") or "").rstrip("\r\n")  # a space kept (#281)
     found = [f"{prefix}.cg-docs/config.json: made-up path added"] * any(p not in places for p in mine)
     found += [f"{prefix}.cg-docs/config.json: data rule dropped"] * any(
         not any(within(fold(r), fold(k)) for k in kept) for r in theirs)
@@ -2743,10 +2757,8 @@ def cmd_check_push(args) -> int:
         files |= set.intersection(*(set(names) for names, _ in reads))
         found += [f + f" (commit {commit[:7]})" * (commit != head) for f in reads[0][1] if all(
             f in other for _, other in reads[1:])]
-    for kind, rx in PUSHED_LINES.items():  # an address or a token in a file name prints masked, as <token> (#281)
-        found = [re.sub(rx, f"<{kind}>", f) for f in found]
     # One finding a line: a carriage return or a line feed in a file name prints as \r or \n, the rest as it is (#280).
-    print("\n".join(f.replace("\r", "\\r").replace("\n", "\\n") for f in dict.fromkeys(found))
+    print("\n".join(masked(f).replace("\r", "\\r").replace("\n", "\\n") for f in dict.fromkeys(found))
           or f"ok: {len(files)} files the push adds, none of data, no address, no token")
     return 1 if found else 0
 
