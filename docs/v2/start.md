@@ -69,6 +69,7 @@ After setup, type one of these in the chat:
 | `/cg plan` | after a brainstorm, to write the plan |
 | `/cg work` | to do the work of the plan you approved |
 | `/cg review` | to have the finished work checked |
+| `/cg compound` | after work that fixed a mistake, to keep what it taught as a lesson, checked by code where it can be |
 | `/cg status` | to see where the work stands |
 
 ## 6. What the guide asks, and when it stops
