@@ -2632,16 +2632,19 @@ DATA_SUFFIXES = (".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather",
 MADE_UP_BYTES = 10_000  # a made-up file with a data suffix of this size or more is named as data (#276, D160)
 LFS_POINTER = ("version https://git-lfs.github.com/spec/v1", "version https://hawser.github.com/spec/v1",
                "version http://git-media.io/v/2")  # the first lines git-lfs reads: no made-up file (#278, D182)
+GLUED = (r"gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|AIza[\w-]{35}|"
+         r"pk_\d+_[A-Z0-9]{20,}")  # the tokens that masked() finds after _ or a digit too (#281)
 PUSHED_LINES = {"email address": r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
-                "token": r"\b(?:gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|"
-                         r"sk-[\w-]{20,}|AIza[\w-]{35}|pk_\d+_[A-Z0-9]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
+                "token": rf"\b(?:{GLUED}|sk-[\w-]{{20,}})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
 
 
 def masked(text: str) -> str:
     """text with each address and token in it masked: the whole run of characters that holds one, up to a /, a :, <
     or >, so that one joined to another goes with it. The run keeps a last part of up to 8 letters and digits, as
-    <email address>.csv, and no longer one, which may be text glued to an address (#281)."""
-    for kind, rx in PUSHED_LINES.items():
+    <email address>.csv, and no longer one, which may be text glued to an address. A run with a token glued to _ or a
+    digit before it, as key_<token>, which no finding names, is masked too; not after a letter, as in coughs_..., nor
+    sk-, as in task-... (#281)."""
+    for kind, rx in [*PUSHED_LINES.items(), ("token", rf"(?<![^\W\d_])(?:{GLUED})")]:
         text = re.sub(r"[^/:<>]+", lambda m: f"<{kind}>" + re.search(r"(\.[^\W_]{1,8})?$", m[0])[0] if re.search(
             rx, m[0]) else m[0], text)
     return text
@@ -2679,8 +2682,8 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     # file may be made-up, or when git reads it as binary on either side of the pair and nothing names it anyway.
     made = {n for n, o in own.items() if max((len(p) for p in places if p and within(o, p)), default=-1) >= max(
         (len(r) for r in rules if covers([r], o)), default=0)}
-    pair = {r[4:] for r in (git(project, *diff, "-z", "--numstat", "--no-renames", "--no-textconv", parent, commit,
-                            encoding="utf-8") or "").split("\0") if r[:4] == "-\t-\t"}
+    pair = {r[4:] for r in (git(project, *diff, "-z", "--numstat", "--no-renames", "--no-textconv", "--diff-filter=d",
+                            parent, commit, encoding="utf-8") or "").split("\0") if r[:4] == "-\t-\t"}  # none deleted
     blobs = {n: git(project, "cat-file", "blob", f"{commit}:{n}", encoding="latin-1") for n in made | {
         n for n in pair if not n.lower().endswith(DATA_SUFFIXES) and n not in ruled}}
     binary = {n for n, blob in blobs.items() if blob is None or "\0" in blob[:8000]}  # None: not read, below
