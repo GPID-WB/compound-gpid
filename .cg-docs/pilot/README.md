@@ -23,7 +23,7 @@ A "gate" here is a hard stop: a point where the guide ends its turn and waits fo
 
 ## Preconditions, as of 2026-12-15
 
-Check C72 runs `python3 tools/admin/check_pilot_order.py`. It reads the first comment on #243 that starts with "Pilot started". It fails if a prerequisite issue was still open at that time, or if no work report records the privacy office's answer under `## Privacy office` with an earlier date. The time of that comment never changes, so post it only when every row below is met.
+Check C72 runs `python3 tools/admin/check_pilot_order.py`. It reads the first comment on #243 that starts with "Pilot started". It fails if a prerequisite issue was still open at that time, or if no work report records the privacy office's answer under `## Privacy office` with a `Date:` on or before that day. The time of that comment never changes, so post it only when every row below is met.
 
 | Precondition | Today | What meets it |
 |---|---|---|
@@ -40,8 +40,8 @@ Check C72 runs `python3 tools/admin/check_pilot_order.py`. It reads the first co
 D295 decides the name (#254) once, just before the release. D296 runs the pilot in parallel with the other tasks. The plan still puts the name before the pilot:
 
 - **C72 fails.** R53 and C72 count S6 (#254) among the slices done before the pilot. With the name decided at the end, `check_pilot_order.py` prints `254: open, pilot started <time>` and exits 1. It fails again when S27 reruns every check before the tag, and no later step can fix it.
-- **C3 passes, but says something untrue.** R3 and C3 ask #243's "Depends on" line to name #254, so the line says the pilot waits for the name.
-- **The dates.** The table of Estimated dates puts S6 on 2026-12-03 and 2026-12-04. Nothing fails while ClickUp keeps those dates; C79 (`label_v2_issues.py --check-dates`) fails if #254's dates move in ClickUp alone.
+- **C3 passes, but the line it reads is no longer true.** R3 and C3 ask #243's "Depends on" line to name #254, so the line says the pilot waits for the name.
+- **The dates.** The table of Estimated dates puts S6 on 2026-12-03 and 2026-12-04. Nothing fails while ClickUp keeps those dates; C87 (`label_v2_issues.py --check-dates`) fails if #254's dates move in ClickUp alone.
 
 **Proposed amendment, the smallest that keeps C72 meaningful.** One line under the plan's `## Amendments`:
 
