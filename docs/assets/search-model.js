@@ -73,9 +73,8 @@
       // An exact page title should land on the introduction, even when a
       // subsection repeats that title. Specific queries still rank headings.
       const exact = title.replace(/`/g, "") === normalized;
-      const score = terms.reduce((total, term) => total + (title.includes(term) ? 35 : 0)
-        + (heading.includes(term) ? 25 : 0) + (description.includes(term) ? 8 : 0) + (body.includes(term) ? 1 : 0), 0)
-        + (exact ? 100 : 0) + (exact && !entry.section ? 26 * terms.length : 0);
+      const score = exact ? (entry.section ? 0 : 1) + 100 * terms.length : terms.reduce((total, term) => total + (title.includes(term) ? 35 : 0)
+        + (heading.includes(term) ? 25 : 0) + (description.includes(term) ? 8 : 0) + (body.includes(term) ? 1 : 0), 0);
       const result = { ...entry, score };
       if (!best.has(entry.id) || best.get(entry.id).score < score) best.set(entry.id, result);
     }

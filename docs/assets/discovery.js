@@ -120,9 +120,11 @@ async function search(query) {
   searchResults.innerHTML = results.length ? results.slice(0, 20).map(entry => {
     const words = term.toLowerCase().split(/\s+/);
     const at = entry.text.toLowerCase().indexOf(words[0]);
-    const excerpt = at >= 0 ? entry.text.slice(Math.max(0, at - 45), at + 145) : entry.description;
+    const excerpt = entry.section && at >= 0
+      ? entry.text.slice(Math.max(0, at - 45), at + 145).trim() + (at + 145 < entry.text.length ? "…" : "")
+      : entry.description;
     const section = entry.section ? `&section=${encodeURIComponent(entry.section)}` : "";
-    return `<a class="search-result" href="#page=${entry.id}${section}"><small>${escapeHtml(entry.group)}</small><strong>${escapeHtml(entry.title.replace(/`/g, ""))}</strong>${entry.heading ? `<span>${escapeHtml(entry.heading)}</span>` : ""}<p>${escapeHtml(excerpt)}…</p></a>`;
+    return `<a class="search-result" href="#page=${entry.id}${section}"><small>${escapeHtml(entry.group)}</small><strong>${escapeHtml(entry.title.replace(/`/g, ""))}</strong>${entry.heading ? `<span>${escapeHtml(entry.heading)}</span>` : ""}<p>${escapeHtml(excerpt)}</p></a>`;
   }).join("") : '<p class="search-hint">No matches. Try fewer words, a command name, or a topic such as <code>installation</code>.</p>';
   hydrateStaticLinks(searchResults);
 }
