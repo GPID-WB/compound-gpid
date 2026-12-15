@@ -145,7 +145,7 @@ def env(tmp_path):
     def cg(*args, **extra):  # extra: more of the environment, such as PYTHONIOENCODING (#273)
         done = subprocess.run([sys.executable, str(home / ".agents" / "skills" / "cg" / "scripts" / "cg.py"),
                                *args, "--project", str(project)], capture_output=True, text=True, encoding="utf-8",
-                              env=dict(environ, **extra))
+                              env=dict(environ, **extra), timeout=300)  # a hang fails (#281)
         return done.returncode, done.stdout + done.stderr
 
     def base():

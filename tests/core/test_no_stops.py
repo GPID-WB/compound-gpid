@@ -9,6 +9,7 @@ import inspect
 import json
 import os
 import re
+import subprocess
 
 import pytest
 
@@ -78,13 +79,53 @@ def test_check_push_finds_an_address_or_a_token_and_never_prints_it(env, kind, l
     assert EMAIL not in out and TOKEN not in out and "ghp_" not in out
 
 
-@pytest.mark.parametrize("name, found", [(f"notes/{EMAIL}.md", ["notes/<email address>: email address in the name",
-    "notes/<email address>:2: email address", "notes/<email address>:2: token"]), (f"out/{TOKEN}.csv", [
-    "out/<token>.csv: data suffix", "out/<token>.csv: token in the name"])], ids=["address", "token"])
-def test_check_push_names_an_address_or_a_token_in_a_file_name_and_searches_a_line_of_5_mb(env, name, found):
-    """An address or a token in a file name is named and masked in every finding; a line of 5 MB, a long run of word
-    characters first, is searched in seconds (#281)."""
-    assert pushed(env, name, f"one\n{'x' * 5_000_000} {TOKEN} {EMAIL}\n") == (1, "".join(f + "\n" for f in found))
+def test_check_push_names_an_address_or_a_token_in_a_file_name_and_never_prints_it(env):
+    """A name's address or token is named and masked, joined ones too; a suffix stays, two files two lines (#281)."""
+    two = [f"notes/{EMAIL}{j}second" + f"@example.net{j}third" + "@example.com" + (".md" if j != "2" else "Glued123")
+           for j in "_-+2"]
+    pushed(env, two[0], f"one\n{TOKEN}\n", ("planted",), *[(n, "1\n") for n in [
+        *two[1:], f"out/{TOKEN}.tsv", f"out/{EMAIL}.csv", "out/other" + "@example.net.csv"]])
+    git(env["project"], "reset", "-q", "--soft", "HEAD~2")
+    git(env["project"], "commit", "-q", "-m", "two files of data that mask alike, in one commit")
+    code, out = env["cg"]("check-push", "--against", "base")
+    shown, csv = "notes/<email address>.md", "out/<email address>.csv"
+    assert code == 1 and "@" not in out and "ghp_" not in out and "second" not in out and re.sub(
+        r" \(commit \w+\)", "", out).splitlines() == [
+        *[f"{csv}: data suffix"] * 2, *[f"{csv}: email address in the name"] * 2, "out/<token>.tsv: data suffix",
+        "out/<token>.tsv: token in the name", "notes/<email address>: email address in the name",
+        *[f"{shown}: email address in the name"] * 3, f"{shown}:2: token"], out
+
+
+def test_check_push_searches_a_line_of_5_mb_in_seconds(env):
+    """A long run of word characters first, which made the address pattern slow; a slow one fails, at 300 s (#281)."""
+    assert pushed(env, "notes/a.md", f"one\n{'x' * 5_000_000} {TOKEN} {EMAIL}\n") == (
+        1, "notes/a.md:2: email address\nnotes/a.md:2: token\n")
+
+
+def test_check_push_counts_the_unchanged_lines_a_hunk_may_hold(env):
+    """GIT_DIFF_OPTS or diff.interHunkContext may put unchanged lines in a hunk: they are counted, so the address of the
+    next file is still named, also after an approval record (#281)."""
+    record = '{\n"by": "%s",\n"key": "' + TOKEN + '",\n"note": "%s"\n}\n'  # line 3, the token, stays as it is
+    pushed(env, RECORD, record % ("a", "n"), ("planted",), (RECORD, record % ("b", "m")), ("notes/z.md", f"\n{EMAIL}\n"))
+    git(env["project"], "reset", "-q", "--soft", "HEAD~2")
+    git(env["project"], "commit", "-q", "-m", "the record and a note in one commit")
+    code, out = env["cg"]("check-push", "--against", "base", GIT_DIFF_OPTS="--unified=1")
+    assert code == 1 and re.sub(r" \(commit \w+\)", "", out) == f"notes/z.md:2: email address\n{RECORD}:3: token\n", out
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows git may refuse a name that is no UTF-8")
+def test_check_push_names_a_file_whose_name_git_cannot_be_given_back(env):
+    """A name that is no UTF-8, or in NFD that git turns into NFC on macOS: a made-up file, or a file binary in its parent,
+    whose content git cannot give back under that name, is named as not read (#281). git alone holds such a name."""
+    pushed(env, None, None)
+    run = lambda *a, data: subprocess.run(["git", "-C", str(env["project"]), *a], input=data, capture_output=True).stdout
+    for name, data in [(b"planted/\xff.bin", b"\0"), (b"notes/\xfe.md", b"\0"), (b"notes/\xfe.md", EMAIL.encode())]:
+        run("update-index", "--add", "-z", "--index-info", data=b"100644 %s\t%s\0" % (run(
+            "hash-object", "-w", "--stdin", data=data).strip(), name))
+        git(env["project"], "commit", "-q", "-m", "a name that is no UTF-8")
+    code, out = env["cg"]("check-push", "--against", "base")
+    assert code == 1 and re.sub(r" \(commit \w+\)", "", out).splitlines() == [
+        *["notes/\ufffd.md: not read"] * 2, "planted/\ufffd.bin: data rule", "planted/\ufffd.bin: not read"], out
 
 
 @pytest.mark.parametrize("name, text, made, finding", [
