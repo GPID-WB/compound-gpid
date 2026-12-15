@@ -51,9 +51,9 @@ function renderSite({ docsRoot, out, channel = "dev", sha = "", preserveOtherFil
     let html = content.replace('<body>', `<body data-rendered="true" data-channel="${channel}"${sha ? ` data-source-sha="${sha}"` : ""}${page ? ` data-page="${page.id}"` : ""}>`);
     html = html.replace(/(<nav class="nav-list"[^>]*>)[^]*?<\/nav>/, (_, open) => `${open}${navigation(manifest.groups, page?.id)}</nav>`);
     html = html.replace('<span data-page-count></span>', `<span data-page-count>${pages.length} guides and references</span>`);
-    html = html.replace('<div class="directory-grid" data-doc-map></div>', `<div class="directory-grid" data-doc-map>${manifest.groups.map(group => `<a href="${href(group.pages[0].id)}"><h3>${escape(group.title)} <span aria-hidden="true">→</span></h3><p>${escape(group.description)}</p><small>${group.pages.length} pages</small></a>`).join("")}</div>`);
+    html = html.replace('<div class="directory-grid" data-doc-map></div>', () => `<div class="directory-grid" data-doc-map>${navigation(manifest.groups, "", true)}</div>`);
     html = html.replace(/(<span class="channel-badge"[^>]*>)[^<]+/, `$1${channel === "dev" ? "Development" : "Stable"}`);
-    html = html.replace(/<a class="channel-link"[^]*?<\/a>/, `<a class="channel-link" data-other-channel href="https://gpid-wb.github.io/compound-gpid/${channel === "dev" ? "" : "dev/"}">View ${channel === "dev" ? "stable" : "latest development"} docs →</a>`);
+    html = html.replace(/<a class="channel-link"[^]*?<\/a>/, `<a class="channel-link" data-other-channel href="https://gpid-wb.github.io/compound-gpid/${channel === "dev" ? "" : "dev/"}">View ${channel === "dev" ? "stable" : "development"} docs</a>`);
     html = html.replace(/<noscript>[^]*?<\/noscript>/g, noScript);
     html = html.replace('</main>', `${stamp}</main>`);
     if (page) {

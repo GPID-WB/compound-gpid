@@ -26,6 +26,16 @@ test("every guide is readable HTML with real links and search at both URL depths
       assert.ok(html.includes(`data-source-sha="${"1".repeat(40)}"`));
       assert.doesNotMatch(html, /href="#page=/);
       const index = JSON.parse(fs.readFileSync(path.join(out, "search-index.json"), "utf8"));
+      const home = fs.readFileSync(path.join(out, "index.html"), "utf8");
+      assert.match(home, /class="topbar-nav"[^>]*>\s*<a href="p-philosophy.html">Philosophy<\/a>/);
+      assert.match(home, /href="p-philosophy.html">[^]*?Our philosophy<\/a>/);
+      const directory = home.split("data-doc-map>")[1].split("</div>")[0];
+      const links = [...directory.matchAll(/href="p-([a-z0-9-]+)\.html"/g)].map(match => match[1]);
+      assert.equal(links.length, result.pages);
+      assert.deepEqual(new Set(links), new Set(index.map(record => record.id)));
+      const philosophy = search.rank(index, "philosophy")[0];
+      assert.equal(philosophy.id, "philosophy");
+      assert.equal(philosophy.section, "");
       const found = search.rank(index, "published poverty estimate")[0];
       assert.equal(found.id, "research-examples");
       assert.equal(found.section, "reproduce-a-published-poverty-estimate");
