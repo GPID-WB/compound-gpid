@@ -72,6 +72,12 @@ A result that differs from the human's prediction. It stops nothing: the coordin
 **Amendment**:
 A change to an approved plan. The plan says what changed and why, the human approves it again, and the record of the earlier approval keeps the text they approved before.
 
+**Decision record**:
+A file under `.cg-docs/decisions/` that keeps one decision of the human that is hard to reverse, surprising without context and the result of a real trade-off: the choice, the alternatives and the reason.
+
+**Out-of-scope record**:
+A file under `.cg-docs/out-of-scope/` that keeps an idea the human turned down for good, with the reason, so that it is not proposed again.
+
 **Lesson**:
 What a piece of work that fixed a mistake teaches, which would change what someone does next time, written in a solution under `.cg-docs/solutions/` and kept once the human says yes. A lesson that code can check is enforced by a check shown to fail on the past mistake: two records of that check from the work that fixed it, one that failed before the fix and one that passed after it. Any other lesson is enforced by judgement, with why no check can catch the mistake.
 
@@ -245,6 +251,7 @@ _Avoid_: kernel
 - The **guide** opens **playbooks**. A playbook applies **principles**.
 - The **coordinator** starts **worker agents**, **option agents** and **verifiers**, and ends with the **final report**, which holds the **decisions list** and the **defend-it brief**.
 - A brainstorm leaves an **intent**. **Grilling** settles its decisions, and what is left unsettled is written down as an **assumption**.
+- A decision of the human that is hard to reverse, surprising and a real trade-off gets a **decision record**; an idea they turned down for good gets an **out-of-scope record**.
 - Setup writes the **pointer block** once per project, in one file.
 - The **data register** gives every dataset a **classification**. An **approved tool** is approved for a classification, not in general.
 - **Lineage** links an **output** to its inputs. The **AI-use statement** travels with the **defend-it brief**.

@@ -1,6 +1,6 @@
 ---
 name: grilling
-derived-from: "mattpocock/skills@d653911:skills/productivity/grilling/SKILL.md; mattpocock/skills@d653911:skills/engineering/research/SKILL.md; mattpocock/skills@d653911:skills/productivity/to-questionnaire/SKILL.md; addyosmani/agent-skills@e997ac5:skills/interview-me/SKILL.md; addyosmani/agent-skills@e997ac5:skills/spec-driven-development/SKILL.md; cursor/plugins@ca782ed:pstack/skills/in-your-own-words/SKILL.md; v1:.cg-docs/brainstorms/2026-09-04-minimal-adaptive-grilling.md"
+derived-from: "mattpocock/skills@d653911:skills/productivity/grilling/SKILL.md; mattpocock/skills@d653911:skills/engineering/research/SKILL.md; mattpocock/skills@d653911:skills/productivity/to-questionnaire/SKILL.md; addyosmani/agent-skills@e997ac5:skills/interview-me/SKILL.md; addyosmani/agent-skills@e997ac5:skills/spec-driven-development/SKILL.md; cursor/plugins@ca782ed:pstack/skills/in-your-own-words/SKILL.md; v1:.cg-docs/brainstorms/2026-09-04-minimal-adaptive-grilling.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/SKILL.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/ADR-FORMAT.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/GLOSSARY-FORMAT.md; mattpocock/skills@d653911:skills/engineering/setup-matt-pocock-skills/domain.md; mattpocock/skills@d653911:skills/engineering/triage/OUT-OF-SCOPE.md; cursor/plugins@ca782ed:pstack/skills/show-me-your-work/SKILL.md; addyosmani/agent-skills@e997ac5:skills/documentation-and-adrs/SKILL.md"
 ---
 
 # Grilling
@@ -37,6 +37,27 @@ Sort what you do not know yet into three kinds. Each kind is handled in its own 
 - **When the answer sits with someone else,** such as the survey team, do not press the human and do not guess. Write the questions for that person into the artifact and your reply, so the human can send them: who the person is, what is needed back, and each question with one line on why it matters. The decision stays open until the answer comes, or until the human chooses to go on with a stated assumption.
 
 Grilling is over when nothing is left that you would have to assume in silence. One sign that you are there: you could predict the human's answer to the next three questions you would ask. If several rounds pass and you still cannot, say so, and ask what is missing at the root.
+
+## Words
+
+The project's `GLOSSARY.md` holds its subject words, and the plugin's, beside the guide, the words of Compound GPID (P11). Hold the human's words to both.
+
+- **Challenge a word, and say so at once.** When the human uses a term against either glossary, or in a sense the code does not hold, say so in your next reply, with the two side by side: "The glossary defines welfare aggregate as consumption per person; you seem to mean income. Which is it?" or "The code counts a household as poor below the line, not at it; you said at it. Which is right?"
+- **Sharpen a vague word.** When a word is vague or carries two meanings, propose one precise term, and test it with a case at its edge: "Is a household with zero consumption among the poor, or out of the sample?"
+- **Write a settled term into the project's `GLOSSARY.md` in the same turn,** in the plugin glossary's format: the term in bold with a colon, one or two sentences on what it is, then the words to avoid on a line that starts `_Avoid_:`. Create the file with its first term. It says what each thing is: a decision goes to a decision record, and how the code works stays in the code.
+- **Code names an avoided word.** `validate` names, in an intent or a plan that is still a draft, each word the project's glossary lists under `_Avoid_` with no condition in brackets, outside the human's words in quotes and outside code, and `approve` refuses it. Use the glossary's term, or put the word to the human as above: when they keep it, the glossary changes by their decision.
+
+## Records
+
+A decision lives first in the row that holds it: the Decisions table of an intent, the Open questions of a plan, the decisions list of a work report (P8).
+
+- **Offer a decision record only when all three are true** of a decision the human made: it is hard to reverse, since changing it later costs something real; it is surprising without context, since a reader who was not there would wonder why; and it is a real trade-off, between alternatives that were open, chosen for a reason. When one is missing, offer nothing: the row is its record. Offer it once, as a question of your next round, with why each of the three holds. A choice of yours stays a row. On their yes, show the line, then run it:
+
+  `"<python>" "<cg>" decide "<title>" --decision "<the choice, the alternatives and the reason>" --hard-to-reverse "<what changing it later would cost>" --surprising "<what a reader who was not there would wonder>" --trade-off "<the alternatives set aside, and why>" --project "<project root>"`
+
+  Code writes the record whole under `.cg-docs/decisions/`, in the human's name, and refuses one with no reason for one of the three. It writes over no record: when the human changes a recorded decision, run the line for the new one with `--supersedes "<the old record>"` added, and code sets the old one `superseded`.
+- **An idea the human turns down for good** goes to `.cg-docs/out-of-scope/`, with a reason that will still hold later, so that it is not proposed again. "Not now" is no such reason: that idea goes under Out of scope in the intent or the plan. Show the line, then run it: `"<python>" "<cg>" decide "<the idea>" --out-of-scope "<why the human turned it down>" --project "<project root>"`
+- **Before you propose, read the records** under `.cg-docs/decisions/` and `.cg-docs/out-of-scope/` that touch the subject. When an idea resembles one that was turned down, say so with its reason, and ask whether the human still sees it that way; when they take it up, delete its record, and git keeps its text. When what you propose contradicts a decision record, name it and say why it may be worth reopening.
 
 ## Restate
 

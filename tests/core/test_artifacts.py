@@ -320,7 +320,8 @@ def test_validate_refuses_a_file_that_is_no_artifact_and_an_accepted_decision_na
     (env["project"] / "README.md").write_text("# Project\n")
     code, out = env["cg"]("validate", "README.md")
     assert code == 2 and "not an artifact of this project: README.md" in out
-    body = "\n## Decision\n\nWeights are household weights, not person weights, because the survey samples households.\n"
+    body = ("\n## Decision\n\nWeights are household weights, not person weights, because the survey samples households.\n"
+            "\n## Why it is recorded\n\n" + "".join(f"- {why}: a reason in five words\n" for why in load_cg().WHY_RECORDED))
     path = env["put"]("decision", front("decision", "accepted", "decided-by:\n") + body)
     code, out = env["cg"]("validate")
     assert code == 1 and "an accepted decision names the person who decided" in out

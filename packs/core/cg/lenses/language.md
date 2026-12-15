@@ -10,7 +10,7 @@ This lens is for the verifier of P11. It says what code holds, what is left to y
 
 ## What code holds
 
-- No rule of code reads a project's words. The project's glossary is `GLOSSARY.md` at its root, when there is one, and the plugin's is beside the guide.
+- Of a project's words, code reads one thing: `cg.py validate` names, in an intent or a plan that is still a draft, a word the project's glossary lists under `_Avoid_` with no condition, outside quotes and code. The rest is yours. The project's glossary is `GLOSSARY.md` at its root, when there is one, and the plugin's is beside the guide.
 - A rule of style that a linter checks, such as `lintr`, `styler` or `ruff`, belongs to the linter, as a check of the plan or of the verification profile (P3): leave it. So does a rule that the lead skill of a language pack sets, such as the R dialect of `r-shared`.
 - Read the change (`git diff` against the commit your kickoff names), the text written for readers that it touches, and both glossaries.
 

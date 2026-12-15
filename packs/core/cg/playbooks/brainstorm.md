@@ -21,7 +21,7 @@ The intent is the record of the brainstorm. A later session continues from the f
 
 ## 2. Look up the facts
 
-Before your first question, find what can be found (P2): the project's `GLOSSARY.md` and README, the code and the documentation the idea touches, the verification profile in `.cg-docs/verification.md`, and earlier intents, plans and decision records under `.cg-docs/` on the same subject. Write each fact you will rely on into the Facts table, with its source.
+Before your first question, find what can be found (P2): the project's `GLOSSARY.md` and README, the code and the documentation the idea touches, the verification profile in `.cg-docs/verification.md`, and earlier intents, plans and decision records under `.cg-docs/` on the same subject, with the ideas turned down under `.cg-docs/out-of-scope/`. Write each fact you will rely on into the Facts table, with its source.
 
 When the human describes in everyday words something their field has a name for, give the term, one plain sentence on what it means, and a source you opened that uses it that way. Leave out a term you cannot confirm (P7). A term the human takes up goes into the project's `GLOSSARY.md` in the same turn (P11).
 
@@ -73,4 +73,4 @@ It sets the intent to `decided`. If it prints `refused`, nothing was recorded. R
 
 A brainstorm ends with the intent, not with a change. Do not start the work in the same turn. Commit only when the human asks.
 
-**Reply:** the path of the intent and its status, the goal in one sentence, each decision with the human's answer, the assumptions, the approach they chose and the ones set aside, any experiment or question for someone else that is still to come, what you did not look up, and what the human can do next: once the intent is decided, `/cg plan` for work that needs a plan, or `/cg` with a first change that is small enough for quick work; while it is a draft, `/cg brainstorm` when the answer is in. Label each claim measured, inferred or guess.
+**Reply:** the path of the intent and its status, the goal in one sentence, each decision with the human's answer, the assumptions, the approach they chose and the ones set aside, each record written under `.cg-docs/decisions/` or `.cg-docs/out-of-scope/`, any experiment or question for someone else that is still to come, what you did not look up, and what the human can do next: once the intent is decided, `/cg plan` for work that needs a plan, or `/cg` with a first change that is small enough for quick work; while it is a draft, `/cg brainstorm` when the answer is in. Label each claim measured, inferred or guess.

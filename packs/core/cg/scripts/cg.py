@@ -6,6 +6,9 @@ Usage, with the interpreter that ~/.cg/launcher.json records as <python>:
   "<python>" cg.py new TYPE TITLE... [--project PATH] [--date YYYY-MM-DD]
   "<python>" cg.py new plan TITLE... --intent INTENT [--other-work] [--project PATH] [--date YYYY-MM-DD]
   "<python>" cg.py new work-report TITLE... [--plan PLAN] [--project PATH] [--date YYYY-MM-DD]
+  "<python>" cg.py decide TITLE... --decision TEXT --hard-to-reverse TEXT --surprising TEXT --trade-off TEXT
+                      [--supersedes RECORD] [--project PATH] [--date YYYY-MM-DD]
+  "<python>" cg.py decide TITLE... --out-of-scope TEXT [--project PATH] [--date YYYY-MM-DD]
   "<python>" cg.py validate [FILE...] [--strict] [--json] [--project PATH]
   "<python>" cg.py approve PLAN|INTENT|SOLUTION --reply "the human's reply, word for word" [--project PATH]
   "<python>" cg.py approve --reads FILE... --agent NAME --reply "..." [--project PATH]
@@ -87,7 +90,7 @@ ARTIFACTS = {
                "sections": ["## Findings", "## Not checked"]},
     "decision": {"folder": "decisions",
                  "statuses": {"proposed": "waiting", "accepted": "closed", "superseded": "closed"},
-                 "sections": ["## Decision"]},
+                 "sections": ["## Decision", "## Why it is recorded"]},
     "solution": {"folder": "solutions",
                  "statuses": {"draft": "open", "verified": "closed", "superseded": "closed", "dropped": "closed"},
                  "sections": ["## Lesson", "## Enforced by"]},
@@ -98,6 +101,8 @@ COMMON_KEYS = ("type", "schema", "title", "date", "status")
 LINK_KEYS = ("intent", "plan", "work-report", "review", "supersedes", "approval", "evidence")
 KNOWN_KEYS = COMMON_KEYS + LINK_KEYS + ("size", "decided-by", "tags", "track")
 SETTLED = ("dropped", "superseded")  # nobody will finish these, so unfilled text in them is no failure
+# A decision is recorded only when all three hold (P8, #236): each begins its line under `## Why it is recorded`.
+WHY_RECORDED = ("Hard to reverse", "Surprising without context", "A real trade-off")
 # The artifacts that rest on the human's yes. Per type: the statuses a file may have when approve
 # records a yes, the status code then writes over `draft`, and the statuses that need a yes on record.
 APPROVED = {"plan": (("draft", "approved", "in-progress"), "approved", ("approved", "in-progress", "completed")),
@@ -875,6 +880,15 @@ def slugify(title: str) -> str:
     return slug[:60].rstrip("-") or "untitled"
 
 
+def date_of(arg):
+    """The date given, or today's, as YYYY-MM-DD; None, said, when it is no date."""
+    date = arg or datetime.date.today().isoformat()
+    try:
+        return datetime.date.fromisoformat(date) and date
+    except ValueError:
+        print(f"not a date: {date} (use YYYY-MM-DD)")
+
+
 def cmd_new(args) -> int:
     project = project_from(args.project)
     if project is None:
@@ -883,11 +897,8 @@ def cmd_new(args) -> int:
     if not title:
         print("give a title: cg.py new TYPE TITLE...")
         return 2
-    date = args.date or datetime.date.today().isoformat()
-    try:
-        datetime.date.fromisoformat(date)
-    except ValueError:
-        print(f"not a date: {date} (use YYYY-MM-DD)")
+    date = date_of(args.date)
+    if date is None:
         return 2
     target = project / ".cg-docs" / ARTIFACT_FOLDERS[args.type] / f"{date}-{slugify(title)}.md"
     if target.exists():
@@ -932,6 +943,48 @@ def cmd_new(args) -> int:
     if plan and plan["status"] == "approved":
         set_front(project / plan["path"], {"status": "in-progress"})
     print(f"created {target.relative_to(project).as_posix()}")
+    return 0
+
+
+def cmd_decide(args) -> int:
+    """Write a decision record whole, or an out-of-scope record, under the human's name (P8, #236): a decision record
+    only with a reason for each of the three conditions, as validate holds of any. No record is written over: a
+    changed decision is a new record that supersedes the old one."""
+    project, date = project_from(args.project), date_of(args.date)
+    if project is None or date is None:
+        return 2
+    title, said = " ".join(" ".join(args.title).split()), {key: " ".join((value or "").split()) for key, value in vars(
+        args).items() if key in ("decision", "hard_to_reverse", "surprising", "trade_off", "out_of_scope")}
+    refused, name, _ = who(project)
+    refused += [] if title else ["give a title"]
+    at = artifact_at(project, args.supersedes) if args.supersedes else None
+    old = read_artifact(at[0], at[1], project) if at else None
+    if args.out_of_scope is not None:  # one file for each idea the human turned down, by its name (mattpocock's triage)
+        refused += ["an out-of-scope record takes its reason alone"] if args.supersedes or any(
+            said[key] for key in said if key != "out_of_scope") else []
+        refused += [] if a_reason(said["out_of_scope"]) else ["--out-of-scope gives no reason of three words or more"]
+        target = project / ".cg-docs" / "out-of-scope" / f"{slugify(title)}.md"
+        text = (f"# {title}\n\nTurned down by {name} on {date}, so that it is not proposed again.\n\n"
+                f"## Why this is out of scope\n\n{said['out_of_scope']}\n")
+    else:
+        refused += [] if not args.supersedes or old and old["type"] == "decision" and old["status"] == "accepted" else [
+            f"{args.supersedes} is not an accepted decision record of this project; a record is superseded once"]
+        refused += [] if a_reason(said["decision"]) else ["--decision gives no reason of three words or more"]
+        target, quoted = project / ".cg-docs" / "decisions" / f"{date}-{slugify(title)}.md", [
+            text.replace("\\", "\\\\").replace('"', '\\"') for text in (title, name)]
+        body = (f"# {title}\n\n## Decision\n\n{said['decision']}\n\n## Why it is recorded\n\n" + "".join(
+            f"- {label}: {said[key]}\n" for label, key in zip(WHY_RECORDED, ("hard_to_reverse", "surprising", "trade_off"))))
+        refused += unreasoned(body)  # the rule validate holds every decision record to
+        text = (f'---\ntype: decision\nschema: {SCHEMA}\ntitle: "{quoted[0]}"\ndate: {date}\nstatus: accepted\n'
+                f'decided-by: "{quoted[1]}"\n' + (f"supersedes: {old['path']}\n" if old else "") + f"---\n\n{body}")
+    where = target.relative_to(project).as_posix()
+    refused += [f"exists, not overwritten: {where}"] if target.exists() else []
+    if refused:
+        return say(refused)
+    write_atomic(target, text)
+    if old:  # a refusal above leaves an out-of-scope record nothing to supersede
+        set_front(project / old["path"], {"status": "superseded"})
+    print(f"created {where}" + (f"\nsuperseded {old['path']}" if old else ""))
     return 0
 
 
@@ -1157,6 +1210,34 @@ def nothing(cell: str, opens: bool = False, source: bool = False) -> bool:
             or (source and bool(re.match(NO_SOURCE, text))))
 
 
+def a_reason(text: str) -> bool:
+    """True when a text gives a reason: three words or more, which a placeholder is not (review of #234, R5; #236)."""
+    return not nothing(text) and len(re.findall(r"\w+", text)) >= 3
+
+
+def unreasoned(body: str):
+    """Each condition of P8 that a decision record gives no reason for under `## Why it is recorded` (#236)."""
+    said = section(body, "## Why it is recorded")
+    return [f"'## Why it is recorded' gives no reason for '{label}' in a line '- {label}: ...'; a decision is recorded "
+            f"only when it is hard to reverse, surprising without context and a real trade-off (P8)" for label in
+            WHY_RECORDED if not any(a_reason(why) for why in re.findall(rf"^\W*{re.escape(label)}\s*:(.*)$", said,
+                                                                         re.M | re.I))]
+
+
+def avoided(project: Path) -> dict:
+    """Each word the project's GLOSSARY.md lists under _Avoid_ with no condition, with its term (P11, #236). A word
+    with a condition in brackets is the language verifier's, as tools/check_glossary.py leaves it to a reviewer."""
+    try:
+        lines, found, term = (project / "GLOSSARY.md").read_text(encoding="utf-8").splitlines(), {}, ""
+    except (OSError, ValueError):
+        return {}
+    for line in lines:
+        term = (re.match(r"\*\*(.+?)\*\*:\s*$", line) or [None, term])[1]
+        found.update((word.strip().lower(), term) for word in re.sub(r"\([^)]*\)?", "(", line[8:]).split(",")
+                     if line.startswith("_Avoid_:") and term and word.strip() and "(" not in word)
+    return found
+
+
 def filler(line: str) -> bool:
     """True when a line under a heading says nothing. In a table row, every cell must say nothing."""
     cells = line.strip().strip("|").split("|") if line.lstrip().startswith("|") else [line]
@@ -1239,8 +1320,7 @@ def lesson_problems(project: Path, a: dict, held: bool, named: bool):
     problems = [] if at and at[1] == "work-report" else [
         "a lesson names under 'work-report' the work report of the work that fixed the mistake"]
     if reason is not None:
-        return problems + ([] if not nothing(reason) and len(re.findall(r"\w+", reason)) >= 3 else [
-            "'By judgement' says why no check can catch the mistake"])
+        return problems + ([] if a_reason(reason) else ["'By judgement' says why no check can catch the mistake"])
     if not held:
         return problems
     paths = sorted((one_way(c) for c in ([cited] if isinstance(cited, str) else cited)), key=posixpath.basename)
@@ -1333,6 +1413,11 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
             (errors if approving else warnings).extend(plan_inputs(project, a) + prediction_problems(project, a))
     if a["type"] == "intent" and not missing:  # an open decision is a draft's normal state
         (errors if approving or rests_on_yes else warnings).extend(intent_problems(a["body"]))
+    if a["type"] in ("intent", "plan") and (approving or a["status"] == "draft"):  # a yes was to the words it read
+        prose = re.sub(r"```.*?```|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|<!--.*?-->", " ", a["body"], flags=re.S).lower()
+        (errors if approving else warnings).extend(  # the human's words in quotes, and code, stay as they are (#236)
+            f"uses '{word}', which GLOSSARY.md says to avoid: use '{term}', or ask the human which they mean (P11)"
+            for word, term in avoided(project).items() if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", prose))
     if a["type"] == "solution" and not missing and a["status"] not in SETTLED and not unfilled("solution", a["body"]):
         (errors if approving or rests_on_yes else warnings).extend(  # after the yes, `lessons` names a moved file
             lesson_problems(project, a, approving or rests_on_yes, approving))
@@ -1352,6 +1437,7 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
     # What is unfinished is a warning while the artifact is being written, and an error after.
     being_written = (a["status"] == next(iter(spec["statuses"])) or a["status"] in SETTLED) and not approving
     unfinished = [f"nothing is written under '{heading}'" for heading in empty_sections(a["body"], spec["sections"])]
+    unfinished += unreasoned(a["body"]) if a["type"] == "decision" and not missing else []
     left = unfilled(a["type"], a["body"])
     if left:
         unfinished.append(f"the template's text is still in it, first: {left[0]}")
@@ -3724,6 +3810,14 @@ def main(argv=None) -> int:
     new.add_argument("--other-work", action="store_true",
                      help="for a plan: the human said it stands beside the unfinished plan")
     new.add_argument("--plan", help="for a work report: the approved plan the work is held to")
+    decide = sub.add_parser("decide", help="write the record of a decision of the human that is hard to reverse, "
+                                           "surprising and a real trade-off, or of an idea they turned down")
+    decide.add_argument("title", nargs="+")
+    for flag, text in (("--decision", "the choice, the alternatives and the reason"), ("--hard-to-reverse", "why"),
+                       ("--surprising", "why"), ("--trade-off", "why"), ("--supersedes", "the record it replaces"),
+                       ("--out-of-scope", "alone: why the human turned the idea down"), ("--date", "YYYY-MM-DD")):
+        decide.add_argument(flag, help=text)
+    decide.add_argument("--project", default=".")
     packs = sub.add_parser("packs", help="list the installed packs")
     packs.add_argument("--json", action="store_true")
     setup = sub.add_parser("setup", help="write what the human confirmed in the setup playbook")
@@ -3823,7 +3917,8 @@ def main(argv=None) -> int:
     route.add_argument("--json", action="store_true")
     route.add_argument("--project", default=".")
     args = parser.parse_args(argv)
-    commands = {"doctor": cmd_doctor, "status": cmd_status, "new": cmd_new, "packs": cmd_packs, "setup": cmd_setup,
+    commands = {"doctor": cmd_doctor, "status": cmd_status, "new": cmd_new, "decide": cmd_decide, "packs": cmd_packs,
+                "setup": cmd_setup,
                 "validate": cmd_validate, "approve": cmd_approve, "tier": cmd_tier, "evidence": cmd_evidence,
                 "guard": cmd_guard, "repro": cmd_repro, "scope": cmd_scope, "claims": cmd_claims,
                 "verifiers": cmd_verifiers, "conformance": cmd_conformance, "route": cmd_route,

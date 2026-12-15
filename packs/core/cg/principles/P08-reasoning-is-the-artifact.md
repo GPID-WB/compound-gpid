@@ -19,7 +19,7 @@ The valuable output is the record of reasoning: what the problem was, which appr
 ### Brainstorm and plan
 
 - Record a decision when it is hard to reverse, surprising without context, and the result of a real trade-off. One paragraph is enough: the choice, the alternatives, the reason.
-- Record a rejected idea in `out-of-scope/` with its reason, so it is not proposed again.
+- Record a rejected idea in `.cg-docs/out-of-scope/` with its reason, so it is not proposed again.
 
 ### Work
 
@@ -59,4 +59,5 @@ Also flag when:
 
 - Every link between artifacts resolves to a file.
 - Frontmatter is valid and flat.
+- `cg.py decide` writes a decision record whole, under the human's name, only with a reason for each of the three conditions above, and writes over no record: a changed decision is a new record that supersedes the old one. `validate` holds every decision record to the three. `decide --out-of-scope` writes the record of a rejected idea.
 - `cg.py route --stage sign-off` lists each flag of `record` as K1, K2 and so on, records the coordinator's accept or drop of one of P2 or P3 with its reason, and refuses it for one of P0 or P1. For work on a plan with predictions, `validate --strict` names a flag of P2 or P3 left with no decision, and one of P0 or P1 that the final report does not cite.
