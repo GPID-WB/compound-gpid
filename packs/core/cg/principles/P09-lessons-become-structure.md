@@ -62,6 +62,6 @@ Flag when:
 
 ## Deterministic checks
 
-- `cg.py validate` and `cg.py approve`: the solution record names the work report that fixed the mistake; a lesson enforced by a check cites two evidence records of that check, the earlier failed and the later passed; one enforced by judgement says why. `approve` keeps a lesson on the human's plain yes alone.
+- `cg.py validate` and `cg.py approve`: the solution record names the work report that fixed the mistake; a lesson enforced by a check cites two evidence records of that check, the earlier failed and the later passed; one enforced by judgement says why. `approve` keeps a lesson on the human's plain yes alone, once the newest verdict of `lesson` is on its text as it now reads and holds no finding of P0 or P1.
 - `cg.py lessons`: the rule table, with a search of existing records by title and tags for near duplicates, version 1's included; `--like` searches before a lesson is written.
 - Stale detection, in `cg.py lessons`: a lesson whose check's file changed or vanished since the lesson was last committed.

@@ -11,7 +11,7 @@ evidence: []
 
 # {heading}
 
-Under `work-report`: the work report of the work that fixed the mistake. Under `evidence`, for a lesson enforced by a check: the record of that check that failed before the fix, then the record of the same command that passed after it, as `cg.py evidence --report` lists them.
+<Under `work-report`: the path of the work report of the work that fixed the mistake. Under `evidence`, for a lesson enforced by a check: the record of that check that failed before the fix, then the record of the same command that passed after it, each by its path from the project root: the folder under `.cg-docs/evidence/` named as the work report, then the name that `cg.py evidence --report` lists. Then delete this paragraph.>
 
 ## Lesson
 

@@ -97,7 +97,7 @@ Set `status: completed` only when every check of the plan is `verified`: code fa
 
 `"<python>" "<cg>" validate "<the work report>" --project "<project root>"`
 
-A line that starts with `FAIL` names what is missing. Fix it and run the line again. Then the review: run the status line again with `--playbook review` added, and follow the playbook it names, with no stop: the verifiers check the whole change, and you decide on each finding as the coordinator. A fix comes back here, within the plan's slices and checks, and the review runs again, up to two rounds; an `amend` or a `dispute` goes to the final report. Then section 7.
+A line that starts with `FAIL` names what is missing. Fix it and run the line again. Then the review: run the status line again with `--playbook review` added, and follow the playbook it names, with no stop: the verifiers check the whole change, and you decide on each finding as the coordinator. A fix comes back here, within the plan's slices and checks, and the review runs again, up to two rounds; an `amend` or a `dispute` goes to the final report. A fix first writes the check that catches its finding and sees it fail through `evidence --run`, then fixes it, so that its lesson has a pair (P9). Then section 7.
 
 ## 7. The final report
 
