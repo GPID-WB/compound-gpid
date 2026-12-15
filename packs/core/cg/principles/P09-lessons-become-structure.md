@@ -42,7 +42,7 @@ Each unit of work should make the next one easier. A verified lesson becomes a c
 
 - The solution record, linked to the evidence that the fix worked.
 - The new check in the diff, and the run showing it fail on the old mistake.
-- The rule table row.
+- Its row in the rule table that `cg.py lessons` prints.
 
 ## Verifier: `lesson`
 
@@ -62,6 +62,6 @@ Flag when:
 
 ## Deterministic checks
 
-- The solution record links to an evidence entry that exists.
-- A search of existing records by title and tags for duplicates.
-- Stale detection: records whose referenced files changed or vanished since capture.
+- `cg.py validate` and `cg.py approve`: the solution record names the work report that fixed the mistake; a lesson enforced by a check cites two evidence records of that check, the earlier failed and the later passed; one enforced by judgement says why. `approve` keeps a lesson on the human's plain yes alone.
+- `cg.py lessons`: the rule table, with a search of existing records by title and tags for near duplicates, version 1's included; `--like` searches before a lesson is written.
+- Stale detection, in `cg.py lessons`: a lesson whose check's file changed or vanished since the lesson was last committed.

@@ -72,6 +72,12 @@ A result that differs from the human's prediction. It stops nothing: the coordin
 **Amendment**:
 A change to an approved plan. The plan says what changed and why, the human approves it again, and the record of the earlier approval keeps the text they approved before.
 
+**Lesson**:
+What a piece of work that fixed a mistake teaches, which would change what someone does next time, written in a solution under `.cg-docs/solutions/` and kept once the human says yes. A lesson that code can check is enforced by a check shown to fail on the past mistake: two records of that check from the work that fixed it, one that failed before the fix and one that passed after it. Any other lesson is enforced by judgement, with why no check can catch the mistake.
+
+**Rule table**:
+What `cg.py lessons` prints: each lesson beside what enforces it, the records whose titles and tags are near one another, and each lesson whose check changed or is gone. Code writes it each time; nobody keeps it in a file.
+
 ## Checking
 
 **Verification**:
@@ -186,7 +192,7 @@ The kind of work: analysis, build, bug, writing, understand.
 The risk level of a piece of work, computed by code from declared facts.
 
 **Hard stop**:
-A point where the agent ends its turn and waits for the human: the intent, the plan's approval, quick work's short contract at tier elevated, an action that cannot be undone, and the final report.
+A point where the agent ends its turn and waits for the human: the intent, the plan's approval, quick work's short contract at tier elevated, an action that cannot be undone, the final report, and the lessons that compound asks the human to keep.
 
 **Sign-off**:
 The human's statement that they can explain the work, given after reading the defend-it brief and the conformance record.
@@ -231,6 +237,7 @@ _Avoid_: kernel
 - A plan is cut into **slices**. Each slice ends in a check.
 - A plan is built on a decided **intent**. An approved plan changes only by an **amendment**.
 - A check that ran leaves **evidence** and gets a **verdict**.
+- A **lesson** is enforced by a check that its **evidence** shows failing before the fix and passing after it, or by judgement, and the **rule table** lists it beside what enforces it.
 - **Verification** and **validation** together are what "prove it works" means.
 - A **verifier** checks one **principle**, reads its principle file and a **lens** when there is one, and returns a verdict block.
 - The **conformance record** of an artifact holds the verdicts of its verifiers. **Sign-off** needs a verdict from each verifier that applies.

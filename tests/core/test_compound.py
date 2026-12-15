@@ -11,7 +11,7 @@ import re
 
 from test_artifacts import ALL_NO, CG, HUB, env  # noqa: F401  (env is a fixture)
 from test_plan import lines_run
-from test_verifiers import dispatched
+from test_verifiers import dispatched, give
 from test_work import CODE, FIXED, PY, QUICK, REPORT, git, start
 
 LESSON = ".cg-docs/solutions/2026-11-26-a-missing-weight-stops-the-headcount.md"
@@ -71,7 +71,7 @@ def test_a_lesson_enforced_by_a_check_is_kept_only_with_its_check_failing_before
 
 def test_approve_keeps_a_lesson_verified_on_a_plain_yes_and_refuses_a_hedged_reply(env):
     """D246: a lesson typed `verified` with no yes on record fails `validate`; a hedged reply is refused and leaves it a
-    draft; a plain yes is recorded, sets it `verified` and names its record."""
+    draft; a plain yes waits for the verdict of `lesson`, then is recorded, sets it `verified` and names its record."""
     path = write(env, fixed(env)[:2])
     path.write_text(path.read_text(encoding="utf-8").replace("status: draft", "status: verified"), encoding="utf-8")
     code, out = env["cg"]("validate", LESSON)
@@ -79,6 +79,9 @@ def test_approve_keeps_a_lesson_verified_on_a_plain_yes_and_refuses_a_hedged_rep
     path.write_text(path.read_text(encoding="utf-8").replace("status: verified", "status: draft"), encoding="utf-8")
     code, out = env["cg"]("approve", LESSON, "--reply", "I guess so.")
     assert code == 1 and "agrees without deciding" in out and "status: draft" in path.read_text(encoding="utf-8"), out
+    code, out = env["cg"]("approve", LESSON, "--reply", "Yes.")
+    assert code == 1 and "the verifier lesson has given no verdict" in out, out
+    assert give(env, LESSON, "compound", "lesson")[0] == 0
     code, out = env["cg"]("approve", LESSON, "--reply", "Yes.")
     text = path.read_text(encoding="utf-8")
     assert code == 0 and "status: verified" in text and "\napproval: .cg-docs/approvals/" in text, out

@@ -7,7 +7,7 @@ Usage, with the interpreter that ~/.cg/launcher.json records as <python>:
   "<python>" cg.py new plan TITLE... --intent INTENT [--other-work] [--project PATH] [--date YYYY-MM-DD]
   "<python>" cg.py new work-report TITLE... [--plan PLAN] [--project PATH] [--date YYYY-MM-DD]
   "<python>" cg.py validate [FILE...] [--strict] [--json] [--project PATH]
-  "<python>" cg.py approve PLAN|INTENT --reply "the human's reply, word for word" [--project PATH]
+  "<python>" cg.py approve PLAN|INTENT|SOLUTION --reply "the human's reply, word for word" [--project PATH]
   "<python>" cg.py approve --reads FILE... --agent NAME --reply "..." [--project PATH]
   "<python>" cg.py approve REPORT --reply "..." [--project PATH]
   "<python>" cg.py tier --fact NAME=yes|no... --touches FILE...|--slice ID --reads FILE|none... [--agent NAME]
@@ -20,6 +20,7 @@ Usage, with the interpreter that ~/.cg/launcher.json records as <python>:
   "<python>" cg.py claims --report REPORT [--project PATH]
   "<python>" cg.py check-push [--against REMOTE-BRANCH] [--project PATH]
   "<python>" cg.py verifiers PLAN|REPORT|SOLUTION --stage STAGE [--json] [--project PATH]
+  "<python>" cg.py lessons [--like "A TITLE AND ITS TAGS"] [--project PATH]
   "<python>" cg.py conformance PLAN|REPORT|SOLUTION [--stage STAGE] [--verifier NAME --verdict VERDICT
                       --review independent|self-review [--finding "POINTER: WHAT"]... [--note TEXT]] [--json|--table]
   "<python>" cg.py route REPORT [--stage review|sign-off] [--json] [--decide "the coordinator's decisions"
@@ -30,7 +31,7 @@ Usage, with the interpreter that ~/.cg/launcher.json records as <python>:
                        [--project PATH] [--dry-run]
 
 What each command does and why is in docs/adr/0005-artifacts.md, 0006-evidence.md, 0008-verifiers.md,
-0009 to 0013, and in its --help.
+0009 to 0013, 0017 and 0018, and in its --help.
 PATH may be any folder inside the project: the commands use the nearest folder
 above it that holds .cg-docs/, else the root of its git repository.
 
@@ -88,19 +89,20 @@ ARTIFACTS = {
                  "statuses": {"proposed": "waiting", "accepted": "closed", "superseded": "closed"},
                  "sections": ["## Decision"]},
     "solution": {"folder": "solutions",
-                 "statuses": {"draft": "open", "verified": "closed", "superseded": "closed"},
+                 "statuses": {"draft": "open", "verified": "closed", "superseded": "closed", "dropped": "closed"},
                  "sections": ["## Lesson", "## Enforced by"]},
 }
 ARTIFACT_FOLDERS = {kind: spec["folder"] for kind, spec in ARTIFACTS.items()}
 COMMON_KEYS = ("type", "schema", "title", "date", "status")
 # Each a path from the project root. `approval` is the record of the human's yes, written by approve.
-LINK_KEYS = ("intent", "plan", "work-report", "review", "supersedes", "approval")
+LINK_KEYS = ("intent", "plan", "work-report", "review", "supersedes", "approval", "evidence")
 KNOWN_KEYS = COMMON_KEYS + LINK_KEYS + ("size", "decided-by", "tags", "track")
 SETTLED = ("dropped", "superseded")  # nobody will finish these, so unfilled text in them is no failure
 # The artifacts that rest on the human's yes. Per type: the statuses a file may have when approve
 # records a yes, the status code then writes over `draft`, and the statuses that need a yes on record.
 APPROVED = {"plan": (("draft", "approved", "in-progress"), "approved", ("approved", "in-progress", "completed")),
-            "intent": (("draft", "decided"), "decided", ("decided",))}
+            "intent": (("draft", "decided"), "decided", ("decided",)),
+            "solution": (("draft", "verified"), "verified", ("verified",))}  # a lesson the human keeps (D246)
 # Version 1 statuses that are open; `draft` waits on the human. Any other is closed.
 V1_STATES = {"draft": "waiting", **dict.fromkeys(
     ("active", "in-progress", "planned", "open", "approved", "blocked", "handoff"), "open")}
@@ -1206,6 +1208,38 @@ def intent_problems(body: str):
     return problems + asked_problems(decisions, "decision")
 
 
+def enforced_by(a: dict):
+    """What enforces a lesson (P9, #234): None when its `## Enforced by` begins "By judgement", else each name in
+    backticks that could be a path, the file of its check among them."""
+    text = section(a["body"], "## Enforced by")
+    return None if re.match(r"by judge?ment\b", bare(text)) else [
+        name for name in re.findall(r"`([\w./-]+)`", text) if not name.startswith("-")]
+
+
+def lesson_problems(project: Path, a: dict, named: bool):
+    """What keeps a lesson from being kept (P9): it names the work report that fixed the mistake; "By judgement" says
+    why no check can catch it; else it cites under `evidence` two records of one command of that work, the earlier
+    failed and the later passed (D244), and, with named, `## Enforced by` names the file of the check."""
+    report, cited, files = str(a["fields"].get("work-report") or ""), a["fields"].get("evidence") or [], enforced_by(a)
+    at = artifact_at(project, report) if report else None
+    problems = [] if at and at[1] == "work-report" else [
+        "a lesson names under 'work-report' the work report of the work that fixed the mistake"]
+    if files is None:
+        return problems + ([] if re.match(r"by judge?ment\b\W*\w", bare(section(a["body"], "## Enforced by"))) else [
+            "'By judgement' says why no check can catch the mistake"])
+    got = [record_at(project / c) if c.startswith(f".cg-docs/evidence/{Path(report).stem}/") else {}
+           for c in sorted([cited] if isinstance(cited, str) else cited)]
+    if not (len(got) == 2 and all(r.get("kind") == "check" and r.get("report") == report for r in got)
+            and got[0].get("command-digest") == got[1].get("command-digest") and got[0].get("exit") not in (0, None)
+            and got[0].get("verdict") == "not verified" and (got[1].get("exit"), got[1].get("verdict")) == (0, "verified")):
+        problems.append("a lesson enforced by a check cites under 'evidence' two records of one command of the work "
+                        "report it names, the earlier failed before the fix and the later passed after it (D244), as "
+                        "evidence --report lists them; with no such pair it stays a draft, or its '## Enforced by' begins "
+                        "'By judgement:' with why no check can catch the mistake")
+    return problems + ([] if not named or any((project / f).is_file() for f in files) else [
+        "'## Enforced by' names the file of the check in backticks, from the project root"])
+
+
 def unfilled(kind: str, body: str):
     """The lines of a body that still hold one of the template's requests to fill a part in.
 
@@ -1282,6 +1316,9 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
             (errors if approving else warnings).extend(plan_inputs(project, a) + prediction_problems(project, a))
     if a["type"] == "intent" and not missing:  # an open decision is a draft's normal state
         (errors if approving or rests_on_yes else warnings).extend(intent_problems(a["body"]))
+    if a["type"] == "solution" and not missing and a["status"] not in SETTLED and not unfilled("solution", a["body"]):
+        (errors if approving or rests_on_yes else warnings).extend(  # after the yes, `lessons` names a moved file
+            lesson_problems(project, a, approving or a["status"] == "draft"))
     if rests_on_yes and not approving and not is_approved(project, a):
         errors.append(f"its status is {a['status']}, but no approval is recorded for the {a['type']} as it now "
                       f"reads; show the human the {a['type']}, and record their reply with approve")
@@ -1483,7 +1520,7 @@ def cmd_approve(args) -> int:
         return approve_final(project, report, final, args.reply) if final and final["written"] else \
             approve_stop(project, report, args.reply)
     if at is None or at[1] not in APPROVED:
-        print(f"not a plan, an intent or a work report of this project: {args.artifact}")
+        print(f"not a plan, an intent, a solution or a work report of this project: {args.artifact}")
         return 2
     kind = at[1]
     takes, written, _ = APPROVED[kind]
@@ -1494,6 +1531,9 @@ def cmd_approve(args) -> int:
                        f"write the {kind} with new")
     else:
         refused += artifact_problems(project, plan, approving=True)[0]
+        if kind == "solution":  # the human keeps a lesson once its verifiers have spoken (D246)
+            refused += [f"the verifier {v['verifier']} has given no verdict on this lesson; run verifiers with "
+                        f"--stage compound first" for _, v, given in standing(project, plan, "compound") if not given]
         if plan["status"] not in takes:
             refused.append(f"its status is {plan['status']}; {article(kind)} takes an approval while it is "
                            f"{', '.join(takes[:-1])} or {takes[-1]}")
@@ -2749,6 +2789,50 @@ def cmd_claims(args) -> int:
     return 1 if found else 0
 
 
+# ---------------------------------------------------------------- the rule table
+
+def words(*parts) -> set:
+    """The words of four letters or more of a title and its tags, caseless: what a near duplicate shares (P9, #234)."""
+    return set(re.findall(r"\w{4,}", fold(" ".join(str(p) for part in parts for p in ([part] if isinstance(
+        part, str) else part)))))
+
+
+def near(one: set, other: set) -> bool:
+    """Two records are near when they share three words or more, and three in five of the shorter's words."""
+    return len(one & other) >= max(3, 0.6 * min(len(one), len(other)))
+
+
+def cmd_lessons(args) -> int:
+    """The rule table (P9, D247), made by code and never kept by hand: each lesson beside what enforces it, the near
+    duplicates by title and tags, version 1's records read as they are and searched too, and each lesson whose check's
+    file changed or is gone since the commit that last wrote the lesson. With --like, the records near a lesson still
+    to write. Exit code 1 while a lesson is stale."""
+    project = project_from(args.project)
+    if project is None:
+        return 2
+    found = [(a, words(a["title"], a["fields"].get("tags") or [])) for a in artifacts(project) if a["type"] == "solution"]
+    if args.like:
+        print("\n".join(f"near: {a['path']} ({a['title']})" for a, held in found if near(words(args.like), held))
+              or "near: none")
+        return 0
+    lessons, stale = [a for a, _ in found if a["schema"] == SCHEMA and a["status"] not in SETTLED], 0
+    print(f"lessons: {len(lessons)}; version 1: {sum(a['schema'] != SCHEMA for a, _ in found)}, read as they are and "
+          f"searched for near duplicates\n| Lesson | Status | Enforced by | Stale |\n|---|---|---|---|")
+    for a in lessons:
+        files, commit = enforced_by(a), git(project, "log", "-1", "--format=%h", "--", a["path"])
+        moved = [name for name in (git(project, "diff", "--name-only", "--no-renames", "--relative", commit, "--",
+                                       *files) or "").split("\n") if name] if files and commit else []
+        stale += bool(moved)
+        shown = ", ".join(f"`{name}`" for name in files or [] if (project / name).is_file() or name in moved)
+        state = "; ".join(f"{'changed' if (project / name).is_file() else 'gone'} since {commit}: {name}" for name in moved)
+        print(f"| {a['path']} | {a['status']} | {'by judgement' if files is None else shown or 'no file named'} | "
+              f"{state or ('no' if commit or files is None else 'not committed')} |")
+    pairs = [f"near: {a['path']} and {b['path']}" for n, (a, x) in enumerate(found) for b, y in found[n + 1:]
+             if SCHEMA in (a["schema"], b["schema"]) and near(x, y)]
+    print("\n".join(pairs) or "near: none")
+    return 1 if stale else 0
+
+
 # ---------------------------------------------------------------- verifiers and conformance
 
 def principles():
@@ -2848,6 +2932,8 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
                 "which the human has not approved as it now reads" if not is_approved(project, plan) else
                 f"which the human approved as the record {record} holds it" if record else
                 "which the human approved as it now reads; the record it names under approval is not that yes")
+    elif a["type"] == "solution":  # what a lesson cites is in the records of the work that fixed the mistake (#234)
+        values["evidence"] = "the records under .cg-docs/evidence/ of the work report the lesson names, two of which it cites"
     template = (CG_DIR / "templates" / "kickoff.md").read_text(encoding="utf-8")
     return re.sub(r"\{([a-z]+)\}", lambda m: values.get(m.group(1), m.group(0)), template).strip()
 
@@ -3605,10 +3691,10 @@ def main(argv=None) -> int:
     validate.add_argument("--strict", action="store_true", help="for a project's CI: a warning fails too")
     validate.add_argument("--json", action="store_true")
     validate.add_argument("--project", default=".")
-    approve = sub.add_parser("approve", help="record the human's yes to a plan or an intent, or their decision "
-                                             "on data")
-    approve.add_argument("artifact", nargs="?", help="the plan or the intent the human said yes to, or the work "
-                                                     "report whose stop or final report they answered")
+    approve = sub.add_parser("approve", help="record the human's yes to a plan, an intent or a lesson, or their "
+                                             "decision on data")
+    approve.add_argument("artifact", nargs="?", help="the plan, the intent or the solution the human said yes to, or "
+                                                     "the work report whose stop or final report they answered")
     approve.add_argument("--reads", action="append", help="a data file or folder the human lets --agent read "
                                                           "though it is not cleared")
     approve.add_argument("--agent", help="with --reads: this coding agent, as tier takes it")
@@ -3651,6 +3737,10 @@ def main(argv=None) -> int:
                                              "email address, a token, a made-up path added or a data rule dropped")
     push.add_argument("--against", help="the remote branch, such as origin/v2; by default the branch's upstream")
     push.add_argument("--project", default=".")
+    lessons = sub.add_parser("lessons", help="the rule table: each lesson beside what enforces it, with the near "
+                                             "duplicates and the stale lessons")
+    lessons.add_argument("--like", help="the title and the tags of a lesson still to write: the records near it")
+    lessons.add_argument("--project", default=".")
     verifiers = sub.add_parser("verifiers", help="print the verifiers that check an artifact at a stage, each with "
                                                  "its kickoff")
     conformance = sub.add_parser("conformance", help="record the verdict of a verifier, or list the verdicts on an "
@@ -3689,7 +3779,7 @@ def main(argv=None) -> int:
                 "validate": cmd_validate, "approve": cmd_approve, "tier": cmd_tier, "evidence": cmd_evidence,
                 "guard": cmd_guard, "repro": cmd_repro, "scope": cmd_scope, "claims": cmd_claims,
                 "verifiers": cmd_verifiers, "conformance": cmd_conformance, "route": cmd_route,
-                "check-push": cmd_check_push}
+                "check-push": cmd_check_push, "lessons": cmd_lessons}
     return commands[args.command](args)
 
 
