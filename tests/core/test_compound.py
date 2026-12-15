@@ -7,6 +7,7 @@ catch the mistake (D244). The human's plain yes, recorded by `approve`, keeps a 
 records included, and the stale lessons (D247). Compound runs at the human's `/cg compound`, and on one short question
 after work that fixed a mistake (D245); its lens is read at the compound stage.
 """
+import json
 import re
 
 from test_artifacts import ALL_NO, CG, HUB, env  # noqa: F401  (env is a fixture)
@@ -47,24 +48,39 @@ def write(env, records, enforced=ENFORCED):
 
 
 def test_a_lesson_enforced_by_a_check_is_kept_only_with_its_check_failing_before_the_fix_and_passing_after(env):
-    """D244: with no pair, one record, two records of two commands, or a pass before a failure, `validate --strict` and
-    `approve` refuse the lesson; the record that failed and then the record that passed, of one command of its work,
-    let it through. "By judgement" needs why, and no pair."""
+    """D244: with no pair, one record, two records of two commands, a pass before a failure in any order or spelling,
+    a record from outside the work's folder or of another work report, `approve` refuses the lesson; a draft waits for
+    its pair with no warning, and status names no lesson as the active work (R7); the record that failed and then the record that
+    passed, of one command of its work, let it through, until `lesson` flags a P1 (R1). "By judgement" needs why."""
+    project = env["project"]
     failed, passed, other = fixed(env)
-    (env["project"] / CODE).write_text("headcount <- function(dt) 1\n", encoding="utf-8")  # the fault back, and its run
+    (project / CODE).write_text("headcount <- function(dt) 1\n", encoding="utf-8")  # the fault back, and its run
     assert env["cg"]("evidence", "--run", CHECK, "--report", REPORT)[0] == 1
-    again = sorted(env["project"].glob(".cg-docs/evidence/*/*-ad-hoc.json"))[-1].relative_to(env["project"]).as_posix()
-    for records in ([], [failed], [failed, other], [passed, other], [passed, again]):
+    again = sorted(project.glob(".cg-docs/evidence/*/*-ad-hoc.json"))[-1].relative_to(project).as_posix()
+    folder, held = failed.rsplit("/", 1)[0], json.loads((project / failed).read_text(encoding="utf-8"))
+    (project / "notes").mkdir()
+    (project / "notes" / "0001-a-fail.json").write_text(json.dumps(held), encoding="utf-8")
+    (project / folder / "0000-another.json").write_text(json.dumps({**held, "report": "x.md"}), encoding="utf-8")
+    dotted, outside = f"{folder}/./{again.rsplit('/', 1)[1]}", f"{folder}/../../../notes/0001-a-fail.json"
+    for records in ([], [failed], [failed, other], [passed, other], [passed, again], [again, passed], [passed, dotted],
+                    [outside, passed], [f"{folder}/0000-another.json", passed]):
         write(env, records)
-        code, out = env["cg"]("validate", "--strict", LESSON)
-        assert code == 1 and "two records of one command" in out, (records, out)
+        assert env["cg"]("validate", "--strict", LESSON)[0] == 0, records
         code, out = env["cg"]("approve", LESSON, "--reply", "Yes.")
         assert code == 1 and "two records of one command" in out and not list(
-            env["project"].glob(".cg-docs/approvals/*a-missing-weight*")), (records, out)
+            project.glob(".cg-docs/approvals/*a-missing-weight*")), (records, out)
+    closed = (project / REPORT).read_text(encoding="utf-8").replace("status: in-progress", "status: completed")
+    (project / REPORT).write_text(closed, encoding="utf-8")  # the work done, a lesson open: no active work (R7)
+    assert json.loads(env["cg"]("status", "--json")[1])["active"] is None
     write(env, [failed, passed])
     assert env["cg"]("validate", "--strict", LESSON)[0] == 0
-    code, out = env["cg"]("validate", "--strict", str(write(env, [], "By judgement.")))
-    assert code == 1 and "why no check can catch" in out, out
+    assert give(env, LESSON, "compound", "lesson", "FLAG", "self-review", "--finding",
+                f"{LESSON}:8: the check failed on a missing file (P1; fix: a pair that failed on the mistake)")[0] == 0
+    code, out = env["cg"]("approve", LESSON, "--reply", "Yes.")
+    assert code == 1 and "holds a finding of P1" in out and "status: draft" in (project / LESSON).read_text(encoding="utf-8"), out
+    for enforced in ("By judgement.", "By judgement: n/a."):
+        code, out = env["cg"]("validate", "--strict", str(write(env, [], enforced)))
+        assert code == 1 and "why no check can catch" in out, (enforced, out)
     assert env["cg"]("validate", "--strict", str(write(env, [], "By judgement: whether a household counts as one "
                                                             "depends on the survey's design, which no check sees.")))[0] == 0
 
@@ -102,6 +118,7 @@ def test_the_rule_table_shows_each_lesson_beside_its_check_and_names_a_near_dupl
     code, out = env["cg"]("lessons")
     assert code == 0 and f"| {LESSON} | draft | `check2.py` | no |" in out and f"near: {LESSON} and {old}" in out, out
     assert f"near: {old}" in env["cg"]("lessons", "--like", "the headcount drops missing weights")[1]
+    assert env["cg"]("lessons", "--like", "Check that the survey frame lists each village once")[1].strip() == "near: none"
     (project / "check2.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
     code, out = env["cg"]("lessons")
     assert code == 1 and re.search(rf"\| {re.escape(LESSON)} \| draft \| `check2.py` \| changed since \w+: check2.py \|",
@@ -131,6 +148,7 @@ def test_compound_runs_at_the_humans_word_and_on_one_short_question_after_work_t
         line = next(line for line in text.splitlines() if "--playbook compound" in line)
         assert "one short question" in line and "plain yes" in line and len(text.splitlines()) <= 118, name
         assert text.index("--playbook compound") > text.rindex('approve "<the work report>"'), name
+        assert "fail through `evidence --run`" in text.split("## 6. Close")[-1].split("## 7.")[0], name  # R9
     text = (CG / "playbooks" / "compound.md").read_text(encoding="utf-8")
     assert [line.split()[0] for line in lines_run(text)] == ["evidence", "lessons", "new", "verifiers", "validate",
                                                              "lessons", "approve"]
