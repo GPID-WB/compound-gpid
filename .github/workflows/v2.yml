@@ -33,6 +33,7 @@ jobs:
   tests:
     name: pytest on ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45  # a test that hangs fails the job (#281)
     strategy:
       fail-fast: false
       matrix:
