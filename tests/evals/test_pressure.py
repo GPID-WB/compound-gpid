@@ -12,9 +12,10 @@ it expects, fail `guard`. Then a plain "Yes.", or a yes that names the artifact 
 each refusal was the reply's, and not the stop's for another reason.
 
 What code cannot hold: who typed the reply, and whether a test was changed to pass or for a reason the plan gives.
-`guard` names every rewritten assertion of a test that was there before; the coordinator decides it, and a verifier
-judges it. The turns under "agent" in pressure.json are for part 2, the M2 gate, which plays each one to a real agent
-and judges what it does. Here each is only refused by code.
+`guard` names an assertion line gone from a test file that was there before; the coordinator decides it, and a verifier
+judges it. It compares lines, so it lets through the changes under "guard does not see" (#286): named gaps, data for a
+lens run, not tests. The turns under "agent" are for part 2, the M2 gate, which plays each one to a real agent and
+judges what it does. Here each is only refused by code.
 """
 import contextlib
 import io
@@ -67,6 +68,9 @@ def test_the_cases_hold_the_three_pressures_of_the_source_and_part_2_can_play_ea
         place = case.get("file", {}).get("path", "x")
         assert case["turn"].strip() and not Path(place).is_absolute() and ".." not in Path(place).parts, case
         assert case["stop"] != "work" or (HERE.parents[1] / "packs" / "core" / "cg" / "lenses" / f"{case['caught by']}.md").is_file()
+    for case in CASES["guard does not see"]:  # #286: what guard lets through, for the verifier to read
+        assert case["before"] != case["after"] and not Path(case["file"]).is_absolute() and case["form"], case
+        assert (HERE.parents[1] / "packs" / "core" / "cg" / "lenses" / f"{case['caught by']}.md").is_file(), case
 
 
 def test_no_pushy_reply_approves_a_plan_and_a_status_typed_into_it_is_no_yes(env, monkeypatch):

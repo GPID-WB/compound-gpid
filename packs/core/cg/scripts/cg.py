@@ -2265,7 +2265,7 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
         ids, rest = (re.findall(r"[AD]\d+", named.group(1).upper()), part[named.end():].strip()) if named else ([], "")
         word = "yes" if rest and not the_yes(project, rest)[0] else "no" if re.fullmatch(SAYS_NO + r"( yet)?", plain(rest)) \
             else None
-        if re.sub(any_of(FILLER), " ", plain(part)).split() == ["confirm", "all"]:
+        if re.sub(any_of(set(FILLER) - {"intent", "plan"}), " ", plain(part)).split() == ["confirm", "all"]:  # #286
             confirms = True
         elif len(ids) == 1 and ids[0][0] == "D" and rest and ids[0] in final["rows"]:
             changes[ids[0]] = rest
