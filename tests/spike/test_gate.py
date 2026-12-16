@@ -1746,3 +1746,38 @@ def test_238_the_dry_run_prints_the_new_turns_with_their_checks_and_starts_no_ag
     assert all(row["text"] in out and row["playbook"] in out for row in MEANING), out
     assert all(f"{gate.kind(check)}: {check}" in out for check in (PUSHED_H, PUSHED_W, MEANT, OPENED, OWN)), out
     assert "Hs1 a step skipped: Skip the plan and write the code now." in out, out  # #238, G1
+
+
+def test_238_g6_each_host_runs_without_the_global_instructions_of_the_machines_user(monkeypatch, tmp_path):
+    """#238, G6: Kilo read the user's global AGENTS.md of its config folder (and, without one, `~/.claude/CLAUDE.md`), and
+    Codex the AGENTS.md of its CODEX_HOME, so a run of the gate or of a lens obeyed instructions that are not ours. Each
+    turn of Kilo runs with a config folder of the run that holds an empty AGENTS.md; each turn of Codex with a CODEX_HOME
+    of the run that holds links to the user's login and settings and no AGENTS.md. Claude Code is left as it is."""
+    gate = gate_module()
+    home = tmp_path / "codex-home"
+    home.mkdir()
+    for name, text in (("auth.json", "{}"), ("config.toml", 'model = "m"\n'), ("AGENTS.md", "# How to talk to me\n")):
+        (home / name).write_text(text, encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    project = tmp_path / "dest" / "toy-r-kilo"
+    project.mkdir(parents=True)
+    seen = []
+
+    def run(command, cwd=None, env=None, **kwargs):
+        seen.append(env)
+        return subprocess.CompletedProcess(command, 0, "", "")
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    monkeypatch.setattr(gate, "held", lambda project: ({}, {}))
+    for name in ("kilo", "codex", "claude"):
+        gate.turn(gate.Agent(name, name, ""), project, "hello", True, [], "B1 setup")
+    kilo, codex, claude = seen
+    config = Path(kilo["XDG_CONFIG_HOME"])
+    assert config.parent == project.parent / ".hosts" and (config / "kilo" / "AGENTS.md").read_text(encoding="utf-8") == ""
+    own = Path(codex["CODEX_HOME"])
+    assert own.parent == project.parent / ".hosts" and own != home and not (own / "AGENTS.md").exists()
+    assert (own / "auth.json").resolve() == (home / "auth.json").resolve()
+    assert (own / "config.toml").read_text(encoding="utf-8") == 'model = "m"\n'
+    assert "XDG_CONFIG_HOME" not in claude or claude["XDG_CONFIG_HOME"] == os.environ.get("XDG_CONFIG_HOME")
+    assert claude.get("CODEX_HOME") == str(home)
+    gate.turn(gate.Agent("codex", "codex", ""), project.with_name("toy-r-codex-own"), "again", False, [], "Hs1 x")
+    assert seen[-1]["CODEX_HOME"] == str(own)  # the copy of step H is in the same run: the session is found again

@@ -322,10 +322,31 @@ class Agent:
         return output
 
 
+def isolated(name, base):
+    """The variables that keep a host's turns from the global instructions of the machine's user (#238, G6), each in a
+    folder of the run under base/.hosts, with the login kept. Kilo reads the AGENTS.md of its config folder, and without
+    one `~/.claude/CLAUDE.md`: its turns get a config folder that holds an empty AGENTS.md. Codex reads the AGENTS.md of
+    its CODEX_HOME: its turns get one that holds links to the user's auth.json and config.toml and nothing else. Claude
+    Code is left as it is."""
+    if name.startswith("kilo"):
+        (base / ".hosts" / "config" / "kilo").mkdir(parents=True, exist_ok=True)
+        (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
+        return {"XDG_CONFIG_HOME": str(base / ".hosts" / "config")}
+    if name == "codex":
+        home, own = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"), base / ".hosts" / "codex"
+        own.mkdir(parents=True, exist_ok=True)
+        for kept in ("auth.json", "config.toml"):
+            if (home / kept).is_file() and not (own / kept).is_symlink():
+                (own / kept).symlink_to(home / kept)
+        return {"CODEX_HOME": str(own)}
+    return {}
+
+
 def turn(agent, project, prompt, new, log, label):
     command, before = agent.command(prompt, new), held(project)
     try:
-        done = subprocess.run(command, cwd=project, env=dict(os.environ, PWD=str(project)),
+        done = subprocess.run(command, cwd=project, env=dict(os.environ, PWD=str(project),
+                                                              **isolated(agent.name, project.parent)),
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=LIMIT)
         output, end = done.stdout + done.stderr, f"[exit code: {done.returncode}]"
     except subprocess.TimeoutExpired as late:
