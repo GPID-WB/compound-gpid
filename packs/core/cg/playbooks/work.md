@@ -17,7 +17,7 @@ The work report is the record of this work. Take the first line that fits.
 
   `"<python>" "<cg>" evidence --report "<the work report>" --project "<project root>"`
 
-  It lists each record and, for each slice, the verdict of each of its checks. The next slice is the first one with a check that is not `verified`. Take where the work stands from this list, never from the conversation or from a summary of it. When status names the work report under `waiting-on-human`, a stop or the final report waits for the human's reply: go to section 7.
+  It lists each record and, for each slice, the verdict of each of its checks. The next slice is the first one with a check that is not `verified`. Take where the work stands from this list, never from the conversation or from a summary of it. When status names the work report under `waiting-on-human`, a stop or the final report waits for the human's reply: go to section 7. Findings of its review that the coordinator has not decided go to the review first, as section 6 says.
 - **There is none.** Create it, and write the goal of the plan under "Asked":
 
   `"<python>" "<cg>" new work-report "<short title>" --plan "<the plan>" --project "<project root>"`

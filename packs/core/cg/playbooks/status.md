@@ -42,7 +42,7 @@ For each item:
 | the findings of a review, which the coordinator decides | `/cg review` |
 | a lesson | `/cg compound <the lesson's path>` |
 
-A stop of quick work is answered with `/cg` and the request its work report holds under "Asked": quick work shows its contract again and asks for the yes. A proposed decision record waits for no line, since no line records a yes to it: recommend `/cg brainstorm` with the decision, whose grilling writes the record whole under the human's name, after which the proposed file can be deleted. A record of version 1 says in its file what it waits for: give the file, and recommend what to answer.
+A stop of quick work is answered with `/cg` and the request its work report holds under "Asked": quick work shows its contract again and asks for the yes. A proposed decision record waits for no line, since no line records a yes to it: recommend that the human delete the proposed file first, since `decide` names a record by its date and title and writes over no file (git keeps it once committed), then type `/cg brainstorm` with the decision, whose grilling writes the record whole under their name. A record of version 1 says in its file what it waits for: give the file, and recommend what to answer.
 
 You record no answer here. A yes to your reply approves nothing, since the human has not seen the file as it reads: give the line again.
 

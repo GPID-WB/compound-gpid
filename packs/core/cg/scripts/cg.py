@@ -750,7 +750,8 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
     waiting = [f"{a['path']} (status {a['status']})" for a in open_ones if a["state"] == "waiting"]
     waiting += [f"{a['path']} (status {a['status']}, not approved as it now reads)" for a in found
                 if a["schema"] == SCHEMA and a["status"] in APPROVED.get(a["type"], ((), "", ()))[2]
-                and not is_approved(project, a) and not (a["type"] == "solution" and unheard(project, a))]  # #237, R6
+                and not is_approved(project, a) and not (a["type"] == "solution" and artifact_problems(  # #237, R6, N2:
+                    project, a, approving=True)[0] + unheard(project, a))]  # a lesson approve would refuse waits on compound
     for a in (a for a in open_ones if a["type"] == "work-report" and a["schema"] == SCHEMA):
         held = tier_of(project, a)
         if held and held[1].get("stop") and not held[3]:

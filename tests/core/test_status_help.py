@@ -1,6 +1,5 @@
-"""Tests for status, help and understand (#237, task 2.14, slice S10; check C13 of the release plan). Status lists every
-decision that waits on the human, and its playbook gives each with what supports it, a recommendation and the line that
-records the answer. Help gives at most three candidates and starts nothing. Understand explains and changes nothing."""
+"""Tests for status, help and understand (#237, task 2.14, S10; check C13 of the release plan). Status lists every
+decision that waits on the human, with its support, a recommendation and its line; help and understand start nothing."""
 import json
 import re
 
@@ -35,19 +34,19 @@ def test_status_lists_every_decision_that_waits_on_the_human(env):
     write(env, [], "By judgement: whether a household counts as one depends on the survey's design, which no check sees.")
     assert LESSON not in str(waits(env)) and give(env, LESSON, "compound", "lesson")[0] == 0
     lesson, kept = env["project"] / LESSON, (env["project"] / LESSON).read_text(encoding="utf-8")
-    lesson.write_text(kept.replace(f"work-report: {REPORT}", "work-report: nothing.md"), encoding="utf-8")
-    assert LESSON not in str(waits(env))  # one validate refuses at approve is compound's to finish (R4 of the review)
+    assert lesson.write_text(kept.replace(REPORT, "x.md"), encoding="utf-8") and LESSON not in str(waits(env))  # R4
     lesson.write_text(kept, encoding="utf-8")
-    found = waits(env)
+    assert len(found := waits(env)) == 7, found
     for path, what in ((".cg-docs/brainstorms/2026-11-27-more.md", "(status draft)"), (".cg-docs/plans/2026-11-27-more.md",
                        "(status draft)"), (".cg-docs/decisions/2026-11-27-the-deflator.md", "(status proposed)"),
                        (REPORT, "stops for the human's yes"), (REPORT, "the coordinator decides on 1 findings"),
                        (REPORT, "final report waits"), (LESSON, "plain yes")):
         assert any(w.startswith(path + " (") and what in w for w in found), (path, what, found)
-    assert len(found) == 7, found
     assert env["cg"]("approve", LESSON, "--reply", "Yes.")[0] == 0 and LESSON not in str(waits(env))
     lesson.write_text(lesson.read_text(encoding="utf-8") + "\nChanged after the yes.\n", encoding="utf-8")
-    assert LESSON not in str(waits(env))  # its verifier speaks on the new text first (R6)
+    assert LESSON not in str(waits(env)) and give(env, LESSON, "compound", "lesson")[0] == 0  # its verifier first (R6)
+    assert LESSON in str(waits(env)) and lesson.write_text(lesson.read_text(encoding="utf-8").replace(REPORT, "x.md"),
+                                                           encoding="utf-8") and LESSON not in str(waits(env))  # N2
 
 
 def test_status_and_understand_only_read_and_status_gives_each_decision_with_its_support_and_a_recommendation(env):
@@ -59,12 +58,14 @@ def test_status_and_understand_only_read_and_status_gives_each_decision_with_its
                                    "your recommendation, with its reason and its risk", "Give at most three lines",
                                    "When nothing waits, say that nothing waits", "`/cg brainstorm <the intent's path>`",
                                    "| a proposed amendment of a plan |", "`/cg compound <the lesson's path>`",
-                                   "which the coordinator decides", "no line records a yes")),
+                                   "which the coordinator decides", "no line records a yes to it: recommend that the "
+                                   "human delete the proposed file first")),
                        ("understand", ("You change no file", "from the record", "inferred", "did not land",
                                        "`git log -L` on a code file", "A shorter version", "GLOSSARY.md",
                                        "Open no data file, also to show an example")),
                        ("compound", ("or status lists one under `waiting-on-human`, read it and go to section 5",)),
-                       ("brainstorm", ("or decided and not approved as it now reads",))):  # R2, R3, R7, R8, R13, R14
+                       ("brainstorm", ("or decided and not approved as it now reads",)), ("work", ("go to the "
+                       "review first",)), ("../SKILL", ("except the findings of a review",))):  # R2 to R14, N1, N3
         text = (CG / "playbooks" / f"{name}.md").read_text(encoding="utf-8")
         ran = lines_run(text) if name in ("status", "understand") else []  # these two only list, and write nothing
         assert [words for words in said if words not in text] == [] and all(line.startswith(LISTS) and not re.search(
