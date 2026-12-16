@@ -750,7 +750,7 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
     waiting = [f"{a['path']} (status {a['status']})" for a in open_ones if a["state"] == "waiting"]
     waiting += [f"{a['path']} (status {a['status']}, not approved as it now reads)" for a in found
                 if a["schema"] == SCHEMA and a["status"] in APPROVED.get(a["type"], ((), "", ()))[2]
-                and not is_approved(project, a)]
+                and not is_approved(project, a) and not (a["type"] == "solution" and unheard(project, a))]  # #237, R6
     for a in (a for a in open_ones if a["type"] == "work-report" and a["schema"] == SCHEMA):
         held = tier_of(project, a)
         if held and held[1].get("stop") and not held[3]:
@@ -759,12 +759,17 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
         final = final_of(project, a)
         if final and final["written"] and (not final["confirmed"] or any(x["answer"] is None for x in final["actions"])):
             waiting.append(f"{a['path']} (its final report waits for the human's one reply; approve records it)")
+        plan = final and final["confirmed"] and a["status"] == "completed" and plan_of(project, a)
+        if plan and plan["status"] == "in-progress" and amended_by(project, a, final, plan):  # #237, R1
+            waiting.append(f"{plan['path']} (a proposed amendment of {a['path']} waits for the human's yes through "
+                           f"/cg plan)")
     for a in (a for a in found if a["type"] == "work-report" and a["schema"] == SCHEMA and a["status"] != "dropped"
               and verdicts(project, a)[1]):  # the human ended dropped work: nothing of it waits (review of #232)
-        missing, listed = review_of(project, a)  # a review whose every verifier gave its verdict waits on the human (#232)
-        left = [f["id"] for f in listed if not f["decision"]]
+        missing, listed = review_of(project, a)  # a review whose every verifier gave its verdict waits for /cg review (#232)
+        left = [f["id"] for f in listed if not f["decision"]]  # which the coordinator decides (#271; review of #237, R2)
         if left and not missing:
-            waiting.append(f"{a['path']} (the human decides on {len(left)} findings of its review; route lists them)")
+            waiting.append(f"{a['path']} (the coordinator decides on {len(left)} findings of its review, as the review "
+                           f"playbook says; route lists them)")
     waiting += [f"{a['path']} (its verifiers have spoken: the human keeps the lesson with a plain yes, which approve "
                 f"records)" for a in found if a["type"] == "solution" and a["schema"] == SCHEMA and a["status"] == "draft"
                 and not artifact_problems(project, a, approving=True)[0] + unheard(project, a)]  # #237
@@ -782,7 +787,7 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
         step = (f"read {playbook}; no plan is approved as it now reads, so the work playbook has nothing to work on: "
                 f"a request for a change is quick work, and /cg plan makes a plan when the human wants one")
     elif guide and asked and phase == "setup" and asked not in BEFORE_SETUP:
-        step = f"read {playbook}; {asked}, which the human asked for, opens once setup is done"
+        step = f"read {playbook}; {asked} opens once setup is done"  # a bare /cg asks for status too (#237, R9)
     elif guide:
         step = f"read {playbook}"
     else:
@@ -2204,6 +2209,18 @@ def final_gaps(project: Path, report: dict, final: dict):
                                           a["id"] == rid and a["file"] in row for a in final["actions"])]))  # once each
 
 
+def amended_by(project: Path, report: dict, final: dict, plan) -> bool:
+    """Whether the work proposes an amendment of its plan that waits for the plan's next yes (assumption 1 of #233,
+    narrowed by R2 and S1 of its review): a finding decided amend, or a row that says proposed amendment and that no
+    reply confirmed before the plan's newest yes. Status lists the plan while one waits (review of #237, R1)."""
+    newest = max((str(r.get("time", "")) for r in approvals(project, plan)), default="") if plan else ""
+    settled = {" ".join(row) for r in approvals(project, report) if r.get("kind") == "final-reply" and r.get("confirms")
+               and str(r.get("time", "")) <= newest for row in table_rows("## Decisions\n" + str(r.get("text", "")),
+                                                                          "## Decisions") if row}
+    return any(f["decision"] == "amend" for f in review_of(project, report)[1]) or any(
+        "proposed amendment" in row.lower() and row not in settled for row in final["rows"].values())
+
+
 def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
     """Record the human's one reply to the final report (R74, Q17), read part by part, a part ending at ; or a new
     line: a plain yes alone confirms every decision and lets every action go ahead but a read of data that is not
@@ -2247,13 +2264,8 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
         f"work playbook says, record its verdict, then ask again" for _, v, g in standing(project, report, "sign-off") if not g]
     if refused:
         return say(refused)
-    plan = plan_of(project, report)  # assumption 1 of #233, narrowed by R2 and S1 of its review: an amend keeps the plan
-    newest = max((str(r.get("time", "")) for r in approvals(project, plan)), default="") if plan else ""  # open until
-    settled = {" ".join(row) for r in approvals(project, report) if r.get("kind") == "final-reply" and r.get("confirms")
-               and str(r.get("time", "")) <= newest for row in table_rows("## Decisions\n" + str(r.get("text", "")),
-                                                                          "## Decisions") if row}  # the plan's next yes
-    amended = any(f["decision"] == "amend" for f in review_of(project, report)[1]) or any(
-        "proposed amendment" in row.lower() and row not in settled for row in final["rows"].values())
+    plan = plan_of(project, report)
+    amended = amended_by(project, report, final, plan)  # an amend keeps the plan open until the plan's next yes
     record = {"artifact": report["path"], "kind": "final-reply", "hash": final["digest"], "reply": reply, "name": name,
               "email": email, "time": now(), "confirms": (whole or confirms) and not changes, "changes": changes,
               "actions": [{"id": i, "tier": waiting[i]["tier"], "hash": waiting[i]["hash"], "answer": answers[i]}

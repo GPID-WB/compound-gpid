@@ -15,6 +15,7 @@ from test_artifacts import CG, HUB, PLAN, PLAN_BODY, env, front, load_cg  # noqa
 from test_determinism import PROFILE
 from test_final_reply import D1, decide, replies, sign
 from test_review import review
+from test_status_help import waits
 from test_verification import where
 from test_verifiers import dispatched, give, working
 from test_work import BODY, CODE, REPORT, fill
@@ -196,9 +197,10 @@ def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can
     sign(env)
     code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
     assert code == 0 and replies(env)[-1]["confirms"] and status(env) == "in-progress", out
+    assert f"{PLAN} (a proposed amendment of {REPORT} waits for the human's yes through /cg plan)" in waits(env)
     plan = env["project"] / PLAN
     plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-28: C1 computes the share\n", encoding="utf-8")
-    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and PLAN not in str(waits(env))  # #237, R1
     assert env["cg"]("route", REPORT, "--decide", "F1 fix")[0] == 0 and status(env, REPORT) == "in-progress"
     assert all(env["cg"]("evidence", cid, "--report", REPORT)[0] == 0 for cid in ("C1", "C2"))
     path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed", 1), encoding="utf-8")

@@ -50,8 +50,8 @@ It stays so when you have also loaded this skill with a tool call of your own: s
 | The human, with `work` after `/cg`, or asking to start or to go on with the work of an approved plan | Run the status line again with `--playbook work` added. Then follow section 3, and hand what they wrote to the playbook. When status opens setup first, tell the human that the work follows it. When no plan is approved, status names quick work, and the request goes there. |
 | The human, with `review` after `/cg`, or asking to review the work or to decide on its findings | Run the status line again with `--playbook review` added. Then follow section 3, and hand what they wrote to the playbook. |
 | The human, with `compound` after `/cg`, or asking to keep what a piece of work taught | Run the status line again with `--playbook compound` added. Then follow section 3, and hand what they wrote to the playbook. |
-| The human, with `understand` after `/cg`, or a question that asks for no change, such as what a function returns or why a choice was made, or saying that your last reply did not land | Run the status line again with `--playbook understand` added. Then follow section 3, and hand the question to the playbook. It opens before setup too. |
-| The human, with `help` after `/cg`, or a question about what the guide does or which way to go | Follow "Help" below. |
+| The human, with `understand` after `/cg`, or a question that asks for no change, such as what a function returns or why a choice was made, or saying that your last reply did not land | Run the status line again with `--playbook understand` added. Then follow section 3, and hand the question to the playbook: a stop does not keep you from explaining, but say it first. It opens before setup too. |
+| The human, with `help` after `/cg`, or a question about what the guide does or which line to type | Follow "Help" below. |
 | You started yourself | Report the state in two lines and say that typing `/cg` starts the guide. Then return to what the human asked. Open no playbook and write no file. |
 
 The last row keeps the guide safe in a coding agent that lets the model load any skill. The guide never starts work the human did not ask it for. Do not take the human's `/cg` for the last row: an agent that sends this file as the human's message is passing on the human's command.
@@ -71,7 +71,7 @@ If the file that `playbook` names does not exist, the install is incomplete. Say
 
 ## Help
 
-Help answers a question about the guide and hands the human a line to type. It starts nothing: it follows no playbook, writes no file, and runs no `cg.py` line but the status line of section 1. The human sends the line.
+Help answers a question about the guide and hands the human a line to type. It starts nothing: it follows no playbook, writes no file, and runs no `cg.py` line but the status line of section 1. The human sends the line. A yes to your reply starts nothing: give the line again for the human to send.
 
 1. Find what they need from their message and the status lines. When it is still unclear, ask one question with at most three options.
 2. Give at most three candidates, the one you recommend first: each a line to type from a row of section 2's table, such as `/cg brainstorm <the idea>`, with what it does and when it fits, in a sentence. Before you say what a playbook does, read the playbook: this file is no source for it. The state changes the answer: in a project that is not set up, `/cg` is the one candidate, and an item under `waiting-on-human` comes before new work.

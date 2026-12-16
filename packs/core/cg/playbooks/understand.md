@@ -27,7 +27,7 @@ Open no data file, also to show an example. Explain from the code, the records a
 
 ## 3. Why it is so
 
-Answer from the record, not from the code: the intent and the plan the work was built on, the decisions list of its work report, the decision records under `.cg-docs/decisions/`, and the commits that brought the thing in and changed it, which `git log --follow -- <the file>` and `git log -L` list. Cite what the record says, by its path or its commit. Mark your own reading as inferred, and say what the record does not answer.
+Answer from the record, not from the code: the intent and the plan the work was built on, the decisions list of its work report, the decision records under `.cg-docs/decisions/`, and the commits that brought the thing in and changed it, which `git log --follow -- <the file>` and `git log -L` on a code file list. Cite what the record says, by its path or its commit. Mark your own reading as inferred, and say what the record does not answer.
 
 ## 4. Explain
 

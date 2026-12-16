@@ -9,7 +9,7 @@ derived-from: "v1:.agents/commands/cg-compound.md; cursor/plugins@ca782ed:pstack
 
 ## 1. Find the mistakes the work fixed
 
-The work is a work report: the one the human named, or the one whose final report or quick work was just closed. When neither is clear, ask the human which work it is, and go on from their answer.
+The work is a work report: the one the human named, or the one whose final report or quick work was just closed. When neither is clear, ask the human which work it is, and go on from their answer. When the human names a lesson, or status lists one under `waiting-on-human`, read it and go to section 5 for it.
 
 Read it in full. A mistake is a finding of its review decided fix, as its decisions list and `route` give it, or a fault that quick work found and fixed, as "Asked" and its checks give it. With none, say so in one line and give the Reply: there is nothing to keep.
 

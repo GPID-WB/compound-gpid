@@ -29,19 +29,20 @@ Give every line of `waiting-on-human` as one item, once: section 3 of the guide 
 For each item:
 
 - what the human decides, in one sentence, and the file that holds it, by its path;
-- what supports your recommendation: the lines of that file, the records `evidence` lists, the verdicts and findings `route` lists. Label each measured, inferred or guess, and write "unknown" for a fact the decision needs that you could not find;
+- what supports your recommendation: the lines of that file, cited by number, the records `evidence` lists, the verdicts and findings `route` lists. Label each measured, inferred or guess, and write "unknown" for a fact the decision needs that you could not find;
 - your recommendation, with its reason and its risk, even a low one. For a choice between options, give each option with what it gives and what it costs;
 - the line that opens the playbook that shows the item as its file reads and records the answer:
 
 | What waits | The line |
 |---|---|
-| a draft intent, or one not approved as it now reads | `/cg brainstorm` |
+| a draft intent, or one not approved as it now reads | `/cg brainstorm <the intent's path>` |
 | a draft plan, or a plan not approved as it now reads | `/cg plan` |
+| a proposed amendment of a plan | `/cg plan` and the amendment its work report proposes |
 | a stop, or the final report, of the work on a plan | `/cg work` |
-| the findings of a review | `/cg review` |
-| a lesson | `/cg compound` |
+| the findings of a review, which the coordinator decides | `/cg review` |
+| a lesson | `/cg compound <the lesson's path>` |
 
-A stop of quick work is answered with `/cg` and the request its work report holds under "Asked": quick work shows its contract again and asks for the yes. Any other item, such as a proposed decision record or a record of version 1, says in its file what it waits for: give the file, and recommend what to answer.
+A stop of quick work is answered with `/cg` and the request its work report holds under "Asked": quick work shows its contract again and asks for the yes. A proposed decision record waits for no line, since no line records a yes to it: recommend `/cg brainstorm` with the decision, whose grilling writes the record whole under the human's name, after which the proposed file can be deleted. A record of version 1 says in its file what it waits for: give the file, and recommend what to answer.
 
 You record no answer here. A yes to your reply approves nothing, since the human has not seen the file as it reads: give the line again.
 

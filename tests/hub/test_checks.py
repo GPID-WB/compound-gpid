@@ -273,9 +273,9 @@ def test_budgets_give_tests_core_alone_its_raise_of_221_lines(tmp_path):
     pack = make_pack(tmp_path, name="core", skills=("cg",))
     (pack / "cg" / "cg.py").write_text("x = 1\n" * 10)
     (tmp_path / "tests" / "core").mkdir(parents=True)
-    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 236)
+    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 236, encoding="utf-8")
     assert run("check_budgets.py", "--root", tmp_path)[0] == 0
-    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 237)
+    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 237, encoding="utf-8")
     code, out = run("check_budgets.py", "--root", tmp_path)
     assert code == 1 and "tests/core: 237 lines, over 1.5 times the 10 lines they cover and its raise of 221" in out
 

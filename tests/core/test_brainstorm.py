@@ -405,7 +405,7 @@ def test_a_playbook_asked_for_before_setup_is_named_as_waiting(env):
     said nothing of the brainstorm, so the guide had no line to tell the human."""
     state = json.loads(env["cg"]("status", "--guide", "--playbook", "brainstorm", "--json")[1])
     assert state["playbook"].endswith("setup.md")
-    assert state["next"] == "read playbooks/setup.md; brainstorm, which the human asked for, opens once setup is done"
+    assert state["next"] == "read playbooks/setup.md; brainstorm opens once setup is done"  # R9 of #237
 
 
 def test_a_reply_goes_to_approve_only_when_it_answers_the_question_that_was_asked():
