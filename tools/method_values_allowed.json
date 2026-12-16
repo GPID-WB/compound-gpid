@@ -1,10 +1,5 @@
 [
   {
-    "path": "evals/planted/README.md",
-    "text": "task 2.15 adds one for every other verifier",
-    "reason": "the number of task 2.15 (#238) of the v2 plan, a task's place in the plan and not a poverty line"
-  },
-  {
     "path": "packs/lang-stata/stata-best-practices/references/coding-principles.md",
     "text": "replace price = price * 1.08",
     "reason": "an 8% sales tax in an example on documenting units, as the next comment says; not a poverty line"
