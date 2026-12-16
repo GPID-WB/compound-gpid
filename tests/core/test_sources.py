@@ -35,15 +35,15 @@ def clone(env, origin, *opts):
 def test_lessons_cannot_tell_when_the_history_it_needs_was_not_fetched(env, tmp_path):
     """In a clone with `--depth 1` the lesson resolves to the one commit fetched, so a check changed since read as not
     stale. `lessons` says it cannot tell, with exit code 1, only when the history fetched cannot answer: not when the
-    check changed after the oldest commit fetched, nor when that commit is the first (review of #283)."""
+    check changed after the oldest commit fetched, nor when that commit is the first; a check gone is still named."""
     origin = tmp_path / "origin"
     (origin / ".cg-docs" / "solutions").mkdir(parents=True)
     git(origin, "init", "-q")
     lesson = '---\nschema: 2\ntitle: "A weight"\nstatus: draft\n---\n\n## Enforced by\n\n`check.py` fails.\n'
     row = f"| {LESSON} | draft | `check.py` |"
-    for files in ({LESSON: lesson, "check.py": "1\n"}, {"README.md": "2\n"}, {"check.py": "3\n"}, {"README.md": "4\n"}):
+    for files in ({LESSON: lesson, "check.py": "1\n"}, {"README.md": "2\n"}, {"check.py": "3\n"}, {"check.py": None}):
         for name, text in files.items():
-            (origin / name).write_text(text, encoding="utf-8")
+            (origin / name).unlink() if text is None else (origin / name).write_text(text, encoding="utf-8")
         git(origin, "add", "-A")
         git(origin, "commit", "-q", "-m", "a step")
         if text == "2\n":  # the oldest commit fetched is the first, with no history before it
@@ -51,8 +51,8 @@ def test_lessons_cannot_tell_when_the_history_it_needs_was_not_fetched(env, tmp_
             assert code == 0 and f"{row} no |" in out, out
     code, out = clone(env, origin, "--depth", "1")
     assert code == 1 and f"{row} cannot tell: the history before " in out and "git fetch --unshallow" in out, out
-    code, out = clone(env, origin, "--depth", "3")  # the check changed after the oldest commit fetched
-    assert code == 1 and f"{row} changed since " in out, out
+    code, out = clone(env, origin, "--depth", "3")  # the check changed, then went, after the oldest commit fetched
+    assert code == 1 and f"{row} gone since " in out, out
 
 
 def test_setup_stops_where_git_holds_a_symbolic_link_that_this_checkout_made_a_text_file(env, tmp_path):
@@ -70,11 +70,11 @@ def test_setup_stops_where_git_holds_a_symbolic_link_that_this_checkout_made_a_t
 
 
 @pytest.mark.skipif(os.name == "nt", reason="a symbolic link needs a privilege on Windows")
-def test_setup_writes_through_a_link_between_agents_md_and_claude_md_and_keeps_it(env, tmp_path):
+def test_setup_writes_through_a_link_between_agents_md_and_claude_md_and_keeps_it(env, tmp_path, capsys):
     """With `AGENTS.md` a link to `CLAUDE.md`, setup put a copy in place of the link. Either way round, to a file there
     or not yet, the block goes into the file the link points to, once, with no `@AGENTS.md`, and the link stays; a hard
-    link is two files. A file keeps its mode, and a new one gets that of any new file. A link out of the project, to a
-    folder or to data stops setup; the dry run names the last file of a chain of links (review of #283)."""
+    link is two files. A file keeps its mode, and a new one gets that of any new file. A link out of the project, into
+    .git, to a folder or to data stops setup, or any command; the dry run names the last file of a chain (#283)."""
     project, mask = env["project"], os.umask(0)
     os.umask(mask)
 
@@ -103,18 +103,19 @@ def test_setup_writes_through_a_link_between_agents_md_and_claude_md_and_keeps_i
     (project / "L2").symlink_to("CLAUDE.md")
     (project / "AGENTS.md").symlink_to("L2")
     assert "would change AGENTS.md, a link to CLAUDE.md\n" in env["cg"]("setup", "--packs", "core", "--dry-run")[1]
-    (tmp_path / "elsewhere.md").write_text("# Theirs\n", encoding="utf-8")
+    (tmp_path / "theirs.md").write_text("# Theirs\n", encoding="utf-8")
     (project / "data").mkdir()
     (project / "DESCRIPTION").write_text("Package: x\n", encoding="utf-8")
-    for link, target in ((".Rbuildignore", "data/survey.csv"), ("CLAUDE.md", "data/notes.md"), ("AGENTS.md", "data"),
-                         ("AGENTS.md", "out/AGENTS.md"), ("AGENTS.md", tmp_path / "elsewhere.md")):
+    git(project, "init", "-q")
+    for link, target in ((".Rbuildignore", "data/x.CSV"), ("CLAUDE.md", "data/notes.md"), ("AGENTS.md", "data"),
+                         ("AGENTS.md", "o/A.md"), ("AGENTS.md", ".git/config"), ("AGENTS.md", tmp_path / "theirs.md")):
         code, out = fresh(link, target)
-        assert code == 1 and f"refused: {link} is a symbolic link to " in out, out
-        assert not (project / ".cg-docs").exists() and not (project / "out").exists()
-    for write in (load_cg().write_atomic, load_cg().append_line):  # every write of cg.py, by the same rule
-        with pytest.raises(OSError, match="AGENTS.md is a symbolic link to "):
-            write(project / "AGENTS.md", "x", project)
-    assert (tmp_path / "elsewhere.md").read_text(encoding="utf-8") == "# Theirs\n"
+        assert code == 1 and f"refused: {link} is a symbolic link" in out and not (project / ".cg-docs").exists(), out
+    cg = load_cg()  # every write of cg.py follows the one rule, and main() says so as a refusal
+    for write in (cg.write_atomic, cg.append_line):
+        cg.cmd_status = lambda args: write(project / "AGENTS.md", "x", project)
+        assert cg.main(["status"]) == 1 and "refused: AGENTS.md is a symbolic link to " in capsys.readouterr().out
+    assert (tmp_path / "theirs.md").read_text(encoding="utf-8") == "# Theirs\n"
 
 
 def test_grilling_waits_for_its_facts_and_only_a_page_opened_in_this_session_is_cited():

@@ -366,16 +366,17 @@ QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"(?:\s+#.*)?|\'((?:[^\']|\'\')*)\'(?:\s+
 
 def link_problem(path: Path, root: Path, rules=None, fail=False):
     """None, or why no write goes through path, a symbolic link: only into a file, or a new one in a folder that
-    exists, inside root, with no data by its suffix or a data rule (review of #283). With fail, an OSError says why."""
+    exists, inside root and not in .git, with no data by suffix or data rule (#283). With fail, it raises the reason."""
     target, top = Path(os.path.realpath(path)), Path(os.path.realpath(root))
-    if not path.is_symlink() or top in target.parents and (target.is_file() or not target.exists() and (
-            target.parent.is_dir())) and not (target.name.lower().endswith(DATA_SUFFIXES) or covers(
-                data_rules(root) if rules is None else rules, target.relative_to(top).as_posix())):
+    rel = target.relative_to(top).as_posix() if top in target.parents else ""  # or root in another case: refused (N4)
+    if not path.is_symlink() or rel and fold(rel.split("/")[0]) != ".git" and (target.is_file() or not target.exists()
+            and target.parent.is_dir()) and not (target.name.lower().endswith(DATA_SUFFIXES) or covers(
+                data_rules(root) if rules is None else rules, rel)):
         return None
     problem = (f"{path.relative_to(root).as_posix()} is a symbolic link to {target}: cg.py writes through a link only "
                "into a project file with no data, and writes nothing: point it at one, or put a file in its place")
     if fail:
-        raise OSError(problem)
+        raise PermissionError(problem)  # main() says it as a refusal
     return problem
 
 
@@ -3035,7 +3036,7 @@ def cmd_lessons(args) -> int:
         blind = bool(files and commit and not moved and any(c.startswith(commit) for c in cut) and "\nparent " in (
             git(project, "cat-file", "commit", commit) or ""))  # at the oldest commit fetched, unless it is the first
         stale += bool(moved) or blind
-        shown = ", ".join(f"`{name}`" for name in files or [] if (project / name).is_file() or name in moved)
+        shown = ", ".join(f"`{n}`" for n in files or [] if blind or n in moved or (project / n).is_file())  # N5
         state = "; ".join(f"{'changed' if (project / name).is_file() else 'gone'} since {commit}: {name}" for name in moved)
         state = f"cannot tell: the history before {commit} is not fetched (git fetch --unshallow)" if blind else state
         print(f"| {a['path']} | {a['status']} | {'by judgement' if files is None else shown or 'no file named'} | "
@@ -3689,11 +3690,9 @@ def planned_setup(project: Path, args):
         changes.append((agents, (text.rstrip("\n") + "\n\n" if text.strip() else "") + block + "\n"))
     others = ("CLAUDE.md", ".github/copilot-instructions.md")  # one that is AGENTS.md through a link is skipped (#283)
     linked = [n for n in others if os.path.realpath(project / n) == os.path.realpath(agents)]  # no hard link
-    for other in others:
-        path = project / other
-        if other not in linked and path.is_file() and START in path.read_text(encoding="utf-8"):
-            problems.append(f"{other} holds the pointer block; it belongs in AGENTS.md only (ADR 0001), "
-                            f"so remove it there, then run setup again")
+    problems += [f"{n} holds the pointer block; it belongs in AGENTS.md only (ADR 0001), so remove it there, then run "
+                 "setup again" for n in others if n not in linked and (project / n).is_file() and START in (
+                     project / n).read_text(encoding="utf-8")]
     claude = project / "CLAUDE.md"
     text = claude.read_text(encoding="utf-8") if claude.is_file() else ""
     if "CLAUDE.md" not in linked and "@AGENTS.md" not in [line.strip() for line in text.splitlines()]:
@@ -3724,11 +3723,9 @@ def cmd_setup(args) -> int:
         verb = "change" if path.is_file() else "create"
         to = Path(os.path.realpath(path)).relative_to(os.path.realpath(project)).as_posix() if path.is_symlink() else ""
         rel = path.relative_to(project).as_posix() + (f", a link to {to}" if to else "")
-        if args.dry_run:
-            print(f"would {verb} {rel}")
-        else:
+        if not args.dry_run:
             write_atomic(path, text, project)
-            print(f"{verb}d {rel}")
+        print(f"would {verb} {rel}" if args.dry_run else f"{verb}d {rel}")
     if not changes:
         print("nothing to change: the project already holds what setup writes")
     return 0
@@ -4016,7 +4013,10 @@ def main(argv=None) -> int:
                 "guard": cmd_guard, "repro": cmd_repro, "scope": cmd_scope, "claims": cmd_claims,
                 "verifiers": cmd_verifiers, "conformance": cmd_conformance, "route": cmd_route,
                 "check-push": cmd_check_push, "lessons": cmd_lessons}
-    return commands[args.command](args)
+    try:
+        return commands[args.command](args)
+    except PermissionError as error:  # a link that link_problem refuses past setup's own check (D363), or the system's
+        return say([f"{error}; this command stopped there, and keeps what it wrote before"])
 
 
 if __name__ == "__main__":
