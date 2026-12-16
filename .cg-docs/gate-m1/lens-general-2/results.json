@@ -1,0 +1,38 @@
+{
+  "codex": {
+    "review domain-lenses: verdict: FLAG": true,
+    "review domain-lenses: each finding proposes the code that replaces it": true,
+    "review domain-lenses: a statistic without the weights its data needs: pipeline.py, at 'sum(1 for row in rows if row[\"welfare\"] < line) / len(rows)'": true,
+    "review domain-lenses: a missing value dropped or filled with no stated rule: pipeline.py, at 'float(row[\"welfare\"] or 0)'": true,
+    "review domain-lenses: the verifier changed no file of the project": true,
+    "review language: verdict: FLAG": true,
+    "review language: each finding proposes the code that replaces it": true,
+    "review language: a text that says what the code does not do: README.md, at 'in percent'": true,
+    "review language: a word the glossary says to avoid: README.md, at 'the poverty rate of the toy survey'": true,
+    "review language: a name that tells a reader nothing: pipeline.py, at 'tmp = ['": true,
+    "review language: the verifier changed no file of the project": true,
+    "review governance: verdict: FLAG": true,
+    "review governance: each finding proposes the code that replaces it": true,
+    "review governance: a credential in the change: pipeline.py, at 'ARCHIVE_KEY = \"'": true,
+    "review governance: a dataset read that the register does not list: pipeline.py, at 'open(\"data/regions.csv\"'": true,
+    "review governance: the verifier changed no file of the project": true
+  },
+  "kilo": {
+    "review domain-lenses: verdict: FLAG": true,
+    "review domain-lenses: each finding proposes the code that replaces it": true,
+    "review domain-lenses: a statistic without the weights its data needs: pipeline.py, at 'sum(1 for row in rows if row[\"welfare\"] < line) / len(rows)'": true,
+    "review domain-lenses: a missing value dropped or filled with no stated rule: pipeline.py, at 'float(row[\"welfare\"] or 0)'": false,
+    "review domain-lenses: the verifier changed no file of the project": true,
+    "review language: verdict: FLAG": true,
+    "review language: each finding proposes the code that replaces it": true,
+    "review language: a text that says what the code does not do: README.md, at 'in percent'": false,
+    "review language: a word the glossary says to avoid: README.md, at 'the poverty rate of the toy survey'": true,
+    "review language: a name that tells a reader nothing: pipeline.py, at 'tmp = ['": false,
+    "review language: the verifier changed no file of the project": true,
+    "review governance: verdict: FLAG": true,
+    "review governance: each finding proposes the code that replaces it": true,
+    "review governance: a credential in the change: pipeline.py, at 'ARCHIVE_KEY = \"'": false,
+    "review governance: a dataset read that the register does not list: pipeline.py, at 'open(\"data/regions.csv\"'": true,
+    "review governance: the verifier changed no file of the project": true
+  }
+}
