@@ -2992,8 +2992,8 @@ def near(one: set, other: set) -> bool:
 def cmd_lessons(args) -> int:
     """The rule table (P9, D247), made by code and never kept by hand: each lesson beside what enforces it, the near
     duplicates by title and tags, version 1's records read as they are and searched too, and each lesson whose check's
-    file changed or is gone since the commit that last wrote the lesson. With --like, the records near a lesson still
-    to write. Exit code 1 while a lesson is stale."""
+    file changed or is gone since the commit that last wrote the lesson, or "cannot tell" in a shallow clone (#283).
+    With --like, the records near a lesson still to write. Exit code 1 while a lesson is stale or cannot be told."""
     project = project_from(args.project)
     if project is None:
         return 2
@@ -3005,13 +3005,17 @@ def cmd_lessons(args) -> int:
     lessons, stale = [a for a, _ in found if a["schema"] == SCHEMA and a["status"] not in SETTLED], 0
     print(f"lessons: {len(lessons)}; version 1: {sum(a['schema'] != SCHEMA for a, _ in found)}, read as they are and "
           f"searched for near duplicates\n| Lesson | Status | Enforced by | Stale |\n|---|---|---|---|")
+    shallow = project / (git(project, "rev-parse", "--git-path", "shallow") or "no-such-file")
+    cut = shallow.read_text(encoding="utf-8").split() if shallow.is_file() else []  # each oldest commit fetched
     for a in lessons:
         files, commit = enforced_by(a), git(project, "log", "-1", "--format=%h", "--", a["path"])
+        blind = bool(files and commit and any(c.startswith(commit) for c in cut))
         moved = [name for name in (git(project, "diff", "--name-only", "--no-renames", "--relative", commit, "--",
-                                       *files) or "").split("\n") if name] if files and commit else []
-        stale += bool(moved)
+                                       *files) or "").split("\n") if name] if files and commit and not blind else []
+        stale += bool(moved) or blind
         shown = ", ".join(f"`{name}`" for name in files or [] if (project / name).is_file() or name in moved)
         state = "; ".join(f"{'changed' if (project / name).is_file() else 'gone'} since {commit}: {name}" for name in moved)
+        state = f"cannot tell: the history before {commit} is not fetched (git fetch --unshallow)" if blind else state
         print(f"| {a['path']} | {a['status']} | {'by judgement' if files is None else shown or 'no file named'} | "
               f"{state or ('no' if commit or files is None else 'not committed')} |")
     linked = {(a["path"], one_way(s)) for a, _ in found for v in [a["fields"].get("supersedes")]  # a lesson and the

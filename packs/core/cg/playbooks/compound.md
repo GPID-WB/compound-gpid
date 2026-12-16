@@ -60,7 +60,7 @@ Fix what a finding names in the lesson, such as a detail that will drift, then h
 
 `"<python>" "<cg>" lessons --project "<project root>"`
 
-A line that starts with `FAIL` names what keeps the lesson from being kept: fix it, or leave the lesson `draft` and say why. The listing gives each lesson beside what enforces it; a lesson it names as stale, or a record it names as near one of yours, goes into the question too. A lesson stays stale until its file is committed again: any commit of it clears that, one that changes only its tags too, and nothing runs its check again. A change to the text of a lesson after its yes costs a new verdict and a new plain yes: `validate` fails it until both are recorded.
+A line that starts with `FAIL` names what keeps the lesson from being kept: fix it, or leave the lesson `draft` and say why. The listing gives each lesson beside what enforces it; a lesson it names as stale, or one it cannot tell in a clone that lacks the history, or a record it names as near one of yours, goes into the question too. A lesson stays stale until its file is committed again: any commit of it clears that, one that changes only its tags too, and nothing runs its check again. A change to the text of a lesson after its yes costs a new verdict and a new plain yes: `validate` fails it until both are recorded.
 
 Show each lesson as the file reads, with its path, and beside it the findings left, its row of the listing, and whether it is kept by a check or by judgement. Ask one question, which one reply answers: whether to keep these lessons, each of which a plain yes keeps. Then end your turn. When the human answers, record the reply before anything else, once for each lesson. Show the line, then run it:
 
