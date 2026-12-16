@@ -24,6 +24,7 @@ Read the intent the plan is built on, then the contract. Flag:
 
 - a requirement or a "Fails when" that is a matter of opinion, such as "reads well" or "looks right";
 - a check that names a requirement and would still pass with it broken, such as a count of rows for a requirement on the weights;
+- a check whose command cannot reach what its slice builds, such as a test filter or a file name that matches none of the test files the slice lists, so that its verdict does not depend on the work;
 - the wrong result that the intent names, and no check that fails on it;
 - a fact, a decision or a part of the goal of the intent that the contract leaves out or changes, such as another poverty line;
 - a slice that delivers what no requirement asks for.

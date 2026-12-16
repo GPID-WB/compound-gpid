@@ -17,6 +17,7 @@ At the review stage, code has run `cg.py claims` on the work. Its record is the 
 - A rule marked to judge only points at a line. It is a finding when the column "You judge" holds for it.
 - Account for each entry of yours: write it as a finding of yours, or name it in your note with the reason you set it aside.
 - A claim that a check of the plan passed, or of a success that names no check and no record, is P4's, `unrecorded` and `unbacked`: leave it. Then read each claim for what code cannot see.
+- A claim of a fact that names a check as its pointer is yours, not P4's: open the check and say whether what it tests shows that fact.
 
 ## Each claim
 
