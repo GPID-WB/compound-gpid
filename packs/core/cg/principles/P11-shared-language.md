@@ -67,6 +67,4 @@ Flag when:
 ## Deterministic checks
 
 - `tools/check_glossary.py`: no unconditional avoided word appears in the checked files; conditional ones are listed for the verifier.
-- `cg.py validate` names, in an intent or a plan that is still a draft, each word the project's glossary lists under `_Avoid_` with no condition, outside the human's words in quotes and outside code, and `approve` refuses it.
-- Every term in bold in a contract resolves to a glossary entry.
-- The glossary file parses: each entry has a term and a definition of one or two sentences.
+- `cg.py validate` names, in an intent or a plan that is still a draft, each word the project's glossary lists under `_Avoid_` with no condition, outside the human's words in quotes, code, the glossary's own terms and the template's own lines, and `approve` refuses it.

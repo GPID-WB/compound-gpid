@@ -18,7 +18,7 @@ The valuable output is the record of reasoning: what the problem was, which appr
 
 ### Brainstorm and plan
 
-- Record a decision when it is hard to reverse, surprising without context, and the result of a real trade-off. One paragraph is enough: the choice, the alternatives, the reason.
+- Offer a decision record when it is hard to reverse, surprising without context, and the result of a real trade-off (`grilling.md`, Records). One paragraph is enough: the choice, the alternatives, the reason.
 - Record a rejected idea in `.cg-docs/out-of-scope/` with its reason, so it is not proposed again.
 
 ### Work

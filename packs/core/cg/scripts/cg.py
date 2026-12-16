@@ -90,7 +90,7 @@ ARTIFACTS = {
                "sections": ["## Findings", "## Not checked"]},
     "decision": {"folder": "decisions",
                  "statuses": {"proposed": "waiting", "accepted": "closed", "superseded": "closed"},
-                 "sections": ["## Decision", "## Why it is recorded"]},
+                 "sections": ["## Decision"]},
     "solution": {"folder": "solutions",
                  "statuses": {"draft": "open", "verified": "closed", "superseded": "closed", "dropped": "closed"},
                  "sections": ["## Lesson", "## Enforced by"]},
@@ -876,7 +876,8 @@ def cmd_status(args) -> int:
 # ---------------------------------------------------------------- new
 
 def slugify(title: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    folded = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")  # Ñandú: nandu (#236)
+    slug = re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
     return slug[:60].rstrip("-") or "untitled"
 
 
@@ -956,9 +957,15 @@ def cmd_decide(args) -> int:
     title, said = " ".join(" ".join(args.title).split()), {key: " ".join((value or "").split()) for key, value in vars(
         args).items() if key in ("decision", "hard_to_reverse", "surprising", "trade_off", "out_of_scope")}
     refused, name, _ = who(project)
-    refused += [] if title else ["give a title"]
+    refused += [] if slugify(title) != "untitled" else ["give a title in Latin letters or digits: it names the file"]
+    refused += [f"{flag} still holds a request in angle brackets: write what it asks for" for flag, value in [
+        ("the title", title), *((f"--{key.replace('_', '-')}", value) for key, value in said.items())]
+        if re.search(r"<\w[^<>]*>", value)]  # validate would fail it, and no record is written over (review F2)
     at = artifact_at(project, args.supersedes) if args.supersedes else None
-    old = read_artifact(at[0], at[1], project) if at else None
+    try:
+        old = read_artifact(at[0], at[1], project) if at else None
+    except ValueError:  # in a folder linked from outside the project: none of its records (review F9)
+        old = None
     if args.out_of_scope is not None:  # one file for each idea the human turned down, by its name (mattpocock's triage)
         refused += ["an out-of-scope record takes its reason alone"] if args.supersedes or any(
             said[key] for key in said if key != "out_of_scope") else []
@@ -967,16 +974,17 @@ def cmd_decide(args) -> int:
         text = (f"# {title}\n\nTurned down by {name} on {date}, so that it is not proposed again.\n\n"
                 f"## Why this is out of scope\n\n{said['out_of_scope']}\n")
     else:
-        refused += [] if not args.supersedes or old and old["type"] == "decision" and old["status"] == "accepted" else [
-            f"{args.supersedes} is not an accepted decision record of this project; a record is superseded once"]
+        refused += [] if not args.supersedes or old and old["type"] == "decision" and old["status"] == "accepted" and not old[
+            "problems"] else [f"{args.supersedes} is not an accepted decision record of this project; a record is "
+                              "superseded once"]
         refused += [] if a_reason(said["decision"]) else ["--decision gives no reason of three words or more"]
         target, quoted = project / ".cg-docs" / "decisions" / f"{date}-{slugify(title)}.md", [
-            text.replace("\\", "\\\\").replace('"', '\\"') for text in (title, name)]
+            text.replace("\\", "\\\\").replace('"', '\\"') for text in (title, name, old["path"] if old else "")]
         body = (f"# {title}\n\n## Decision\n\n{said['decision']}\n\n## Why it is recorded\n\n" + "".join(
             f"- {label}: {said[key]}\n" for label, key in zip(WHY_RECORDED, ("hard_to_reverse", "surprising", "trade_off"))))
         refused += unreasoned(body)  # the rule validate holds every decision record to
         text = (f'---\ntype: decision\nschema: {SCHEMA}\ntitle: "{quoted[0]}"\ndate: {date}\nstatus: accepted\n'
-                f'decided-by: "{quoted[1]}"\n' + (f"supersedes: {old['path']}\n" if old else "") + f"---\n\n{body}")
+                f'decided-by: "{quoted[1]}"\n' + (f'supersedes: "{quoted[2]}"\n' if old else "") + f"---\n\n{body}")
     where = target.relative_to(project).as_posix()
     refused += [f"exists, not overwritten: {where}"] if target.exists() else []
     if refused:
@@ -1224,18 +1232,25 @@ def unreasoned(body: str):
                                                                          re.M | re.I))]
 
 
-def avoided(project: Path) -> dict:
-    """Each word the project's GLOSSARY.md lists under _Avoid_ with no condition, with its term (P11, #236). A word
-    with a condition in brackets is the language verifier's, as tools/check_glossary.py leaves it to a reviewer."""
+def avoided(project: Path):
+    """The words the project's GLOSSARY.md lists under _Avoid_ with no condition, each with its term; its terms; and why
+    it was not read (P11, #236). A word with a condition in brackets is the language verifier's, as
+    tools/check_glossary.py leaves it to a reviewer."""
     try:
-        lines, found, term = (project / "GLOSSARY.md").read_text(encoding="utf-8").splitlines(), {}, ""
-    except (OSError, ValueError):
-        return {}
+        lines, found, terms, term = (project / "GLOSSARY.md").read_text(encoding="utf-8").splitlines(), {}, [], ""
+    except ValueError:  # an older editor's encoding must not turn the check off unseen (review F7)
+        return {}, [], ["GLOSSARY.md is not UTF-8, so no word of it is checked: save it as UTF-8 (P11)"]
+    except OSError:
+        return {}, [], []
     for line in lines:
-        term = (re.match(r"\*\*(.+?)\*\*:\s*$", line) or [None, term])[1]
-        found.update((word.strip().lower(), term) for word in re.sub(r"\([^)]*\)?", "(", line[8:]).split(",")
-                     if line.startswith("_Avoid_:") and term and word.strip() and "(" not in word)
-    return found
+        bold = re.match(r"\*\*(.+?)\*\*:", line)  # its definition may follow on the same line (review F4)
+        term, terms = (bold[1], terms + [bold[1].lower()]) if bold else (term, terms)
+        avoid = re.match(r"[-*\s]*_avoid_:(.*)", line, re.I) if term else None  # `- _Avoid_:` too (review F8)
+        for word in re.split(r",(?![^(]*\))", avoid[1]) if avoid else []:  # a comma in brackets splits nothing
+            bare = word.split("(")[0].strip(" \"'`“”").lower()
+            if bare and "(" not in word:
+                found[bare] = term
+    return found, terms, []
 
 
 def filler(line: str) -> bool:
@@ -1414,10 +1429,21 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
     if a["type"] == "intent" and not missing:  # an open decision is a draft's normal state
         (errors if approving or rests_on_yes else warnings).extend(intent_problems(a["body"]))
     if a["type"] in ("intent", "plan") and (approving or a["status"] == "draft"):  # a yes was to the words it read
-        prose = re.sub(r"```.*?```|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|<!--.*?-->", " ", a["body"], flags=re.S).lower()
+        words, terms, unread = avoided(project)
+        try:  # a line the template gives, and the glossary's own terms, hold no word to avoid (review F1)
+            given = {line.strip() for line in (CG_DIR / "templates" / f"{a['type']}.md").read_text(encoding="utf-8")
+                     .splitlines()}
+        except OSError:
+            given = set()
+        prose = re.sub(r"```.*?```|~~~.*?~~~|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|<!--.*?-->", " ", "\n".join(
+            line for line in a["body"].splitlines() if line.strip() not in given), flags=re.S).lower()
+        for term in sorted(terms, key=len, reverse=True):
+            prose = prose.replace(term, " ")
+        warnings += unread
         (errors if approving else warnings).extend(  # the human's words in quotes, and code, stay as they are (#236)
             f"uses '{word}', which GLOSSARY.md says to avoid: use '{term}', or ask the human which they mean (P11)"
-            for word, term in avoided(project).items() if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", prose))
+            for word, term in words.items()
+            if re.search(r"(?<![\w-])" + r"\s+".join(map(re.escape, word.split())) + r"(?![\w-])", prose))
     if a["type"] == "solution" and not missing and a["status"] not in SETTLED and not unfilled("solution", a["body"]):
         (errors if approving or rests_on_yes else warnings).extend(  # after the yes, `lessons` names a moved file
             lesson_problems(project, a, approving or rests_on_yes, approving))
