@@ -13,4 +13,4 @@ G6. It took 218 seconds and changed no file of the project.
 The language verifier again flagged "poverty rate" and the unweighted share against the glossary, and again made no
 finding on "in percent" or on the name `tmp`: each is missed twice in a row with the isolation in place, a no-go for
 Kilo, so the folder runs once on Claude Code. The governance verifier made no finding on the key written into
-`pipeline.py`, caught in run 4; run 6 is Kilo's second try at it.
+`pipeline.py`, caught in run 4, which this rerun was not for (D425); run 6 caught it again.
