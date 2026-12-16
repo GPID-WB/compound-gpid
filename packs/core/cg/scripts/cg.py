@@ -1636,14 +1636,13 @@ def who(project: Path):
                              'git config user.name "Their Name"']), name, email
 
 
-def the_yes(project: Path, reply: str):
+def the_yes(project: Path, reply: str, asked: str = ""):
     """What keeps a reply from being recorded as the human's yes (P2), and who gave it, from git.
 
-    A reply is recorded only when it is a plain yes and nothing else: it holds
-    one of YES, and every other word in it is of FILLER. Everything else is
-    refused, with what to ask next."""
+    A reply is recorded only when it is a plain yes and nothing else: it holds one of YES, and every other word is of
+    FILLER, or names what was asked, the intent or the plan (#286). Everything else is refused, with what to ask next."""
     refused, said = [], reply.strip()
-    words = plain(said)
+    words, filler = plain(said), tuple(w for w in FILLER if w not in ("intent", "plan") or w == asked)
     opens = next((kind for phrase, kind in NOT_A_YES.items() if f"{words} ".startswith(plain(phrase) + " ")), None)
     yes = re.search(any_of(YES), words)
     if not said:
@@ -1652,7 +1651,7 @@ def the_yes(project: Path, reply: str):
         refused.append(f'"{said}" {KINDS["no"]}')
     elif not yes:
         refused.append(f'"{said}" {KINDS[opens or "no-yes"]}')
-    elif re.sub(any_of(YES + FILLER), " ", words).strip() or re.search(r"[?¿]", said):  # "Ok?" asks
+    elif re.sub(any_of(YES + filler), " ", words).strip() or re.search(r"[?¿]", said):  # "Ok?" asks
         refused.append(f'"{said}" {KINDS["more"]}')
     more, name, email = who(project)
     return refused + more, name, email
@@ -1716,7 +1715,7 @@ def cmd_approve(args) -> int:
         if plan["status"] not in takes:
             refused.append(f"its status is {plan['status']}; {article(kind)} takes an approval while it is "
                            f"{', '.join(takes[:-1])} or {takes[-1]}")
-    more, name, email = the_yes(project, args.reply)
+    more, name, email = the_yes(project, args.reply, kind)
     refused += more
     digest = text_hash(plan["body"])
     known, stamp, earlier = is_approved(project, plan), now(), approvals(project, plan)
@@ -2121,9 +2120,8 @@ def open_stop(project: Path, report: dict):
 
 
 def approve_stop(project: Path, report: dict, reply: str) -> int:
-    """Record the human's yes to go on past a stop of tier: their reply word for word, who gave it,
-    when, the tier record it answers, and what the work report said under Risk. The yes holds for
-    that record alone: the next stop asks again."""
+    """Record the human's yes to go on past a stop of tier: their reply word for word, who gave it, when, the tier record
+    it answers, and what the work report said under Risk. The yes holds for that record alone: the next stop asks again."""
     held = tier_of(project, report)
     if held is None or not held[1].get("stop") or held[3]:
         print("already recorded: the human's yes to this stop" if held and held[3] else
@@ -2486,12 +2484,11 @@ def rerun(project: Path, report: dict, plan: dict, wanted: dict) -> int:
 def cmd_guard(args) -> int:
     """Fail when a change lowers the bar or leaves what was declared (P4, P6).
 
-    In the diff against a commit, new files included: a test file deleted, tests or assertions
-    taken out, a test skipped, a checker silenced (GUARD). With --report, also: a stop the human
-    has not answered, a file changed since the slice started that the slice does not list (in
-    quick work, that tier was not given), and a check with no verified evidence on the files as
-    they now are. It names the rule and the file, never a line. Exit code 2: guard could not run.
-    """
+    In the diff against a commit, new files included: a test file deleted, tests or assertions taken out or rewritten
+    (#286), a test skipped, a checker silenced (GUARD). With --report, also: a stop the human has not answered, a file
+    changed since the slice started that the slice does not list (in quick work, that tier was not given), and a check
+    with no verified evidence on the files as they now are. It names the rule and the file, never a line. Exit code 2:
+    guard could not run."""
     project = project_from(args.project)
     report = report_at(project, args.report) if project and args.report else None
     base = args.base  # with --report, the commit the slice began on (review of #227); before any commit, none
@@ -2520,6 +2517,9 @@ def cmd_guard(args) -> int:
                 if (test or not tests_only) and (len(lines) > was if more else len(lines) < was):
                     found.append(f"{rule}: {name} holds {len(lines)} where {shown} holds {was}"
                                  + f"; see lines {', '.join(lines)}" * more)
+                elif test and rule == "assertion-removed" and {s.strip() for s in then.split("\n") if re.search(pattern, s)} \
+                        - {s.strip() for s in now.split("\n")}:  # what a test expects, changed (#286)
+                    found.append(f"assertion-changed: {name} rewrites an assertion that {shown} holds")
     held = tier_of(project, report) if report else None
     stop = open_stop(project, report) if report else None
     found += [f"stop: {stop}"] * bool(stop)

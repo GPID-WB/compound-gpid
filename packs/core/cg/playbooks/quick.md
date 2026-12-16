@@ -92,7 +92,7 @@ Once the decision is recorded, run `tier` again. Its `data` line names the decis
 
   `"<python>" "<cg>" guard --report "<the work report>" --project "<project root>"`
 
-  A line that starts with `FAIL` names a test that was removed or skipped, a checker that was silenced, a file you changed and did not give to `tier`, or that no check is verified on the files as they now are. Fix the change, and never the finding. For a file you did not give to `tier`, return to step 2. When a finding is what the human asked for, such as a test that goes with the code it tested, show it to them and let them decide.
+  A line that starts with `FAIL` names a test that was removed or skipped, an assertion that was rewritten, such as an expected value changed, a checker that was silenced, a file you changed and did not give to `tier`, or that no check is verified on the files as they now are. Fix the change, and never the finding. For a file you did not give to `tier`, return to step 2. When a finding is what the human asked for, such as a test that goes with the code it tested or an expected value they asked to change, show it to them and let them decide.
 - Read the Verifier section of P3, P4 and P6 in `principles/`, and judge your own change against each. This is a self-review, and the record says so.
 
 ## 5. Record

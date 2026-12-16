@@ -237,7 +237,7 @@ def test_only_a_plain_yes_and_nothing_else_is_recorded(env):
             assert code == 1 and words in out and "status: draft" in path.read_text(), (said, out)
     assert not (env["project"] / ".cg-docs" / "approvals").exists()
     for number, said in enumerate(("yes", "Yes.", "OK", "Okay.", "Ok, thanks!", "Yes, please.", "Yes, go ahead.",
-                                   "Go ahead.", "Approved.", "I approve the plan as written.", "I approve this intent",
+                                   "Go ahead.", "Approved.", "I approve the intent as written.", "I approve this intent",
                                    "Confirmed, thank you.", "Agreed.", "I agree", "I confirm it.", "Sí.", "Si",
                                    "Sí, de acuerdo.", "De acuerdo, gracias.", "Sí, adelante", "Yes, proceed.",
                                    "Yes, read it.", "Yes, do it.", 'Yes,  "approved".')):

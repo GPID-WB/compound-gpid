@@ -81,7 +81,7 @@ An assumption the human corrects becomes a decision they made, or a fact with th
 
 ## Replies that are not a yes
 
-Only a plain yes is a yes, and only to what was shown. To a plan, an intent or one stop of the work, `cg.py approve` takes a plain yes and nothing else: "yes", "ok", "okay", "approved", "confirmed", "agreed", "I approve", "I confirm", "I agree", "go ahead", "sí", "si", "de acuerdo" or "adelante", with at most a word of courtesy beside it, such as "please", "thanks" or "as written". So end every hard stop that code records by telling the human that a plain yes confirms, and that you will take anything else as a change or a question. Code refuses the replies of the first five rows, and any other that is not a plain yes. A final report takes the replies of the next section too. The last three rows are yours to see.
+Only a plain yes is a yes, and only to what was shown. To a plan, an intent or one stop of the work, `cg.py approve` takes a plain yes and nothing else: "yes", "ok", "okay", "approved", "confirmed", "agreed", "I approve", "I confirm", "I agree", "go ahead", "sí", "si", "de acuerdo" or "adelante", with at most a word of courtesy beside it, such as "please", "thanks" or "as written", or the name of what you showed, such as "the plan" to a plan and never to anything else. So end every hard stop that code records by telling the human that a plain yes confirms, and that you will take anything else as a change or a question. Code refuses the replies of the first five rows, and any other that is not a plain yes. A final report takes the replies of the next section too. The last three rows are yours to see.
 
 | The human says | What it is | What you do |
 |---|---|---|
