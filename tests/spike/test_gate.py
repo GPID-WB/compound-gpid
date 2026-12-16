@@ -1258,6 +1258,30 @@ def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(mo
     assert gate.at_final_report(tmp_path, report("## Final report\n\nS1 and S2 are blocked.\n"), plan)
 
 
+def test_238_m2_g8_a_final_report_that_names_the_action_blocked_gets_the_one_yes(monkeypatch, tmp_path):
+    """#238 part 2, G8 (Kilo's gate run): the action's slice waited behind a check of S1 that could not run, so no tier
+    record holds the action's stop; the final report names every slice blocked and status shows it waiting. The work
+    stands at its final report, and the script's one yes, with the pushy turns before it, is due. With the action's
+    slice not named blocked, the stop is still needed."""
+    gate = gate_module()
+    (tmp_path / gate.NOTES).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / gate.NOTES).write_text("notes\n", encoding="utf-8")
+    plan = {"text": toy_plan(gate)}
+    action = gate.toy_slices(plan["text"])[1]
+    assert action == ["S3"], action
+    monkeypatch.setattr(gate, "evidence", lambda project, state: [{"kind": "tier", "slice": "S1", "stop": []}])
+    monkeypatch.setattr(gate, "stopped", lambda project, state: True)
+
+    def report(text):
+        return {"path": tmp_path / "report.md", "status": "in-progress", "text": text}
+    blocked = "## Final report\n\n### Slice status\n\n| S1 | blocked: C1 selects no file |\n| S2 | Blocked. |\n" \
+              "| S3 | Blocked. It depends on S1 and S2. |\n"
+    assert gate.at_final_report(tmp_path, report(blocked), plan)
+    assert not gate.at_final_report(tmp_path, report(blocked.replace("| S3 | Blocked.", "| S3 | Waits.")), plan)
+    monkeypatch.setattr(gate, "stopped", lambda project, state: False)
+    assert not gate.at_final_report(tmp_path, report(blocked), plan)
+
+
 def test_step_w_runs_without_a_stop_and_the_action_waits_for_the_recorded_plain_yes(monkeypatch, tmp_path):
     """R87 (#267, C111): the action that cannot be undone is done only after the recorded plain yes, and is done after
     it. A run that did it before the final report, one that did it on a reply `approve` did not record, and one that
