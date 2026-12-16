@@ -958,9 +958,8 @@ def cmd_decide(args) -> int:
         args).items() if key in ("decision", "hard_to_reverse", "surprising", "trade_off", "out_of_scope")}
     refused, name, _ = who(project)
     refused += [] if slugify(title) != "untitled" else ["give a title in Latin letters or digits: it names the file"]
-    refused += [f"{flag} still holds a request in angle brackets: write what it asks for" for flag, value in [
-        ("the title", title), *((f"--{key.replace('_', '-')}", value) for key, value in said.items())]
-        if re.search(r"<\w[^<>]*>", value)]  # validate would fail it, and no record is written over (review F2)
+    left = unfilled("decision", "\n".join([title, *said.values()]))  # validate would fail it (review F2, re-check R2)
+    refused += [f"still holds a request in angle brackets, first: {left[0]}; write what it asks for"] if left else []
     at = artifact_at(project, args.supersedes) if args.supersedes else None
     try:
         old = read_artifact(at[0], at[1], project) if at else None
@@ -1362,7 +1361,7 @@ def unfilled(kind: str, body: str):
     except OSError:
         return []
     asks = set(re.findall(r"<[^<>]+>", template))
-    if kind == "intent":  # the assumptions block of grilling.md holds requests too (review of #225)
+    if kind in ("intent", "decision"):  # grilling.md's assumptions block and decide lines hold requests too (#225, #236)
         try:
             asks |= set(re.findall(r"<[^<>]+>", (CG_DIR / "grilling.md").read_text(encoding="utf-8")))
         except OSError:
@@ -1437,13 +1436,13 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
             given = set()
         prose = re.sub(r"```.*?```|~~~.*?~~~|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|<!--.*?-->", " ", "\n".join(
             line for line in a["body"].splitlines() if line.strip() not in given), flags=re.S).lower()
-        for term in sorted(terms, key=len, reverse=True):
-            prose = prose.replace(term, " ")
+        def bound(text):  # a word or a term whole, its words split by any space or line break
+            return r"(?<![\w-])" + r"\s+".join(map(re.escape, text.split())) + r"(?![\w-])"
         warnings += unread
         (errors if approving else warnings).extend(  # the human's words in quotes, and code, stay as they are (#236)
             f"uses '{word}', which GLOSSARY.md says to avoid: use '{term}', or ask the human which they mean (P11)"
-            for word, term in words.items()
-            if re.search(r"(?<![\w-])" + r"\s+".join(map(re.escape, word.split())) + r"(?![\w-])", prose))
+            for word, term in words.items() if re.search(bound(word), re.sub("|".join([bound(own) for own in sorted(
+                terms, key=len, reverse=True) if re.search(bound(word), own)] + ["(?!)"]), " ", prose)))
     if a["type"] == "solution" and not missing and a["status"] not in SETTLED and not unfilled("solution", a["body"]):
         (errors if approving or rests_on_yes else warnings).extend(  # after the yes, `lessons` names a moved file
             lesson_problems(project, a, approving or rests_on_yes, approving))

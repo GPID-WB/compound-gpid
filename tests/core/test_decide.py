@@ -47,6 +47,9 @@ def test_a_decision_record_is_written_only_with_a_reason_for_each_of_the_three_c
     assert env["cg"]("validate", "--strict", RECORD)[0] == 0
     code, out = decide(env, *DECISION, *why)
     assert code == 1 and f"exists, not overwritten: {RECORD}" in out
+    honest = ["--hard-to-reverse", "a share <0.5 of households and >0.3 of people would move", "--surprising",
+              "every estimate with p<0.05 and effects >2% would move", "--trade-off", "vectors of type list<double> in C++"]
+    assert decide(env, "Thresholds", *DECISION[1:], *honest)[0] == 0  # no request of the template (re-check R2)
     # A changed decision supersedes the old one, which code sets superseded, once; nothing else is superseded.
     (project / "README.md").write_text("# Project\n", encoding="utf-8")
     later = ["Person weights", "--decision", "The headcount uses person weights.", *why]
@@ -171,3 +174,6 @@ def test_a_term_of_the_glossary_and_a_line_of_the_template_hold_no_word_to_avoid
     intent.write_text(front("intent", "draft") + INTENT_BODY.replace(" wave", " survey wave"), encoding="utf-8")
     assert [env["cg"]("validate", str(path))[1].count("says to avoid") for path in (intent, plan)] == [0, 0]
     assert env["cg"]("approve", str(intent), "--reply", "Yes.")[0] == 0
+    (env["project"] / "GLOSSARY.md").write_text(GLOSSARY + "\n**Consumption**:\nWhat a household spends.\n", encoding="utf-8")
+    intent.write_text(front("intent", "draft") + INTENT_BODY.replace("the welfare", "the consumption total"), encoding="utf-8")
+    assert "uses 'consumption total'" in env["cg"]("validate", str(intent))[1]  # a shorter term hides nothing (re-check R1)
