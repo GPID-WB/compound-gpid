@@ -365,12 +365,16 @@ QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"(?:\s+#.*)?|\'((?:[^\']|\'\')*)\'(?:\s+
 # ---------------------------------------------------------------- helpers
 
 def write_atomic(path: Path, text: str) -> None:
-    """Write text to path through a temporary file in the same folder."""
+    """Write text to path through a temporary file in the same folder; a link stays, a file keeps its mode (#283)."""
+    path = path.resolve() if path.is_symlink() else path
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
+        mask = os.umask(0o22)  # read by setting it, as Python has no other way; no thread runs beside this
+        os.umask(mask)
+        os.chmod(tmp, path.stat().st_mode & 0o7777 if path.exists() else 0o666 & ~mask)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -3657,14 +3661,16 @@ def planned_setup(project: Path, args):
         changes.append((agents, BLOCK_RE.sub(lambda m: block, text, count=1)))
     else:
         changes.append((agents, (text.rstrip("\n") + "\n\n" if text.strip() else "") + block + "\n"))
-    for other in ("CLAUDE.md", ".github/copilot-instructions.md"):
+    others = ("CLAUDE.md", ".github/copilot-instructions.md")  # one that is AGENTS.md through a link is skipped (#283)
+    linked = [n for n in others if agents.is_file() and (project / n).is_file() and os.path.samefile(project / n, agents)]
+    for other in others:
         path = project / other
-        if path.is_file() and START in path.read_text(encoding="utf-8"):
+        if other not in linked and path.is_file() and START in path.read_text(encoding="utf-8"):
             problems.append(f"{other} holds the pointer block; it belongs in AGENTS.md only (ADR 0001), "
                             f"so remove it there, then run setup again")
     claude = project / "CLAUDE.md"
     text = claude.read_text(encoding="utf-8") if claude.is_file() else ""
-    if "@AGENTS.md" not in [line.strip() for line in text.splitlines()]:
+    if "CLAUDE.md" not in linked and "@AGENTS.md" not in [line.strip() for line in text.splitlines()]:
         changes.append((claude, (text.rstrip("\n") + "\n" if text.strip() else "") + "@AGENTS.md\n"))
     if (project / "DESCRIPTION").is_file():
         ignore = project / ".Rbuildignore"
@@ -3690,7 +3696,7 @@ def cmd_setup(args) -> int:
         return say(problems)
     for path, text in changes:
         verb = "change" if path.is_file() else "create"
-        rel = path.relative_to(project).as_posix()
+        rel = path.relative_to(project).as_posix() + (f", a link to {os.readlink(path)}" if path.is_symlink() else "")
         if args.dry_run:
             print(f"would {verb} {rel}")
         else:

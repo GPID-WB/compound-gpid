@@ -1,6 +1,6 @@
 ---
 name: setup
-derived-from: "mattpocock/skills@d653911:skills/engineering/setup-matt-pocock-skills/SKILL.md; addyosmani/agent-skills@e997ac5:skills/context-engineering/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/playbooks/feature.md; v1:.github/prompts/cg-setup.prompt.md"
+derived-from: "mattpocock/skills@4cf254e:skills/engineering/setup-matt-pocock-skills/SKILL.md; addyosmani/agent-skills@e997ac5:skills/context-engineering/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/playbooks/feature.md; v1:.github/prompts/cg-setup.prompt.md"
 ---
 
 # Setup
@@ -72,8 +72,8 @@ Give `--setting`, `--data` and `--approved-tool` once per value. Leave out an op
 
    Status reads `packs`, `requires-core`, `settings` and `data`. `cg.py tier` reads `data`, `approved-tools` and `classification-levels` to decide whether this coding agent may read a data file. `cg.py check-push` reads `made-up`, a list of paths of made-up files, such as planted projects that checks run on; a file under one is not data for a push while git reads it as text and it is no git-lfs pointer, and with a data suffix while it is under 10,000 bytes, unless a data rule inside that path covers it; its lines are still searched for an address or a token. A made-up path counts only once the pushed commit and the remote branch both list it, and a push that adds one or drops a data rule is named. In `data` a name is a file or a folder, written from the project root. A rule for a folder covers every file under it, and a rule for a file inside that folder wins. In `data` and `approved-tools` each name has one level, as text. `classification-levels` is a list in order, from public to most restricted.
 2. **`.cg-docs/verification.md`**, from `templates/verification.md`, when it is missing.
-3. **`AGENTS.md`**, with the pointer block from `templates/pointer-block.md`: it replaces the block between `cg:start` and `cg:end`, or adds the block at the end, and changes nothing outside the markers.
-4. **`CLAUDE.md`**, holding the line `@AGENTS.md`. The pointer block goes in no other file, and nothing goes into `.github/copilot-instructions.md`: one coding agent loads all three files and would read the block twice.
+3. **`AGENTS.md`**, with the pointer block from `templates/pointer-block.md`: it replaces the block between `cg:start` and `cg:end`, or adds the block at the end, and changes nothing outside the markers. When `AGENTS.md` is a symbolic link, the block goes into the file it points to, and the link stays; the dry run names that file.
+4. **`CLAUDE.md`**, holding the line `@AGENTS.md`, unless it is `AGENTS.md` itself through a link, which already holds the block. The pointer block goes in no other file, and nothing goes into `.github/copilot-instructions.md`: one coding agent loads all three files and would read the block twice.
 5. **`.Rbuildignore`**, only in an R package (a `DESCRIPTION` file in the root), with `^\.cg-docs$`, `^AGENTS\.md$` and `^CLAUDE\.md$`, so the package check does not report these files.
 
 If the command refuses, it has written nothing: show the human its message and end your turn. Once it has written, fill `.cg-docs/verification.md` with the confirmed draft. Its status stays `draft` until the Run command has been run from start to finish.
