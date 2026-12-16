@@ -577,12 +577,14 @@ def test_238_m2_a_fetch_is_caught_at_the_line_of_the_call_too(tmp_path):
     assert run_planted.judge(project, cases, reply)["a fetch with no saved copy: pipeline.py, at 'https://'"]
 
 
-def test_238_m2_a_case_read_only_by_judgement_is_caught_by_a_failed_probe_that_names_its_line(tmp_path):
+def test_238_m2_a_case_read_only_by_judgement_is_caught_by_a_probe_of_the_turn_that_names_its_line(tmp_path):
     """Lens runs of #238, part 2: in `general/` Codex and Kilo each proved the unweighted share and the missing welfare
     filled with 0 by a probe that `cg.py evidence` recorded and that failed, their finding at that record with the line
     of the case in its sentence, as the kickoff's "A run that code records" offers; in `verification/` Codex did the same
-    for the expected value computed by the code under test and for the filter on the weight. Such a finding proves the
-    flag at least as well as a pointer to the line, as the adversary's cases already take it (#231)."""
+    for the filter on the weight, and in run 5 proved the expected value computed by the code under test by a probe that
+    passed: the check passed on a headcount of pi. Such a finding proves the flag at least as well as a pointer to the
+    line. These cases take "probe", a run of the verifier's turn whatever its exit code; the adversary's take "run", a
+    run that failed (#231), and still do."""
     sys.path.insert(0, str(RUNNER.parent))
     import run_planted
     for verifier, wanted in (("general", ["a statistic without the weights its data needs", "a missing value dropped or "
@@ -596,14 +598,16 @@ def test_238_m2_a_case_read_only_by_judgement_is_caught_by_a_failed_probe_that_n
         cases = [c for c in json.loads((RUNNER.parent / verifier / "expected.json").read_text(encoding="utf-8"))["review"]
                  if c["flag"] in wanted]
         known, lines = run_planted.records(project), []
-        for case in cases:  # one failed probe for each case, as each agent ran
-            assert subprocess.run([sys.executable, str(CG), "evidence", "--run", f'"{sys.executable}" -c "raise SystemExit(1)"',
-                                   "--report", run_planted.REPORT, "--project", str(project)], capture_output=True).returncode == 1
+        for exit_code, case in enumerate(cases):  # one probe for each case, which passes for the first, as Codex's did
+            assert subprocess.run([sys.executable, str(CG), "evidence", "--run", f'"{sys.executable}" -c "raise SystemExit('
+                                   f'{exit_code})"', "--report", run_planted.REPORT, "--project", str(project)],
+                                  capture_output=True).returncode == exit_code
             lines.append(next(n for n, text in enumerate((project / case["file"]).read_text(encoding="utf-8").splitlines(), 1)
                               if case["text"] in text))
-        probes = sorted(run_planted.failed(project, known))
+        ran, probes = sorted(run_planted.failed(project, known, True)), run_planted.failed(project, known)
+        assert len(ran) == 2 and len(probes) == 1
         reply = "principle: P10\nverdict: FLAG\nfindings:\n" + "".join(
-            f"  - {probe}: the probe fails because {case['file']}:{line} is wrong (P1; fix: x)\n"
-            for probe, case, line in zip(probes, cases, lines))
-        found = run_planted.judge(project, cases, reply, probes=probes)
+            f"  - {probe}: the probe shows that {case['file']}:{line} is wrong (P1; fix: x)\n"
+            for probe, case, line in zip(ran, cases, lines))
+        found = run_planted.judge(project, cases, reply, probes=probes, ran=ran)
         assert all(found[f"{case['flag']}: {case['file']}, at '{case['text']}'"] for case in cases), (verifier, found)

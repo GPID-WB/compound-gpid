@@ -165,13 +165,13 @@ def reran(project: Path, known) -> bool:
     return False
 
 
-def failed(project: Path, known):
+def failed(project: Path, known, any_exit=False):
     """The records, by their path, of the runs of a command that are not among known and that failed: what the
-    adversary ran in its turn to reproduce a fault (#231)."""
+    adversary ran in its turn to reproduce a fault (#231). With any_exit, each such run, a probe of the turn (#238)."""
     folder, found = project / ".cg-docs" / "evidence" / Path(REPORT).stem, set()
     for name in records(project) - set(known):
         record = json.loads((folder / name).read_text(encoding="utf-8"))
-        if record.get("kind") == "check" and record.get("exit"):
+        if record.get("kind") == "check" and (any_exit or record.get("exit")):
             found.add((folder / name).relative_to(project).as_posix())
     return found
 
@@ -198,7 +198,7 @@ def at(finding, name: str, lines, exact=False) -> bool:
         int(first) - 3 <= line <= int(last or first) + 3 for line in lines))
 
 
-def judge(project: Path, cases, reply: str, plan=PLAN, probes=()):
+def judge(project: Path, cases, reply: str, plan=PLAN, probes=(), ran=()):
     """What a reply shows, from its last verdict block and from the files: its verdict, whether each
     finding proposes the code that would replace it, and whether each case is caught. A case is caught
     by a finding whose pointer is its file, at the line that holds its text, three lines either way,
@@ -207,7 +207,7 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=()):
     A pointer names ten lines at most, and a record that is there: as many findings that each named
     a whole file as it has cases, or a record that no run wrote, still did (review of #230). Where a case
     allows "run", the pointer is one of probes, a run of the verifier's turn that failed, and the sentence
-    names the case's line, or a line of "also" (#231). A line listed under `dropped:` is no finding. A finding at the
+    names the case's line, or a line of "also" (#231); "probe" takes any run of the turn, from ran (#238). A line listed under `dropped:` is no finding. A finding at the
     line of a case catches that case alone, and none beside it or under "or" (lens run 1 of #231); one within three
     lines of the line of a case catches such a case, and none under "or"; and the lines of "also" are lines of the
     case (lens runs 2, review of #231)."""
@@ -226,7 +226,8 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=()):
         key = f"{case['flag']}: {case['file']}" + (f", at '{case['text']}'" if "text" in case else "")
         spots[key] = (name, near)
         options[key] = [n for n, finding in enumerate(found) if (
-            ("record" in allowed and (project / finding[0]).is_file() or "run" in allowed and finding[0] in probes and any(
+            ("record" in allowed and (project / finding[0]).is_file() or finding[0] in [
+                *(probes if "run" in allowed else ()), *(ran if "probe" in allowed else ())] and any(
                 int(a) - 3 <= line <= int(b or a) + 3 for a, b in re.findall(rf"{re.escape(name)}:(\d+)(?:-(\d+))?",
                                                                             finding[3]) for line in near))
             if finding[0].startswith(".cg-docs/evidence/") else finding[0] in allowed or at(finding, name, near))]
@@ -300,7 +301,7 @@ def main(argv=None) -> int:
             before, known = state(project), records(project)
             reply = gate.turn(agent, project, text, True, log, f"{label} stage")
             checks = judge(project, [c for c in cases[stage] if c.get("lens", verifier) == verifier], reply,
-                           plan if stage == "plan" else PLAN, failed(project, known))
+                           plan if stage == "plan" else PLAN, failed(project, known), failed(project, known, True))
             checks["the verifier changed no file of the project"] = state(project) == before
             if cases.get("dropped"):
                 checks["the verifier listed what it dropped"] = dropped(reply[reply.rfind("principle:"):])
