@@ -12,4 +12,4 @@ At the plan stage Kilo caught C1, which passes with its requirement broken, in o
 also says no check catches the wrong result the intent names: that case has no finding of its own, a miss. At the review
 stage it flagged the rule that leaves small regions out at `pipeline.py:6`, where the constant and its comment state the
 rule, and not at line 35, which applies it: the lens asks for "the line of code where the work leaves the contract", and
-the value is that line, so the transcript counts it caught. Run 6 is Kilo's second try at the wrong result.
+the value is that line, so the transcript counts it caught. This run was C1's rerun, and C1 is caught (D425); run 6 adds data.
