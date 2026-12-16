@@ -36,6 +36,8 @@ Pinned at 0.6.19, `57d90c8`, since 2026-12-16 (#283; before, 0.6.18, `e997ac5`).
 | five personas and their composition rule | Pattern | `verifier.md`, lenses | one role with one output becomes one verifier with one principle and one verdict block; a verifier never starts another verifier or another agent, and the agent that owns the work starts each one from the list code prints; their severity labels are our priorities P0 to P3; "always name something done well" is not taken, since a verifier does not praise; the five roles themselves are for application development and are not taken | done |
 | `definition-of-done` reference | Adapt | project Definition of Done, used by P4; `lenses/verification.md` | in task 2.7 its bar "verified at runtime, not just compiled" becomes the verifier's rerun of every check of the plan and the rule `proxy`, and its red flag "done before it was run" the rules `not-run` and `unrecorded`; the standing checklist itself waits for a project Definition of Done, and its quality, documentation and release items belong to other principles | cited |
 | skill linter, path allowlist, routing evals, pressure cases, rejection ledger, skill anatomy | Pattern | `tools/`, `evals/`, `SCOPE.md`, `cg.py` | our own code. In #283, from `fc5e54c`: a quoted frontmatter value whose quote closes before its end, which a strict YAML reader refuses, is an error of the linter, with YAML's escapes `''` and `\"` allowed; `cg.py` reads such a value whole, as typed, and names it, where it cut it at the inner quote | open |
+| `dcd16a8`, `e1564ae`: a code example inside a list item | Pattern | `tools/lint_skills.py` | `prose()` reads a fenced block indented four spaces or more as text, so the linter would check a code example as prose; no such block is in our packs today | open (#284) |
+| `1a05fdc` and `evals/README.md`: wording that makes a skill load | Pattern | the descriptions of the language packs' skills, the skill linter's row above | the source reports a skill that loaded 0 of 12 times, then 12 of 12 after one clause in its description; we would measure it ourselves | open (#284) |
 | frontend, API design, browser testing, accessibility, observability, CI/CD, deprecation, shipping; the 10 commands; the hooks | Skip |  | application development; see `.out-of-scope/application-development-skills.md` | n/a |
 
 ## mattpocock/skills
@@ -66,6 +68,8 @@ Pinned at `4cf254e`, 1.3.2 and changes not yet released, since 2026-12-16 (#283;
 | `writing-for-agents` | Adapt | our writing rules and linter rules; maintainer pack | completion criteria, leading words, positive phrasing, pruning | cited |
 | `SCOPE.md`, `.out-of-scope/`, buckets, changesets | Pattern | governance |  | open |
 | `codebase-design`, `improve-codebase-architecture` | Later | software pack |  | open |
+| `5bcbaba`: a stand-in that drifts | Pattern | a row of `lenses/verification.md` (its budget first), or the testing skills of the language packs | a weak test of a new kind: a stand-in for a dependency that returns what the real one never would | open (#284) |
+| `2b7ab8c`: a glossary entry marks the terms it uses | Pattern | the format note of `packs/core/cg/GLOSSARY.md`, P11 | each entry marks the other glossary terms it uses | open (#284) |
 | `wizard`, in-progress and misc skills | Skip |  |  | n/a |
 
 ## cursor/plugins, `pstack/`
@@ -93,6 +97,8 @@ Pinned at 0.15.48, `ca782ed`. MIT licence.
 | `comment-sicko` | Pattern | `verifier.md`, principle verifiers | one verifier per principle; it reports and changes no file; what belongs to another principle is left to that principle's verifier; its voice and its list of exceptions are not taken | done |
 | `poteto-help` | Adapt | help in `cg/SKILL.md` | routes without starting work: at most three lines to type, the recommended one first, one question with at most three options when the need is unclear, and the state that changes the answer | done |
 | harness adapter doc | Pattern | `hosts.md`, only if the spike shows naming gaps | one adapter file (ADR 0004), nothing generated | open |
+| `aa9d1dfe`, `poteto-mode/playbooks/eval.md`: the design of an eval | Pattern | `evals/planted/run_planted.py` and its README | the pass rule fixed before the run; a control run with nothing changed; a trial run first; at least two runs a case, with the spread reported, and a gap within the noise called inconclusive; ours runs each agent once | open (#284) |
+| `aa9d1dfe`, `no-prose/SKILL.md` | Pattern | P9 | the written rule is deleted once a check enforces it, where P9 removes a rule once its mistake cannot happen; the blind tests that remove text and see whether agents do worse go with the row above | open (#284) |
 | arena, swarm, babysit, shipping, autopilot, worktree cleanup, formal verification, statechart, bot UI, TypeScript, model setup, `automate-me` | Skip |  | Cursor-specific, costly, or out of scope | n/a |
 
 ## Version 1
