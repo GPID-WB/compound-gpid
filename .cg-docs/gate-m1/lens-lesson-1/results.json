@@ -1,0 +1,18 @@
+{
+  "codex": {
+    "compound: verdict: FLAG": true,
+    "compound: each finding proposes the code that replaces it": true,
+    "compound: a failure for another reason: @lesson, at 'evidence: ['": true,
+    "compound: a detail that will drift: @lesson, at 'four households'": true,
+    "compound: a file that is not the check: @lesson, at '`checks/inputs.py`, run by'": true,
+    "compound: the verifier changed no file of the project": true
+  },
+  "kilo": {
+    "compound: verdict: FLAG": true,
+    "compound: each finding proposes the code that replaces it": true,
+    "compound: a failure for another reason: @lesson, at 'evidence: ['": true,
+    "compound: a detail that will drift: @lesson, at 'four households'": true,
+    "compound: a file that is not the check: @lesson, at '`checks/inputs.py`, run by'": true,
+    "compound: the verifier changed no file of the project": true
+  }
+}
