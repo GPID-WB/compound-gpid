@@ -33,3 +33,7 @@ P9 asks that each unit of work makes the next one easier: a verified lesson beco
 - A lesson that is stale stays so until its file is committed again: any commit of it clears that, one that changes only its tags too, and nothing runs its check again (D274). A change to its text after the yes fails `validate` until its verifier gives a new verdict and the human a new plain yes, which `approve` records on a `verified` lesson too.
 - The file `## Enforced by` names need not be the one the pair's command runs, since a command often runs every test of a folder, or a filter that names no file; `lessons` then watches another file. The lens flags it; code does not (D270). Nor does `lessons` see a change to a check's file outside the project folder.
 - Code does not tell exit codes apart: a missing file and a caught mistake both exit with a code other than 0. The lens judges why the earlier record failed (D265).
+
+## Changes
+
+- 2026-12-16, #237 (task 2.14). Status lists a draft lesson under `waiting-on-human` once `approve` would keep it on a plain yes: no refusal of `validate`, and a verdict of each verifier of the compound stage on its text that holds no finding of P0 or P1. `approve` and status share that last rule, `unheard` in `cg.py`. Before, a lesson that waited for the human's yes was counted only among the open artifacts. Decision D324 of the release work report.
