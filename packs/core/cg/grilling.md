@@ -7,7 +7,7 @@ derived-from: "mattpocock/skills@4cf254e:skills/productivity/grilling/SKILL.md; 
 
 How you reach a shared understanding with the human before work is planned or changed. Every playbook that needs a decision from the human uses this file. A playbook says when to ask. This file says how.
 
-The rule under it is P2: finding facts is your job, and deciding is the human's. Grilling is over when every fact that can be looked up is looked up, nothing is left that you would have to assume in silence, and the human has said yes to what you wrote down.
+The rule under it is P2: finding facts is your job, and deciding is the human's. Grilling is over when every fact that can be looked up within your limits is looked up, nothing is left that you would have to assume in silence, and the human has said yes to what you wrote down.
 
 ## Facts and decisions
 
@@ -36,7 +36,7 @@ Sort what you do not know yet into three kinds. Each kind is handled in its own 
 - **When a reply answers some questions of a round,** the others stay open. Ask them again. Do not fill them in.
 - **When the answer sits with someone else,** such as the survey team, do not press the human and do not guess. Write the questions for that person into the artifact and your reply, so the human can send them: who the person is, what is needed back, and each question with one line on why it matters. The decision stays open until the answer comes, or until the human chooses to go on with a stated assumption.
 
-Grilling is over when every fact that can be looked up is looked up, and nothing is left that you would have to assume in silence. One sign that you are there: you could predict the human's answer to the next three questions you would ask. If several rounds pass and you still cannot, say so, and ask what is missing at the root.
+Grilling is over when every fact that can be looked up within your limits is looked up, and nothing is left that you would have to assume in silence. One sign that you are there: you could predict the human's answer to the next three questions you would ask. If several rounds pass and you still cannot, say so, and ask what is missing at the root.
 
 ## Words
 

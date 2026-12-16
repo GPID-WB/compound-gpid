@@ -364,8 +364,24 @@ QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"(?:\s+#.*)?|\'((?:[^\']|\'\')*)\'(?:\s+
 
 # ---------------------------------------------------------------- helpers
 
-def write_atomic(path: Path, text: str) -> None:
-    """Write text to path through a temporary file in the same folder; a link stays, a file keeps its mode (#283)."""
+def link_problem(path: Path, root: Path, rules=None, fail=False):
+    """None, or why no write goes through path, a symbolic link: only into a file, or a new one in a folder that
+    exists, inside root, with no data by its suffix or a data rule (review of #283). With fail, an OSError says why."""
+    target, top = Path(os.path.realpath(path)), Path(os.path.realpath(root))
+    if not path.is_symlink() or top in target.parents and (target.is_file() or not target.exists() and (
+            target.parent.is_dir())) and not (target.name.lower().endswith(DATA_SUFFIXES) or covers(
+                data_rules(root) if rules is None else rules, target.relative_to(top).as_posix())):
+        return None
+    problem = (f"{path.relative_to(root).as_posix()} is a symbolic link to {target}: cg.py writes through a link only "
+               "into a project file with no data, and writes nothing: point it at one, or put a file in its place")
+    if fail:
+        raise OSError(problem)
+    return problem
+
+
+def write_atomic(path: Path, text: str, root=None) -> None:
+    """Write text through a temporary file in its folder; a file keeps its mode, a link stays as link_problem says."""
+    link_problem(path, root or path.parent, fail=True)
     path = path.resolve() if path.is_symlink() else path
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
@@ -381,11 +397,12 @@ def write_atomic(path: Path, text: str) -> None:
         raise
 
 
-def append_line(path: Path, line: str) -> None:
+def append_line(path: Path, line: str, root: Path) -> None:
     """Add one line at the end of a file. On POSIX an append is one step. On Windows it moves to the end
     and then writes, so two writers of one instant can land at one place, and one line is lost after its
     writer looked (CI, review of #228): there writers take turns, by a lock on one byte far past the end,
-    which no reader touches. Closing the file lets the lock go in any case."""
+    which no reader touches. Closing the file lets the lock go in any case. A symbolic link as write_atomic (#283)."""
+    link_problem(path, root, fail=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, lock = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0)), None
     try:
@@ -418,7 +435,7 @@ def say(lines, word="refused") -> int:
 
 def write_record(project: Path, path: Path, record: dict) -> str:
     """Write one record as its own file. Returns its path from the project root."""
-    write_atomic(path, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    write_atomic(path, json.dumps(record, indent=2, ensure_ascii=False) + "\n", project)
     return path.relative_to(project).as_posix()
 
 
@@ -455,8 +472,8 @@ def read_value(value: str):
         return value
     value = re.sub(r"\s+#.*$", "", value).strip()
     if value.startswith("[") and value.endswith("]"):
-        items = re.findall(r'\s*"((?:[^"\\]|\\.)*)"|\s*\'([^\']*)\'|([^,]+)', value[1:-1])
-        return [item for item in ((a or b or c).strip() for a, b, c in items) if item]
+        items = re.findall(r'\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\']|\'\')*)\')\s*(?:,|$)|([^,]+)', value[1:-1])
+        return [item for item in ((a or b.replace("''", "'") or c).strip() for a, b, c in items) if item]
     return value
 
 
@@ -960,9 +977,9 @@ def cmd_new(args) -> int:
                   template.read_text(encoding="utf-8"))
     if plan:  # on a plan the verdicts are in the conformance record, which says who gave each (#228)
         text = re.sub(r"^## Self-review\n.*?(?=^## )", "", text, flags=re.M | re.S)
-    write_atomic(target, text)
+    write_atomic(target, text, project)
     if plan and plan["status"] == "approved":
-        set_front(project / plan["path"], {"status": "in-progress"})
+        set_front(project / plan["path"], {"status": "in-progress"}, project)
     print(f"created {target.relative_to(project).as_posix()}")
     return 0
 
@@ -1008,9 +1025,9 @@ def cmd_decide(args) -> int:
     refused += [f"exists, not overwritten: {where}"] if target.exists() else []
     if refused:
         return say(refused)
-    write_atomic(target, text)
+    write_atomic(target, text, project)
     if old:  # a refusal above leaves an out-of-scope record nothing to supersede
-        set_front(project / old["path"], {"status": "superseded"})
+        set_front(project / old["path"], {"status": "superseded"}, project)
     print(f"created {where}" + (f"\nsuperseded {old['path']}" if old else ""))
     return 0
 
@@ -1721,12 +1738,12 @@ def cmd_approve(args) -> int:
               f"hash: {digest}\nby: {name} <{email}>")
     # The two lines of the file that code changes: its status, and the record of the yes just written.
     set_front(at[0], {**({} if known else {"approval": record_path.relative_to(project).as_posix()}),
-                      **({"status": written} if plan["status"] == "draft" else {})})
+                      **({"status": written} if plan["status"] == "draft" else {})}, project)
     return 0
 
 
-def set_front(path: Path, keys: dict) -> None:
-    """Set keys in the frontmatter of an artifact, and change nothing else in the file."""
+def set_front(path: Path, keys: dict, root: Path) -> None:
+    """Set keys in the frontmatter of an artifact of the project at root, and change nothing else in the file."""
     lines = path.read_text(encoding="utf-8-sig").split("\n")
     end = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
     for key, value in keys.items():
@@ -1734,7 +1751,7 @@ def set_front(path: Path, keys: dict) -> None:
         lines[spot:spot + (spot < end)] = [f"{key}: {value}"]
         end += spot == end
     if keys:
-        write_atomic(path, "\n".join(lines))
+        write_atomic(path, "\n".join(lines), root)
 
 
 # ---------------------------------------------------------------- tier
@@ -2288,7 +2305,7 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
           + "".join(f"; {i} changes" for i in changes) + f"\nrecord: {write_record(project, target, record)}\n"
           f"by: {name} <{email}>")
     if record["confirms"] and report["status"] == "completed" and plan and plan["status"] != "completed":
-        set_front(project / plan["path"], {"status": "in-progress" if amended else "completed"})
+        set_front(project / plan["path"], {"status": "in-progress" if amended else "completed"}, project)
         print(f"plan: {plan['path']} is " + ("in-progress, since a proposed amendment waits for /cg plan" if amended else
                                              "completed, since the reply confirms the decisions of the completed work"))
     return 0
@@ -3013,9 +3030,10 @@ def cmd_lessons(args) -> int:
     cut = shallow.read_text(encoding="utf-8").split() if shallow.is_file() else []  # each oldest commit fetched
     for a in lessons:
         files, commit = enforced_by(a), git(project, "log", "-1", "--format=%h", "--", a["path"])
-        blind = bool(files and commit and any(c.startswith(commit) for c in cut))
         moved = [name for name in (git(project, "diff", "--name-only", "--no-renames", "--relative", commit, "--",
-                                       *files) or "").split("\n") if name] if files and commit and not blind else []
+                                       *files) or "").split("\n") if name] if files and commit else []
+        blind = bool(files and commit and not moved and any(c.startswith(commit) for c in cut) and "\nparent " in (
+            git(project, "cat-file", "commit", commit) or ""))  # at the oldest commit fetched, unless it is the first
         stale += bool(moved) or blind
         shown = ", ".join(f"`{name}`" for name in files or [] if (project / name).is_file() or name in moved)
         state = "; ".join(f"{'changed' if (project / name).is_file() else 'gone'} since {commit}: {name}" for name in moved)
@@ -3320,7 +3338,7 @@ def cmd_conformance(args) -> int:
         problem = "a line added after one that was cut short could not be read"
         for _ in range(3):  # so look after each write, and add it again
             try:
-                append_line(path, json.dumps(entry, ensure_ascii=False) + "\n")
+                append_line(path, json.dumps(entry, ensure_ascii=False) + "\n", project)
             except OSError as error:  # a file held by another program, as a sync client may hold one
                 problem = str(error)
                 continue
@@ -3554,7 +3572,7 @@ def cmd_route(args) -> int:
                           "the coordinator, for the human's confirmation" if agent else f"{name} <{email}>"))
         if back:  # a finding the human sends back to the work reopens it, and its plan (R2 of #233's review)
             for path in [a["path"]] + [plan["path"]] * bool(plan and plan["status"] == "completed"):
-                set_front(project / path, {"status": "in-progress"})
+                set_front(project / path, {"status": "in-progress"}, project)
                 print(f"{path} is in-progress again, since a finding goes back to the work")
         return 0
     shown = [{**{k: f[k] for k in ("id", "part", "priority", "principle", "verifier", "where", "what", "proven", "earlier",
@@ -3647,6 +3665,14 @@ def planned_setup(project: Path, args):
     for key, values in (("approved-tools", tools), ("data", data)):
         if values:
             config[key] = {**(config.get(key) or {}), **values}
+    touched = (".cg-docs/config.json", ".cg-docs/verification.md", "AGENTS.md", "CLAUDE.md", ".Rbuildignore")
+    held = re.findall(r"^120000 \S+ \d\t(.+)$", git(project, "ls-files", "-s", "--", *touched) or "", re.M)
+    refused = [link_problem(project / n, project, data_rules(project, config)) for n in touched] + [
+        f"{n} is a symbolic link in git but not in this checkout, as git makes it where links are off (on Windows, by "
+        f"default), so setup would break the link in every clone: turn links on (git config core.symlinks true), check "
+        f"it out again (git checkout -- {n}), then run setup again" for n in held if not (project / n).is_symlink()]
+    if any(refused):  # a link setup would write through, or one this checkout made a text file: nothing is written
+        return [], [p for p in refused if p]
     changes.append((config_path, json.dumps(config, indent=2, ensure_ascii=False) + "\n"))
     verification = project / ".cg-docs" / "verification.md"
     if not verification.is_file():
@@ -3662,7 +3688,7 @@ def planned_setup(project: Path, args):
     else:
         changes.append((agents, (text.rstrip("\n") + "\n\n" if text.strip() else "") + block + "\n"))
     others = ("CLAUDE.md", ".github/copilot-instructions.md")  # one that is AGENTS.md through a link is skipped (#283)
-    linked = [n for n in others if agents.is_file() and (project / n).is_file() and os.path.samefile(project / n, agents)]
+    linked = [n for n in others if os.path.realpath(project / n) == os.path.realpath(agents)]  # no hard link
     for other in others:
         path = project / other
         if other not in linked and path.is_file() and START in path.read_text(encoding="utf-8"):
@@ -3696,11 +3722,12 @@ def cmd_setup(args) -> int:
         return say(problems)
     for path, text in changes:
         verb = "change" if path.is_file() else "create"
-        rel = path.relative_to(project).as_posix() + (f", a link to {os.readlink(path)}" if path.is_symlink() else "")
+        to = Path(os.path.realpath(path)).relative_to(os.path.realpath(project)).as_posix() if path.is_symlink() else ""
+        rel = path.relative_to(project).as_posix() + (f", a link to {to}" if to else "")
         if args.dry_run:
             print(f"would {verb} {rel}")
         else:
-            write_atomic(path, text)
+            write_atomic(path, text, project)
             print(f"{verb}d {rel}")
     if not changes:
         print("nothing to change: the project already holds what setup writes")
