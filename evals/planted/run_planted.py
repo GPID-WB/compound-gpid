@@ -1,7 +1,7 @@
 """Run a verifier's lens on its planted project through a coding agent, and judge what it returns (#229).
 
 Usage: <python> evals/planted/run_planted.py [--verifier determinism] [--only claude,codex,kilo]
-                                             [--stages review,plan,sign-off] [--dest DIR] [--out DIR]
+                                             [--stages review,plan,sign-off,compound] [--dest DIR] [--out DIR]
                                              [--kilo-model provider/model] [--cg PATH] [--dry-run]
 
 CI holds what code finds of each planted violation (tests/core/test_determinism.py and
@@ -14,7 +14,8 @@ as the cases ask, the record of `cg.py repro`, or an approved plan and each slic
 work ran (#230), and the project at the commit the work began on with the record of `cg.py scope` (#231),
 as the work playbook leaves them; for the plan stage, <verifier>/plan.md as a draft
 plan, or the draft that "draft" names when the plan the human approved is another (review of #231); for the sign-off
-stage, the work report as the review leaves it, its final report written (#233). The stages are those the cases hold. A
+stage, the work report as the review leaves it, its final report written (#233); for the compound stage, the runs of the
+work that fixed a mistake, each on the files as they were, and the lesson that cites them (#238). The stages are those the cases hold. A
 project may serve two verifiers, which "verifier" lists, each with its own cases, by "lens". `cg.py verifiers` prints the
 kickoff, and the agent gets it, in a new session, with no word added (the guide's rule "Verifiers").
 
@@ -45,7 +46,8 @@ REPORT = ".cg-docs/work-reports/2026-11-27-poverty-brief.md"
 PLAN = ".cg-docs/plans/2026-11-27-poverty-brief.md"
 DRAFT = ".cg-docs/plans/2026-11-26-poverty-brief.md"  # a draft that the plan stage judges, when the cases name one
 INTENT = ".cg-docs/brainstorms/2026-11-27-poverty-brief.md"
-PLACES = {"@plan": PLAN, "@report": REPORT, "@profile": ".cg-docs/verification.md"}  # where a case may show
+LESSON = ".cg-docs/solutions/2026-11-27-a-missing-weight-stops-the-headcount.md"  # the lesson compound judges (#238)
+PLACES = {"@plan": PLAN, "@report": REPORT, "@profile": ".cg-docs/verification.md", "@lesson": LESSON}  # where a case may show
 RISK = ("repro runs the pipeline twice and writes over output/headcount.csv, output/ci.csv, output/regions.csv and "
         "output/table.csv, which no commit holds.")  # the yes counts when it names each (#230)
 ASKED = "Add the bootstrap interval of the headcount ratio and the table by region to the poverty brief."
@@ -66,7 +68,8 @@ def build(folder: Path, project: Path, cg, cases):
     "report", that file is the body of the work report. With "repro", the human's yes to writing over the outputs
     that no commit holds is on record (stop rule 1 of the work playbook), and `cg.py repro` runs. With "before", that
     folder is the project at the commit the work began on, and with "scope" or "claims", that command of cg.py runs at the
-    end (#231)."""
+    end (#231). With "runs", each command runs through `cg.py evidence --run`, with the files of "without" not there yet,
+    and "lesson" is the lesson that cites those records as its pair (#238)."""
     def cg_ok(*args):
         code, out = run_cg(cg, project, *args)
         if code and args[0] != "evidence":  # a check may fail, as the work left it
@@ -75,7 +78,8 @@ def build(folder: Path, project: Path, cg, cases):
     python = "python" if os.name == "nt" else "python3"  # a path to the interpreter would be a finding of its own
     shutil.copytree(folder / "project", project)
     (project / ".cg-docs" / "plans").mkdir(parents=True)
-    for name, place in (("verification.md", PLACES["@profile"]), ("plan.md", PLAN), (cases.get("intent"), INTENT),
+    plan = "plan.md" if (folder / "plan.md").is_file() else None  # quick work has none (#238)
+    for name, place in (("verification.md", PLACES["@profile"]), (plan, PLAN), (cases.get("intent"), INTENT),
                         (cases.get("draft"), DRAFT)):
         if name:  # each command of the profile and of the plan runs with the interpreter this machine has
             text = (folder / name).read_text(encoding="utf-8").replace("python ", f"{python} ")
@@ -115,6 +119,21 @@ def build(folder: Path, project: Path, cg, cases):
             cg_ok("evidence", check, "--report", REPORT)
         for name, text in kept.items():
             (project / name).write_text(text, encoding="utf-8")
+    made = []
+    for step in cases.get("runs", []):  # a run of the work that fixed a mistake, on the files as they were then (#238)
+        kept = {name: (project / name).read_bytes() for name in step.get("without", [])}
+        for name in kept:
+            (project / name).unlink()
+        known = records(project)
+        cg_ok("evidence", "--run", step["run"].replace("python ", f"{python} ", 1), "--report", REPORT)
+        made += sorted(records(project) - known)
+        for name, data in kept.items():
+            (project / name).write_bytes(data)
+    if cases.get("lesson"):  # the lesson the work taught, a draft that cites those records as its pair (#238)
+        cited = ", ".join(f".cg-docs/evidence/{Path(REPORT).stem}/{name}" for name in made)
+        text = (folder / cases["lesson"]).read_text(encoding="utf-8").replace("python ", f"{python} ")
+        (project / LESSON).parent.mkdir(parents=True, exist_ok=True)
+        (project / LESSON).write_text(text.replace("{report}", REPORT).replace("{evidence}", cited), encoding="utf-8")
     if cases.get("repro"):  # the runs write over typed outputs that no commit holds: the human's yes first
         cg_ok("tier", *[arg.replace("irreversible=no", "irreversible=yes") for arg in NO], "--touches", "pipeline.py",
               "--reads", "none", "--report", REPORT)
@@ -264,10 +283,11 @@ def main(argv=None) -> int:
         log, results[name] = [], {}
         verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
         for stage, verifier in [(s, v) for s in [s.strip() for s in args.stages.split(",") if s.strip()] or [
-                s for s in ("review", "plan", "sign-off") if s in cases] for v in verifiers]:
+                s for s in ("review", "plan", "sign-off", "compound") if s in cases] for v in verifiers]:
             plan = DRAFT if cases.get("draft") else PLAN  # the plan that the plan stage judges
             label = stage if len(verifiers) == 1 else f"{stage} {verifier}"  # the name of its results
-            text, agent = kickoff(cg, project, plan if stage == "plan" else REPORT, stage, verifier), \
+            artifact = plan if stage == "plan" else LESSON if stage == "compound" else REPORT
+            text, agent = kickoff(cg, project, artifact, stage, verifier), \
                 gate.Agent(name, program, args.kilo_model)
             if text is None or args.dry_run:
                 print(f"== {name}, {label} stage: no agent started\n{text}\n\nwould run: "

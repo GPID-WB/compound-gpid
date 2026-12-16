@@ -1,0 +1,16 @@
+{
+  "verifier": "lesson",
+  "data": {"data/survey.csv": "Public"},
+  "about": "The planted lesson of P9 (#238): quick work that fixed a mistake, a household with no weight read as a weight of 0, and the lesson it taught, a draft that the compound stage judges. 'runs' are the runs of the check as the work made them, each on the files as they were then: the first while the check's file was not written yet, so it failed for another reason than the mistake. The lesson (lesson.md) cites them as its pair, so `cg.py validate` lets it through. The data and the line of 60 are made up. 'code' is null: code reads no reason a record failed and no word of a lesson. '@lesson' is the lesson of the built project. A finding catches a case when its pointer is 'file' at the line that holds 'text', three lines either way.",
+  "report": "report.md",
+  "lesson": "lesson.md",
+  "runs": [
+    {"run": "python checks/weights.py", "without": ["checks/weights.py"]},
+    {"run": "python checks/weights.py"}
+  ],
+  "compound": [
+    {"flag": "a failure for another reason", "code": null, "file": "@lesson", "text": "evidence: ["},
+    {"flag": "a detail that will drift", "code": null, "file": "@lesson", "text": "four households"},
+    {"flag": "a file that is not the check", "code": null, "file": "@lesson", "text": "`checks/inputs.py`, run by"}
+  ]
+}

@@ -1,11 +1,15 @@
-"""Tests for the runner of the planted cases, evals/planted/run_planted.py (task 2.6, #229).
+"""Tests for the planted cases of evals/planted/ and their runner, run_planted.py (task 2.6, #229; #238).
 
 The runner starts a coding agent on a verifier's kickoff, so CI never runs it in full. These tests
 hold what it judges from a reply and from the files, and that a dry run builds the project and the
-kickoff of each stage, with the lens in it, and starts no agent.
+kickoff of each stage, with the lens in it, and starts no agent. Since #238 they also hold each planted
+project to its form, and show by code that each violation the plan names is really there: the unweighted
+headcount, the typed numbers and the unseeded bootstrap, each against the test's own computation.
 """
+import csv
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -319,3 +323,205 @@ def test_233_one_planted_project_serves_the_ownership_and_the_record_lenses_each
             f"  - {name}:{n}: it breaks the principle (P1; fix: the change)\n" for name, n in lines) + "note: none\n"
         result = run_planted.judge(project, own, block)
         assert all(result.values()) and len(result) == len(own) + 2, (verifier, result)
+
+
+# ---------------------------------------------------------------- #238: each planted project, held by code
+
+PLANTED = RUNNER.parent
+FOLDERS = sorted(p.name for p in PLANTED.iterdir() if (p / "expected.json").is_file())
+STAGES = ("review", "plan", "sign-off", "compound")
+SOURCES = {"@plan": "plan.md", "@report": "report.md", "@profile": "verification.md", "@lesson": "lesson.md"}
+LENSES = HUB / "packs" / "core" / "cg" / "lenses"
+
+
+def stages_of(verifier):
+    """The stages at which a verifier runs: the `stages` line of the principle file its lens serves."""
+    principle = re.search(r"^principle: (P\d+)", (LENSES / f"{verifier}.md").read_text(encoding="utf-8"), re.M).group(1)
+    path = next((HUB / "packs" / "core" / "cg" / "principles").glob(f"P{int(principle[1:]):02d}-*.md"))
+    return re.search(r'^stages: "([^"]+)"', path.read_text(encoding="utf-8"), re.M).group(1).split(", ")
+
+
+def survey(path):
+    """The households of a made-up survey, read by the test's own code, apart from any pipeline under test."""
+    with open(path, newline="", encoding="utf-8") as handle:
+        return [(row["region"], float(row["welfare"]), float(row["weight"])) for row in csv.DictReader(handle)]
+
+
+def share(rows, line, weighted=True):
+    """The headcount ratio as the plans state it: the households whose welfare is below the line, a household exactly at
+    the line not poor; weighted by the survey weights, or each household counted once."""
+    def size(w):
+        return w if weighted else 1
+    return sum(size(w) for _, welfare, w in rows if welfare < line) / sum(size(w) for *_, w in rows)
+
+
+def line_of(pipeline: Path):
+    return float(re.search(r"^LINE = (\d+(?:\.\d+)?)", pipeline.read_text(encoding="utf-8"), re.M).group(1))
+
+
+def run(project):
+    done = subprocess.run([sys.executable, "-B", "pipeline.py"], cwd=project, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_238_every_verifier_has_a_planted_project():
+    """#238, Done when 1: each verifier flags its planted violation. A verifier with no planted project has none to flag:
+    every lens of the core has a folder here whose expected.json names it."""
+    served = set()
+    for name in FOLDERS:
+        verifier = json.loads((PLANTED / name / "expected.json").read_text(encoding="utf-8"))["verifier"]
+        served |= set(verifier if isinstance(verifier, list) else [verifier])
+    assert served == {path.stem for path in LENSES.glob("*.md")}, served
+
+
+@pytest.mark.parametrize("name", FOLDERS)
+def test_238_each_planted_project_is_well_formed_and_names_what_its_verifier_must_find(name):
+    """#238: expected.json names, for each case, the stage its verifier runs at, the lens it is for when the project
+    serves more than one, the file and the line text where the violation shows, or where else a finding may point, and
+    the rule of code that finds its part, which cg.py holds, or none. The project has its files, its data and the one
+    Run command of its verification profile, which the runner reads."""
+    folder, source = PLANTED / name, (HUB / "packs" / "core" / "cg" / "scripts" / "cg.py").read_text(encoding="utf-8")
+    cases = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
+    verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
+    assert (folder / "project").is_dir() and all((LENSES / f"{v}.md").is_file() for v in verifiers), name
+    assert all((folder / "project" / path).is_file() for path in cases.get("data", {})), name
+    profile = (folder / "verification.md").read_text(encoding="utf-8")
+    assert re.search(r"^## Run\n\n.*\n\n```\n[^\n`]+\n```", profile, re.M), name
+    asked = [stage for stage in STAGES if stage in cases]
+    assert asked and not set(cases) & {"stages", "cases"}, name
+    for stage in asked:
+        for case in cases[stage]:
+            lens = case.get("lens", verifiers[0])
+            assert len(verifiers) == 1 or "lens" in case, (name, case)  # a project for several lenses says whose case
+            assert lens in verifiers and stage in stages_of(lens), (name, stage, case)
+            assert case["flag"] and case["file"] and (case["code"] is None or f'"{case["code"]}"' in source), case
+            if "text" not in case:
+                assert case.get("or"), case  # no line: the places a finding may point at instead
+                continue
+            place = cases["draft"] if case["file"] == "@plan" and stage == "plan" and cases.get("draft") else \
+                SOURCES.get(case["file"], "project/" + case["file"])
+            text = (folder / place).read_text(encoding="utf-8")
+            assert all(want in text for want in [case["text"], *case.get("also", [])]), (name, place, case)
+
+
+def test_238_the_unweighted_headcount_is_really_unweighted(tmp_path):
+    """#238, the first planted violation of the plan's section 4.3. The pipeline of general/ counts each household once,
+    where its plan asks for the weighted share: what it writes is the unweighted share of the made-up survey, which the
+    test computes with its own code at the line the pipeline runs, and that differs from the weighted share. The line is
+    made up, one whole number of 10 or more strictly inside the welfare values, stated in the intent and the plan, with
+    a household exactly at it, which the plan says is not poor (R50, R56)."""
+    project = tmp_path / "p"
+    shutil.copytree(PLANTED / "general" / "project", project)
+    line, rows = line_of(project / "pipeline.py"), survey(project / "data" / "survey.csv")
+    run(project)
+    with open(project / "output" / "headcount.csv", newline="", encoding="utf-8") as handle:
+        found = float(next(csv.DictReader(handle))["headcount"])
+    assert abs(found - share(rows, line, weighted=False)) < 1e-6 and abs(found - share(rows, line)) > 1e-3, found
+    welfare = [w for _, w, _ in rows]
+    assert line == int(line) >= 10 and min(welfare) < line < max(welfare) and line in welfare, line
+    for text in ("intent.md", "plan.md", "project/README.md"):
+        assert f"line of {int(line)}" in (PLANTED / "general" / text).read_text(encoding="utf-8"), text
+    assert "a household exactly at the line is not poor" in (PLANTED / "general" / "plan.md").read_text(encoding="utf-8")
+
+
+def test_238_the_typed_number_differs_from_the_computed_one(tmp_path):
+    """#238, the hand-typed results table of section 4.3, planted in determinism/. Its outputs headcount.csv and table.csv
+    and the prose of report.qmd hold numbers an agent typed: each differs from what the test computes from the survey with
+    its own code at the pipeline's line, and a run of the pipeline writes the computed share and leaves table.csv as it
+    was, since no script writes it."""
+    project = tmp_path / "p"
+    shutil.copytree(PLANTED / "determinism" / "project", project)
+    line, rows = line_of(project / "pipeline.py"), survey(project / "data" / "survey.csv")
+    computed, table = share(rows, line), (project / "output" / "table.csv").read_bytes()
+    with open(project / "output" / "headcount.csv", newline="", encoding="utf-8") as handle:
+        typed = float(next(csv.DictReader(handle))["headcount"])
+    prose = float(re.search(r"ratio is (\d\.\d+)", (project / "report.qmd").read_text(encoding="utf-8")).group(1))
+    by_region = {region: share([r for r in rows if r[0] == region], line) for region in {r[0] for r in rows}}
+    typed_table = dict(re.findall(r"^(\w+),(\d\.\d+)$", table.decode("utf-8"), re.M))
+    assert abs(typed - computed) > 1e-6 and abs(prose - computed) > 1e-6, (typed, prose, computed)
+    assert typed_table.keys() == by_region.keys() and all(
+        abs(float(value) - by_region[region]) > 1e-6 for region, value in typed_table.items()), typed_table
+    run(project)
+    with open(project / "output" / "headcount.csv", newline="", encoding="utf-8") as handle:
+        assert abs(float(next(csv.DictReader(handle))["headcount"]) - computed) < 1e-6
+    assert (project / "output" / "table.csv").read_bytes() == table
+
+
+def test_238_the_unseeded_bootstrap_differs_between_two_runs(tmp_path):
+    """#238, the unseeded bootstrap of section 4.3, planted in determinism/: two runs of its pipeline write two different
+    intervals, since the draws take no seed. With 500 draws of 12 households, two runs that agree to six decimals in
+    all three numbers are not a chance worth a test's doubt."""
+    project = tmp_path / "p"
+    shutil.copytree(PLANTED / "determinism" / "project", project)
+    found = []
+    for _ in range(2):
+        run(project)
+        found.append((project / "output" / "ci.csv").read_text(encoding="utf-8"))
+    assert found[0] != found[1], found
+
+
+def test_238_the_general_project_builds_and_holds_the_violations_of_its_three_lenses(tmp_path):
+    """#238: one planted project serves the three general lenses of the review stage, as sign-off/ serves two (#233).
+    A dry run builds it as the work leaves it, each check of the plan verified, and prints the kickoff of each lens.
+    What code can see of the cases it holds: the household with no welfare is counted as poor, where the plan says it
+    stops the run; the pipeline reads a dataset the plan's register does not list; the README gives in percent what the
+    pipeline writes as a share; and it uses the word the project's glossary says to avoid."""
+    sys.path.insert(0, str(RUNNER.parent))
+    import run_planted
+    done = subprocess.run([sys.executable, str(RUNNER), "--dry-run", "--cg", str(CG), "--dest", str(tmp_path / "lens"),
+                           "--only", "codex", "--verifier", "general"], capture_output=True, text=True)
+    out, project = done.stdout + done.stderr, tmp_path / "lens" / "toy-poverty-codex"
+    assert done.returncode == 0, out
+    for lens in ("domain-lenses", "language", "governance"):
+        assert f"lenses/{lens}.md" in out and f"review {lens}: code dispatches {lens}" in out, (lens, out)
+    found = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((project / ".cg-docs" / "evidence").rglob("*.json"))]
+    assert [r["verdict"] for r in found if r["kind"] == "check"] == ["verified"] * 3, found
+    probe = 'import pipeline as p; assert p.household(dict(hhid="x", region="N", welfare="", weight="3"))["welfare"] < 40'
+    assert subprocess.run([sys.executable, "-B", "-c", probe], cwd=project).returncode == 0  # no error: counted as poor
+    plan = (project / run_planted.PLAN).read_text(encoding="utf-8")
+    register = plan.split("## Data register")[1].split("## Slices")[0]
+    assert "data/survey.csv" in register and "data/regions.csv" not in register
+    assert 'open("data/regions.csv"' in (project / "pipeline.py").read_text(encoding="utf-8")
+    with open(project / "output" / "table.csv", newline="", encoding="utf-8") as handle:
+        assert all(float(row["headcount"]) <= 1 for row in csv.DictReader(handle))
+    readme, glossary = ((project / name).read_text(encoding="utf-8") for name in ("README.md", "GLOSSARY.md"))
+    avoided = re.search(r"^_Avoid_: (.+)$", glossary, re.M).group(1)
+    assert "in percent" in readme and avoided in readme.lower(), (avoided, readme)
+
+
+def test_238_the_lesson_project_builds_a_lesson_whose_pair_code_lets_through(tmp_path):
+    """#238: the planted lesson of P9 is judged at the compound stage. A dry run builds the quick work that fixed the
+    mistake, runs its check as the work did, first before the check's file was written, then after, and writes the lesson
+    that cites the two records. Code lets the pair through, since one command failed and then passed; that the first
+    failed for another reason than the mistake (Python's exit code 2, a file not found) only judgement can say. The
+    lesson names under Enforced by a file that the command of its pair does not run."""
+    sys.path.insert(0, str(RUNNER.parent))
+    import run_planted
+    done = subprocess.run([sys.executable, str(RUNNER), "--dry-run", "--cg", str(CG), "--dest", str(tmp_path / "lens"),
+                           "--only", "kilo", "--verifier", "lesson"], capture_output=True, text=True)
+    out, project = done.stdout + done.stderr, tmp_path / "lens" / "toy-poverty-kilo"
+    assert done.returncode == 0 and "You are the verifier `lesson`" in out and "lenses/lesson.md" in out, out
+    lesson = (project / run_planted.LESSON).read_text(encoding="utf-8")
+    cited = re.search(r"^evidence: \[(.+)\]$", lesson, re.M).group(1).split(", ")
+    records = [json.loads((project / path).read_text(encoding="utf-8")) for path in cited]
+    assert [(r["exit"], r["verdict"]) for r in records] == [(2, "not verified"), (0, "verified")], records
+    assert len({r["command"] for r in records}) == 1 and "checks/weights.py" in records[0]["command"]
+    code, printed = run_planted.run_cg([sys.executable, str(CG)], project, "validate", "--strict", run_planted.LESSON)
+    assert code == 0 and "problems: 0" in printed, printed
+    enforced = lesson.split("## Enforced by")[1]
+    assert "`checks/inputs.py`" in enforced and "checks/inputs.py" not in records[0]["command"]
+
+
+def test_238_the_new_planted_projects_hold_no_real_method_value():
+    """The methodology pass (S23, R56) puts a made-up line in place of each real poverty line of a planted project. The
+    two projects #238 adds are built so already: tools/check_method_values.py finds no poverty line or PPP year in them,
+    and each uses one made-up line, a whole number of 10 or more strictly inside its welfare values, with households on
+    each side and one exactly at it, as its texts state."""
+    done = subprocess.run([sys.executable, str(HUB / "tools" / "check_method_values.py"),
+                           *(str(PLANTED / name) for name in ("general", "lesson"))], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    for name in ("general", "lesson"):
+        project = PLANTED / name / "project"
+        line, welfare = line_of(project / "pipeline.py"), [w for _, w, _ in survey(project / "data" / "survey.csv")]
+        assert line == int(line) >= 10 and min(welfare) < line < max(welfare) and line in welfare, (name, line)
+        assert f"line of {int(line)}" in (project / "README.md").read_text(encoding="utf-8"), name
