@@ -11,9 +11,9 @@ Rules
   host manifests and are skipped).
 - Frontmatter: present, ASCII only, top-level keys from PORTABLE_KEYS only,
   and free of the YAML shapes a strict host parser rejects or cuts: tab
-  indentation, an unclosed quote, a block scalar, and an unquoted value
-  holding anything but letters, digits, spaces and . , ( ) / _ -
-  (a one-line flow list such as [Read, Grep] is allowed).
+  indentation, a quote that does not close at the end of its value, a block
+  scalar, and an unquoted value holding anything but letters, digits, spaces
+  and . , ( ) / _ - (a one-line flow list such as [Read, Grep] is allowed).
 - `name` equals the folder name, lowercase words joined by hyphens, at most
   64 characters. `description` is present and at most 1024 characters.
 - Line budgets from SCOPE.md (LINE_BUDGETS below).
@@ -23,7 +23,7 @@ Rules
   A relative path written as text or in backticks (../...) must also stay
   inside the skill folder, since agents follow those too.
 
-Pattern from addyosmani/agent-skills@e997ac5:scripts/lib/skill-lint.js
+Pattern from addyosmani/agent-skills@57d90c8:scripts/lib/skill-lint.js
 (spec-only top-level keys, the narrow YAML rules, name equals folder); the
 code is our own.
 """
@@ -81,9 +81,13 @@ def yaml_problems(lines):
         value = line.split(":", 1)[1].strip()
         if not value:
             continue
-        if value[0] in "\"'":
-            if len(value) < 2 or not value.endswith(value[0]):
+        if value[0] in "\"'":  # YAML's escapes: \" or \\ inside double quotes, '' inside single (#283)
+            end = re.match(r'"(?:[^"\\]|\\.)*"|\'(?:[^\']|\'\')*\'', value)
+            if not end:
                 found.append((number, f"opens a {value[0]} quote that never closes"))
+            elif end.end() < len(value):
+                found.append((number, f"its {value[0]} quote closes before the end of the value; write ' as '' "
+                                      "inside single quotes, \" as \\\" inside double quotes"))
         elif re.fullmatch(r"[|>][-+]?\d*", value):
             # A block scalar is valid YAML, but this reader would take the header for the value
             # and the length limit would never apply (#222). Inputs are constrained (SCOPE.md).

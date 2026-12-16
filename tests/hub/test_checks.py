@@ -341,6 +341,21 @@ def test_lint_refuses_a_folded_description(tmp_path):
         assert code == 1 and "write it as one quoted line" in out, (header, out)
 
 
+def test_lint_fails_on_a_quote_that_closes_before_the_value_ends(tmp_path):
+    """#283, from agent-skills fc5e54c: a strict YAML reader ends a quoted value at its first quote that is not
+    escaped and refuses what follows it, so the linter names it; the escapes YAML allows pass."""
+    pack = make_pack(tmp_path)
+    for value in ("'Use when you don't know'", '"Use when the "fast" path breaks"'):
+        set_description(pack, f"description: {value}")
+        code, out = run("lint_skills.py", pack)
+        assert code == 1 and "closes before the end of the value" in out, (value, out)
+    set_description(pack, 'description: "Use when a path ends in \\"')
+    assert "never closes" in run("lint_skills.py", pack)[1]
+    for value in ("'Use when it''s fine'", '"Use when a \\"quoted\\" word appears"', '"Ends in \\\\"', "'Ends in \\'"):
+        set_description(pack, f"description: {value}")
+        assert run("lint_skills.py", pack)[0] == 0, value
+
+
 def test_lint_fails_on_a_plain_path_into_another_skill(tmp_path):
     pack = make_pack(tmp_path, skills=("x-one", "x-two"))
     skill = pack / "x-one" / "SKILL.md"

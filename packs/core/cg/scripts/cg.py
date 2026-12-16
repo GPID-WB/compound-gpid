@@ -359,6 +359,7 @@ CONDITION = r"(?:only |solo )?(?:if|unless|provided|as long as|when|until|once|s
 # words open any other through the guide (--playbook); a bare /cg opens status, which recommends the line to type, so
 # the state routes through the human (#237). Understand only reads and explains, so it opens before setup too.
 PHASE_PLAYBOOK, BEFORE_SETUP = {"setup": "playbooks/setup.md", "ready": "playbooks/quick.md"}, ("setup", "understand")
+QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"(?:\s+#.*)?|\'((?:[^\']|\'\')*)\'(?:\s+#.*)?')  # YAML's escapes: \" and ''
 
 
 # ---------------------------------------------------------------- helpers
@@ -441,11 +442,13 @@ def version_lt(a: str, b: str) -> bool:
 
 
 def read_value(value: str):
-    """One frontmatter value: text, or a list for a one-line list such as [a, "b, c"]."""
-    quoted = re.match(r'"((?:[^"\\]|\\.)*)"', value) or re.match(r"'([^']*)'", value)
+    """One frontmatter value: text, or a list for a one-line list such as [a, "b, c"]; a bad quote, as typed (#283)."""
+    quoted = QUOTED.fullmatch(value)
     if quoted:  # a quoted value ends at its closing quote; a '#' inside it is text
-        text = quoted.group(1)
-        return re.sub(r'\\(["\\])', r"\1", text) if value[0] == '"' else text
+        return re.sub(r'\\(["\\])', r"\1", quoted.group(1)) if quoted.group(2) is None else quoted.group(2).replace(
+            "''", "'")
+    if value.startswith(("'", '"')):
+        return value
     value = re.sub(r"\s+#.*$", "", value).strip()
     if value.startswith("[") and value.endswith("]"):
         items = re.findall(r'\s*"((?:[^"\\]|\\.)*)"|\s*\'([^\']*)\'|([^,]+)', value[1:-1])
@@ -481,6 +484,9 @@ def read_frontmatter(text: str):
                 problems.append(f"line {number}: the key '{key}' appears twice")
             if value.startswith("{"):
                 problems.append(f"line {number}: '{key}' holds a map; a value is text or a one-line list")
+            if value.startswith(("'", '"')) and not QUOTED.fullmatch(value):
+                problems.append(f"line {number}: the quote of '{key}' does not close at the end of its value, which "
+                                "YAML refuses; write ' as '' inside single quotes, \" as \\\" inside double")
             fields[key] = read_value(value)
         elif key is not None and line.strip() and line[0] in " \t-":
             if key not in nested:
