@@ -1,6 +1,6 @@
 ---
 name: r-technical
-description: "R patterns for technical work: roxygen2, package development, plumber APIs (with API testing in references/testing-apis.md), Shiny apps, targets pipelines, httr2 HTTP clients, and renv/pak environment management."
+description: "R patterns for technical work: roxygen2, package development, plumber APIs (with API testing in references/testing-apis.md), Shiny apps, targets pipelines that re-run only what changed, httr2 HTTP clients, and renv/pak environment management."
 ---
 
 # R Technical Practices

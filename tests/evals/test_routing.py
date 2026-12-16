@@ -19,7 +19,9 @@ Two parts, each a table in routing.json:
   Its README (line 181) asks for requests in the words users type, not the description's ("that's gaming the eval"):
   no request here shares more than half of its words with its skill's description. It asks for 3 requests and 2
   negatives for each skill (line 185); each of ours has 2 of each, and each made-up one a request. A test shows that the
-  rules fail on three descriptions that claim too much, the review's.
+  rules fail on three descriptions that claim too much, the review's. The floor holds the listed requests only, to which
+  the descriptions were tuned: the requests 'held out', written apart from them by the re-check and tuned to once (r-technical), each rank their skill
+  among the first three, and the share that ranks it first is written down in this folder's README, not held.
 
 What this does not prove: which skill or playbook a real coding agent picks. A model reads the meaning, not the words,
 and picks differently from run to run; the source measured a description that loaded 0 of 12 times, then 12 of 12 after
@@ -121,8 +123,9 @@ def ranking(request, skills):
 
 # ---------------------------------------------------------------- skills
 
-def failures(skills, requests=TABLE["requests"], negatives=TABLE["negatives"]):
-    """Each rule of the source that the descriptions fail, with the request and the first three skills it ranks."""
+def failures(skills, requests=TABLE["requests"], negatives=TABLE["negatives"], rate=True):
+    """Each rule of the source that the descriptions fail, with the request and the first three skills it ranks; with
+    rate, the floor of first places too."""
     found, first = [], 0
     for asked in requests:
         ranked = ranking(asked["text"], skills)
@@ -132,7 +135,7 @@ def failures(skills, requests=TABLE["requests"], negatives=TABLE["negatives"]):
         first += at == 1 and ranked[0][0] > ranked[1][0]
         if at > TOP or ranked[at - 1][0] == 0 or copied > COPIED:
             found.append(f"{asked['skill']} ranks #{at}, {copied:.0%} of the words its own: {asked['text']!r} {ranked[:3]}")
-    if first < FIRST * len(requests):
+    if rate and first < FIRST * len(requests):
         found.append(f"{first} of {len(requests)} requests rank their skill first, under {FIRST:.0%}")
     for asked in negatives:
         ranked = ranking(asked["text"], skills)
@@ -147,7 +150,7 @@ def test_no_rule_of_the_source_fails_on_our_descriptions_and_the_made_up_ones():
     _, skills = descriptions()
     assert all(asked["skill"] in skills for asked in TABLE["requests"] + TABLE["negatives"])
     assert all(asked["owner"] in skills and asked["owner"] != asked["skill"] for asked in TABLE["negatives"])
-    assert failures(skills) == []
+    assert failures(skills) == [] and failures(skills, TABLE["held out"], [], rate=False) == []
 
 
 def test_every_skill_has_its_requests_and_no_two_descriptions_collide():

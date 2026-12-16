@@ -1,5 +1,5 @@
 {
-  "about": "The routing evals of #238, with the review's fixes (#286). 'co-installed' holds made-up descriptions, written for this test in our own words, of skills an analyst often has installed beside our packs, near neighbours of ours among them: each says what such a skill does, and none is the text of a real skill. 'requests' are requests a human might type, in an analyst's own words and not the description's, each with the one skill it belongs to: one of ours (the SKILL.md files of packs/) or one of 'co-installed'. 'negatives' are requests that a skill must not take, each with the skill that owns it, as the source's negative prompts. 'playbooks' are requests typed after /cg with the word the guide's table names, each with the playbook it opens, or 'help' for the guide's section Help; 'set up' says whether the project is set up, and 'plan approved' whether a plan is. 'by meaning' are requests after /cg with no such word, which the guide routes by what they ask: data for part 2, which plays them to real agents, as the agent turns of pressure.json are. tests/evals/test_routing.py holds each against code and against the descriptions, by the rules it states.",
+  "about": "The routing evals of #238, with the review's fixes (#286). 'co-installed' holds made-up descriptions, written for this test in our own words, of skills an analyst often has installed beside our packs, near neighbours of ours among them: each says what such a skill does, and none is the text of a real skill. 'requests' are requests a human might type, in an analyst's own words and not the description's, each with the one skill it belongs to: one of ours (the SKILL.md files of packs/) or one of 'co-installed'. 'held out' are requests that the re-check of the review wrote apart from the descriptions, in plain words. One description changed for them, `r-technical`'s, which named targets pipelines and not what users ask of them; no other was, and none is to be: each must rank its skill among the first three, but the share that ranks it first is written down, not held. 'negatives' are requests that a skill must not take, each with the skill that owns it, as the source's negative prompts. 'playbooks' are requests typed after /cg with the word the guide's table names, each with the playbook it opens, or 'help' for the guide's section Help; 'set up' says whether the project is set up, and 'plan approved' whether a plan is. 'by meaning' are requests after /cg with no such word, which the guide routes by what they ask: data for part 2, which plays them to real agents, as the agent turns of pressure.json are. tests/evals/test_routing.py holds each against code and against the descriptions, by the rules it states.",
   "co-installed": {
     "cran-release": "Prepare an R package for submission to CRAN: the checks CRAN asks for beyond R CMD check, such as the title and description fields, examples that run fast, valid URLs, and the NEWS and cran-comments files. Use when submitting or resubmitting a package to CRAN.",
     "quarto-docs": "Write and render Quarto documents, websites, books and presentations: .qmd files, the _quarto.yml project file, callouts, cross-references, citations and figure layout. Use when authoring or fixing a Quarto project.",
@@ -106,6 +106,23 @@
     {"text": "Review my code before I commit it", "skill": "cg", "owner": "code-review"},
     {"text": "I have an idea for this project; help me plan it before any code", "skill": "cg", "owner": "brainstorming"},
     {"text": "Fix the failing test in this project", "skill": "cg", "owner": "debugging"}
+  ],
+  "held out": [
+    {"text": "Speed up my R loop over districts that sums the weights", "skill": "r-collapse"},
+    {"text": "Reshape the survey from wide to long in R using dplyr and tidyr", "skill": "r-tidyverse"},
+    {"text": "Save a bar chart of the headcount by region as a PNG for the brief", "skill": "r-visualization"},
+    {"text": "Compute the Gini coefficient and the poverty gap for each region in R", "skill": "r-analytical"},
+    {"text": "Merge the household and the person files in R with data.table and check nothing was duplicated", "skill": "r-datatable"},
+    {"text": "My testthat test compares floating numbers and fails by a tiny amount", "skill": "r-testing"},
+    {"text": "Cache the slow steps of my R analysis so only changed parts rerun", "skill": "r-technical"},
+    {"text": "Read a large CSV in Python with polars and drop the duplicate households", "skill": "python-analysis"},
+    {"text": "Write a pytest that checks my function raises on a negative weight", "skill": "python-testing"},
+    {"text": "Merge two Stata datasets on hhid and keep only the matched households", "skill": "stata-best-practices"},
+    {"text": "My do-file stops on the second run because a variable already exists", "skill": "stata-shared"},
+    {"text": "Make my Stata do-file fail loudly if the weights are not positive", "skill": "stata-testing"},
+    {"text": "What does Compound GPID say I should do next on this project?", "skill": "cg"},
+    {"text": "I need to decide between two poverty measures; walk me through the trade-offs", "skill": "brainstorming"},
+    {"text": "Turn my results into a formatted Excel workbook for the country team", "skill": "spreadsheets"}
   ],
   "playbooks": [
     {"text": "/cg", "set up": true, "playbook": "status"},
