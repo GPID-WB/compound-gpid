@@ -9,13 +9,13 @@ test_verification.py). The rest is by judgement: a model reads the lens, and CI 
 so this script gives that part a run.
 For each agent it builds a copy of the planted project in DIR (default ~/temp/cg-lens): the files of
 <verifier>/project/, its verification profile, the rule for its data file, and git with no commit, so
-that every file is the change. For the review stage it adds a work report, the risk of the work and,
+that every file is the change (but for the runs of the compound stage, below). For the review stage it adds a work report, the risk of the work and,
 as the cases ask, the record of `cg.py repro`, or an approved plan and each slice with the checks the
 work ran (#230), and the project at the commit the work began on with the record of `cg.py scope` (#231),
 as the work playbook leaves them; for the plan stage, <verifier>/plan.md as a draft
 plan, or the draft that "draft" names when the plan the human approved is another (review of #231); for the sign-off
 stage, the work report as the review leaves it, its final report written (#233); for the compound stage, the runs of the
-work that fixed a mistake, each on the files as they were, and the lesson that cites them (#238). The stages are those the cases hold. A
+work that fixed a mistake, each on a commit of the files as they were, and the lesson that cites them (#238). The stages are those the cases hold. A
 project may serve two verifiers, which "verifier" lists, each with its own cases, by "lens". `cg.py verifiers` prints the
 kickoff, and the agent gets it, in a new session, with no word added (the guide's rule "Verifiers").
 
@@ -68,8 +68,9 @@ def build(folder: Path, project: Path, cg, cases):
     "report", that file is the body of the work report. With "repro", the human's yes to writing over the outputs
     that no commit holds is on record (stop rule 1 of the work playbook), and `cg.py repro` runs. With "before", that
     folder is the project at the commit the work began on, and with "scope" or "claims", that command of cg.py runs at the
-    end (#231). With "runs", each command runs through `cg.py evidence --run`, with the files of "without" not there yet,
-    and "lesson" is the lesson that cites those records as its pair (#238)."""
+    end (#231). With "runs", each command runs through `cg.py evidence --run` on a commit of the files as they were, those
+    of "without" not there yet, so that the records and `git log` show the fix; and "lesson" is the lesson that cites
+    those records as its pair (#238)."""
     def cg_ok(*args):
         code, out = run_cg(cg, project, *args)
         if code and args[0] != "evidence":  # a check may fail, as the work left it
@@ -124,6 +125,8 @@ def build(folder: Path, project: Path, cg, cases):
         kept = {name: (project / name).read_bytes() for name in step.get("without", [])}
         for name in kept:
             (project / name).unlink()
+        for args in (["add", "-A", "--", ".", ":!.cg-docs"], ["commit", "-q", "-m", f"the files of run {len(made) + 1}"]):
+            subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
         known = records(project)
         cg_ok("evidence", "--run", step["run"].replace("python ", f"{python} ", 1), "--report", REPORT)
         made += sorted(records(project) - known)

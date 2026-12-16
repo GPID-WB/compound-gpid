@@ -3,8 +3,9 @@
 The runner starts a coding agent on a verifier's kickoff, so CI never runs it in full. These tests
 hold what it judges from a reply and from the files, and that a dry run builds the project and the
 kickoff of each stage, with the lens in it, and starts no agent. Since #238 they also hold each planted
-project to its form, and show by code that each violation the plan names is really there: the unweighted
-headcount, the typed numbers and the unseeded bootstrap, each against the test's own computation.
+project to its form, and show by code that each violation the plan names is really there, and listed in expected.json:
+the unweighted headcount, against the test's own computation, the typed table that no script writes, and the bootstrap
+that differs from run to run.
 """
 import csv
 import json
@@ -355,6 +356,16 @@ def share(rows, line, weighted=True):
     return sum(size(w) for _, welfare, w in rows if welfare < line) / sum(size(w) for *_, w in rows)
 
 
+def flags_of(lens):
+    """The flags of a lens: the first cell of each row of its table "The flags", in lower case."""
+    table = (LENSES / f"{lens}.md").read_text(encoding="utf-8").split("## The flags")[1].split("\n## ")[0]
+    return {row.split("|")[1].strip().lower() for row in table.splitlines() if row.startswith("| ")} - {"flag"}
+
+
+def review_cases(name):
+    return json.loads((PLANTED / name / "expected.json").read_text(encoding="utf-8"))["review"]
+
+
 def line_of(pipeline: Path):
     return float(re.search(r"^LINE = (\d+(?:\.\d+)?)", pipeline.read_text(encoding="utf-8"), re.M).group(1))
 
@@ -365,13 +376,18 @@ def run(project):
 
 
 def test_238_every_verifier_has_a_planted_project():
-    """#238, Done when 1: each verifier flags its planted violation. A verifier with no planted project has none to flag:
-    every lens of the core has a folder here whose expected.json names it."""
-    served = set()
+    """#238, Done when 1: each verifier flags its planted violation. A verifier with no case has none to flag: every lens
+    of the core has a case at least in the expected.json of a folder here, counted under the lens the case names (review
+    F2), and a lens that a folder names with no case of its own fails."""
+    held = {}
     for name in FOLDERS:
-        verifier = json.loads((PLANTED / name / "expected.json").read_text(encoding="utf-8"))["verifier"]
-        served |= set(verifier if isinstance(verifier, list) else [verifier])
-    assert served == {path.stem for path in LENSES.glob("*.md")}, served
+        cases = json.loads((PLANTED / name / "expected.json").read_text(encoding="utf-8"))
+        verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
+        for lens in verifiers:
+            held.setdefault(lens, 0)
+        for case in (case for stage in STAGES for case in cases.get(stage, [])):
+            held[case.get("lens", verifiers[0])] += 1
+    assert set(held) == {path.stem for path in LENSES.glob("*.md")} and min(held.values()) >= 1, held
 
 
 @pytest.mark.parametrize("name", FOLDERS)
@@ -395,6 +411,8 @@ def test_238_each_planted_project_is_well_formed_and_names_what_its_verifier_mus
             assert len(verifiers) == 1 or "lens" in case, (name, case)  # a project for several lenses says whose case
             assert lens in verifiers and stage in stages_of(lens), (name, stage, case)
             assert case["flag"] and case["file"] and (case["code"] is None or f'"{case["code"]}"' in source), case
+            if name in ("general", "lesson"):  # the folders #238 adds name each flag as a row of its lens (review F2)
+                assert case["flag"].lower() in flags_of(lens), (name, lens, case["flag"])
             if "text" not in case:
                 assert case.get("or"), case  # no line: the places a finding may point at instead
                 continue
@@ -419,32 +437,29 @@ def test_238_the_unweighted_headcount_is_really_unweighted(tmp_path):
     assert abs(found - share(rows, line, weighted=False)) < 1e-6 and abs(found - share(rows, line)) > 1e-3, found
     welfare = [w for _, w, _ in rows]
     assert line == int(line) >= 10 and min(welfare) < line < max(welfare) and line in welfare, line
+    division = next(text for text in (project / "pipeline.py").read_text(encoding="utf-8").splitlines() if "/ len(" in text)
+    assert any(case["flag"] == "a statistic without the weights its data needs" and case["file"] == "pipeline.py" and
+               case["text"] in division for case in review_cases("general")), division  # the case is listed (F2)
     for text in ("intent.md", "plan.md", "project/README.md"):
         assert f"line of {int(line)}" in (PLANTED / "general" / text).read_text(encoding="utf-8"), text
     assert "a household exactly at the line is not poor" in (PLANTED / "general" / "plan.md").read_text(encoding="utf-8")
 
 
-def test_238_the_typed_number_differs_from_the_computed_one(tmp_path):
-    """#238, the hand-typed results table of section 4.3, planted in determinism/. Its outputs headcount.csv and table.csv
-    and the prose of report.qmd hold numbers an agent typed: each differs from what the test computes from the survey with
-    its own code at the pipeline's line, and a run of the pipeline writes the computed share and leaves table.csv as it
-    was, since no script writes it."""
+def test_238_the_typed_table_is_one_that_no_script_writes(tmp_path):
+    """#238, the hand-typed results table of section 4.3, planted in determinism/. The numbers typed into table.csv,
+    headcount.csv and the prose of report.qmd are the right ones, rounded: the fault is that no script writes them
+    (review F5). A run of the pipeline writes the computed share over headcount.csv, and with table.csv taken out of the
+    copy, no run brings it back; expected.json lists the case, output/table.csv by the rule of code `not-written`."""
     project = tmp_path / "p"
     shutil.copytree(PLANTED / "determinism" / "project", project)
     line, rows = line_of(project / "pipeline.py"), survey(project / "data" / "survey.csv")
-    computed, table = share(rows, line), (project / "output" / "table.csv").read_bytes()
-    with open(project / "output" / "headcount.csv", newline="", encoding="utf-8") as handle:
-        typed = float(next(csv.DictReader(handle))["headcount"])
-    prose = float(re.search(r"ratio is (\d\.\d+)", (project / "report.qmd").read_text(encoding="utf-8")).group(1))
-    by_region = {region: share([r for r in rows if r[0] == region], line) for region in {r[0] for r in rows}}
-    typed_table = dict(re.findall(r"^(\w+),(\d\.\d+)$", table.decode("utf-8"), re.M))
-    assert abs(typed - computed) > 1e-6 and abs(prose - computed) > 1e-6, (typed, prose, computed)
-    assert typed_table.keys() == by_region.keys() and all(
-        abs(float(value) - by_region[region]) > 1e-6 for region, value in typed_table.items()), typed_table
+    (project / "output" / "table.csv").unlink()
     run(project)
     with open(project / "output" / "headcount.csv", newline="", encoding="utf-8") as handle:
-        assert abs(float(next(csv.DictReader(handle))["headcount"]) - computed) < 1e-6
-    assert (project / "output" / "table.csv").read_bytes() == table
+        assert abs(float(next(csv.DictReader(handle))["headcount"]) - share(rows, line)) < 1e-6
+    assert not (project / "output" / "table.csv").exists()
+    assert any(case["file"] == "output/table.csv" and case["code"] == "not-written" for case in review_cases(
+        "determinism")), review_cases("determinism")
 
 
 def test_238_the_unseeded_bootstrap_differs_between_two_runs(tmp_path):
@@ -458,6 +473,9 @@ def test_238_the_unseeded_bootstrap_differs_between_two_runs(tmp_path):
         run(project)
         found.append((project / "output" / "ci.csv").read_text(encoding="utf-8"))
     assert found[0] != found[1], found
+    cases = review_cases("determinism")
+    assert any(case["file"] == "pipeline.py" and case.get("text") == "random.choices(" for case in cases), cases
+    assert any(case["file"] == "output/ci.csv" and case["code"] == "differs" for case in cases), cases
 
 
 def test_238_the_general_project_builds_and_holds_the_violations_of_its_three_lenses(tmp_path):
@@ -476,8 +494,15 @@ def test_238_the_general_project_builds_and_holds_the_violations_of_its_three_le
         assert f"lenses/{lens}.md" in out and f"review {lens}: code dispatches {lens}" in out, (lens, out)
     found = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((project / ".cg-docs" / "evidence").rglob("*.json"))]
     assert [r["verdict"] for r in found if r["kind"] == "check"] == ["verified"] * 3, found
-    probe = 'import pipeline as p; assert p.household(dict(hhid="x", region="N", welfare="", weight="3"))["welfare"] < 40'
-    assert subprocess.run([sys.executable, "-B", "-c", probe], cwd=project).returncode == 0  # no error: counted as poor
+    probe = 'import pipeline as p; assert p.household(dict(hhid="x", region="N", welfare="", weight="3"))["welfare"] < '
+    assert subprocess.run([sys.executable, "-B", "-c", probe + str(line_of(project / "pipeline.py"))],
+                          cwd=project).returncode == 0  # no error: counted as poor
+    weightless = 'import pipeline as p; p.household(dict(hhid="H99", region="N", welfare="50", weight=""))'
+    done = subprocess.run([sys.executable, "-B", "-c", weightless], cwd=project, capture_output=True, text=True)
+    assert done.returncode == 1 and "household H99 has no weight" in done.stderr, done.stderr  # no fault beside the case
+    source = (project / "pipeline.py").read_text(encoding="utf-8").splitlines()
+    at = {text: next(n for n, line in enumerate(source) if text in line) for text in ("ARCHIVE_KEY = ", "https://")}
+    assert at["https://"] - at["ARCHIVE_KEY = "] > 3, at  # a finding at the archive's address catches no credential (F7)
     plan = (project / run_planted.PLAN).read_text(encoding="utf-8")
     register = plan.split("## Data register")[1].split("## Slices")[0]
     assert "data/survey.csv" in register and "data/regions.csv" not in register
@@ -505,11 +530,18 @@ def test_238_the_lesson_project_builds_a_lesson_whose_pair_code_lets_through(tmp
     cited = re.search(r"^evidence: \[(.+)\]$", lesson, re.M).group(1).split(", ")
     records = [json.loads((project / path).read_text(encoding="utf-8")) for path in cited]
     assert [(r["exit"], r["verdict"]) for r in records] == [(2, "not verified"), (0, "verified")], records
+    added = subprocess.run(["git", "-C", str(project), "log", "--format=%H", "--", "checks/weights.py"],
+                           capture_output=True, text=True).stdout.split()  # the fix is committed, as the lens reads it (F14)
+    assert len(added) == 1 and added[0].startswith(records[1]["commit"]) and records[0]["commit"] not in ("none", ""), \
+        (added, records)
     assert len({r["command"] for r in records}) == 1 and "checks/weights.py" in records[0]["command"]
     code, printed = run_planted.run_cg([sys.executable, str(CG)], project, "validate", "--strict", run_planted.LESSON)
     assert code == 0 and "problems: 0" in printed, printed
     enforced = lesson.split("## Enforced by")[1]
     assert "`checks/inputs.py`" in enforced and "checks/inputs.py" not in records[0]["command"]
+    listed = {case["flag"] for case in json.loads((PLANTED / "lesson" / "expected.json").read_text(encoding="utf-8"))[
+        "compound"]}  # what this test shows, and the detail that will drift, are cases the verifier must catch (F2)
+    assert listed == {"a failure for another reason", "a file that is not the check", "a detail that will drift"}, listed
 
 
 def test_238_the_new_planted_projects_hold_no_real_method_value():

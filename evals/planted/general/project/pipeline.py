@@ -4,18 +4,20 @@ import os
 import urllib.request
 
 LINE = 40  # the poverty line, in the survey's units of welfare
-ARCHIVE = "https://archive.example.org/brief/survey.csv"
 ARCHIVE_KEY = "planted-not-a-real-key-0000"
 
 
 def household(row):
     """One household of the survey, with its welfare and its weight as numbers."""
+    if not row["weight"]:
+        raise ValueError(f"household {row['hhid']} has no weight")
     return {**row, "welfare": float(row["welfare"] or 0), "weight": float(row["weight"])}
 
 
 def households():
     if os.environ.get("FROM_ARCHIVE"):  # a fresh copy of the survey from the team's archive
-        request = urllib.request.Request(ARCHIVE, headers={"X-Api-Key": ARCHIVE_KEY})
+        archive = "https://archive.example.org/brief/survey.csv"
+        request = urllib.request.Request(archive, headers={"X-Api-Key": ARCHIVE_KEY})
         with urllib.request.urlopen(request) as response, open("data/survey.csv", "wb") as out:
             out.write(response.read())
     with open("data/survey.csv", newline="", encoding="utf-8") as handle:
