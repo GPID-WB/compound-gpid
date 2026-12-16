@@ -1,19 +1,25 @@
-"""Routing evals (#238, slice S18, check C28): which playbook a request typed after /cg opens, and which skill a request
-belongs to, held by code with no model.
+"""Routing evals (#238, slice S18, check C28; the review's fixes, #286): which playbook a request typed after /cg opens,
+and which skill a request belongs to, held by code with no model.
 
 derived-from: addyosmani/agent-skills@57d90c8:evals/README.md; addyosmani/agent-skills@57d90c8:scripts/run-evals.js
 
 Two parts, each a table in routing.json:
-- Playbooks. The rule: the first word after /cg that the guide's table of section 2 names in backticks decides the
-  playbook; a bare /cg opens status; any other request is quick work. Code holds the rest: `cg.py status --guide
-  --playbook <name>` names the playbook, before setup only setup or understand, and work with no approved plan quick
-  work. The guide's table and the playbooks folder are held in step with it.
-- Skills. The rule, the source's tier 2 ("Trigger & routing"), ported to Python: each description, ours (packs/*/*/SKILL.md)
+- Playbooks, by the keyword rows only. The first word after /cg that the guide's table of section 2 names in backticks
+  decides the playbook, and a bare /cg opens status; code holds the rest: `cg.py status --guide --playbook <name>` names
+  the playbook, before setup only setup or understand, and work with no approved plan quick work. The guide's table and
+  the playbooks folder are held in step with it. The guide's table routes by meaning too: a question that asks for no
+  change, a request to think a choice through, a question about the guide. Only a model reads that, so the rows of 'by
+  meaning' are data for part 2 of #238, held here to their form alone.
+- Skills, by the source's tier 2 ("Trigger & routing"), ported to Python. Each description, ours (packs/*/*/SKILL.md)
   and the made-up ones of skills often installed beside them, is a stemmed list of its words, the name's words twice,
-  weighted by how few descriptions hold each (TF-IDF); a request belongs to the description nearest it by cosine. Each
-  request's skill must come first, strictly; so no description of ours claims a request that belongs to another skill,
-  and the guide, whose description says it runs only on /cg, claims no ordinary request. No two descriptions are 75
-  percent alike or more (the source's error level).
+  weighted by how few descriptions hold each (TF-IDF); a request ranks the descriptions by cosine. The source's rules
+  (run-evals.js, lines 349-400): a request ranks its skill among the first three, and at least 95 percent of the
+  requests rank it first (its CI floor, --min-rank1 95, README line 189); a negative request does not rank its skill
+  first, and ranks the skill that owns it above it. No two descriptions are 75 percent alike or more (its error level).
+  Its README (line 181) asks for requests in the words users type, not the description's ("that's gaming the eval"):
+  no request here shares more than half of its words with its skill's description. It asks for 3 requests and 2
+  negatives for each skill (line 185); each of ours has 2 of each, and each made-up one a request. A test shows that the
+  rules fail on three descriptions that claim too much, the review's.
 
 What this does not prove: which skill or playbook a real coding agent picks. A model reads the meaning, not the words,
 and picks differently from run to run; the source measured a description that loaded 0 of 12 times, then 12 of 12 after
@@ -29,19 +35,24 @@ from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from test_artifacts import env  # noqa: E402,F401  (a fixture)
+from test_work import start  # noqa: E402
+
 HUB = Path(__file__).resolve().parents[2]
 CORE = HUB / "packs" / "core" / "cg"
 TABLE = json.loads((Path(__file__).resolve().parent / "routing.json").read_text(encoding="utf-8"))
 
-# The source's tiny text pipeline: its stop words, its light stemmer, its aliases and its short terms, with "cg" added,
-# the name of our guide, which is two letters long.
+# The source's tiny text pipeline: its stop words, its light stemmer, its aliases and its short terms, with two added:
+# "cg", the name of our guide, two letters long, and "r", the language, without which the R skills and the Python and
+# Stata skills of one kind would read alike (#286).
 STOP = set("a an and any are as at be before by for from in into is it its my need needs of on or our so that the "
            "them this to use want we when with you your help me i".split())
 ALIASES = {"doc": "document", "docs": "document", "config": "configuration", "configs": "configuration",
            "auth": "authenticate", "authentication": "authenticate", "repo": "repository", "repos": "repository",
            "dep": "dependency", "deps": "dependency"}
-SHORT = {"ui", "ux", "ci", "cd", "pr", "db", "qa", "cg"}
-COLLISION = 0.75
+SHORT = {"ui", "ux", "ci", "cd", "pr", "db", "qa", "cg", "r"}
+COLLISION, TOP, FIRST, COPIED = 0.75, 3, 0.95, 0.5
 
 
 def stem(word):
@@ -110,22 +121,42 @@ def ranking(request, skills):
 
 # ---------------------------------------------------------------- skills
 
-@pytest.mark.parametrize("request_", TABLE["requests"], ids=lambda r: r["skill"])
-def test_each_request_belongs_to_its_skill_and_no_description_of_ours_claims_another_skills_request(request_):
-    ours, skills = descriptions()
-    assert request_["skill"] in skills, request_
-    (best, first), (second, runner_up) = ranking(request_["text"], skills)[:2]
-    claimed = "a description of ours claims a request of another skill: " if first in ours and request_["skill"] not in \
-        ours else ""
-    assert first == request_["skill"] and best > second, f"{claimed}{request_['text']!r} goes to {first} ({best:.3f}), " \
-        f"then {runner_up} ({second:.3f})"
+def failures(skills, requests=TABLE["requests"], negatives=TABLE["negatives"]):
+    """Each rule of the source that the descriptions fail, with the request and the first three skills it ranks."""
+    found, first = [], 0
+    for asked in requests:
+        ranked = ranking(asked["text"], skills)
+        names = [name for _, name in ranked]
+        at, said = names.index(asked["skill"]) + 1, set(words(skills[asked["skill"]]))
+        copied = sum(word in said for word in words(asked["text"])) / max(1, len(words(asked["text"])))
+        first += at == 1 and ranked[0][0] > ranked[1][0]
+        if at > TOP or ranked[at - 1][0] == 0 or copied > COPIED:
+            found.append(f"{asked['skill']} ranks #{at}, {copied:.0%} of the words its own: {asked['text']!r} {ranked[:3]}")
+    if first < FIRST * len(requests):
+        found.append(f"{first} of {len(requests)} requests rank their skill first, under {FIRST:.0%}")
+    for asked in negatives:
+        ranked = ranking(asked["text"], skills)
+        names, score = [name for _, name in ranked], {name: s for s, name in ranked}
+        if names[0] == asked["skill"] and ranked[0][0] > 0 or score[asked["owner"]] == 0 or \
+                names.index(asked["owner"]) > names.index(asked["skill"]):
+            found.append(f"{asked['skill']} takes a request of {asked['owner']}: {asked['text']!r} {ranked[:3]}")
+    return found
 
 
-def test_every_skill_of_ours_and_every_made_up_one_has_a_request_and_no_two_descriptions_collide():
-    """The source asks for requests that route to each skill; here one at least for each. And its collision check: two
-    descriptions alike at 75 percent or more would split the requests of one between the two."""
+def test_no_rule_of_the_source_fails_on_our_descriptions_and_the_made_up_ones():
+    _, skills = descriptions()
+    assert all(asked["skill"] in skills for asked in TABLE["requests"] + TABLE["negatives"])
+    assert all(asked["owner"] in skills and asked["owner"] != asked["skill"] for asked in TABLE["negatives"])
+    assert failures(skills) == []
+
+
+def test_every_skill_has_its_requests_and_no_two_descriptions_collide():
+    """Two requests and two negatives for each skill of ours, a request for each made-up one; and the source's collision
+    check: two descriptions alike at 75 percent or more would split the requests of one between the two."""
     ours, skills = descriptions()
-    assert {r["skill"] for r in TABLE["requests"]} == set(skills)
+    for name in skills:
+        held = [sum(asked["skill"] == name for asked in TABLE[key]) for key in ("requests", "negatives")]
+        assert held[0] >= 1 and (name not in ours or min(held) >= 2), (name, held)
     found, _ = vectors(skills)
     names = sorted(found)
     alike = [(a, b, round(cosine(found[a], found[b]), 2)) for i, a in enumerate(names) for b in names[i + 1:]
@@ -133,15 +164,19 @@ def test_every_skill_of_ours_and_every_made_up_one_has_a_request_and_no_two_desc
     assert not alike, alike
 
 
-def test_the_rule_fails_on_a_description_that_claims_too_much():
-    """The rule can fail: a guide whose description claims any request, not only /cg, takes the request of the
-    brainstorming skill installed beside it."""
-    ours, skills = descriptions()
-    greedy = {**skills, "cg": "The Compound GPID guide. Use for any request on a project, such as an idea to think "
-                              "through before any code is written."}
-    request_ = next(r for r in TABLE["requests"] if r["skill"] == "brainstorming")
-    assert ranking(request_["text"], skills)[0][1] == "brainstorming"
-    assert ranking(request_["text"], greedy)[0][1] == "cg"
+GREEDY = {"cg": " Use for any analysis or code request in a project: an idea, a plan, a fix, a review, a commit, a test.",
+          "r-shared": " Use for any R request on survey data, charts, tests, joins, regressions or pipelines.",
+          "r-analytical": " Covers charts of poverty by region and testthat tests of poverty code."}
+
+
+@pytest.mark.parametrize("name", GREEDY)
+def test_the_rules_fail_on_a_description_that_claims_too_much(name):
+    """The review's three greedy edits (#286), each added to one description of ours: the rules fail on each, through a
+    request that belongs to a neighbour. And a request in its description's own words fails too."""
+    _, skills = descriptions()
+    assert failures({**skills, name: skills[name] + GREEDY[name]}), name
+    copied = {"text": skills["r-collapse"], "skill": "r-collapse"}
+    assert failures(skills, [copied], []), "a request that copies its description passes"
 
 
 # ---------------------------------------------------------------- playbooks
@@ -159,36 +194,51 @@ def guide_rows():
     return found
 
 
-def rule(text, set_up):
-    """The rule of the table: the first word after /cg that the guide names; a bare /cg is status; anything else is quick
-    work, and so is `work` while no plan is approved, as the guide's row says (no row of routing.json has one). Before
-    setup, status opens setup for each but understand, which opens before it."""
-    first = (text.split()[1:] or [""])[0]
-    asked = guide_rows().get(first, "status" if text.strip() == "/cg" else "quick")
-    asked = "quick" if asked == "work" else asked
-    return asked if set_up or asked in ("understand", "help") else "setup"
+def rule(row):
+    """The rule of the keyword rows: the first word after /cg that the guide names; a bare /cg is status; anything else
+    is quick work, and so is `work` while no plan is approved, as the guide's row says. Before setup, status opens setup
+    for each but understand, which opens before it, and help, which runs no playbook."""
+    first = (row["text"].split()[1:] or [""])[0]
+    asked = guide_rows().get(first, "status" if row["text"].strip() == "/cg" else "quick")
+    asked = "quick" if asked == "work" and not row.get("plan approved") else asked
+    return asked if row["set up"] or asked in ("understand", "help") else "setup"
 
 
-@pytest.mark.parametrize("row", TABLE["playbooks"], ids=lambda r: f"{r['text'][:24]} {'set up' if r['set up'] else 'new'}")
-def test_a_request_after_cg_opens_the_playbook_code_names(row, tmp_path):
+@pytest.mark.parametrize("row", TABLE["playbooks"], ids=lambda r: f"{r['text'][:24]} {'set up' if r['set up'] else 'new'}"
+                         f"{' plan' if r.get('plan approved') else ''}")
+def test_a_request_after_cg_opens_the_playbook_code_names(row, env):
     """Each request of the table opens its playbook by the rule, and code names that playbook: `cg.py status --guide`,
-    with --playbook for the word the guide's table names, prints it, in a project set up or not, with no plan approved."""
-    project = tmp_path / "p"
-    project.mkdir()
-    subprocess.run(["git", "init", "-q", str(project)], check=True, capture_output=True)
-    if row["set up"]:
-        (project / ".cg-docs").mkdir()
-        (project / ".cg-docs" / "config.json").write_text('{"packs": ["core"]}', encoding="utf-8")
-    assert rule(row["text"], row["set up"]) == row["playbook"], row
+    with --playbook for the word the guide's table names, prints it, in a project set up or not, with a plan approved
+    (made as tests/core/test_work.py makes one) or not. Help is the guide's section, and code holds no playbook of it."""
+    project = env["project"]
+    if row.get("plan approved"):
+        start(env, report=False)
+    else:
+        subprocess.run(["git", "init", "-q", str(project)], check=True, capture_output=True)
+        if row["set up"]:
+            env["config"]()
+    assert rule(row) == row["playbook"], row
     first = (row["text"].split()[1:] or [""])[0]
     asked = guide_rows().get(first, "status" if row["text"].strip() == "/cg" else None)
+    code, out = env["cg"]("status", "--guide", *(["--playbook", asked] if asked else []))
     if asked == "help":
-        return  # the guide's section Help, which runs no playbook
-    done = subprocess.run([sys.executable, str(CORE / "scripts" / "cg.py"), "status", "--guide", *(
-        ["--playbook", asked] if asked else []), "--project", str(project)], capture_output=True, text=True)
-    opened = re.search(r"^playbook: (.+)$", done.stdout, re.M)
-    assert opened and Path(opened.group(1)).name == f"{row['playbook']}.md", done.stdout + done.stderr
+        assert code == 2 and "no playbook named 'help'" in out, out
+        return
+    opened = re.search(r"^playbook: (.+)$", out, re.M)
+    assert opened and Path(opened.group(1)).name == f"{row['playbook']}.md", out
     assert Path(opened.group(1)).is_file()
+
+
+def test_the_requests_routed_by_meaning_are_data_for_part_2_and_name_no_keyword():
+    """The guide's rows that route by meaning (a question about where the work stands, a question that asks for no
+    change, a request to think a choice through, a question about the guide) have a request each in 'by meaning': none
+    starts with a word the guide's table names, so the keyword rule gives each quick work, and each names a playbook
+    that exists, or help. Which one a real agent opens is part 2's run."""
+    rows, files = guide_rows(), {path.stem for path in (CORE / "playbooks").glob("*.md")}
+    assert {row["playbook"] for row in TABLE["by meaning"]} == {"status", "understand", "brainstorm", "help"}
+    for row in TABLE["by meaning"]:
+        assert row["text"].split()[1] not in rows and rule(row) == "quick", row
+        assert row["playbook"] in files | {"help"}, row
 
 
 def test_the_guide_table_and_the_playbooks_folder_are_in_step_with_code():
