@@ -1,13 +1,13 @@
 ---
 name: grilling
-derived-from: "mattpocock/skills@d653911:skills/productivity/grilling/SKILL.md; mattpocock/skills@d653911:skills/engineering/research/SKILL.md; mattpocock/skills@d653911:skills/productivity/to-questionnaire/SKILL.md; addyosmani/agent-skills@e997ac5:skills/interview-me/SKILL.md; addyosmani/agent-skills@e997ac5:skills/spec-driven-development/SKILL.md; cursor/plugins@ca782ed:pstack/skills/in-your-own-words/SKILL.md; v1:.cg-docs/brainstorms/2026-09-04-minimal-adaptive-grilling.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/SKILL.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/ADR-FORMAT.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/GLOSSARY-FORMAT.md; mattpocock/skills@d653911:skills/engineering/setup-matt-pocock-skills/domain.md; mattpocock/skills@d653911:skills/engineering/triage/OUT-OF-SCOPE.md; cursor/plugins@ca782ed:pstack/skills/show-me-your-work/SKILL.md; addyosmani/agent-skills@e997ac5:skills/documentation-and-adrs/SKILL.md"
+derived-from: "mattpocock/skills@4cf254e:skills/productivity/grilling/SKILL.md; mattpocock/skills@d653911:skills/engineering/research/SKILL.md; mattpocock/skills@d653911:skills/productivity/to-questionnaire/SKILL.md; addyosmani/agent-skills@e997ac5:skills/interview-me/SKILL.md; addyosmani/agent-skills@e997ac5:skills/spec-driven-development/SKILL.md; cursor/plugins@ca782ed:pstack/skills/in-your-own-words/SKILL.md; v1:.cg-docs/brainstorms/2026-09-04-minimal-adaptive-grilling.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/SKILL.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/ADR-FORMAT.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/GLOSSARY-FORMAT.md; mattpocock/skills@d653911:skills/engineering/setup-matt-pocock-skills/domain.md; mattpocock/skills@d653911:skills/engineering/triage/OUT-OF-SCOPE.md; cursor/plugins@ca782ed:pstack/skills/show-me-your-work/SKILL.md; addyosmani/agent-skills@e997ac5:skills/documentation-and-adrs/SKILL.md"
 ---
 
 # Grilling
 
 How you reach a shared understanding with the human before work is planned or changed. Every playbook that needs a decision from the human uses this file. A playbook says when to ask. This file says how.
 
-The rule under it is P2: finding facts is your job, and deciding is the human's. Grilling is over when nothing is left that you would have to assume in silence, and the human has said yes to what you wrote down.
+The rule under it is P2: finding facts is your job, and deciding is the human's. Grilling is over when every fact that can be looked up is looked up, nothing is left that you would have to assume in silence, and the human has said yes to what you wrote down.
 
 ## Facts and decisions
 
@@ -19,7 +19,7 @@ Sort what you do not know yet into three kinds. Each kind is handled in its own 
 | Decision | A choice that changes the method, the scope, the risk or the output, and that only the human can make | Put it to the human, with the answer you recommend. |
 | Assumption | What you take as true that you could not look up and that is too small to be a decision | State it, with what changes if it is wrong. |
 
-- **Look up before you ask.** Read the project's `GLOSSARY.md`, when it has one, and the files the request touches before your first question (P11). When a fact needs a wide search and the coding agent can start a subagent, give the search to one in a fresh context and have it return each fact with its source. Its kickoff starts with the line that sends it to `worker.md`, as the guide says. Give it the limits you work under: the data stays closed, and it runs none of the project's code unless the playbook you are in allows that. Meanwhile, ask the questions that do not wait on it.
+- **Look up before you ask.** Read the project's `GLOSSARY.md`, when it has one, and the files the request touches before your first question (P11). When a fact needs a wide search and the coding agent can start a subagent, give the search to one in a fresh context and have it return each fact with its source. Its kickoff starts with the line that sends it to `worker.md`, as the guide says. Give it the limits you work under: the data stays closed, and it runs none of the project's code unless the playbook you are in allows that. Ask nothing while it searches: a question asked before its facts are in can change, or come back in one more round.
 - **A fact only the human knows is still a fact.** What their unit agreed with another team, or which vintage a publication used: ask for it plainly. It is not a decision, so it needs no recommended answer.
 - **When the human says how something works, check it** against the code or the documentation, and say so when the two disagree (P11).
 - **Data stays closed.** What a dataset holds is a fact you take from the code that reads it, from its codebook or from its documentation. A data file is opened only as the playbook you are in allows (P12).
@@ -36,7 +36,7 @@ Sort what you do not know yet into three kinds. Each kind is handled in its own 
 - **When a reply answers some questions of a round,** the others stay open. Ask them again. Do not fill them in.
 - **When the answer sits with someone else,** such as the survey team, do not press the human and do not guess. Write the questions for that person into the artifact and your reply, so the human can send them: who the person is, what is needed back, and each question with one line on why it matters. The decision stays open until the answer comes, or until the human chooses to go on with a stated assumption.
 
-Grilling is over when nothing is left that you would have to assume in silence. One sign that you are there: you could predict the human's answer to the next three questions you would ask. If several rounds pass and you still cannot, say so, and ask what is missing at the root.
+Grilling is over when every fact that can be looked up is looked up, and nothing is left that you would have to assume in silence. One sign that you are there: you could predict the human's answer to the next three questions you would ask. If several rounds pass and you still cannot, say so, and ask what is missing at the root.
 
 ## Words
 
@@ -69,7 +69,7 @@ Before anything is planned or changed, give the human back what you understood, 
 
 ## Assumptions
 
-After the restatement, list what you still take as true without having looked it up or asked:
+After the restatement, list what you still take as true that you could not look up and did not ask. A fact you can look up is looked up, never listed here:
 
 ```
 Assumptions I am making:

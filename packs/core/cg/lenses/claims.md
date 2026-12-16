@@ -1,7 +1,7 @@
 ---
 name: claims
 principle: P7
-derived-from: "docs/philosophy.md (principle 6); cursor/plugins@ca782ed:pstack/skills/blast-radius/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/SKILL.md; addyosmani/agent-skills@e997ac5:skills/source-driven-development/SKILL.md; addyosmani/agent-skills@e997ac5:skills/using-agent-skills/SKILL.md"
+derived-from: "docs/philosophy.md (principle 6); cursor/plugins@ca782ed:pstack/skills/blast-radius/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/SKILL.md; addyosmani/agent-skills@e997ac5:skills/source-driven-development/SKILL.md; addyosmani/agent-skills@e997ac5:skills/using-agent-skills/SKILL.md; mattpocock/skills@4cf254e:skills/productivity/teach/SKILL.md"
 ---
 
 # Lens: claims
@@ -44,6 +44,7 @@ A claim is a line of the work report, or of a text written for readers, that say
 
 - Point at the line of the work report that makes the claim. A finding of code: point at the line it names, or at the record of `claims`.
 - Open the pointer of a claim yourself and say in your sentence what it shows; never copy into a finding a number of the work, what a line of data holds or what a check printed (rule 6).
+- Cite a page of documentation, in a finding or its fix, only once you opened it in this session; a page the line cites counts when you opened it and it names what the line says.
 - Write each finding as rule 4 of `verifier.md` says, with the priority of its row and `fix:` with the change of its row, written for this line.
 
 ## Leave alone

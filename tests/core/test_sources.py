@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from test_artifacts import INTENT_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
+from test_artifacts import CG, INTENT_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
 from test_work import git
 
 LESSON = ".cg-docs/solutions/2026-12-16-a-weight.md"
@@ -75,3 +75,21 @@ def test_setup_writes_through_a_link_between_agents_md_and_claude_md_and_keeps_i
         assert (project / target).stat().st_mode & 0o777 == 0o640
         assert (project / ".cg-docs" / "config.json").stat().st_mode & 0o777 == 0o666 & ~mask
         assert env["cg"]("setup", "--packs", "core")[1].startswith("nothing to change")
+
+
+def test_grilling_waits_for_its_facts_and_only_a_page_opened_in_this_session_is_cited():
+    """Grilling asks nothing while a subagent looks facts up, and ends with every fact that can be looked up looked up;
+    `worker.md` rule 7 and the claims lens cite only a page opened in this session; setup's playbook says the link
+    stays. Each text names its source at the commit it was read at (ADR 0002)."""
+    texts = {name: (CG / name).read_text(encoding="utf-8")
+             for name in ("grilling.md", "worker.md", "lenses/claims.md", "playbooks/setup.md")}
+    grilling = texts["grilling.md"]
+    assert "Meanwhile" not in grilling and "Ask nothing while it searches" in grilling, grilling
+    assert grilling.count("every fact that can be looked up is looked up") == 2 and "never listed here" in grilling
+    rule = next(line for line in texts["worker.md"].splitlines() if line.startswith("7. "))
+    assert "only one you opened in this session" in rule and "only once you opened it in this session" in texts[
+        "lenses/claims.md"]
+    assert "the link stays" in texts["playbooks/setup.md"]
+    for (name, text), source in zip(texts.items(), ("productivity/grilling", "productivity/teach", "productivity/teach",
+                                                    "engineering/setup-matt-pocock-skills")):
+        assert f"mattpocock/skills@4cf254e:skills/{source}/SKILL.md" in text.split("\n---\n")[0], name
