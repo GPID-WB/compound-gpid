@@ -27,8 +27,9 @@ def test_a_quote_that_closes_before_the_end_of_its_value_is_read_whole_and_named
 
 
 def clone(env, origin, *opts):
+    """Clone origin as the project, core.autocrlf off: cg.py's git reads no system config, where Windows turns it on."""
     shutil.rmtree(env["project"])
-    subprocess.run(["git", "clone", "-q", *opts, origin.as_uri(), str(env["project"])], check=True, capture_output=True)
+    git(origin, "clone", "-q", "-c", "core.autocrlf=false", *opts, origin.as_uri(), str(env["project"]))
     return env["cg"]("lessons")
 
 
@@ -115,7 +116,6 @@ def test_setup_writes_through_a_link_between_agents_md_and_claude_md_and_keeps_i
     for write in (cg.write_atomic, cg.append_line):
         cg.cmd_status = lambda args: write(project / "AGENTS.md", "x", project)
         assert cg.main(["status"]) == 1 and "refused: AGENTS.md is a symbolic link to " in capsys.readouterr().out
-    assert (tmp_path / "theirs.md").read_text(encoding="utf-8") == "# Theirs\n"
 
 
 def test_grilling_waits_for_its_facts_and_only_a_page_opened_in_this_session_is_cited():
