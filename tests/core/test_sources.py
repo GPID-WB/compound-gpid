@@ -27,8 +27,9 @@ def test_a_quote_that_closes_before_the_end_of_its_value_is_read_whole_and_named
 
 
 def clone(env, origin, *opts):
-    """Clone origin as the project, core.autocrlf off: cg.py's git reads no system config, where Windows turns it on."""
-    shutil.rmtree(env["project"])
+    """Clone origin as the project, the last one moved aside, since Windows deletes no read-only file of git; with
+    core.autocrlf off, which cg.py's git reads, where Windows sets it on in the system config it does not read."""
+    env["project"].rename(env["project"].with_name(f"old{len(os.listdir(env['project'].parent))}"))
     git(origin, "clone", "-q", "-c", "core.autocrlf=false", *opts, origin.as_uri(), str(env["project"]))
     return env["cg"]("lessons")
 
@@ -59,8 +60,7 @@ def test_lessons_cannot_tell_when_the_history_it_needs_was_not_fetched(env, tmp_
 def test_setup_stops_where_git_holds_a_symbolic_link_that_this_checkout_made_a_text_file(env, tmp_path):
     """Where links are off, as on Windows by default, git checks a link out as a text file that holds its target's
     name; setup appended the block to it, and the next commit broke the link in every clone (review of #283)."""
-    origin = tmp_path / "origin"
-    git(tmp_path, "init", "-q", "origin")
+    git(tmp_path, "init", "-q", str(origin := tmp_path / "origin"))
     sha = subprocess.run(["git", "-C", str(origin), "hash-object", "-w", "--stdin"], input="CLAUDE.md", text=True,
                          capture_output=True, check=True).stdout.strip()
     git(origin, "update-index", "--add", "--cacheinfo", f"120000,{sha},AGENTS.md")
