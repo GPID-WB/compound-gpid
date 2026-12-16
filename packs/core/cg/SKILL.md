@@ -3,7 +3,7 @@ name: cg
 description: "The Compound GPID guide. Use only when the human types /cg or $cg, or asks for Compound GPID or its guide by name. It reads where the project's work stands and opens the playbook for the next step. Not for an ordinary request to write, fix, analyze or explain something."
 disable-model-invocation: true
 metadata:
-  derived-from: "addyosmani/agent-skills@e997ac5:skills/using-agent-skills/SKILL.md; addyosmani/agent-skills@e997ac5:skills/context-engineering/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/SKILL.md; mattpocock/skills@d653911:.agents/invocation.md"
+  derived-from: "addyosmani/agent-skills@e997ac5:skills/using-agent-skills/SKILL.md; addyosmani/agent-skills@e997ac5:skills/context-engineering/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/SKILL.md; mattpocock/skills@d653911:.agents/invocation.md; cursor/plugins@ca782ed:pstack/skills/poteto-help/SKILL.md; mattpocock/skills@d653911:skills/engineering/ask-matt/SKILL.md"
 ---
 
 # The guide
@@ -43,16 +43,15 @@ It stays so when you have also loaded this skill with a tool call of your own: s
 
 | Who started you, and what came with it | What you do after step 1 |
 |---|---|
-| The human, with nothing after `/cg` | Follow section 3. |
+| The human, with nothing after `/cg`, or with `status` after `/cg`, or a question about where the work stands or what waits on them | Run the status line again with `--playbook status` added. Then follow section 3. Status opens setup first in a project that is not set up. |
 | The human, with a request after `/cg` | Follow section 3, and hand the request to the playbook. |
 | The human, with `brainstorm` after `/cg`, or asking to think through what to do or which approach to take, with no change asked for yet | Run the status line again with `--playbook brainstorm` added. Then follow section 3, and hand what they wrote to the playbook. When status opens setup first, tell the human that the brainstorm follows it. |
 | The human, with `plan` after `/cg`, or asking for a plan | Run the status line again with `--playbook plan` added. Then follow section 3, and hand what they wrote to the playbook. When status opens setup first, tell the human that the plan follows it. |
 | The human, with `work` after `/cg`, or asking to start or to go on with the work of an approved plan | Run the status line again with `--playbook work` added. Then follow section 3, and hand what they wrote to the playbook. When status opens setup first, tell the human that the work follows it. When no plan is approved, status names quick work, and the request goes there. |
 | The human, with `review` after `/cg`, or asking to review the work or to decide on its findings | Run the status line again with `--playbook review` added. Then follow section 3, and hand what they wrote to the playbook. |
 | The human, with `compound` after `/cg`, or asking to keep what a piece of work taught | Run the status line again with `--playbook compound` added. Then follow section 3, and hand what they wrote to the playbook. |
-| The human, with a question about the project after `/cg` that asks for no change, such as what a function returns | Answer it from the files. Start nothing. |
-| The human, with `status` after `/cg`, or a question about where the work stands | Report the state in a few lines. Start nothing. |
-| The human, with `help` after `/cg`, or a question about what the guide does | Say what the guide does, where the work stands, and which playbooks are installed (the files in `playbooks/`). Start nothing. |
+| The human, with `understand` after `/cg`, or a question that asks for no change, such as what a function returns or why a choice was made, or saying that your last reply did not land | Run the status line again with `--playbook understand` added. Then follow section 3, and hand the question to the playbook. It opens before setup too. |
+| The human, with `help` after `/cg`, or a question about what the guide does or which way to go | Follow "Help" below. |
 | You started yourself | Report the state in two lines and say that typing `/cg` starts the guide. Then return to what the human asked. Open no playbook and write no file. |
 
 The last row keeps the guide safe in a coding agent that lets the model load any skill. The guide never starts work the human did not ask it for. Do not take the human's `/cg` for the last row: an agent that sends this file as the human's message is passing on the human's command.
@@ -69,6 +68,14 @@ Take these lines of the status output in this order.
 4. `playbook`. Read that file in full and follow it. Status chooses the playbook. You do not choose one from memory, and you do not skip it because the request looks simple.
 
 If the file that `playbook` names does not exist, the install is incomplete. Say so, give the update line from the install text, and end your turn.
+
+## Help
+
+Help answers a question about the guide and hands the human a line to type. It starts nothing: it follows no playbook, writes no file, and runs no `cg.py` line but the status line of section 1. The human sends the line.
+
+1. Find what they need from their message and the status lines. When it is still unclear, ask one question with at most three options.
+2. Give at most three candidates, the one you recommend first: each a line to type from a row of section 2's table, such as `/cg brainstorm <the idea>`, with what it does and when it fits, in a sentence. Before you say what a playbook does, read the playbook: this file is no source for it. The state changes the answer: in a project that is not set up, `/cg` is the one candidate, and an item under `waiting-on-human` comes before new work.
+3. For what a word means, quote its entry in `GLOSSARY.md` or in the project's `GLOSSARY.md`.
 
 ## What holds in every playbook
 

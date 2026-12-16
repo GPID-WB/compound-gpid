@@ -33,7 +33,7 @@ The guide decides whether the change needs a short contract (the goal, what is o
 
 **Task 3: a fix with a test, for the developer (one to two hours).** Pick a small bug or a missing function in a package you keep, in R or Python. Use `/cg brainstorm`, `/cg plan` and `/cg work` as in task 2. If the fix taught something worth keeping, type `/cg compound`.
 
-At any time, `/cg status` says where the work stands and `/cg help` what the guide does.
+At any time, `/cg status` says where the work stands and what waits on you, `/cg understand` followed by a question explains something in plain words, and `/cg help` names at most three lines to type. None of them changes a file.
 
 ## 4. What to note down
 

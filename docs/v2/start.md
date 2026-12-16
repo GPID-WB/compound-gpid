@@ -70,7 +70,11 @@ After setup, type one of these in the chat:
 | `/cg work` | to do the work of the plan you approved |
 | `/cg review` | to have the finished work checked |
 | `/cg compound` | after work that fixed a mistake, to keep what it taught as a lesson, checked by code where it can be |
-| `/cg status` | to see where the work stands |
+| `/cg` or `/cg status` | to see where the work stands, each decision that waits on you with what supports it and the guide's recommendation, and the line to type next |
+| `/cg understand <your question>` | to have something explained in plain words, such as a function, a number, a change or a decision: how it works, from the code, and why it is so, from the record |
+| `/cg help` | to ask which way to go: the guide names at most three lines to type, the one it recommends first |
+
+The last three only read: they change no file and start no work.
 
 ## 6. What the guide asks, and when it stops
 
@@ -94,6 +98,6 @@ Then restart your coding agent. To add or remove a pack, to remove everything, o
 
 ## 8. Help
 
-- In your coding agent, type `/cg help` for what the guide does, or `/cg status` for where your work stands.
+- In your coding agent, type `/cg help` to ask which way to go, `/cg status` for where your work stands and what waits on you, or `/cg understand` followed by your question when something is unclear, the guide's last reply included.
 - The words the guide uses, such as slice, check and hard stop, are explained in its [glossary](../../packs/core/cg/GLOSSARY.md).
 - To report a problem, open an issue at <https://github.com/GPID-WB/compound-gpid/issues>. The repository is public: describe the step and the message, and never paste data, values from your outputs, or a path that holds your login.

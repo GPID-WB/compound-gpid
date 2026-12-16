@@ -355,9 +355,10 @@ OWN, POINTER = ("amend", "dispute"), r"[\w./-]*[a-z][\w./-]*(?<!\.):\d+\b|#L\d+\
 EVERY = ("all", "todos", "todas")
 # A reason to accept that opens on one of these is a condition, and accepts nothing yet (review of #232).
 CONDITION = r"(?:only |solo )?(?:if|unless|provided|as long as|when|until|once|si|salvo|a menos|siempre que|cuando|hasta)\b"
-# Which playbook each phase opens.
-# PLACEHOLDER: extended in task 2.14; task 1.3 delivers setup and quick only.
-PHASE_PLAYBOOK = {"setup": "playbooks/setup.md", "ready": "playbooks/quick.md"}
+# Which playbook each phase opens: setup until .cg-docs/config.json exists, then quick work for a request. The human's
+# words open any other through the guide (--playbook); a bare /cg opens status, which recommends the line to type, so
+# the state routes through the human (#237). Understand only reads and explains, so it opens before setup too.
+PHASE_PLAYBOOK, BEFORE_SETUP = {"setup": "playbooks/setup.md", "ready": "playbooks/quick.md"}, ("setup", "understand")
 
 
 # ---------------------------------------------------------------- helpers
@@ -764,20 +765,23 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
         left = [f["id"] for f in listed if not f["decision"]]
         if left and not missing:
             waiting.append(f"{a['path']} (the human decides on {len(left)} findings of its review; route lists them)")
+    waiting += [f"{a['path']} (its verifiers have spoken: the human keeps the lesson with a plain yes, which approve "
+                f"records)" for a in found if a["type"] == "solution" and a["schema"] == SCHEMA and a["status"] == "draft"
+                and not artifact_problems(project, a, approving=True)[0] + unheard(project, a)]  # #237
     phase = "setup" if config is None else "ready"
     # The work playbook needs a plan to work on; with none, a request for a change is quick work (gate rerun 22).
     # A plan approved and changed since is one: the work playbook sends the human to /cg plan (review of #230).
     idle = asked == "work" and phase != "setup" and not any(a["type"] == "plan" and a["schema"] == SCHEMA and (
         a["status"] == "in-progress" or a["status"] == "approved" and approvals(project, a)) for a in found)
-    # The playbook the human asked for by name, once the project is set up; else the phase's.
-    playbook = PHASE_PLAYBOOK["ready"] if idle else f"playbooks/{asked}.md" if asked and phase != "setup" else \
-        PHASE_PLAYBOOK[phase]
+    # The playbook the human asked for by name, once the project is set up or when it opens before; else the phase's.
+    playbook = PHASE_PLAYBOOK["ready"] if idle else f"playbooks/{asked}.md" if asked and (
+        phase != "setup" or asked in BEFORE_SETUP) else PHASE_PLAYBOOK[phase]
     if stops:
         step = "stop and show the human the stops"
     elif guide and idle:
         step = (f"read {playbook}; no plan is approved as it now reads, so the work playbook has nothing to work on: "
                 f"a request for a change is quick work, and /cg plan makes a plan when the human wants one")
-    elif guide and asked and phase == "setup" and asked != "setup":
+    elif guide and asked and phase == "setup" and asked not in BEFORE_SETUP:
         step = f"read {playbook}; {asked}, which the human asked for, opens once setup is done"
     elif guide:
         step = f"read {playbook}"
@@ -1629,6 +1633,21 @@ def now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def unheard(project: Path, lesson: dict):
+    """Why a lesson waits on its verifiers and not on the human: one of compound has not spoken on its text (D251), or
+    holds a finding of P0 or P1 (review of #234, R1). Status lists a draft lesson with none, and no other refusal (#237)."""
+    refused = []
+    for _, v, given in standing(project, lesson, "compound"):
+        held = given or {}
+        said = [f.get("priority") for f in (held.get("findings") or []) + (held.get("unverified") or [])
+                if isinstance(f, dict)]
+        refused += [f"the verifier {v['verifier']} has given no verdict on this lesson as it now reads; run "
+                    f"verifiers with --stage compound first"] if not given or given["earlier"] else [
+            f"the verifier {v['verifier']} holds a finding of {p} on this lesson: fix what it names and have the "
+            f"verifier check the lesson once more, or leave the lesson a draft" for p in ("P0", "P1") if p in said][:1]
+    return refused
+
+
 def cmd_approve(args) -> int:
     """Record the human's yes to a plan or to an intent: their reply word for word, who gave it,
     when, and the digest of the text they said yes to. Run again on the same text, it changes
@@ -1658,15 +1677,8 @@ def cmd_approve(args) -> int:
         refused.append(f"this is a version 1 {kind}, which holds nothing code can check before a yes; "
                        f"write the {kind} with new")
     else:
-        refused += artifact_problems(project, plan, approving=True)[0]
-        for _, v, given in standing(project, plan, "compound") if kind == "solution" else []:  # once they have spoken
-            held = given or {}  # on its text (D251), and never over a P0 or a P1 of theirs (review of #234, R1)
-            said = [f.get("priority") for f in (held.get("findings") or []) + (held.get("unverified") or [])
-                    if isinstance(f, dict)]
-            refused += [f"the verifier {v['verifier']} has given no verdict on this lesson as it now reads; run "
-                        f"verifiers with --stage compound first"] if not given or given["earlier"] else [
-                f"the verifier {v['verifier']} holds a finding of {p} on this lesson: fix what it names and have the "
-                f"verifier check the lesson once more, or leave the lesson a draft" for p in ("P0", "P1") if p in said][:1]
+        refused += artifact_problems(project, plan, approving=True)[0] + (unheard(project, plan) if kind == "solution"
+                                                                          else [])
         if plan["status"] not in takes:
             refused.append(f"its status is {plan['status']}; {article(kind)} takes an approval while it is "
                            f"{', '.join(takes[:-1])} or {takes[-1]}")

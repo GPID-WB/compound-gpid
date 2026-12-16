@@ -51,7 +51,7 @@ In Kilo, choose a model that can call tools; with one that cannot, nothing runs.
 
 ## 3. First use
 
-Open a project in your coding agent and type `/cg`. The first time, the guide proposes a setup for the project and waits for your yes before it writes anything. After that, `/cg` followed by a request does the work, `/cg brainstorm` followed by an idea works out with you what is wanted before anything changes, `/cg plan` then writes the plan you approve before larger work starts, `/cg work` does the work of an approved plan slice by slice, and `/cg status` only says where the work stands. Before anything that cannot be undone, such as deleting data or pushing to a shared branch, the guide is told to stop and ask you, also when your coding agent approves its own tool calls.
+Open a project in your coding agent and type `/cg`. The first time, the guide proposes a setup for the project and waits for your yes before it writes anything. After that, `/cg` followed by a request does the work, `/cg brainstorm` followed by an idea works out with you what is wanted before anything changes, `/cg plan` then writes the plan you approve before larger work starts, and `/cg work` does the work of an approved plan slice by slice. Three only read and change no file: `/cg` alone, or `/cg status`, says where the work stands, lists each decision that waits on you with a recommendation, and gives the line to type next; `/cg understand` explains something in plain words; and `/cg help` names at most three lines to type. Before anything that cannot be undone, such as deleting data or pushing to a shared branch, the guide is told to stop and ask you, also when your coding agent approves its own tool calls.
 
 ## 4. Later
 
