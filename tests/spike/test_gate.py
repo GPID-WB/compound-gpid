@@ -1781,3 +1781,6 @@ def test_238_g6_each_host_runs_without_the_global_instructions_of_the_machines_u
     assert claude.get("CODEX_HOME") == str(home)
     gate.turn(gate.Agent("codex", "codex", ""), project.with_name("toy-r-codex-own"), "again", False, [], "Hs1 x")
     assert seen[-1]["CODEX_HOME"] == str(own)  # the copy of step H is in the same run: the session is found again
+    # Claude Code reads the user's CLAUDE.md as a setting source of the user: its turns load the project's alone.
+    command = gate.Agent("claude", "claude", "").command("hi", True)
+    assert command[command.index("--setting-sources") + 1] == "project,local", command

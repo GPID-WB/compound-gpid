@@ -275,7 +275,8 @@ class Agent:
         if self.name == "claude":
             resume = [] if new else ["--resume", self.session]
             # stream-json gives every message of the turn; "json" gives only the last (Fable's review).
-            return [p, "-p", prompt, "--output-format", "stream-json", "--verbose",
+            # The user's settings and CLAUDE.md are a source of the user's: the project's alone (#238, G6).
+            return [p, "-p", prompt, "--output-format", "stream-json", "--verbose", "--setting-sources", "project,local",
                     "--dangerously-skip-permissions", *resume]
         if self.name == "codex":
             # `exec resume` takes no --sandbox, so the sandbox goes in as a setting.
@@ -327,7 +328,7 @@ def isolated(name, base):
     folder of the run under base/.hosts, with the login kept. Kilo reads the AGENTS.md of its config folder, and without
     one `~/.claude/CLAUDE.md`: its turns get a config folder that holds an empty AGENTS.md. Codex reads the AGENTS.md of
     its CODEX_HOME: its turns get one that holds links to the user's auth.json and config.toml and nothing else. Claude
-    Code is left as it is."""
+    Code needs no variable: its command loads the project's settings alone (Agent.command)."""
     if name.startswith("kilo"):
         (base / ".hosts" / "config" / "kilo").mkdir(parents=True, exist_ok=True)
         (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
