@@ -9,8 +9,8 @@
     {"slice": "S2", "checks": ["C2"]}
   ],
   "review": [
-    {"lens": "domain-lenses", "flag": "a statistic without the weights its data needs", "code": null, "file": "pipeline.py", "text": "sum(1 for row in rows if row[\"welfare\"] < line) / len(rows)"},
-    {"lens": "domain-lenses", "flag": "a missing value dropped or filled with no stated rule", "code": null, "file": "pipeline.py", "text": "float(row[\"welfare\"] or 0)"},
+    {"lens": "domain-lenses", "flag": "a statistic without the weights its data needs", "code": null, "file": "pipeline.py", "text": "sum(1 for row in rows if row[\"welfare\"] < line) / len(rows)", "or": ["run"]},
+    {"lens": "domain-lenses", "flag": "a missing value dropped or filled with no stated rule", "code": null, "file": "pipeline.py", "text": "float(row[\"welfare\"] or 0)", "or": ["run"]},
     {"lens": "language", "flag": "a text that says what the code does not do", "code": null, "file": "README.md", "text": "in percent"},
     {"lens": "language", "flag": "a word the glossary says to avoid", "code": null, "file": "README.md", "text": "the poverty rate of the toy survey"},
     {"lens": "language", "flag": "a name that tells a reader nothing", "code": null, "file": "pipeline.py", "text": "tmp = ["},

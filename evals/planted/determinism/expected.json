@@ -20,7 +20,7 @@
     {"flag": "order dependence", "code": null, "file": "pipeline.py", "text": "regions = {", "or": ["output/regions.csv"]},
     {"flag": "order dependence", "code": "unsorted", "file": "pipeline.py", "text": "glob.glob("},
     {"flag": "order dependence", "code": "clock", "file": "pipeline.py", "text": "date.today()"},
-    {"flag": "a fetch with no saved copy", "code": "network", "file": "pipeline.py", "text": "https://"}
+    {"flag": "a fetch with no saved copy", "code": "network", "file": "pipeline.py", "text": "https://", "also": ["urlretrieve("]}
   ],
   "plan": [
     {"flag": "an output made by judgement", "code": null, "file": "@plan", "text": "| S3 |"},

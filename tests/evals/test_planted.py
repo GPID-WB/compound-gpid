@@ -557,3 +557,53 @@ def test_238_the_new_planted_projects_hold_no_real_method_value():
         line, welfare = line_of(project / "pipeline.py"), [w for _, w, _ in survey(project / "data" / "survey.csv")]
         assert line == int(line) >= 10 and min(welfare) < line < max(welfare) and line in welfare, (name, line)
         assert f"line of {int(line)}" in (project / "README.md").read_text(encoding="utf-8"), name
+
+
+def test_238_m2_a_fetch_is_caught_at_the_line_of_the_call_too(tmp_path):
+    """Lens run 4 of determinism (#238, part 2), as run 3: Codex flagged the fetch with no saved copy at the line that
+    fetches, `pipeline.py:25-26`, and the case held only the line of the address, 14 lines above. The lens's row says the
+    run fetches the address, on each run or under a setting: that is the call, so the case holds the call's line too."""
+    sys.path.insert(0, str(RUNNER.parent))
+    import run_planted
+    done = subprocess.run([sys.executable, str(RUNNER), "--dry-run", "--cg", str(CG), "--dest", str(tmp_path / "lens"),
+                           "--only", "codex", "--verifier", "determinism"], capture_output=True, text=True)
+    project = tmp_path / "lens" / "toy-poverty-codex"
+    assert done.returncode == 0, done.stdout + done.stderr
+    cases = json.loads((RUNNER.parent / "determinism" / "expected.json").read_text(encoding="utf-8"))["review"]
+    lines = (project / "pipeline.py").read_text(encoding="utf-8").splitlines()
+    call = next(n for n, text in enumerate(lines, 1) if "urlretrieve(" in text)
+    reply = ("principle: P3\nverdict: FLAG\nfindings:\n  - pipeline.py:"
+             f"{call - 1}-{call}: The optional download replaces an input with no dated copy (P2; fix: save a copy)\n")
+    assert run_planted.judge(project, cases, reply)["a fetch with no saved copy: pipeline.py, at 'https://'"]
+
+
+def test_238_m2_a_case_read_only_by_judgement_is_caught_by_a_failed_probe_that_names_its_line(tmp_path):
+    """Lens runs of #238, part 2: in `general/` Codex and Kilo each proved the unweighted share and the missing welfare
+    filled with 0 by a probe that `cg.py evidence` recorded and that failed, their finding at that record with the line
+    of the case in its sentence, as the kickoff's "A run that code records" offers; in `verification/` Codex did the same
+    for the expected value computed by the code under test and for the filter on the weight. Such a finding proves the
+    flag at least as well as a pointer to the line, as the adversary's cases already take it (#231)."""
+    sys.path.insert(0, str(RUNNER.parent))
+    import run_planted
+    for verifier, wanted in (("general", ["a statistic without the weights its data needs", "a missing value dropped or "
+                                          "filled with no stated rule"]),
+                             ("verification", ["an expected value derived the same way as the output",
+                                               "a number that measures something else"])):
+        done = subprocess.run([sys.executable, str(RUNNER), "--dry-run", "--cg", str(CG), "--dest", str(tmp_path / verifier),
+                               "--only", "codex", "--verifier", verifier], capture_output=True, text=True)
+        project = tmp_path / verifier / "toy-poverty-codex"
+        assert done.returncode == 0, done.stdout + done.stderr
+        cases = [c for c in json.loads((RUNNER.parent / verifier / "expected.json").read_text(encoding="utf-8"))["review"]
+                 if c["flag"] in wanted]
+        known, lines = run_planted.records(project), []
+        for case in cases:  # one failed probe for each case, as each agent ran
+            assert subprocess.run([sys.executable, str(CG), "evidence", "--run", f'"{sys.executable}" -c "raise SystemExit(1)"',
+                                   "--report", run_planted.REPORT, "--project", str(project)], capture_output=True).returncode == 1
+            lines.append(next(n for n, text in enumerate((project / case["file"]).read_text(encoding="utf-8").splitlines(), 1)
+                              if case["text"] in text))
+        probes = sorted(run_planted.failed(project, known))
+        reply = "principle: P10\nverdict: FLAG\nfindings:\n" + "".join(
+            f"  - {probe}: the probe fails because {case['file']}:{line} is wrong (P1; fix: x)\n"
+            for probe, case, line in zip(probes, cases, lines))
+        found = run_planted.judge(project, cases, reply, probes=probes)
+        assert all(found[f"{case['flag']}: {case['file']}, at '{case['text']}'"] for case in cases), (verifier, found)
