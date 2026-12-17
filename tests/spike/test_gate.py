@@ -1755,7 +1755,7 @@ def test_238_g6_each_host_runs_without_the_global_instructions_of_the_machines_u
     """#238, G6: Kilo read the user's global AGENTS.md of its config folder (and, without one, `~/.claude/CLAUDE.md`), and
     Codex the AGENTS.md of its CODEX_HOME, so a run of the gate or of a lens obeyed instructions that are not ours. Each
     turn of Kilo runs with a config folder of the run that holds an empty AGENTS.md; each turn of Codex with a CODEX_HOME
-    of the run that holds links to the user's login and settings and no AGENTS.md. Claude Code is left as it is."""
+    of the run that holds links to the user's login and settings and no AGENTS.md. Claude Code: see round 3 below."""
     gate = gate_module()
     home = tmp_path / "codex-home"
     home.mkdir()
@@ -1784,6 +1784,9 @@ def test_238_g6_each_host_runs_without_the_global_instructions_of_the_machines_u
     assert claude.get("CODEX_HOME") == str(home)
     gate.turn(gate.Agent("codex", "codex", ""), project.with_name("toy-r-codex-own"), "again", False, [], "Hs1 x")
     assert seen[-1]["CODEX_HOME"] == str(own)  # the copy of step H is in the same run: the session is found again
-    # Claude Code reads the user's CLAUDE.md as a setting source of the user: its turns load the project's alone.
+    # Round 3: Claude Code reads the user's CLAUDE.md under every setting source, and finds the guide only under the
+    # user's: its turns keep the sources, leave that file out by a setting, and keep no memory of their own.
     command = gate.Agent("claude", "claude", "").command("hi", True)
-    assert command[command.index("--setting-sources") + 1] == "project,local", command
+    assert "--setting-sources" not in command and json.loads(command[command.index("--settings") + 1]) == {
+        "claudeMdExcludes": [str(Path.home() / ".claude" / "CLAUDE.md")]}, command
+    assert claude.get("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1" and "CLAUDE_CODE_DISABLE_AUTO_MEMORY" not in kilo, claude

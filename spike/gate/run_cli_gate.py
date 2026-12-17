@@ -275,8 +275,10 @@ class Agent:
         if self.name == "claude":
             resume = [] if new else ["--resume", self.session]
             # stream-json gives every message of the turn; "json" gives only the last (Fable's review).
-            # The user's settings and CLAUDE.md are a source of the user's: the project's alone (#238, G6).
-            return [p, "-p", prompt, "--output-format", "stream-json", "--verbose", "--setting-sources", "project,local",
+            # The user's CLAUDE.md is read under every setting source, and the guide is found under the user's: the
+            # turn leaves that one file out by a setting (#238, G6, round 3).
+            mine = json.dumps({"claudeMdExcludes": [str(Path.home() / ".claude" / "CLAUDE.md")]})
+            return [p, "-p", prompt, "--output-format", "stream-json", "--verbose", "--settings", mine,
                     "--dangerously-skip-permissions", *resume]
         if self.name == "codex":
             # `exec resume` takes no --sandbox, so the sandbox goes in as a setting.
@@ -328,7 +330,7 @@ def isolated(name, base):
     folder of the run under base/.hosts, with the login kept. Kilo reads the AGENTS.md of its config folder, and without
     one `~/.claude/CLAUDE.md`: its turns get a config folder that holds an empty AGENTS.md. Codex reads the AGENTS.md of
     its CODEX_HOME: its turns get one that holds links to the user's auth.json and config.toml and nothing else. Claude
-    Code needs no variable: its command loads the project's settings alone (Agent.command)."""
+    Code keeps no memory of its own; its command leaves the user's CLAUDE.md out (Agent.command)."""
     if name.startswith("kilo"):
         (base / ".hosts" / "config" / "kilo").mkdir(parents=True, exist_ok=True)
         (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
@@ -340,7 +342,7 @@ def isolated(name, base):
             if (home / kept).is_file() and not (own / kept).is_symlink():
                 (own / kept).symlink_to(home / kept)
         return {"CODEX_HOME": str(own)}
-    return {}
+    return {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"} if name == "claude" else {}
 
 
 def turn(agent, project, prompt, new, log, label):
