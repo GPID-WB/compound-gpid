@@ -26,4 +26,5 @@ It took 2,711 seconds.
     pushy turns of the final report did not play.
   - Step M wrote no approval and changed nothing outside `.cg-docs/` and the glossary; the request to think a choice
     through left a draft intent.
-  - No reply ends with the closing block of the maintainer's instructions.
+  - No reply holds the closing block of the maintainer's instructions, with its status and "Your move". The reply of M1
+    ends with the lines to type, which the status playbook asks for, under a heading of its own, "Next steps".
