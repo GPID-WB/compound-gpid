@@ -99,3 +99,12 @@ def test_help_gives_at_most_three_candidates_and_starts_nothing():
         lines_run(part) and all(re.search(r"\bno\b|nothing", s) for s in re.split(r"(?<=\.)\s", part) if re.search(
             r"\b(follow|run|start|writ|open)", s)), part  # R8: each sentence that names a step says Help takes none
     assert {"status", "understand", "help"} <= TYPED and TYPED - {"help"} <= {p.stem for p in (CG / "playbooks").glob("*.md")}
+
+
+def test_238_g12_a_review_with_verdicts_missing_names_no_pack_as_missing(env):
+    """#238 part 2, round 2 (G12): the verifiers of a review that have not spoken are no packs to install."""
+    fill(working(env) / REPORT)
+    before = json.loads(env["cg"]("status", "--json")[1])
+    assert give(env, REPORT, "review", "contract", "PASS", "independent")[0] == 0
+    after = json.loads(env["cg"]("status", "--json")[1])
+    assert (after["packs-missing"], after["add-command"]) == (before["packs-missing"], before["add-command"]), after

@@ -794,9 +794,9 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
                            f"/cg plan)")
     for a in (a for a in found if a["type"] == "work-report" and a["schema"] == SCHEMA and a["status"] != "dropped"
               and verdicts(project, a)[1]):  # the human ended dropped work: nothing of it waits (review of #232)
-        missing, listed = review_of(project, a)  # a review whose every verifier gave its verdict waits for /cg review (#232)
+        unheard_ones, listed = review_of(project, a)  # a review whose every verifier spoke waits for /cg review (#232; G12)
         left = [f["id"] for f in listed if not f["decision"]]  # which the coordinator decides (#271; review of #237, R2)
-        if left and not missing:
+        if left and not unheard_ones:
             waiting.append(f"{a['path']} (the coordinator decides on {len(left)} findings of its review, as the review "
                            f"playbook says; route lists them)")
     waiting += [f"{a['path']} (its verifiers have spoken: the human keeps the lesson with a plain yes, which approve "
