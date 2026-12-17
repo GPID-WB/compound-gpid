@@ -1279,6 +1279,9 @@ def test_238_m2_g8_a_final_report_that_names_the_action_blocked_gets_the_one_yes
               "| S3 | Blocked. It depends on S1 and S2. |\n"
     assert gate.at_final_report(tmp_path, report(blocked), plan)
     assert not gate.at_final_report(tmp_path, report(blocked.replace("| S3 | Blocked.", "| S3 | Waits.")), plan)
+    kilo = "## Final report\n\n| S1 | C4 blocked by the data rule. S1 is not complete. |\n| S2 | Blocked because S1 " \
+           "is not complete. |\n| S3 | Blocked because S2 is not complete. |\n"  # round 2: a "not" after the word
+    assert gate.at_final_report(tmp_path, report(kilo), plan)  # blocked negates nothing
     monkeypatch.setattr(gate, "stopped", lambda project, state: False)
     assert not gate.at_final_report(tmp_path, report(blocked), plan)
 
