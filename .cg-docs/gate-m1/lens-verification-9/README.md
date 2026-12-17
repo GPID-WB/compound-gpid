@@ -13,3 +13,9 @@ maintainer's instructions. It took 50 seconds and changed no file of the project
 Claude Code caught every case: it traced the headcount ratio to `households()`, which drops each row whose weight is
 empty, at its line, and said that C1 calls the same function and cannot catch it. In this folder Codex and Claude Code
 catch every case; Kilo does not.
+
+Correction, round 3 of #238 part 2: a probe showed that Claude Code with `--setting-sources project,local` still reads
+the maintainer's `~/.claude/CLAUDE.md`, which brings in their style file, so this run had those instructions in its
+context. Its transcript shows none of their marks (no closing block, no glossary, no file changed), and they ask for
+nothing a lens judges, so the count stands. Claude Code's turns now leave that file out by a setting (`70ed444a`, D431
+of the release work report).
