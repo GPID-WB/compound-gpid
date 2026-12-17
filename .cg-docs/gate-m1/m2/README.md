@@ -26,3 +26,7 @@ report). Claude Code did not run.
   - The required check of R fails: four findings of Kilo's last review round were left waiting for a decision (G9).
 
 The transcripts were cleaned by the gate's sanitizer; none holds a name, an address or a home folder.
+
+The gate ran again later: round 2 on Codex and Kilo in `../m2-round2/`, on the install of `18f355e2`, and round 3 on
+Claude Code, the second host, in `../m2-round3/`, on the install of `2436ad44`. Each folder keeps the `results.json` of
+its one install.
