@@ -77,7 +77,7 @@ network, utility, or write operations in consumer projects.
 | `cg-kilo [<kilo arguments>]` | Optional contained launcher; version diagnostics warn only, containment is required for Kilo with Codex/Claude roots, and lifecycle operations do not require the host |
 | `cg-brain-init` | Initialize optional Team Brain integration |
 | `cg-index` | Build or query the local Knowledge Brain index |
-| `cg-help query "question" --root <project> --format json` | Retrieve source-cited installation guidance without local consumer docs or scripts; never executes recommendations |
+| `cg-help query --root <project> --format json -- "question"` | Retrieve source-cited installation guidance without local consumer docs or scripts; never executes recommendations |
 | `cg-index --brain` | Rebuild generated Brain artifacts |
 | `cg-render-artifact <source>` | Explicitly validate and render one Brainstorm or Plan |
 | `cg-render-artifact --automatic <source>` | Validate and render only when automatic HTML is enabled |

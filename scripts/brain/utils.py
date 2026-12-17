@@ -221,6 +221,8 @@ def _fallback_yaml(
 def parse_frontmatter(
     text: str,
     source: Optional[Union[str, os.PathLike[str]]] = None,
+    *,
+    scalar_spans: Optional[Dict[str, tuple[int, int]]] = None,
 ) -> Dict[str, Any]:
     """Extract YAML frontmatter from markdown text.
 
@@ -237,6 +239,8 @@ def parse_frontmatter(
 
     Args:
         text: Full markdown file content (including frontmatter).
+        scalar_spans: Optional output mapping for zero-based, end-exclusive
+            source lines of scalars parsed by the lightweight parser.
 
     Returns:
         Dict of frontmatter key/value pairs, or ``{}`` if no frontmatter found.
@@ -255,7 +259,13 @@ def parse_frontmatter(
     if not closing:
         return {}
 
-    block = clean[opening.end():closing.start()].strip("\r\n")
+    raw_block = clean[opening.end():closing.start()]
+    block = raw_block.strip("\r\n")
+    first_line = 0
+    if scalar_spans is not None:
+        leading_blanks = len(raw_block) - len(raw_block.lstrip("\r\n"))
+        offset = len(text) - len(clean) + opening.end() + leading_blanks
+        first_line = text.count("\n", 0, offset)
     result: Dict[str, Any] = {}
     current_key: Optional[str] = None
     current_list: Optional[List[str]] = None
@@ -273,7 +283,9 @@ def parse_frontmatter(
     lines = block.split("\n")
     line_index = 0
     while line_index < len(lines):
-        stripped = lines[line_index].rstrip("\r").strip()
+        start = line_index
+        line = lines[line_index]
+        stripped = line.rstrip("\r").strip()
         line_index += 1
         if not stripped or stripped.startswith("#"):
             continue
@@ -285,6 +297,9 @@ def parse_frontmatter(
             and ":" not in stripped.partition(" #")[0]
         ):
             current_scalar_lines.append(stripped)
+            if scalar_spans is not None:
+                scalar_start, _ = scalar_spans[current_scalar_key]
+                scalar_spans[current_scalar_key] = (scalar_start, first_line + line_index)
             continue
 
         flush_scalar()
@@ -338,6 +353,8 @@ def parse_frontmatter(
             result[key] = inline
         else:
             result[key] = _coerce(raw_value)
+            if scalar_spans is not None:
+                scalar_spans[key] = (first_line + start, first_line + line_index)
             if raw_value.startswith(('"', "'")) and not raw_value.endswith(raw_value[0]):
                 current_scalar_key = key
                 current_scalar_lines = [raw_value]

@@ -75,8 +75,8 @@ def test_packaged_catalog_matches_current_sources() -> None:
 @pytest.mark.skipif(os.name != "nt", reason="Windows installer block fixture")
 def test_help_installer_registration_block(tmp_path: Path) -> None:
     """Execute only the committed-copy block; never PATH/profile/registry setup."""
-    source = tmp_path / "source installation"
-    destination = tmp_path / "destination bin"
+    source = tmp_path / "user's source installation"
+    destination = tmp_path / "user's destination bin"
     (source / "bin").mkdir(parents=True)
     destination.mkdir()
     expected = (ROOT / "bin/cg-help.cmd").read_bytes()
@@ -89,9 +89,10 @@ def test_help_installer_registration_block(tmp_path: Path) -> None:
     assert shell is not None
     for bin_dir in (destination, source / "bin"):
         command = ("$ErrorActionPreference='Stop'; "
-                   f"$CompoundGpidDir='{source}'; $binDir='{bin_dir}'; " + block)
+                   "$CompoundGpidDir=$env:CG_TEST_SOURCE; $binDir=$env:CG_TEST_BIN; " + block)
         result = subprocess.run(
             [shell, "-NoProfile", "-NonInteractive", "-Command", command],
+            env=dict(os.environ, CG_TEST_SOURCE=str(source), CG_TEST_BIN=str(bin_dir)),
             capture_output=True, text=True, check=False, timeout=30)
         assert result.returncode == 0, result.stdout + result.stderr
         assert (bin_dir / "cg-help.cmd").read_bytes() == expected
@@ -121,6 +122,9 @@ def test_packaged_query_citations_and_nonmutation(packaged: tuple[Path, Path]) -
     """A multiword request forwards root/format and cites installation sources."""
     install, consumer = packaged
     before = snapshot(install), snapshot(consumer)
+    option = invoke(install, consumer, "query", "--root", str(consumer), "--format", "json",
+                    "--", "--root")
+    assert option.returncode == 0 and json.loads(option.stdout)["state"] == "active"
     result = invoke(install, consumer, "query", "compare planning and work",
                     "--root", str(consumer), "--format", "json")
     assert result.returncode == 0, result.stdout + result.stderr

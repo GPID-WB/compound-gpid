@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 import argparse
 import json
 import re
+import time
 import unicodedata
 from pathlib import Path, PurePosixPath
 from typing import Any, Optional, Sequence
@@ -22,7 +23,7 @@ from cg_project_manifest import (
     ACTIVE_MANIFEST_PATH, ManifestResolutionError, resolve_active_manifest,
     validate_manifest,
 )
-from help_catalog import CATALOG_PATH, COMMAND
+from help_catalog import CATALOG_PATH, COMMAND, MAX_CATALOG_BYTES
 
 INSTALLATION_ROOT = Path(__file__).resolve().parent.parent
 MAX_OUTPUT_BYTES = 16000
@@ -50,8 +51,18 @@ def _tokens(text: str) -> set[str]:
 
 def _load_catalog(path: Path) -> list[dict[str, Any]]:
     """Read catalog data without interpreting embedded source instructions."""
-    content = secure_fs.secure_read_bytes(
-        path.parent, path.name, reject_hardlinks=True, max_bytes=4 * 1024 * 1024)
+    # Secure replacement briefly quarantines the old file on POSIX.
+    for delay in (0, 0.01, 0.03, 0.06):
+        if delay:
+            time.sleep(delay)
+        try:
+            content = secure_fs.secure_read_bytes(
+                path.parent, path.name, reject_hardlinks=True, max_bytes=MAX_CATALOG_BYTES)
+            break
+        except FileNotFoundError:
+            continue
+    else:
+        raise FileNotFoundError(path)
     try:
         data = json.loads(content.decode("utf-8"))
     except RecursionError as error:
@@ -129,8 +140,10 @@ def _inactive_candidate(row: dict, root: Path, manifest: dict,
             Path(root).resolve(), ACTIVE_MANIFEST_PATH, reject_hardlinks=True,
             max_bytes=4 * 1024 * 1024).decode("utf-8"))
         if not validate_manifest(saved):
-            platforms = ",".join(saved["selection"]["platforms"]) or platforms
-    except (OSError, ValueError, UnicodeError):
+            selected = saved["selection"]["platforms"]
+            if isinstance(selected, list) and all(isinstance(item, str) for item in selected):
+                platforms = ",".join(selected) or platforms
+    except (OSError, ValueError, UnicodeError, RecursionError):
         pass  # Missing/invalid saved selection must not invent a platform list.
     candidate["remedy"] = (
         f"If activation is intended, preserve existing suites as suites: [{', '.join(suites)}] "

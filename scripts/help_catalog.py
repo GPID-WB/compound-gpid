@@ -6,14 +6,16 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import secure_fs
-from brain.utils import _quoted_scalar_complete, parse_frontmatter
+from brain.utils import parse_frontmatter
 from skill_management.services.registry import matching_asset_owners
 
 CATALOG_PATH = "scripts/help_catalog.json"
+MAX_CATALOG_BYTES = 4 * 1024 * 1024
 GUIDES = ("docs/workflows/index.md", "docs/help/index.md", "docs/installation.md")
 COMMAND = re.compile(r"/(?P<id>(?:cg|cr)-[a-z][a-z0-9-]*)(?![a-z0-9-])")
 
@@ -117,30 +119,18 @@ def build_catalog(root: Path) -> dict[str, Any]:
     for prompt in prompts:
         source = prompt.relative_to(root).as_posix()
         content = _text(root, source)
-        metadata = parse_frontmatter(content, source=prompt)
+        spans: dict[str, tuple[int, int]] = {}
+        metadata = parse_frontmatter(content, source=prompt, scalar_spans=spans)
         description = metadata.get("description")
         if not isinstance(description, str) or not description.strip():
             raise ValueError(f"Help command description missing or invalid: {source}")
         owners = matching_asset_owners(registry, source)
         if len(owners) != 1:
             raise ValueError(f"Help command needs exactly one owner: {source}")
-        lines = content.splitlines()
-        index = next((i for i, line in enumerate(lines)
-                      if line.startswith("description:")), None)
-        if index is None:
+        lines = content.split("\n")
+        if "description" not in spans:
             raise ValueError(f"Help description source line missing: {source}")
-        end = index + 1
-        raw_value = lines[index].partition(":")[2].strip()
-        if raw_value.startswith(("'", '"')):
-            # Match the parser's quoted continuation, including unindented lines.
-            while (end < len(lines) and lines[end].strip() != "---"
-                   and not _quoted_scalar_complete(raw_value)):
-                raw_value = " ".join(part for part in (
-                    raw_value, lines[end].strip()) if part)
-                end += 1
-        else:
-            while end < len(lines) and lines[end].startswith((" ", "\t")):
-                end += 1
+        index, end = spans["description"]
         identifier = prompt.name[:-len(".prompt.md")]
         records.append(_record(
             source, identifier, lines, index, end, owner=owners[0],
@@ -156,17 +146,19 @@ def build_catalog(root: Path) -> dict[str, Any]:
                 platform_context[platform] = _record(
                     source, heading, lines, start, end,
                     owner="kernel", platform=platform, registry=registry)
-            table_rows = [i for i in range(start, end)
-                          if lines[i].startswith("|")]
-            ranges = [(start, end)]
-            if table_rows:
-                # Each row has independent suite eligibility; no mixed table leak.
-                ranges = [(i, i + 1) for i in table_rows
-                          if not re.match(r"^\|[ :|-]+\|$", lines[i])]
-                if table_rows[0] > start:
-                    ranges.insert(0, (start, table_rows[0]))
-                if table_rows[-1] + 1 < end:
-                    ranges.append((table_rows[-1] + 1, end))
+            # Keep every prose run and check suite eligibility per table row.
+            ranges = []
+            prose_start = start
+            for i in range(start, end):
+                if not lines[i].startswith("|"):
+                    continue
+                if prose_start < i:
+                    ranges.append((prose_start, i))
+                if not re.match(r"^\|[ :|-]+\|$", lines[i]):
+                    ranges.append((i, i + 1))
+                prose_start = i + 1
+            if prose_start < end:
+                ranges.append((prose_start, end))
             for first, last in ranges:
                 if not "\n".join(lines[first:last]).strip():
                     continue
@@ -189,6 +181,38 @@ def build_catalog(root: Path) -> dict[str, Any]:
     return {"schema_version": 1, "records": sorted(records, key=lambda r: r["id"])}
 
 
+@dataclass(frozen=True)
+class CatalogRefresh:
+    """Validated catalog bytes and the destination state observed before extraction."""
+
+    root: Path
+    data: dict[str, Any]
+    content: bytes
+    expected: secure_fs.ExpectedFileState
+
+    def publish(self) -> None:
+        """Publish prepared bytes only if the prior catalog is unchanged."""
+        secure_fs.secure_write_bytes(self.root, Path(CATALOG_PATH), self.content,
+                                     expected_state=self.expected)
+
+
+def prepare_catalog(root: Path) -> CatalogRefresh:
+    """Snapshot the destination and validate a refresh without writing files."""
+    root = root.resolve()
+    try:
+        prior = secure_fs.secure_read_bytes(
+            root, CATALOG_PATH, reject_hardlinks=True, max_bytes=MAX_CATALOG_BYTES)
+    except FileNotFoundError:
+        expected = secure_fs.ExpectedFileState.absent()
+    else:
+        expected = secure_fs.ExpectedFileState.from_bytes(prior)
+    data = build_catalog(root)
+    content = (json.dumps(data, ensure_ascii=True, indent=2) + "\n").encode()
+    if len(content) > MAX_CATALOG_BYTES:
+        raise ValueError(f"Serialized help catalog exceeds {MAX_CATALOG_BYTES} bytes")
+    return CatalogRefresh(root, data, content, expected)
+
+
 def refresh_catalog(root: Path, *, dry_run: bool = False) -> dict[str, Any]:
     """Build catalog and publish only outside dry-run; return generated data.
 
@@ -200,8 +224,7 @@ def refresh_catalog(root: Path, *, dry_run: bool = False) -> dict[str, Any]:
     Raises:
         ValueError, OSError: Invalid input or failed publication.
     """
-    data = build_catalog(root)
+    refresh = prepare_catalog(root)
     if not dry_run:
-        content = (json.dumps(data, ensure_ascii=True, indent=2) + "\n").encode()
-        secure_fs.secure_write_bytes(root.resolve(), CATALOG_PATH, content)
-    return data
+        refresh.publish()
+    return refresh.data

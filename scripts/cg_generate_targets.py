@@ -39,7 +39,7 @@ import unicodedata
 import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 import secure_fs
 from skill_management import paths as path_policy
@@ -1801,6 +1801,8 @@ def commit_generation_plan(
     root: Path,
     plan: GenerationPlan,
     selected_target_ids: Sequence[str],
+    *,
+    publish_catalog: Optional[Callable[[], None]] = None,
 ) -> CommitResult:
     """Atomically write exact planned bytes for selected targets."""
     target_ids = tuple(sorted(set(selected_target_ids)))
@@ -1811,6 +1813,8 @@ def commit_generation_plan(
         _preflight_target_commit(root, plan.by_target[target_id])
         for target_id in target_ids
     )
+    if publish_catalog is not None:
+        publish_catalog()
     entries = tuple(entry for commit_plan in commit_plans
                     for entry in commit_plan.result.entries)
     for commit_plan in commit_plans:
@@ -2078,10 +2082,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     all_written: list[str] = []
     committed_by_target: dict[str, tuple[OutputEntry, ...]] = {}
     # Help remains installation tooling, never a projected runtime asset.
-    if (root / "scripts/help_catalog.py").is_file():
+    publish_catalog = None
+    if active_suites is None and (root / "scripts/help_catalog.py").is_file():
         try:
-            from help_catalog import refresh_catalog
-            refresh_catalog(root, dry_run=args.dry_run)
+            from help_catalog import prepare_catalog
+            publish_catalog = prepare_catalog(root).publish
         except (ValueError, OSError) as e:
             print(f"Error: help catalog: {e}", file=sys.stderr)
             return 1
@@ -2091,6 +2096,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 root,
                 generation_plan,
                 tuple(target["id"] for target in targets_to_run),
+                publish_catalog=publish_catalog,
             )
         except (ValueError, OSError) as e:
             print(f"Error: {e}", file=sys.stderr)
