@@ -165,10 +165,12 @@ def test_quick_work_can_complete_without_a_doctor_command():
     assert "Doctor" in record and "does not keep the work open" in record
 
 
-def test_the_pointer_block_gives_the_sentence_on_cg_word_for_word():
-    """Rerun of gate M1 (#223): twice Claude Code did not open a plain reply with
-    the sentence on /cg when the block only described it."""
-    assert '"`/cg` would run this change with checks and a record."' in BLOCK
+def test_the_pointer_block_gives_the_sentence_on_cg_word_for_word_before_any_tool_call():
+    """Gate M1 (#223): Claude Code missed the sentence when the block only described it.
+    #238 G15: it ran the status command first; 0 of 5 probes, 5 of 5 once before any tool call."""
+    line = next(row for row in BLOCK.splitlines() if "would run this change" in row)
+    assert '"`/cg` would run this change with checks and a record."' in line
+    assert line.index("before any tool call") < line.index("would run this change")
 
 
 def test_quick_work_is_not_held_open_by_a_failure_that_was_there_before():
