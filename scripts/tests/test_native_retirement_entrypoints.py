@@ -183,15 +183,18 @@ Set-Variable -Name HOME -Value $env:HOME -Force
 function global:git {{
     $global:LASTEXITCODE = 0
     if ($args[0] -eq "tag") {{ return "v1.2.0.9022" }}
+    # A PowerShell function can consume the -- delimiter before binding $args.
     # This synthetic tag predates the packaged help catalog.
-    if (($args -join ' ') -eq "ls-tree --name-only abc123 -- scripts/help_catalog.py scripts/help_catalog.json") {{ return }}
+    if ($args[0] -eq "ls-tree" -and $args[1] -eq "--name-only" -and
+        $args[2] -eq "abc123" -and $args[-2] -eq "scripts/help_catalog.py" -and
+        $args[-1] -eq "scripts/help_catalog.json") {{ return }}
     if ($args[0] -eq "symbolic-ref") {{ return "refs/heads/main" }}
     if ($args[0] -eq "rev-parse") {{
         if ($args[1] -eq "--abbrev-ref") {{ return "main" }}
         return "abc123"
     }}
     if ($args[0] -notin @("checkout", "pull", "diff", "fetch")) {{
-        throw "Unexpected fake Git call"
+        throw "Unexpected fake Git call: $args"
     }}
 }}
 function global:python3 {{
