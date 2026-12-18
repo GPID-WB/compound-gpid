@@ -18,10 +18,21 @@ This project is run with Compound GPID. The record of the work is in `.cg-docs/`
 
 ## ClickUp
 
-This project is bound to the ClickUp task [Compound GPID](https://app.clickup.com/t/868hrz0p4) by `.clickup/project.json`. When that file exists, load the ClickUp project and task skills (`clickup-bind-project`, `clickup-work-task`, `clickup-github`) before task work. Verify the bound task and route CLI/MCP operations before writing.
+This project is bound to the ClickUp task [Compound GPID](https://app.clickup.com/t/868hrz0p4) by `.clickup/project.json`. When that file exists, load the ClickUp project and task skills (`clickup-bind-project`, `clickup-work-task`, `clickup-github`) before task work. Loading instructions requires no ClickUp calls. Verify the bound task and the authorized route before writing.
+
+### ClickUp use by Codex and Claude Code
+
+- Only the coordinator contacts ClickUp. Builders and reviewers use their brief, the repository and GitHub. Start with the release plan, handoff and GitHub. Opening a session, making a commit, running checks or waiting for a review costs **zero ClickUp calls**. Never poll for changes or test the allowance.
+- Combine routine progress into **one update round per active workday**, at the day's handoff. Skip it when nothing is pending and there is no sign of outside changes. Act sooner for an explicit request, a new issue to link, acceptance, a blocker needing a person, or a change to dates or scope that affects other work. Include any pending changes for the same task.
+- In that round, look for outside edits with one project-scoped request for changes since the last successful check, if supported. Otherwise read only affected tasks by known ID and the minimum required project context. Reuse verified results within the round. Request several records together when possible. Read activity only for a relevant change, a conflict or a required verification. Preserve others' edits.
+- Compare first. Send only changed fields together where supported. For each changed task, leave one short activity comment covering the outcome, why it changed and relevant GitHub links. Skip identical updates and repeated comments. Keep all authorization, duplicate prevention and read-back checks for writes, including comments.
+- In the handoff, keep the last verified time and scope, any pending issue IDs and changes, and any reported reset time. Save no raw responses or personal details. On the first limit error, stop all ClickUp calls until the reported reset. If no reset is given, defer to the next workday. Continue on GitHub. Check pending items against live records before retrying any uncertain writes. Clear only verified items.
+- Reserve a full project comparison for release checks, an explicit request or evidence of a widespread mismatch. A routine update cannot certify the release.
+
+### Task records
 
 - Each v2 milestone is a subtask of that task, and each task of a milestone (0.1, 1.1, ...) is a subtask of its milestone. Each one links to its GitHub milestone or issue, and the GitHub side links back.
-- Review these subtasks whenever the state of the work changes: a task starts, is built, is reviewed, waits on the maintainer, or is accepted; a date moves; or the scope changes. Update the status, the dates and the description, and add a comment to the activity that says what changed and why, with links to the commits, pull requests and branch.
+- At the next applicable update, reflect the latest status, next action, blockers, dates, scope and evidence. Combine intermediate changes to the same task.
 - When new work appears, open its GitHub issue first (label `v2`, the right milestone), then add a subtask under its milestone, with the same links both ways. Do not wait to be asked.
 - Statuses: `to do`, `in progress`, `in review` (built, waiting for its review and for green checks) and `done` (accepted and closed). Do not use `backlog` for v2 work. Assign v2 subtasks to the maintainer. Close an issue and set its subtask `done` once the task is accepted, as "The rest of 2.0" below says; set `in review` meanwhile.
 - Dates are tentative. When one moves, change it in ClickUp and say why in a comment.
