@@ -2,6 +2,8 @@
 
 This branch, `v2`, builds Compound GPID 2.0. Read `docs/v2/HANDOFF.md` first: it gives the state of the build, the order to read things in, and the working rules.
 
+Read the [current 2.0 plan](.cg-docs/release/2.0.md) after the handoff. Its dated amendment governs the work order, prerequisites, acceptance and delegation. The old local `ROADMAP.md` and `roadmap.json` belong to version 1. Ignore them. The release plan leads, ClickUp shows progress and GitHub holds the evidence. Keep the ClickUp order field empty.
+
 The block below is the pointer block that setup writes into every project (`packs/core/cg/templates/pointer-block.md`). It is here so that `/cg` can run in this repository; which tasks use it is under "Which way to build a task". A test keeps the two copies the same.
 
 <!-- cg:start (written by Compound GPID setup, which replaces what is between these two markers) -->
@@ -30,11 +32,11 @@ Commit often, without waiting for the maintainer's yes: small commits with conve
 
 ## Which way to build a task: the regular way or `/cg`
 
-The maintainer decided on 2026-12-06 (D6 of #271's brainstorm) and 2026-12-07: `/cg` takes longer, so the rest of 2.0 is built the regular way, and `/cg` is used only where a task needs it. The regular way: the GitHub issue, `docs/v2/HANDOFF.md`, one build agent, one fresh review agent, the gate as the test, and the decisions in the work report. Since 2026-12-15 no task waits for the maintainer's reply: see "The rest of 2.0" below.
+The maintainer decided on 2026-12-06 (D6 of #271's brainstorm) and 2026-12-07: `/cg` takes longer, so the rest of 2.0 is built the regular way, and `/cg` is used only where a task needs it. The regular way uses the GitHub issue, `docs/v2/HANDOFF.md`, one build agent, one fresh review agent, the gate as the test, and the decisions in the work report. Since 2026-12-15 no task waits for the maintainer's reply: see "The rest of 2.0" below.
 
 When the maintainer asks for a task and does not type `/cg`, assess it first, in a few minutes, from the issue and the files it touches. Tell the maintainer the way in one line, with the reason, such as "Way: regular, because the issue says what done is and the approach is settled". Put the same line in a comment on the issue. Assess again if the scope changes during the work. When the maintainer types `/cg`, that is their choice: run it.
 
-- **Regular, the default.** The issue says what done is, and the approach is settled. When one or two decisions are open, ask them in plain words, each with your recommendation, and build once they are answered. Give the line and go on, without waiting.
+- **Regular, the default.** The issue says what done is, and the approach is settled. For the rest of 2.0, settle reversible choices under the coordination rules below. Give the line and go on, without waiting.
 - **`/cg brainstorm`, then regular.** The goal or the scope is unclear, or several decisions that depend on each other would change what is built. The brainstorm interviews the maintainer and records the decisions with their yes. The build then runs the regular way, as #271's did. Ask before you start it.
 - **Full `/cg`.** Only for a dogfood run: the task uses a part of `/cg` that no real task has used yet, and fits in about half a day. Label its issue `cg-run` and tag its ClickUp task `cg-run`, and file what slows the run down as a `dogfood` issue. Ask before you start it.
 
@@ -42,10 +44,10 @@ None of these is a reason for `/cg` by itself: an action that cannot be undone (
 
 ## The rest of 2.0: one dispatching session, and the maintainer out of the middle
 
-The maintainer decided on 2026-12-15, after days of accepting every recommendation one at a time: "I don't want to be in the middle anymore." Until 2.0 is released, one session is the dispatching session. For each open task of 2.0, in the order of the plan, it dispatches a build agent, then a fresh review agent, has every finding fixed, checks the result itself, and goes on to the next task without asking.
+The maintainer decided on 2026-12-15, after days of accepting every recommendation one at a time: "I don't want to be in the middle anymore." Until 2.0 is released, one session is the dispatching session. For each ready task of 2.0, in the order of the current plan, it dispatches a build agent, then a fresh review agent, has every finding fixed, checks the result itself, and goes on to the next task without asking.
 
 - **A task is accepted when** a fresh review agent leaves no P0 and no P1 open and `v2 checks` is green on the task's last commit. The dispatching session then closes the issue and sets its ClickUp subtask `done`. This replaces the maintainer's acceptance of each task.
 - **Decide alone, and write it down.** Each decision goes in the release work report, with a ★ on the ones worth a second thought. The maintainer reads them in one report when 2.0 is ready, and can reverse any of them. An open point takes the least complicated way; `/cg brainstorm` and full `/cg` need the maintainer, so the dispatching session does not start them.
-- **Three things still wait for the maintainer:** the name (#254), asked once, just before the release; the pilot (#243), which the maintainer runs with real people while the other tasks are built, and whose feedback the release waits for; and each action that cannot be undone, with the release (#255), `main` and tags first.
-- **Agents:** build and review agents in Opus 5.5. A subagent keeps the long reading out of its context; it reads its report, not its files.
+- **Three things still wait for the maintainer:** the name (#254) and the version 1 support end date, asked just before the release; the pilot (#243), which the maintainer runs with real people while the other tasks are built, and whose feedback the release waits for; and each action that cannot be undone, with the release (#255), `main` and tags first.
+- **Agents.** One coordinator dispatches a builder and a separate reviewer. Choose Codex or Claude Code and the effort level from the current plan. Prefer a different provider for review when available. If one reaches its limit, save progress and assign independent work to the other. Keep any required provider-specific test or review pending until it can run. Only the coordinator updates shared task records.
 - **Two sessions, one file:** when another session may change the same files, work in a clone outside this checkout.

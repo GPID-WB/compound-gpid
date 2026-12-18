@@ -21,33 +21,14 @@ You, the maintainer, run the pilot with the people. These files are ready to use
 
 A "gate" here is a hard stop: a point where the guide ends its turn and waits for your reply (`packs/core/cg/GLOSSARY.md`).
 
-## Preconditions, as of 2026-12-15
+## Preconditions as of 18 December 2026
 
-Check C72 runs `python3 tools/admin/check_pilot_order.py`. It reads the first comment on #243 that starts with "Pilot started". It fails if a prerequisite issue was still open at that time, or if no work report records the privacy office's answer under `## Privacy office` with a `Date:` on or before that day. The time of that comment never changes, so post it only when every row below is met.
+The [current plan](../release/2.0.md) moves the name decision (#254) to the end. All remaining earlier issue prerequisites, including #236 and #237, are closed. Two conditions still hold the pilot.
 
-| Precondition | Today | What meets it |
-|---|---|---|
-| The Windows test install (S16, #263) is done | met: closed; `python3 tools/admin/check_install_evidence.py` exits 0 | |
-| Work and review without stops (#267, S28 to S36) is done | met: closed on 2026-12-09 | |
-| S2 to S5, S7, S8 and S11 to S15 are done | met: their issues are closed | |
-| Glossary and decision records (S9, #236) and status, help and understand (S10, #237) are done | **not met**: both open | the dispatching session builds and closes them |
-| The name (S6, #254) is done | **not met**, and by D295 it stays open until just before the release | the amendment below |
-| The privacy office's answer is recorded | **not met**: no work report has a `## Privacy office` section | steps 2 and 3 below |
-| #243's "Depends on" line names #254, #233, #234, #236, #237, #239 and #267 (C3, C92) | met | |
+- The trial must pass. #238 is open. The release plan pauses work that relies on the guide while the trial fails.
+- Record the dated response from the privacy office and meet any conditions it sets before the pilot.
 
-## Where the plan no longer matches D295 and D296
-
-D295 decides the name (#254) once, just before the release. D296 runs the pilot in parallel with the other tasks. The plan still puts the name before the pilot:
-
-- **C72 fails.** R53 and C72 count S6 (#254) among the slices done before the pilot. With the name decided at the end, `check_pilot_order.py` prints `254: open, pilot started <time>` and exits 1. It fails again when S27 reruns every check before the tag, and no later step can fix it.
-- **C3 passes, but the line it reads is no longer true.** R3 and C3 ask #243's "Depends on" line to name #254, so the line says the pilot waits for the name.
-- **The dates.** The table of Estimated dates puts S6 on 2026-12-03 and 2026-12-04. Nothing fails while ClickUp keeps those dates; C87 (`label_v2_issues.py --check-dates`) fails if #254's dates move in ClickUp alone.
-
-**Proposed amendment, the smallest that keeps C72 meaningful.** One line under the plan's `## Amendments`:
-
-> <date>: The name (#254, S6) is decided just before the release (D295), and the pilot runs in parallel with the other tasks (D296). The pilot no longer waits for S6: R53 and C72 read "S2 to S16 but S6", and `PILOT_SLICES` in `tools/admin/check_pilot_order.py` leaves out S6, with its test.
-
-Optional, in the same amendment, so that every record says the same: R3 and C3 no longer name #254, and #243's "Depends on" line drops it; the S6 row of the table of Estimated dates moves to just before S27. The plan changes only with your yes; this folder does not edit it.
+The coordinator must check both conditions before the first start comment. The earlier C72 program still counts #254. Align that program and its tests with the current plan before using it. Keep the original start time as evidence.
 
 ## Your checklist
 
@@ -55,7 +36,7 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
 
 **Before the pilot**
 
-1. **Say yes to the amendment.** Reply to the dispatching session: `yes to the pilot amendment in .cg-docs/pilot/README.md` (add `with the optional part` if you want it). It writes the amendment and the one-line change, and runs the checks.
+1. **Confirm readiness with the coordinator.** The naming change was agreed on 18 December. Check the trial result and the revised pilot check before announcing a start.
 2. **Ask the privacy office.** The plan asks this before the pilot (its Ask first list). Send:
 
    > Compound GPID is a set of instructions for coding agents, with a small Python tool. In each project that uses it, it keeps a record of each approval a person gives: the reply, the time, and the person's name and e-mail address as git knows them. These records are committed to the project's repository. Does this need an assessment before we try it with four colleagues on their own projects, and before we publish it as open source?
@@ -85,7 +66,7 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
    python3 tools/admin/check_pilot_order.py
    ```
 
-   If it prints anything else, delete that comment on GitHub, fix what it names, and post the comment again. Tell the dispatching session the pilot started, so that it sets #243's ClickUp subtask `in progress`.
+   If it prints anything else, keep the original comment, pause and have the coordinator investigate. Tell the dispatching session the pilot started, so that it sets #243's ClickUp subtask `in progress`.
 
 **During the pilot**
 
