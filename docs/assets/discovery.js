@@ -1,8 +1,7 @@
 /* Navigation and discovery share the canonical navigation.json manifest. */
 function buildNavigation(groups) {
   if (document.querySelector("[data-page-count]")) document.querySelector("[data-page-count]").textContent = `${pages.length} guides and references`;
-  if (document.querySelector("[data-doc-map]")) document.querySelector("[data-doc-map]").innerHTML = groups.map(group => `<a href="#page=${group.pages[0].id}"><h3>${escapeHtml(group.title)} <span aria-hidden="true">→</span></h3><p>${escapeHtml(group.description || "Browse this section.")}</p><small>${group.pages.length} pages</small></a>`).join("");
-  navigation.innerHTML = '<a href="#home" data-route="home">Documentation home</a>';
+  navigation.innerHTML = '<a href="#home" data-route="home">Overview</a>';
   groups.forEach((group, index) => {
     const section = document.createElement("details");
     section.className = "nav-group";
@@ -27,6 +26,17 @@ function buildNavigation(groups) {
     navigation.append(section);
   });
   hydrateStaticLinks(navigation);
+  // Keep the directory independent of the sidebar filter in raw Markdown previews.
+  const directory = document.querySelector("[data-doc-map]");
+  if (directory && !document.body.dataset.rendered) {
+    const sections = [...navigation.querySelectorAll("details")].map(group => {
+      const copy = group.cloneNode(true);
+      copy.open = false;
+      copy.querySelectorAll("[data-route]").forEach(link => link.removeAttribute("data-route"));
+      return copy;
+    });
+    directory.replaceChildren(...sections);
+  }
 }
 function revealNavigation(page) {
   document.querySelector("[data-nav-filter]").value = "";
@@ -110,9 +120,11 @@ async function search(query) {
   searchResults.innerHTML = results.length ? results.slice(0, 20).map(entry => {
     const words = term.toLowerCase().split(/\s+/);
     const at = entry.text.toLowerCase().indexOf(words[0]);
-    const excerpt = at >= 0 ? entry.text.slice(Math.max(0, at - 45), at + 145) : entry.description;
+    const excerpt = entry.section && at >= 0
+      ? entry.text.slice(Math.max(0, at - 45), at + 145).trim() + (at + 145 < entry.text.length ? "…" : "")
+      : entry.description;
     const section = entry.section ? `&section=${encodeURIComponent(entry.section)}` : "";
-    return `<a class="search-result" href="#page=${entry.id}${section}"><small>${escapeHtml(entry.group)}</small><strong>${escapeHtml(entry.title.replace(/`/g, ""))}</strong>${entry.heading ? `<span>${escapeHtml(entry.heading)}</span>` : ""}<p>${escapeHtml(excerpt)}…</p></a>`;
+    return `<a class="search-result" href="#page=${entry.id}${section}"><small>${escapeHtml(entry.group)}</small><strong>${escapeHtml(entry.title.replace(/`/g, ""))}</strong>${entry.heading ? `<span>${escapeHtml(entry.heading)}</span>` : ""}<p>${escapeHtml(excerpt)}</p></a>`;
   }).join("") : '<p class="search-hint">No matches. Try fewer words, a command name, or a topic such as <code>installation</code>.</p>';
   hydrateStaticLinks(searchResults);
 }
@@ -121,7 +133,7 @@ function configureChannel() {
   const current = development ? "Development" : "Stable";
   document.querySelector("[data-channel-label]").textContent = current;
   const other = document.querySelector("[data-other-channel]");
-  other.textContent = development ? "View stable docs →" : "View latest development docs →";
+  other.textContent = development ? "View stable docs" : "View development docs";
   other.href = development ? "https://gpid-wb.github.io/compound-gpid/" : "https://gpid-wb.github.io/compound-gpid/dev/";
   document.body.dataset.channel = development ? "dev" : "main";
 }

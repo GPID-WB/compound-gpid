@@ -60,7 +60,8 @@
   }
   /** Require every query term and rank exact titles/commands ahead of body mentions. */
   function rank(entries, query) {
-    const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const normalized = query.toLowerCase().trim();
+    const terms = normalized.split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
     const best = new Map();
     for (const entry of entries) {
@@ -69,9 +70,11 @@
       const description = entry.description.toLowerCase();
       const body = entry.text.toLowerCase();
       if (!terms.every(term => `${title} ${heading} ${description} ${body}`.includes(term))) continue;
-      const score = terms.reduce((total, term) => total + (title.includes(term) ? 35 : 0)
-        + (heading.includes(term) ? 25 : 0) + (description.includes(term) ? 8 : 0) + (body.includes(term) ? 1 : 0), 0)
-        + (title.replace(/`/g, "") === query.toLowerCase().trim() ? 100 : 0);
+      // An exact page title should land on the introduction, even when a
+      // subsection repeats that title. Specific queries still rank headings.
+      const exact = title.replace(/`/g, "") === normalized;
+      const score = exact ? (entry.section ? 0 : 1) + 100 * terms.length : terms.reduce((total, term) => total + (title.includes(term) ? 35 : 0)
+        + (heading.includes(term) ? 25 : 0) + (description.includes(term) ? 8 : 0) + (body.includes(term) ? 1 : 0), 0);
       const result = { ...entry, score };
       if (!best.has(entry.id) || best.get(entry.id).score < score) best.set(entry.id, result);
     }

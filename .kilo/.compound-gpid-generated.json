@@ -284,6 +284,13 @@
       "executable": false
     },
     {
+      "path": ".kilo/commands/cg-help.md",
+      "source": ".github/prompts/cg-help.prompt.md",
+      "kind": "command",
+      "sha256": "22bf3fbb3b7ce6e2c5fe148f19bbb062765c126896d9cbc9776a46bad295c224",
+      "executable": false
+    },
+    {
       "path": ".kilo/commands/cg-ideate.md",
       "source": ".github/prompts/cg-ideate.prompt.md",
       "kind": "command",
@@ -413,7 +420,7 @@
       "path": ".kilo/commands/cr-compound.md",
       "source": ".github/prompts/cr-compound.prompt.md",
       "kind": "command",
-      "sha256": "4aac6daae762f216f5956727959ef318239e117103b170d45903c33b1b61acef",
+      "sha256": "5ddebeaf769c34b89e5a1b9f8a5a2dea4c5ac1ace09da787a61db6c557b84eb5",
       "executable": false
     },
     {

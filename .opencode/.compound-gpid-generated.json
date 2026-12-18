@@ -284,6 +284,13 @@
       "executable": false
     },
     {
+      "path": ".opencode/commands/cg-help.md",
+      "source": ".github/prompts/cg-help.prompt.md",
+      "kind": "command",
+      "sha256": "e9043cbf3b35d977e66da29809abda9d4ad8e422eded9ca6091a3f79f41c2cde",
+      "executable": false
+    },
+    {
       "path": ".opencode/commands/cg-ideate.md",
       "source": ".github/prompts/cg-ideate.prompt.md",
       "kind": "command",
@@ -413,7 +420,7 @@
       "path": ".opencode/commands/cr-compound.md",
       "source": ".github/prompts/cr-compound.prompt.md",
       "kind": "command",
-      "sha256": "accb5cf41695451186d06d344436ce19a5b85603720fe3efc3e6b3940dff371b",
+      "sha256": "88a40ad0cfdcd822ce3be571e9d25da5a37db57b77eb06645f4f106456382d93",
       "executable": false
     },
     {

@@ -416,7 +416,16 @@ if [[ "$VERSION_MODE" == "latest" ]]; then
                 exit 1
             fi
         fi
-        if ! "$PYTHON_CMD" "$GENERATOR_SCRIPT" --root "$COMPOUND_GPID_DIR" --all 2>&1 | sed 's/^/  /'; then
+        # The pull already installed the packaged help catalog. Advisory help
+        # must not interrupt shared platform and downstream project refreshes.
+        GENERATOR_ARGS=(--root "$COMPOUND_GPID_DIR" --all)
+        if [[ -f "$COMPOUND_GPID_DIR/scripts/help_catalog.py" ]]; then
+            GENERATOR_USAGE="$("$PYTHON_CMD" "$GENERATOR_SCRIPT" --help)"
+            if [[ "$GENERATOR_USAGE" == *"--help-catalog"* ]]; then
+                GENERATOR_ARGS+=(--help-catalog skip)
+            fi
+        fi
+        if ! "$PYTHON_CMD" "$GENERATOR_SCRIPT" "${GENERATOR_ARGS[@]}" 2>&1 | sed 's/^/  /'; then
             print_error "Platform tree generation failed; update and downstream refresh are blocked."
             exit 1
         fi
@@ -485,8 +494,31 @@ else
             exit 1
         fi
     done
-    if ! "$PYTHON_CMD" "$COMPOUND_GPID_DIR/scripts/cg_generate_targets.py" \
-        --root "$COMPOUND_GPID_DIR" --all --dry-run; then
+    PIN_ARGS=(--root "$COMPOUND_GPID_DIR" --all --dry-run)
+    # Earlier tags may have a different cg-help implementation or no help.
+    CATALOG_FILES="$(git -C "$COMPOUND_GPID_DIR" ls-tree --name-only "$TARGET_SHA" -- scripts/help_catalog.py scripts/help_catalog.json)"
+    if [[ -n "$CATALOG_FILES" ]]; then
+        if [[ "$CATALOG_FILES" != $'scripts/help_catalog.json\nscripts/help_catalog.py' ]]; then
+            print_error "Pinned target has an incomplete help catalog package."
+            exit 1
+        fi
+        GENERATOR_USAGE="$("$PYTHON_CMD" "$COMPOUND_GPID_DIR/scripts/cg_generate_targets.py" --help)"
+        if [[ "$GENERATOR_USAGE" == *"--help-catalog"* ]]; then
+            PIN_ARGS+=(--help-catalog verify)
+        else
+            # Early catalog releases support queries but lack the generator option.
+            if [[ "$(git -C "$COMPOUND_GPID_DIR" ls-tree --name-only "$TARGET_SHA" -- scripts/cg_help.py)" != scripts/cg_help.py ]]; then
+                print_error "Pinned target is missing the help reader."
+                exit 1
+            fi
+            if ! "$PYTHON_CMD" -B "$COMPOUND_GPID_DIR/scripts/cg_help.py" query "installation" \
+                --root "$COMPOUND_GPID_DIR" --format json >/dev/null; then
+                print_error "Pinned target cannot read its packaged help catalog."
+                exit 1
+            fi
+        fi
+    fi
+    if ! "$PYTHON_CMD" "$COMPOUND_GPID_DIR/scripts/cg_generate_targets.py" "${PIN_ARGS[@]}"; then
         print_error "Pinned target validation failed; the pin was not changed."
         exit 1
     fi

@@ -86,6 +86,7 @@ async function renderRoute() {
   }
   if (activePage === page && documentView.querySelector("h1")) {
     const target = section && document.getElementById(section);
+    simplifyOutline();
     if (section) (target || documentView).scrollIntoView({ behavior: "instant", block: "start" });
     if (window.matchMedia("(max-width: 1100px)").matches) {
       const outline = document.querySelector("[data-page-outline] details");
@@ -116,6 +117,7 @@ async function renderRoute() {
     if (request !== navigationRequest) return;
     documentView.innerHTML = markdownToHtml(markdown);
     buildReaderContext(config);
+    simplifyOutline();
     hydrateStaticLinks();
     const target = section && document.getElementById(section);
     (target || documentView).scrollIntoView({ behavior: "instant", block: "start" });
@@ -126,6 +128,25 @@ async function renderRoute() {
     documentView.innerHTML = `<h1>Page unavailable</h1><p class="error-message">This page could not be loaded. <a href="${escapeHtml(config.file)}">Open the canonical Markdown file</a>.</p>`;
   }
 }
+
+/** Keep both sets of examples accessible when scripts are unavailable. */
+function enableWorkflowPicker() {
+  const picker = document.querySelector(".switcher");
+  if (!picker) return;
+  const buttons = picker.querySelectorAll("button");
+  function select(active) {
+    for (const button of buttons) {
+      const selected = button === active;
+      button.setAttribute("aria-pressed", String(selected));
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+    }
+  }
+  if (!buttons.length) return;
+  buttons.forEach(button => button.addEventListener("click", () => select(button)));
+  select(buttons[0]);
+  picker.hidden = false;
+}
+enableWorkflowPicker();
 
 function openSearch() {
   if (!searchDialog.open) searchDialog.showModal();
@@ -224,6 +245,11 @@ setNavigationOpen(false);
     window.addEventListener("hashchange", renderRoute);
     await renderRoute();
   } catch (error) {
+    // Static pages and their links remain usable during a manifest outage.
+    if (document.body.dataset.rendered) {
+      document.querySelector("[data-nav-filter]").hidden = true;
+      return;
+    }
     navigation.innerHTML = '<p class="nav-loading">Navigation could not be loaded.</p>';
     home.hidden = true;
     documentView.hidden = false;

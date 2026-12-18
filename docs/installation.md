@@ -12,6 +12,16 @@ Existing users on any older version, pinned or tracking `latest`: follow [Upgrad
 - [Windows installation](#windows-installation)
 - [macOS installation](#macos-installation)
 
+Both installers register the committed `cg-help` wrapper alongside the existing
+commands (`cg-help.cmd` on Windows). After restarting the terminal, run
+`cg-help query --root "<project path>" --format json -- "How do I configure this project?"`.
+Use a real Windows path such as `E:\my project`, or a macOS path such as
+`/Users/me/my project`. Python 3.8+ is required; Windows Store stubs are rejected.
+The [help guide](help/index.md) explains active/inactive selection, labelled
+pre-setup guidance, source citations, unsupported requests, and catalog refresh.
+The consumer does not need its own `docs/` or `scripts/`; evidence comes from the
+plugin installation. Help never installs, configures, or repairs anything.
+
 ---
 
 ## Windows installation
@@ -78,6 +88,11 @@ This links Compound GPID install units for all supported platforms by default: G
 > Default (`cg-link` with no flag) links all supported platforms. See [Context
 > Files](context-files.md) for details on generated native platform trees.
 
+> **Restart VS Code or Positron after linking** so Copilot can index the new
+> prompts, skills, and agents.
+
+### Windows link checks and file ownership
+
 To inspect the current project before linking, run `cg-link --check`. Use
 `cg-link --check --platforms kilo` to limit the report. The report uses the
 current local installation, resolves desired selection and output in memory,
@@ -121,10 +136,6 @@ gates. Follow the migration instructions for your installed release to obtain
 the new scripts. Do not set `CG_INTERNAL_CALL`, disable containment, downgrade
 Kilo, or edit an existing release tag to avoid an obsolete version gate.
 
-> ⚠️ **IMPORTANT — Restart VS Code / Positron after linking.**
-> Copilot must re-index the workspace to see the newly linked prompts, skills, and agents.
-> Without a restart, `/cg-setup` and other prompts will not be available.
-
 > **Junction errors**: Windows directory junctions do not require Developer Mode.
 > Check the reported path, permissions, filesystem support, and conflicting files.
 
@@ -137,7 +148,7 @@ Kilo, or edit an existing release tag to avoid an obsolete version gate.
 
 ## Step 4 - Configure your project (once per project)
 
-Open your project in VS Code and run in Copilot Chat:
+After restarting your editor, open your project and run this command in Copilot Chat:
 
 ```
 /cg-setup

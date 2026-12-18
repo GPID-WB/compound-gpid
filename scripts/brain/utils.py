@@ -151,6 +151,7 @@ def _strip_inline_yaml_comment(raw: str) -> str:
     """Strip an inline YAML comment while preserving quoted ``#`` characters."""
     quote: Optional[str] = None
     escaped = False
+    item_start = True
     for index, char in enumerate(raw):
         if quote == '"':
             if escaped:
@@ -161,13 +162,22 @@ def _strip_inline_yaml_comment(raw: str) -> str:
                 quote = None
             continue
         if quote == "'":
-            if char == quote:
-                quote = None
+            if escaped:
+                escaped = False
+            elif char == quote:
+                if raw[index + 1:index + 2] == quote:
+                    escaped = True
+                else:
+                    quote = None
             continue
-        if char in ('"', "'"):
-            quote = char
-        elif char == "#" and index > 0 and raw[index - 1].isspace():
+        if char == "#" and index > 0 and raw[index - 1].isspace():
             return raw[:index].rstrip()
+        if char.isspace():
+            continue
+        # An apostrophe in a plain item (e.g. don't) is ordinary text.
+        if item_start and char in ('"', "'"):
+            quote = char
+        item_start = char in "[,"
     return raw.rstrip()
 
 
@@ -195,7 +205,8 @@ def _quoted_scalar_complete(value: str) -> bool:
             if quote == "'" and index + 1 < len(stripped) and stripped[index + 1] == "'":
                 index += 2
                 continue
-            return not stripped[index + 1:].strip()
+            tail = stripped[index + 1:]
+            return not tail.strip() or bool(re.match(r"\s+#", tail))
         index += 1
     return False
 
@@ -221,6 +232,8 @@ def _fallback_yaml(
 def parse_frontmatter(
     text: str,
     source: Optional[Union[str, os.PathLike[str]]] = None,
+    *,
+    scalar_spans: Optional[Dict[str, tuple[int, int]]] = None,
 ) -> Dict[str, Any]:
     """Extract YAML frontmatter from markdown text.
 
@@ -237,6 +250,8 @@ def parse_frontmatter(
 
     Args:
         text: Full markdown file content (including frontmatter).
+        scalar_spans: Optional output mapping for zero-based, end-exclusive
+            source lines of scalars parsed by the lightweight parser.
 
     Returns:
         Dict of frontmatter key/value pairs, or ``{}`` if no frontmatter found.
@@ -255,7 +270,13 @@ def parse_frontmatter(
     if not closing:
         return {}
 
-    block = clean[opening.end():closing.start()].strip("\r\n")
+    raw_block = clean[opening.end():closing.start()]
+    block = raw_block.strip("\r\n")
+    first_line = 0
+    if scalar_spans is not None:
+        leading_blanks = len(raw_block) - len(raw_block.lstrip("\r\n"))
+        offset = len(text) - len(clean) + opening.end() + leading_blanks
+        first_line = text.count("\n", 0, offset)
     result: Dict[str, Any] = {}
     current_key: Optional[str] = None
     current_list: Optional[List[str]] = None
@@ -273,7 +294,9 @@ def parse_frontmatter(
     lines = block.split("\n")
     line_index = 0
     while line_index < len(lines):
-        stripped = lines[line_index].rstrip("\r").strip()
+        start = line_index
+        line = lines[line_index]
+        stripped = line.rstrip("\r").strip()
         line_index += 1
         if not stripped or stripped.startswith("#"):
             continue
@@ -282,9 +305,12 @@ def parse_frontmatter(
             current_scalar_key is not None
             and current_scalar_lines is not None
             and line[:1].isspace()
-            and ":" not in stripped.partition(" #")[0]
+            and not re.search(r":(?:\s|$)", stripped.partition(" #")[0])
         ):
-            current_scalar_lines.append(stripped)
+            current_scalar_lines.append(stripped.partition(" #")[0].rstrip())
+            if scalar_spans is not None:
+                scalar_start, _ = scalar_spans[current_scalar_key]
+                scalar_spans[current_scalar_key] = (scalar_start, first_line + line_index)
             continue
 
         flush_scalar()
@@ -317,8 +343,10 @@ def parse_frontmatter(
                 if _quoted_scalar_complete(raw_value):
                     break
         # Strip inline YAML comments (e.g. "status: active # deprecated" → "active")
-        if not raw_value.startswith(("'", '"')) and " #" in raw_value:
-            raw_value = raw_value.split(" #")[0].rstrip()
+        if raw_value.startswith(("'", '"', "[")):
+            raw_value = _strip_inline_yaml_comment(raw_value)
+        else:
+            raw_value = raw_value.partition(" #")[0].rstrip()
 
         if not raw_value:
             # Possibly a block-list key (next lines start with "- ")
@@ -338,7 +366,9 @@ def parse_frontmatter(
             result[key] = inline
         else:
             result[key] = _coerce(raw_value)
-            if raw_value.startswith(('"', "'")) and not raw_value.endswith(raw_value[0]):
+            if scalar_spans is not None:
+                scalar_spans[key] = (first_line + start, first_line + line_index)
+            if key == "description" and not raw_value.startswith(('"', "'", "|", ">")):
                 current_scalar_key = key
                 current_scalar_lines = [raw_value]
 

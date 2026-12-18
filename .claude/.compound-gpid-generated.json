@@ -284,6 +284,13 @@
       "executable": false
     },
     {
+      "path": ".claude/commands/cg-help.md",
+      "source": ".github/prompts/cg-help.prompt.md",
+      "kind": "command",
+      "sha256": "1e25021156cb9e45e0c58ce84aca5254936e7b20e5c3094496cc206a29145744",
+      "executable": false
+    },
+    {
       "path": ".claude/commands/cg-ideate.md",
       "source": ".github/prompts/cg-ideate.prompt.md",
       "kind": "command",
@@ -413,7 +420,7 @@
       "path": ".claude/commands/cr-compound.md",
       "source": ".github/prompts/cr-compound.prompt.md",
       "kind": "command",
-      "sha256": "f9e2a4baaf0943b5a0a19b4c94c111cf0976dbcf7d7fe9fb3215790a4cb67515",
+      "sha256": "1c9638d99b9d6ee5913a4a1bb03fe0ce0c8ef43efc1d10caf6122dfa29ec6144",
       "executable": false
     },
     {

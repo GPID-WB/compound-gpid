@@ -337,7 +337,16 @@ try {
             & $pyCmd $retirementScript --root $CompoundGpidDir
             if ($LASTEXITCODE -ne 0) { throw "Update is blocked by preserved native-evidence residue." }
         }
-        & $pyCmd $generatorScript --root $CompoundGpidDir --all 2>&1 | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+        # The pull already installed help. Keep advisory help independent of platform refresh.
+        $generatorArgs = @("--root", $CompoundGpidDir, "--all")
+        if (Test-Path -LiteralPath (Join-Path $CompoundGpidDir "scripts/help_catalog.py")) {
+            $generatorUsage = & $pyCmd $generatorScript --help
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect platform generator options." }
+            if ($generatorUsage -match '--help-catalog') {
+                $generatorArgs += @("--help-catalog", "skip")
+            }
+        }
+        & $pyCmd $generatorScript @generatorArgs 2>&1 | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
         if ($LASTEXITCODE -ne 0) {
             throw "Platform tree generation failed with exit code $LASTEXITCODE"
         }
@@ -395,7 +404,25 @@ try {
                 throw "Required target script is missing: scripts/$requiredScript"
             }
         }
-        & $pinPython (Join-Path $CompoundGpidDir "scripts/cg_generate_targets.py") --root $CompoundGpidDir --all --dry-run
+        $pinArgs = @("--root", $CompoundGpidDir, "--all", "--dry-run")
+        # Older tags may have a different cg-help implementation or no help.
+        $catalogFiles = @(git ls-tree --name-only $requestedCommit -- scripts/help_catalog.py scripts/help_catalog.json)
+        if ($LASTEXITCODE -ne 0) { throw "Cannot inspect the pinned help catalog package." }
+        if ($catalogFiles.Count -gt 0) {
+            if ($catalogFiles.Count -ne 2) { throw "Pinned target has an incomplete help catalog package." }
+            $generatorUsage = & $pinPython (Join-Path $CompoundGpidDir "scripts/cg_generate_targets.py") --help
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect pinned generator options." }
+            if ($generatorUsage -match '--help-catalog') {
+                $pinArgs += @("--help-catalog", "verify")
+            } else {
+                # Early catalog releases support queries but lack the generator option.
+                $helpReader = git ls-tree --name-only $requestedCommit -- scripts/cg_help.py
+                if ($LASTEXITCODE -ne 0 -or $helpReader -ne "scripts/cg_help.py") { throw "Pinned target is missing the help reader." }
+                & $pinPython -B (Join-Path $CompoundGpidDir "scripts/cg_help.py") query "installation" --root $CompoundGpidDir --format json | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Pinned target cannot read its packaged help catalog." }
+            }
+        }
+        & $pinPython (Join-Path $CompoundGpidDir "scripts/cg_generate_targets.py") @pinArgs
         if ($LASTEXITCODE -ne 0) { throw "Pinned target generator validation failed with exit code $LASTEXITCODE" }
         $validatedCommit = (git rev-parse --verify HEAD)
         if ($LASTEXITCODE -ne 0 -or $validatedCommit -ne $pinnedCheckoutCommit) {
