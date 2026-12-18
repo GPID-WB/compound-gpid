@@ -1,0 +1,131 @@
+{
+  "name": "research",
+  "version": "1.99.0.9000",
+  "requires-core": "1.99.0.9000",
+  "skills": [
+    "cr",
+    "cr-skill-academic-writing",
+    "cr-skill-evidence-provenance",
+    "cr-skill-identification-strategies",
+    "cr-skill-mathematical-derivation",
+    "cr-skill-measurement",
+    "cr-skill-ml-economics",
+    "cr-skill-publication-output",
+    "cr-skill-replication-standards",
+    "cr-skill-research-eda",
+    "cr-skill-research-integrity",
+    "cr-skill-research-scoping",
+    "cr-skill-research-workflow",
+    "cr-skill-structural-econometrics",
+    "cr-skill-symbolic-verification",
+    "cr-skill-theory-data-dialogue"
+  ],
+  "lenses": [
+    {
+      "id": "academic-writing",
+      "file": "lenses/academic-writing.md",
+      "principle": "P7",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "econometric-reasoning",
+      "file": "lenses/econometric-reasoning.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "identification-audit",
+      "file": "lenses/identification-audit.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "mathematical-verification",
+      "file": "lenses/mathematical-verification.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "measurement-integrity",
+      "file": "lenses/measurement-integrity.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "ml-methodology",
+      "file": "lenses/ml-methodology.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "provenance-audit",
+      "file": "lenses/provenance-audit.md",
+      "principle": "P7",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "publication-output",
+      "file": "lenses/publication-output.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "replication-package",
+      "file": "lenses/replication-package.md",
+      "principle": "P3",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "research-integrity",
+      "file": "lenses/research-integrity.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    },
+    {
+      "id": "specification-analysis",
+      "file": "lenses/specification-analysis.md",
+      "principle": "P10",
+      "when": {
+        "files": "*",
+        "track": "research"
+      }
+    }
+  ],
+  "tracks": [
+    {
+      "track": "research",
+      "playbook": "playbooks/research.md",
+      "alias": "cr"
+    }
+  ]
+}

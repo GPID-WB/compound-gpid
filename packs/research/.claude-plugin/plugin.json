@@ -1,0 +1,29 @@
+{
+  "name": "research",
+  "version": "1.99.0.9000",
+  "description": "Economics research skills, the /cr entry, and review instructions for the research track.",
+  "author": {
+    "name": "GPID-WB",
+    "url": "https://github.com/GPID-WB"
+  },
+  "repository": "https://github.com/GPID-WB/compound-gpid",
+  "license": "MIT",
+  "skills": [
+    "./cr",
+    "./cr-skill-academic-writing",
+    "./cr-skill-evidence-provenance",
+    "./cr-skill-identification-strategies",
+    "./cr-skill-mathematical-derivation",
+    "./cr-skill-measurement",
+    "./cr-skill-ml-economics",
+    "./cr-skill-publication-output",
+    "./cr-skill-replication-standards",
+    "./cr-skill-research-eda",
+    "./cr-skill-research-integrity",
+    "./cr-skill-research-scoping",
+    "./cr-skill-research-workflow",
+    "./cr-skill-structural-econometrics",
+    "./cr-skill-symbolic-verification",
+    "./cr-skill-theory-data-dialogue"
+  ]
+}

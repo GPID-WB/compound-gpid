@@ -45,15 +45,15 @@ HUB = Path(__file__).resolve().parents[2]
 CORE = HUB / "packs" / "core" / "cg"
 TABLE = json.loads((Path(__file__).resolve().parent / "routing.json").read_text(encoding="utf-8"))
 
-# The source's tiny text pipeline: its stop words, its light stemmer, its aliases and its short terms, with two added:
-# "cg", the name of our guide, two letters long, and "r", the language, without which the R skills and the Python and
+# The source's tiny text pipeline: its stop words, its light stemmer, its aliases and its short terms, with three added:
+# "cg" for our guide, "cr" for its research entry and "r", the language, without which the R skills and the Python and
 # Stata skills of one kind would read alike (#286).
 STOP = set("a an and any are as at be before by for from in into is it its my need needs of on or our so that the "
            "them this to use want we when with you your help me i".split())
 ALIASES = {"doc": "document", "docs": "document", "config": "configuration", "configs": "configuration",
            "auth": "authenticate", "authentication": "authenticate", "repo": "repository", "repos": "repository",
            "dep": "dependency", "deps": "dependency"}
-SHORT = {"ui", "ux", "ci", "cd", "pr", "db", "qa", "cg", "r"}
+SHORT = {"ui", "ux", "ci", "cd", "pr", "db", "qa", "cg", "cr", "r"}
 COLLISION, TOP, FIRST, COPIED = 0.75, 3, 0.95, 0.5
 
 

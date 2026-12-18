@@ -1,0 +1,125 @@
+"""Checks for the installed research pack using made-up inputs only."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from test_install import agents, claude, env, snapshot  # noqa: F401 (env is a fixture)
+
+HUB = Path(__file__).resolve().parents[2]
+PACK = HUB / "packs" / "research"
+REPORT = ".cg-docs/work-reports/2026-12-18-estimate.md"
+LENSES = {
+    "academic-writing", "econometric-reasoning", "identification-audit",
+    "mathematical-verification", "measurement-integrity", "ml-methodology",
+    "provenance-audit", "publication-output", "replication-package",
+    "research-integrity", "specification-analysis",
+}
+
+
+def prepare_pack(env):
+    shutil.copytree(PACK, env["hub"] / "packs" / "research")
+    code, out = env["install"]("--packs", "core,research")
+    assert code == 0, out
+
+
+def cg(env, project, *args):
+    project_args = ["--project", str(project)] if project else []
+    done = subprocess.run(
+        [sys.executable, str(agents(env) / "scripts" / "cg.py"), *args, *project_args],
+        capture_output=True, text=True,
+        env=dict(os.environ, HOME=str(env["home"]), USERPROFILE=str(env["home"])),
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    return done.stdout
+
+
+def toy_project(env):
+    project = env["root"] / "project"
+    project.mkdir()
+    git = ["git", "-C", str(project), "-c", "user.name=Research Test",
+           "-c", "user.email=research-test", "-c", "commit.gpgsign=false"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "Initial state"], check=True)
+    return project
+
+
+def write_report(project, track):
+    path = project / REPORT
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "---\ntitle: Estimate\nstatus: in-progress\n" + (f"track: {track}\n" if track else "")
+        + "---\n\n# Estimate\n",
+        encoding="utf-8",
+    )
+
+
+def test_research_installs_unchanged_and_declares_its_track(env):
+    prepare_pack(env)
+    installed = agents(env, "cr")
+    pack = json.loads((installed / "pack.json").read_text(encoding="utf-8"))
+    plugin = json.loads((PACK / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    assert len(pack["skills"]) == len(set(pack["skills"])) == 16
+    assert set(plugin["skills"]) == {"./" + skill for skill in pack["skills"]}
+    for skill in pack["skills"]:
+        assert snapshot(agents(env, skill)) == snapshot(claude(env, skill)) == snapshot(PACK / skill)
+    found = json.loads(cg(env, None, "packs", "--json"))
+    assert not found["problems"]
+    installed_pack = next(item for item in found["packs"] if item["name"] == "research")
+    assert installed_pack["tracks"] == ["research"] and installed_pack["lenses"] == 11
+    assert pack["tracks"] == [{"track": "research", "alias": "cr", "playbook": "playbooks/research.md"}]
+    alias = (installed / "SKILL.md").read_text(encoding="utf-8")
+    assert "track: research" in alias and "`cg`" in alias and "disable-model-invocation: true" in alias
+    assert (installed / pack["tracks"][0]["playbook"]).is_file()
+
+
+def test_research_track_supplies_each_review_instruction(env):
+    prepare_pack(env)
+    project = toy_project(env)
+    (project / "analysis.py").write_text("answer = 42\n", encoding="utf-8")
+    for track, expected in (("research", LENSES), ("build", set()), (None, LENSES)):
+        write_report(project, track)
+        reviews = json.loads(cg(env, project, "verifiers", REPORT, "--stage", "review", "--json"))
+        research = {v["verifier"].split(".", 1)[1]: v for v in reviews if v["verifier"].startswith("research.")}
+        assert set(research) == expected
+        for name, review in research.items():
+            lens = agents(env, "cr") / "lenses" / (name + ".md")
+            assert review["reads"][-1] == lens.as_posix()
+            assert f"3. {lens.as_posix()}" in review["kickoff"]
+            assert "A silent correctness failure is priority P0." in lens.read_text(encoding="utf-8")
+
+
+def test_plausible_unweighted_result_keeps_its_critical_finding(env):
+    prepare_pack(env)
+    project = toy_project(env)
+    write_report(project, "research")
+    analysis = project / "estimate.py"
+    analysis.write_text("outcomes = [0, 1]\nweights = [9, 1]\nprint(sum(outcomes) / len(outcomes))\n", encoding="utf-8")
+    result = subprocess.check_output([sys.executable, str(analysis)], text=True)
+    assert 0 <= float(result) <= 1
+    assert float(result) == 0.5 and float(result) != (0 * 9 + 1 * 1) / (9 + 1)
+    finding = "estimate.py:3: the estimate ignores the target weights (P0; fix: use the weighted mean)"
+    cg(env, project, "conformance", REPORT, "--stage", "review", "--verifier", "research.measurement-integrity",
+       "--verdict", "FLAG", "--review", "self-review", "--finding", finding)
+    record = project / ".cg-docs" / "conformance" / "work-reports" / "2026-12-18-estimate.jsonl"
+    verdict = json.loads(record.read_text(encoding="utf-8"))
+    assert verdict["verdict"] == "FLAG"
+    assert verdict["findings"] == [{"where": "estimate.py:3", "what": finding.split(": ", 1)[1], "priority": "P0"}]
+
+
+def test_attribution_and_relative_references_survive_installation(env):
+    prepare_pack(env)
+    installed = agents(env).parent
+    source = r"GPID-WB/compound-gpid@[0-9a-f]{40}:\.github/(?:skills|agents)/"
+    for skill in json.loads((installed / "cr" / "pack.json").read_text(encoding="utf-8"))["skills"]:
+        folder = installed / skill
+        for page in folder.rglob("*.md"):
+            body = page.read_text(encoding="utf-8")
+            assert re.search(source, body), page
+            for url in re.findall(r"\]\(([^\s)]+\.md)(?:#[^\s)]*)?\)", body):
+                if "://" not in url:
+                    target = (page.parent / url).resolve()
+                    assert folder.resolve() in target.parents and target.is_file(), (page, url)

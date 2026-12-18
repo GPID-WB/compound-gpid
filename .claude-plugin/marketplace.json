@@ -30,6 +30,12 @@
       "version": "1.99.0.9000",
       "source": "./packs/lang-python",
       "description": "Python skills: polars by default and pandas as a setting, base rules, analysis, testing with pytest, and APIs."
+    },
+    {
+      "name": "research",
+      "version": "1.99.0.9000",
+      "source": "./packs/research",
+      "description": "Economics research skills, the /cr entry, and review instructions for the research track."
     }
   ]
 }

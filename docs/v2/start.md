@@ -101,3 +101,7 @@ Then restart your coding agent. To add or remove a pack, to remove everything, o
 - In your coding agent, type `/cg help` to ask which way to go, `/cg status` for where your work stands and what waits on you, or `/cg understand` followed by your question when something is unclear, the guide's last reply included.
 - The words the guide uses, such as slice, check and hard stop, are explained in its [glossary](../../packs/core/cg/GLOSSARY.md).
 - To report a problem, open an issue at <https://github.com/GPID-WB/compound-gpid/issues>. The repository is public: describe the step and the message, and never paste data, values from your outputs, or a path that holds your login.
+
+## Research work in the 2.0 test version
+
+The `research` pack adds research methods and checks. To add it to an existing installation, run `python3 install.py --add research` from the folder where you installed Compound GPID. Its `/cr` command is intended to take a research question into the shared guide. The connection to the guide is still being tested. Check that the plan and work report say `track: research` before relying on the research review.
