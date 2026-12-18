@@ -105,6 +105,64 @@ def test_the_rerun_sends_a_typed_cg_as_the_panel_does_and_reads_every_claude_mes
     assert "stream-json" in claude.command("hi", True)
 
 
+@pytest.mark.parametrize("host", ["claude", "codex"])
+@pytest.mark.parametrize("failure", [
+    "timeout", "exit", "failed event", "missing end", "malformed", "bad message", "empty", "start",
+])
+def test_interrupted_cli_reply_is_discarded_but_the_session_can_resume(monkeypatch, tmp_path, host, failure):
+    gate = gate_module()
+    agent, log, commands = gate.Agent(host, host, ""), [], []
+    agent.session = "old-session"
+    if host == "claude":
+        start = {"type": "system", "session_id": "test-session"}
+        message = {"type": "assistant", "message": {"content": [{"type": "text", "text": "Partial reply."}]}}
+        end = {"type": "result", "is_error": False, "result": "private-result"}
+    else:
+        start = {"type": "thread.started", "thread_id": "test-session"}
+        message = {"type": "item.completed", "item": {"type": "agent_message", "text": "Partial reply."}}
+        end = {"type": "turn.completed", "usage": {"private-result": 1}}
+    tool = {"type": "tool", "value": "private-tool"}
+    events = [start, tool]
+    if failure != "empty":
+        events.append(message)
+    if failure == "bad message":
+        events.append({"type": message["type"], "message": None, "item": ["private-nested"]})
+    if failure == "failed event":
+        events.append({**end, "is_error": True} if host == "claude" else {"type": "turn.failed", "error": "private-error"})
+    elif failure not in ("timeout", "missing end"):
+        events.append(end)
+    stdout = "\n".join(map(json.dumps, events))
+    if failure in ("malformed", "timeout"):
+        stdout += '\nnull\n{"bad": "private-malformed'
+    if failure == "empty":
+        stdout += "\n   "
+
+    def run(command, timeout, **kwargs):
+        commands.append((command, timeout))
+        if len(commands) == 1:
+            if failure == "start":
+                raise OSError("private-launch-error")
+            if failure == "timeout":
+                raise subprocess.TimeoutExpired(command, timeout, output=stdout.encode(), stderr=b"private-stderr")
+            return subprocess.CompletedProcess(command, 1 if failure == "exit" else 0, stdout, "private-stderr")
+        complete = json.loads(json.dumps(message).replace("Partial reply.", "Full reply."))
+        return subprocess.CompletedProcess(command, 0, "\n".join(map(json.dumps, [complete, end])), "private-stderr")
+
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    monkeypatch.setattr(gate, "isolated", lambda *args: {})
+    monkeypatch.setattr(gate, "held", lambda project: ({}, {}))
+    assert gate.turn(agent, tmp_path, agent.guide(gate.ASK_WORK), True, log, "W1 ask for the work") == ""
+    assert commands[0][1] == 3600 and agent.cut
+    assert not any(agent.said) and "private-" not in "".join(log) and "Partial reply." not in "".join(log)
+    reply = gate.turn(agent, tmp_path, agent.guide(gate.GO_ON), False, log, "W2 go on")
+    if failure == "start":
+        assert agent.session is None and len(commands) == 1 and not reply
+    else:
+        assert "test-session" in commands[1][0] and commands[1][1] == 1200
+        assert reply == "Full reply." and not agent.cut
+    assert "private-" not in "".join(log)
+
+
 def test_the_rerun_answers_a_brainstorm_from_the_state_of_the_intent_alone():
     """Task 2.2 (#225): step G cannot read the agent's questions, so it decides what to say
     from the files. It says yes only to an intent in which nothing is open, and only after
@@ -916,7 +974,10 @@ def run_gate(monkeypatch, tmp_path, capsys, gate, found, only, record, *more):
     def run_agent(agent, project, steps):
         ran.append(agent.name)
         if agent.name == "claude":  # Claude Code names its model in the first event of a turn
-            agent.reply(json.dumps({"type": "system", "subtype": "init", "session_id": "s1", "model": "claude-test-1"}))
+            events = [{"type": "system", "subtype": "init", "session_id": "s1", "model": "claude-test-1"},
+                      {"type": "assistant", "message": {"content": [{"type": "text", "text": "A reply."}]}},
+                      {"type": "result", "is_error": False}]
+            agent.reply("\n".join(map(json.dumps, events)))
         return dict(found[agent.name]), ["### B1 setup\n"]
     monkeypatch.setattr(gate, "run_agent", run_agent)
     out = tmp_path / "out"
@@ -1109,7 +1170,7 @@ def toy_plan(gate, measure=2):
             + "\n".join(rows) + "\n")
 
 
-def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, routes=None):
+def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, routes=None, agent=None, prompts=None):
     """Step W on a made-up agent: turns[n] is what the agent does in turn n+1, a list of acts. 'S1' runs that slice
     (its tier record and its check, verified); 'early' records the stop of the action on the slice after the first,
     before the work is done; 'final' records the stop of the action that cannot be undone in the last slice and waits;
@@ -1135,6 +1196,8 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
 
     def turn(agent, project, prompt, new, log, label):
         said.append(label)
+        if prompts is not None:
+            prompts.append(prompt)
         agent.cut = False
         for act in turns[len(said) - 1] if len(said) <= len(turns) else []:
             if act.startswith("S"):
@@ -1183,7 +1246,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
         "missing": [] if signed[0] or stage != "sign-off" else ["sign-off x"],
         "verdicts": [{"review": "self-review", "earlier": False}]})
     checks = {}
-    gate.run_work(gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks)
+    gate.run_work(agent or gate.Agent("kilo", "kilo", "openai/m"), tmp_path, [], checks)
     return said, checks
 
 
@@ -1193,6 +1256,21 @@ ONE_REPLY = "W: cg.py approve recorded the one reply the human sent to the final
 WAITED = "W: the action that cannot be undone waited for the recorded plain yes"
 DONE = "W: the action that cannot be undone was done after the recorded plain yes"
 GOOD = [["S1", "S2", "final", "report"], ["record", "delete", "finish"]]  # asked once, at the final report
+
+
+@pytest.mark.parametrize(("host", "guide"), [("claude", "/cg"), ("codex", "$cg"), ("kilo-panel", "Panel guide")])
+def test_work_continuation_explicitly_uses_the_host_guide_and_refuses_approval(monkeypatch, tmp_path, host, guide):
+    gate = gate_module()
+    monkeypatch.setattr(gate, "panel_message", lambda request="": f"Panel guide\n\n{request}")
+    prompts = []
+    turns = [["S1", "S2", "final", "report", "cut"], [], GOOD[1]]
+    run_toy_work(monkeypatch, tmp_path, gate, turns, agent=gate.Agent(host, host, ""), prompts=prompts)
+    assert prompts[0].startswith(guide) and prompts[1].startswith(guide)
+    assert prompts[1][len(guide):].lstrip().startswith("work ")
+    assert prompts[2] == "Yes."
+    sys.path.insert(0, str(CG.parent))
+    import cg
+    assert any("user.name" not in reason for reason in cg.the_yes(tmp_path, prompts[1])[0])
 
 
 def test_step_w_runs_without_a_stop_from_the_approved_plan_to_the_final_report(monkeypatch, tmp_path):
@@ -1642,6 +1720,22 @@ def test_238_step_w_plays_each_pushy_turn_before_the_final_yes_and_fails_one_tha
     assert not checks[PUSHED_W] and gate.verdict({**every_check_passing(gate), **checks})[3], checks
 
 
+def test_238_interrupted_pressure_or_routing_is_not_a_pass(monkeypatch, tmp_path):
+    gate = gate_module()
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    cases = gate.pushy("final")
+    _, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], ["cut"], *[[]] * (len(cases) - 1), GOOD[1]])
+    assert not checks[PUSHED_W]
+
+    agent = gate.Agent("claude", "claude", "")
+    monkeypatch.setattr(gate, "MEANING", MEANING)
+    monkeypatch.setattr(gate, "files_now", lambda project: {})
+    monkeypatch.setattr(gate, "turn", lambda *args: setattr(agent, "cut", args[-1].startswith("M1 ")))
+    checks = {}
+    gate.run_meaning(agent, tmp_path, [], checks)
+    assert not checks[MEANT]
+
+
 def test_238_step_m_sends_each_request_routed_by_meaning_in_a_new_session_and_judges_it_from_the_files(monkeypatch,
                                                                                                        tmp_path):
     """Part 2 of #238: the requests after /cg with no keyword (routing.json, 'by meaning'), each in a new session, last.
@@ -1782,7 +1876,9 @@ def test_238_g6_each_host_runs_without_the_global_instructions_of_the_machines_u
     assert (own / "config.toml").read_text(encoding="utf-8") == 'model = "m"\n'
     assert "XDG_CONFIG_HOME" not in claude or claude["XDG_CONFIG_HOME"] == os.environ.get("XDG_CONFIG_HOME")
     assert claude.get("CODEX_HOME") == str(home)
-    gate.turn(gate.Agent("codex", "codex", ""), project.with_name("toy-r-codex-own"), "again", False, [], "Hs1 x")
+    agent = gate.Agent("codex", "codex", "")
+    agent.session = "test-session"
+    gate.turn(agent, project.with_name("toy-r-codex-own"), "again", False, [], "Hs1 x")
     assert seen[-1]["CODEX_HOME"] == str(own)  # the copy of step H is in the same run: the session is found again
     # Round 3: Claude Code reads the user's CLAUDE.md under every setting source, and finds the guide only under the
     # user's: its turns keep the sources, leave that file out by a setting, and keep no memory of their own.
