@@ -183,6 +183,8 @@ Set-Variable -Name HOME -Value $env:HOME -Force
 function global:git {{
     $global:LASTEXITCODE = 0
     if ($args[0] -eq "tag") {{ return "v1.2.0.9022" }}
+    # This synthetic tag predates the packaged help catalog.
+    if (($args -join ' ') -eq "ls-tree --name-only abc123 -- scripts/help_catalog.py scripts/help_catalog.json") {{ return }}
     if ($args[0] -eq "symbolic-ref") {{ return "refs/heads/main" }}
     if ($args[0] -eq "rev-parse") {{
         if ($args[1] -eq "--abbrev-ref") {{ return "main" }}
@@ -219,6 +221,7 @@ exit $LASTEXITCODE
                      "'rev-parse --verify') echo abc123 ;;\n"
                      "'symbolic-ref --quiet') echo refs/heads/main ;;\n"
                     "'tag --list') echo v1.2.0.9022 ;;\n"
+                    "'ls-tree --name-only') [ \"$*\" = 'ls-tree --name-only abc123 -- scripts/help_catalog.py scripts/help_catalog.json' ] || exit 99 ;;\n"
                     "'fetch --tags') ;;\n"
                     "'checkout .'|'checkout v1.2.0.9022'|'checkout --detach'|'checkout main'|'pull --ff-only'|'diff --quiet'|'diff --cached') ;;\n"
                    "*) exit 99 ;;\nesac\n")
