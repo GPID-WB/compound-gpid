@@ -54,12 +54,15 @@ assert head == os.environ['RM_TARGET'], head
 with open(os.environ['RM_LOG'], 'a', encoding='utf-8') as log:
     log.write(name + '\\n')
 if name == 'cg_generate_targets.py':
-    assert sys.argv[1:] == ['--root', str(root), '--all', '--dry-run'], sys.argv
+    expected = ['--root', str(root), '--all', '--dry-run']
+    if mode == 'broken-help':
+        expected.extend(['--help-catalog', 'verify'])
+    assert sys.argv[1:] == expected, sys.argv
     before = pin.read_bytes().hex() if pin.exists() else 'absent'
     assert before == os.environ['RM_PIN'], 'pin written before validation'
     if mode == 'head':
         subprocess.check_call([os.environ['RM_GIT'], 'checkout', '--detach', os.environ['RM_MOVED']], cwd=root)
-    if mode in ('generator', 'head'):
+    if mode in ('generator', 'head', 'broken-help'):
         sys.stderr.write('fixture generator failed\\n')
         raise SystemExit(23)
 elif mode in ('downstream', 'rollback-after'):
@@ -307,6 +310,10 @@ raise SystemExit(18)
     else:
         _write(source / "package.txt", "after\n")
         _write(source / "target-only.txt", "target\n")
+        if rt.env.get("RM_MODE") in ("broken-help", "missing-help"):
+            _write(source / "scripts/help_catalog.py", "# catalog tooling\n")
+            if rt.env["RM_MODE"] == "broken-help":
+                _write(source / "scripts/help_catalog.json", "{")
         if missing:
             (source / "scripts/cg_project_projection.py").unlink()
     _git(rt, source, "add", "-A")
@@ -418,6 +425,24 @@ def test_old_committed_installer_and_updater_acquire_current_candidate(runtime: 
     assert (install / ".cg-version").read_bytes().strip() == TARGET.encode()
     assert not _git(rt, install, "status", "--porcelain")
     assert not any((rt.root / "consumer").iterdir())
+
+
+@pytest.mark.parametrize("failure", ["broken-help", "missing-help"])
+def test_broken_packaged_help_rolls_back_before_pinning(runtime: Runtime, failure: str) -> None:
+    """Both updaters request catalog verification before publishing a help-enabled pin."""
+    runtime.env["RM_MODE"] = failure
+    install, _ = _build(runtime)
+    _write(install / ".cg-version", PIN)
+    before = _state(runtime, install)
+    result = _run(runtime, install)
+    assert result.returncode != 0
+    assert _state(runtime, install) == before
+    if failure == "broken-help":
+        assert "fixture generator failed" in result.stdout + result.stderr
+        assert Path(runtime.env["RM_LOG"]).read_text().splitlines() == ["cg_generate_targets.py"]
+    else:
+        assert "incomplete help catalog package" in result.stdout + result.stderr
+        assert not Path(runtime.env["RM_LOG"]).exists()
 
 
 @pytest.mark.parametrize("detached,pin", ((False, PIN), (True, None)))

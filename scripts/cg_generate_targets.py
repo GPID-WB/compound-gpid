@@ -2008,10 +2008,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--target", default=None, help="Target platform ID to generate (e.g. claude-code, codex, opencode, kilo)")
     parser.add_argument("--all", action="store_true", help="Generate all non-copilot targets")
     parser.add_argument("--dry-run", action="store_true", help="Report what would be written without writing")
+    parser.add_argument("--help-catalog", choices=("refresh", "skip", "verify"), default="refresh",
+                        help="Refresh help, skip it for tracking updates, or verify packaged help during a pin")
     parser.add_argument("--active-suites", default=None, metavar="SUITES",
                         help="Comma-separated active suite names (e.g. 'cg' or 'cg,cr') to enforce the context budget; "
                              "omitted means no context-budget filtering")
     args = parser.parse_args(argv)
+    if args.help_catalog == "verify" and (not args.dry_run or not args.all or args.active_suites):
+        parser.error("--help-catalog verify requires an unfiltered --all --dry-run")
 
     root = Path(args.root).resolve()
     if not root.is_dir():
@@ -2083,11 +2087,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     committed_by_target: dict[str, tuple[OutputEntry, ...]] = {}
     # Help remains installation tooling, never a projected runtime asset.
     publish_catalog = None
-    if active_suites is None and (root / "scripts/help_catalog.py").is_file():
+    catalog_enabled = (root / "scripts/help_catalog.py").is_file()
+    if args.help_catalog == "verify" and not catalog_enabled:
+        print("Error: missing help catalog tooling", file=sys.stderr)
+        return 1
+    if active_suites is None and catalog_enabled and args.help_catalog != "skip":
         try:
             from help_catalog import prepare_catalog
-            publish_catalog = prepare_catalog(root).publish
-        except (ValueError, OSError) as e:
+            refresh = prepare_catalog(root)
+            if args.help_catalog == "verify":
+                from cg_help import load_catalog
+                from help_catalog import CATALOG_PATH
+                if load_catalog(root / CATALOG_PATH) != refresh.data["records"]:
+                    raise ValueError("Packaged help catalog differs from its sources")
+            else:
+                publish_catalog = refresh.publish
+        except (ImportError, ValueError, OSError, RecursionError) as e:
             print(f"Error: help catalog: {e}", file=sys.stderr)
             return 1
     if not args.dry_run:

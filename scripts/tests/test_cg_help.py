@@ -118,7 +118,18 @@ def test_normal_generation_refreshes_catalog_but_dry_run_does_not(
     assert gen.main(args) == 0
     output = sources / "scripts/help_catalog.json"
     prior = output.read_bytes()
+    verify = args + ["--dry-run", "--help-catalog", "verify"]
+    assert gen.main(verify) == 0
+    output.unlink()
+    assert gen.main(verify) == 1
+    assert not output.exists()
+    for invalid in (b"{", b'{"schema_version":1,"records":[]}'):
+        output.write_bytes(invalid)
+        assert gen.main(verify) == 1
+        assert output.read_bytes() == invalid
+    output.write_bytes(prior)
     write(sources, "docs/help/index.md", "# New guide\n")
+    assert gen.main(verify) == 1
     write(sources, entry.destination, "user edit")
     assert gen.main(args) == 1
     assert output.read_bytes() == prior
@@ -130,6 +141,14 @@ def test_normal_generation_refreshes_catalog_but_dry_run_does_not(
     assert gen.main(args + ["--active-suites", "cg", "--dry-run"]) == 0
     assert gen.main(args + ["--active-suites", "cg"]) == 0
     assert output.read_bytes() == prior
+    # Tracking updates trust the pulled package and never rebuild its catalog.
+    (sources / entry.destination).unlink()
+    assert gen.main(args + ["--help-catalog", "skip"]) == 0
+    assert (sources / entry.destination).read_bytes() == entry.content
+    assert output.read_bytes() == prior
+    write(sources, entry.destination, "user edit")
+    assert gen.main(args + ["--help-catalog", "skip"]) == 1
+    assert (sources / entry.destination).read_bytes() == b"user edit"
 
 
 def test_catalog_preserves_indented_description_and_prose_between_tables(sources: Path) -> None:

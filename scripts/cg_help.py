@@ -49,7 +49,7 @@ def _tokens(text: str) -> set[str]:
             for alias in ALIASES.get(word, word).split()}
 
 
-def _load_catalog(path: Path) -> list[dict[str, Any]]:
+def load_catalog(path: Path) -> list[dict[str, Any]]:
     """Read catalog data without interpreting embedded source instructions."""
     # Secure replacement briefly quarantines the old file on POSIX.
     for delay in (0, 0.01, 0.03, 0.06):
@@ -185,7 +185,7 @@ def query(question: str, root: Path, *, catalog_path: Optional[Path] = None) -> 
         "clarification": "", "limitation": "", "diagnostics": [], "truncated": False,
     }
     try:
-        rows = _load_catalog(catalog_path or INSTALLATION_ROOT / CATALOG_PATH)
+        rows = load_catalog(catalog_path or INSTALLATION_ROOT / CATALOG_PATH)
     except (OSError, ValueError, UnicodeError):
         result.update(status="error", limitation="Installation help catalog missing or malformed; help cannot answer.")
         return result

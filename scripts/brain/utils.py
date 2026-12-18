@@ -195,7 +195,8 @@ def _quoted_scalar_complete(value: str) -> bool:
             if quote == "'" and index + 1 < len(stripped) and stripped[index + 1] == "'":
                 index += 2
                 continue
-            return not stripped[index + 1:].strip()
+            tail = stripped[index + 1:]
+            return not tail.strip() or bool(re.match(r"\s+#", tail))
         index += 1
     return False
 
@@ -294,9 +295,9 @@ def parse_frontmatter(
             current_scalar_key is not None
             and current_scalar_lines is not None
             and line[:1].isspace()
-            and ":" not in stripped.partition(" #")[0]
+            and not re.search(r":(?:\s|$)", stripped.partition(" #")[0])
         ):
-            current_scalar_lines.append(stripped)
+            current_scalar_lines.append(stripped.partition(" #")[0].rstrip())
             if scalar_spans is not None:
                 scalar_start, _ = scalar_spans[current_scalar_key]
                 scalar_spans[current_scalar_key] = (scalar_start, first_line + line_index)
@@ -332,8 +333,10 @@ def parse_frontmatter(
                 if _quoted_scalar_complete(raw_value):
                     break
         # Strip inline YAML comments (e.g. "status: active # deprecated" → "active")
-        if not raw_value.startswith(("'", '"')) and " #" in raw_value:
-            raw_value = raw_value.split(" #")[0].rstrip()
+        if raw_value.startswith(("'", '"', "[")):
+            raw_value = _strip_inline_yaml_comment(raw_value)
+        else:
+            raw_value = raw_value.partition(" #")[0].rstrip()
 
         if not raw_value:
             # Possibly a block-list key (next lines start with "- ")
@@ -355,7 +358,7 @@ def parse_frontmatter(
             result[key] = _coerce(raw_value)
             if scalar_spans is not None:
                 scalar_spans[key] = (first_line + start, first_line + line_index)
-            if raw_value.startswith(('"', "'")) and not raw_value.endswith(raw_value[0]):
+            if key == "description" and not raw_value.startswith(('"', "'", "|", ">")):
                 current_scalar_key = key
                 current_scalar_lines = [raw_value]
 

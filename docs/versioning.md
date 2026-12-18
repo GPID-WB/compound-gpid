@@ -90,7 +90,7 @@ cg-update v1.2.0.9024
 1. Fetches tag metadata from GitHub.
 2. Validates the tag exists.
 3. Checks out the tag (detached HEAD — expected for releases).
-4. Validates the required target scripts and generated platform trees.
+4. Validates the required target scripts and generated platform trees. For releases with a help catalog, the installed reader must also load the packaged catalog and its entries must match the release sources.
 5. **Then** writes `v1.2.0.9024` to `.cg-version`; failures restore the previous checkout and pin rather than publishing an unvalidated target.
 
 **Example output:**
@@ -120,6 +120,7 @@ cg-update latest
 1. Writes `latest` to `.cg-version`.
 2. Checks back out to the `main` branch (if the working tree is currently in detached HEAD from a prior pin).
 3. Runs `git pull --ff-only` to sync with the remote.
+4. Refreshes platform files independently of the packaged help catalog. If the catalog is damaged, `cg-help` reports an error and the platform update can still finish.
 
 **Example output:**
 ```
