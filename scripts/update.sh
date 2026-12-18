@@ -420,7 +420,10 @@ if [[ "$VERSION_MODE" == "latest" ]]; then
         # must not interrupt shared platform and downstream project refreshes.
         GENERATOR_ARGS=(--root "$COMPOUND_GPID_DIR" --all)
         if [[ -f "$COMPOUND_GPID_DIR/scripts/help_catalog.py" ]]; then
-            GENERATOR_ARGS+=(--help-catalog skip)
+            GENERATOR_USAGE="$("$PYTHON_CMD" "$GENERATOR_SCRIPT" --help)"
+            if [[ "$GENERATOR_USAGE" == *"--help-catalog"* ]]; then
+                GENERATOR_ARGS+=(--help-catalog skip)
+            fi
         fi
         if ! "$PYTHON_CMD" "$GENERATOR_SCRIPT" "${GENERATOR_ARGS[@]}" 2>&1 | sed 's/^/  /'; then
             print_error "Platform tree generation failed; update and downstream refresh are blocked."
@@ -499,7 +502,21 @@ else
             print_error "Pinned target has an incomplete help catalog package."
             exit 1
         fi
-        PIN_ARGS+=(--help-catalog verify)
+        GENERATOR_USAGE="$("$PYTHON_CMD" "$COMPOUND_GPID_DIR/scripts/cg_generate_targets.py" --help)"
+        if [[ "$GENERATOR_USAGE" == *"--help-catalog"* ]]; then
+            PIN_ARGS+=(--help-catalog verify)
+        else
+            # Early catalog releases support queries but lack the generator option.
+            if [[ "$(git -C "$COMPOUND_GPID_DIR" ls-tree --name-only "$TARGET_SHA" -- scripts/cg_help.py)" != scripts/cg_help.py ]]; then
+                print_error "Pinned target is missing the help reader."
+                exit 1
+            fi
+            if ! "$PYTHON_CMD" -B "$COMPOUND_GPID_DIR/scripts/cg_help.py" query "installation" \
+                --root "$COMPOUND_GPID_DIR" --format json >/dev/null; then
+                print_error "Pinned target cannot read its packaged help catalog."
+                exit 1
+            fi
+        fi
     fi
     if ! "$PYTHON_CMD" "$COMPOUND_GPID_DIR/scripts/cg_generate_targets.py" "${PIN_ARGS[@]}"; then
         print_error "Pinned target validation failed; the pin was not changed."

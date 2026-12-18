@@ -90,7 +90,7 @@ cg-update v1.2.0.9024
 1. Fetches tag metadata from GitHub.
 2. Validates the tag exists.
 3. Checks out the tag (detached HEAD — expected for releases).
-4. Validates the required target scripts and generated platform trees. For releases with a help catalog, the installed reader must also load the packaged catalog and its entries must match the release sources.
+4. Validates the required target scripts and generated platform trees. For releases with a help catalog, the installed reader must be able to load it. Generators that support `--help-catalog verify` also compare the entries with the release sources. Older releases use a read-only help query to check that the catalog works.
 5. **Then** writes `v1.2.0.9024` to `.cg-version`; failures restore the previous checkout and pin rather than publishing an unvalidated target.
 
 **Example output:**

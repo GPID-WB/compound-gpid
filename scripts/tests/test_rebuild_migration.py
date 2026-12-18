@@ -49,10 +49,17 @@ root = Path(__file__).resolve().parents[1]
 name = Path(__file__).name
 pin = root / '.cg-version'
 mode = os.environ.get('RM_MODE', '')
+if name == 'cg_generate_targets.py' and sys.argv[1:] == ['--help']:
+    sys.stdout.write('usage: generator --all' + ('' if mode.startswith('legacy-help') else ' --help-catalog'))
+    raise SystemExit(0)
 head = subprocess.check_output([os.environ['RM_GIT'], 'rev-parse', 'HEAD'], cwd=root).decode().strip()
 assert head == os.environ['RM_TARGET'], head
 with open(os.environ['RM_LOG'], 'a', encoding='utf-8') as log:
     log.write(name + '\\n')
+if name == 'cg_help.py':
+    assert sys.argv[1:] == ['query', 'installation', '--root', str(root), '--format', 'json']
+    assert pin.read_bytes().hex() == os.environ['RM_PIN']
+    raise SystemExit(1 if mode == 'legacy-help-invalid' else 0)
 if name == 'cg_generate_targets.py':
     expected = ['--root', str(root), '--all', '--dry-run']
     if mode == 'broken-help':
@@ -310,6 +317,10 @@ raise SystemExit(18)
     else:
         _write(source / "package.txt", "after\n")
         _write(source / "target-only.txt", "target\n")
+        if rt.env.get("RM_MODE", "").startswith("legacy-help"):
+            _write(source / "scripts/help_catalog.py", "# legacy catalog tooling\n")
+            _write(source / "scripts/help_catalog.json", '{}')
+            _write(source / "scripts/cg_help.py", WORKER)
         if rt.env.get("RM_MODE") in ("broken-help", "missing-help"):
             _write(source / "scripts/help_catalog.py", "# catalog tooling\n")
             if rt.env["RM_MODE"] == "broken-help":
@@ -425,6 +436,25 @@ def test_old_committed_installer_and_updater_acquire_current_candidate(runtime: 
     assert (install / ".cg-version").read_bytes().strip() == TARGET.encode()
     assert not _git(rt, install, "status", "--porcelain")
     assert not any((rt.root / "consumer").iterdir())
+
+
+@pytest.mark.parametrize("readable", [True, False])
+def test_catalog_pin_before_generator_flag(runtime: Runtime, readable: bool) -> None:
+    """Legacy readers must succeed before a pin, without passing an unknown option."""
+    runtime.env["RM_MODE"] = "legacy-help" if readable else "legacy-help-invalid"
+    install, _ = _build(runtime)
+    _write(install / ".cg-version", PIN)
+    before = _state(runtime, install)
+    result = _run(runtime, install)
+    events = Path(runtime.env["RM_LOG"]).read_text().splitlines()
+    if readable:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert _state(runtime, install) == (runtime.env["RM_TARGET"].encode() + b"\n", b"HEAD\n", TARGET.encode())
+        assert events == ["cg_help.py", "cg_generate_targets.py", "cg_retire_native_evidence.py"]
+    else:
+        assert result.returncode != 0
+        assert _state(runtime, install) == before
+        assert events == ["cg_help.py"]
 
 
 @pytest.mark.parametrize("failure", ["broken-help", "missing-help"])
