@@ -221,6 +221,28 @@ def test_quoted_unindented_description_continuation_has_full_source_citation(
     assert evidence["end_line"] == 3 and f"second line{quote}" in evidence["body"]
 
 
+@pytest.mark.parametrize("quote", ['"', "'"])
+def test_commented_name_and_folded_description_keep_source_span(
+    quote: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A quoted name with a comment must not consume the next key or need PyYAML."""
+    from brain import utils
+
+    text = (f"---\nname: {quote}x # literal{quote} # note\n"
+            "description: first\n  second\nowner: kernel\n---\n")
+
+    def no_fallback(*args: object) -> dict:
+        """Reject an accidental dependency on an optional YAML library."""
+        pytest.fail("Simple metadata must work without PyYAML")
+
+    monkeypatch.setattr(utils, "_fallback_yaml", no_fallback)
+    spans: dict[str, tuple[int, int]] = {}
+    fields = utils.parse_frontmatter(text, scalar_spans=spans)
+    assert fields == {"name": "x # literal", "description": "first second", "owner": "kernel"}
+    assert spans["description"] == (2, 4)
+    assert "\n".join(text.splitlines()[slice(*spans["description"])]) == "description: first\n  second"
+
+
 def test_deeply_nested_catalog_is_bounded_cli_error_without_traceback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture,
 ) -> None:
