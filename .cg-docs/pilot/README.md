@@ -28,7 +28,7 @@ The [current plan](../release/2.0.md) moves the name decision (#254) to the end.
 - The trial must pass. #238 is open. The release plan pauses work that relies on the guide while the trial fails.
 - Record the dated response from the privacy office and meet any conditions it sets before the pilot.
 
-The coordinator must check both conditions before the first start comment. The earlier C72 program still counts #254. Align that program and its tests with the current plan before using it. Keep the original start time as evidence.
+The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. Verify the underlying evidence directly too. Keep the original start time as evidence.
 
 ## Your checklist
 
@@ -49,9 +49,10 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
    - Office: <the office, by its role>
    - Date: <YYYY-MM-DD>
    - Answer: <what the answer says, in one or two sentences>
+   - Conditions: <none, or what the office requires>
    ```
 
-   If the answer asks for an assessment, the pilot waits for it.
+   If the answer asks for an assessment, the pilot waits for it. The coordinator records the completion date and supporting evidence using the [release checks](../release/checks.md).
 4. **Wait for the prerequisites.** This prints each one still open, and nothing once all are closed:
 
    ```bash
@@ -59,7 +60,7 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
    ```
 
 5. **Invite the people.** Send `invitation.md` as your own message to two or three economists, at least one of them not a developer and working in Stata or R, and to one developer. When they say yes, send them `participant-guide.md`.
-6. **Start the pilot.** Post the comment, then run the check. The check must print `ok`:
+6. **Start the pilot.** Have the coordinator confirm readiness again. Only then post the comment and run the check. The check must print `ok`:
 
    ```bash
    gh issue comment 243 --repo GPID-WB/compound-gpid --body "Pilot started on <YYYY-MM-DD>, with <two or three> economists and one developer. The privacy office's answer is recorded under ## Privacy office in .cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md. Materials: .cg-docs/pilot/."

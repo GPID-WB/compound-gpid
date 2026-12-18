@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 HUB = Path(__file__).resolve().parents[2]
-PLAN = HUB / ".cg-docs" / "plans" / "2026-11-30-release-compound-gpid-2-0.md"
+PLAN = HUB / ".cg-docs" / "release" / "2.0.md"
 
 
 def load(name):
@@ -94,7 +94,8 @@ def test_payload_from_plan_dates_reads_the_real_plan():
         for key in re.findall(r"`([^`]+)`", issue) or [int(n) for n in re.findall(r"#(\d+)", issue)]:
             named.setdefault(key, []).append((start, due))
     assert lv.plan_dates(text) == {k: (min(s for s, _ in v), max(d for _, d in v)) for k, v in named.items()}
-    assert 267 in named
+    assert 267 in named and len(named) == 28
+    assert lv.release_dates(text) == lv.plan_dates(text)
 
 
 def raw_task(tid, issue, start_ms="1796634000000", order=None):
@@ -162,7 +163,7 @@ def test_pilot_order_needs_the_privacy_offices_answer_dated_before_the_start(tmp
     (reports / "b.md").write_text("## Privacy office\n\n- Office: <the office>\n- Date: 2026-12-18\n\n## Changed\n",
                                   encoding="utf-8")
     assert po.privacy_problems("2026-12-16T12:00:00Z", tmp_path)  # answered after the start
-    assert po.privacy_problems("2026-12-18T12:00:00Z", tmp_path) == []
+    assert po.privacy_problems("2026-12-19T12:00:00Z", tmp_path)  # a date alone does not prove a response
     assert po.privacy_problems(None, tmp_path / "none") == []  # problems() already names a pilot not started
 
 
@@ -172,8 +173,8 @@ PILOT_TABLE = TABLE.replace("| S6 |", "| S17 | #99 | 2026-12-09 | 2026-12-09 |\n
 def test_issues_from_plan_table_give_the_pilots_prerequisites():
     po = load("check_pilot_order")
     closed, opened = po.prerequisites(PILOT_TABLE)
-    assert sorted(closed, key=str) == sorted([10, 11, 12, 13, 15, 20, "v2 a title, with a comma"], key=str)
-    assert opened == ["v2 a title, with a comma"] and po.plan_dates.__module__ == "label_v2_issues"
+    assert sorted(closed, key=str) == sorted([10, 11, 12, 13, 15, 20], key=str)
+    assert opened == [] and po.plan_dates.__module__ == "label_v2_issues"
 
 
 def test_issues_from_plan_table_are_the_ones_check_holds_the_listing_to():
@@ -407,3 +408,230 @@ def test_review_items_reads_the_tables_and_the_headings(tmp_path):
     (tmp_path / "none.md").write_text("# Nothing here\n")
     with pytest.raises(ri.ReviewError):
         ri.items(tmp_path / "none.md")
+
+
+def test_release_dates_rejects_an_empty_duplicate_or_short_table():
+    lv = load("label_v2_issues")
+    plan = PLAN.read_text(encoding="utf-8")
+    row = next(line for line in plan.splitlines() if "| #286 |" in line)
+    for invalid in ("", plan.replace(row, ""), plan.replace(row, row + "\n" + row),
+                    plan.replace(row, row.replace("2026-12-16", "2026-02-31"))):
+        with pytest.raises(ValueError):
+            lv.release_dates(invalid)
+
+
+def test_listing_rejects_duplicate_task_ids_missing_rows_and_untyped_order():
+    lv = load("label_v2_issues")
+    dates = lv.plan_dates(TABLE)
+    good = [dict(row, start=lv.dates_of(row, dates)[0], due=lv.dates_of(row, dates)[1], has_order=False)
+            for row in LISTING]
+    labelled = {row["issue"] for row in good}
+    for bad in ([], good[:-1], [dict(good[0], id=good[1]["id"])] + good[1:],
+                [dict(good[0], id="")] + good[1:], [dict(good[0], has_order=None)] + good[1:]):
+        assert lv.check(bad, dates, labelled)
+        assert lv.date_problems(bad, dates)
+    assert lv.listing_problems([dict(good[0], issue=good[1]["issue"])] + good[1:], dates)
+
+
+def test_current_pilot_dependencies_keep_every_earlier_requirement_except_name():
+    po = load("check_pilot_order")
+    plan = PLAN.read_text(encoding="utf-8")
+    closed, opened = po.prerequisites(plan)
+    assert set(closed) == {230, 232, 233, 234, 236, 237, 239, 259, 260, 262, 263, 264, 267}
+    assert set(opened) == {262, 263, 264, 265, 266}
+    required = "**Depends on:** #233, #234, #236, #237, #239, #262, #263, #264, #267."
+    assert po.dependency_problems(required, plan) == []
+    assert po.dependency_problems(required + " #254", plan)
+    assert po.dependency_problems(required.replace("#267", "#238"), plan)
+    assert po.dependency_problems(required.replace("#236", "") + "\nOther work: #236", plan)
+
+
+def test_first_pilot_start_is_used_even_if_a_later_start_would_pass():
+    po = load("check_pilot_order")
+    first, later = "2026-12-20T00:00:00Z", "2026-12-21T00:00:00Z"
+    comments = [{"created_at": later, "body": "Pilot started on 2026-12-21"},
+                {"created_at": first, "body": "Pilot started on 2026-12-20"}]
+    assert po.first_start(comments) == po.timestamp(first)
+    assert po.problems(first, {10: {"state": "CLOSED", "closedAt": first}}, [10], [])
+    assert po.problems(first, {10: {"createdAt": first}}, [], [10])
+
+
+def test_pilot_privacy_conditions_require_completed_evidence_before_start(tmp_path, monkeypatch):
+    po = load("check_pilot_order")
+    reports = tmp_path / ".cg-docs" / "work-reports"
+    reports.mkdir(parents=True)
+    report = reports / "r.md"
+    start = "2026-12-20T12:00:00Z"
+    header = "## Privacy office\n\n- Office: Privacy office\n- Date: 2026-12-18\n"
+    report.write_text(header + "- Answer: The pilot may go ahead.\n- Conditions: none\n")
+    assert po.privacy_problems(start, tmp_path) == []
+    report.write_text(header + "- Answer: Do not proceed.\n- Conditions: none\n")
+    assert po.privacy_problems(start, tmp_path)
+    conditional = header + "- Answer: The pilot may go ahead after assessment.\n- Conditions: Finish the assessment\n"
+    report.write_text(conditional)
+    assert po.privacy_problems(start, tmp_path)
+    url = f"https://github.com/{po.REPO}/blob/{'a' * 40}/.cg-docs/work-reports/proof.md#L1"
+    report.write_text(conditional + f"- Conditions met on: 2026-12-19\n- Evidence: {url}\n")
+    monkeypatch.setattr(po, "pinned_text", lambda *_: "## Privacy condition clearance\n"
+                        "- Conditions: Finish the assessment\n- Conditions met on: 2026-12-19\n"
+                        "- Outcome: The assessment cleared the trial.\n")
+    assert po.privacy_problems(start, tmp_path) == []
+    monkeypatch.setattr(po, "pinned_text", lambda *_: "Assessment pending")
+    assert po.privacy_problems(start, tmp_path)
+
+
+def test_pilot_trial_requires_both_passing_result_records():
+    po = load("check_pilot_order")
+    def result(host, failures=1):
+        names = list(po.gate.OPTIONAL[:failures])
+        checks = dict.fromkeys(po.gate.REQUIRED + po.gate.OPTIONAL, True)
+        checks.update(dict.fromkeys(names, False))
+        return {"install": {"guide_digest": "a" * 64, "hub_commit": "b" * 40},
+                "agents": {host: {"required_failed": [], "checks": checks,
+                                  "optional_failed": {"count": failures, "of": len(po.gate.OPTIONAL), "names": names}}}}
+    assert po.passed_trial(result("codex", failures=0), "codex")
+    assert po.passed_trial(result("claude", failures=2), "claude")
+    assert not po.passed_trial(result("codex"), "claude")
+    assert not po.passed_trial(result("claude", failures=3), "claude")
+    failed = result("claude")
+    failed["agents"]["claude"]["checks"][po.gate.OWN] = False
+    assert not po.passed_trial(failed, "claude")
+    assert not po.passed_trial({"agents": {"claude": {"required_failed": [], "optional_failed": {"of": 0}}}}, "claude")
+
+
+def test_acceptance_period_cannot_use_an_old_style_approval_after_d294():
+    po = load("check_pilot_order")
+    approvals = [("2026-12-15T19:00:00Z", {10, 11})]
+    closed = {10: "2026-12-15T20:00:00Z", 11: "2026-12-16T20:00:00Z"}
+    assert po.acceptance_problems(closed, approvals) == ["#11: closed 2026-12-16T20:00:00Z with no D294 evidence"]
+
+
+def test_historical_acceptance_comment_and_pinned_report_must_match_the_issue():
+    po = load("check_pilot_order")
+    body = 'Accepted by the maintainer on 2026-12-15, word for word: "accept #11".'
+    report = '### 2026-12-15: #11\nThe maintainer\'s reply, word for word: "accept #11". #11 is closed.'
+    assert po.historical_acceptance(11, body, report, "2026-12-15")
+    assert not po.historical_acceptance(11, body.replace("accept #11", "do not accept #11"), report, "2026-12-15")
+    assert not po.historical_acceptance(11, body, report.replace("#11", "#12"), "2026-12-15")
+    assert not po.historical_acceptance(11, body, report, "2026-12-14")
+
+
+def test_d294_requires_a_matching_successful_run_before_close():
+    po = load("check_pilot_order")
+    sha = "a" * 40
+    run = {"id": 91, "status": "completed", "conclusion": "success", "name": "v2 checks",
+           "head_sha": sha, "path": ".github/workflows/v2.yml", "updated_at": "2026-12-18T10:00:00Z"}
+    close = po.timestamp("2026-12-18T11:00:00Z")
+    assert po.successful_run(run, 91, sha[:8], close)
+    for changes in ({"head_sha": "b" * 40}, {"conclusion": "failure"}, {"id": 92},
+                    {"name": "other"}, {"updated_at": "2026-12-18T11:00:01Z"}):
+        assert not po.successful_run(dict(run, **changes), 91, sha[:8], close)
+
+
+def test_supplemental_evidence_demands_independent_review_and_issue_activity(monkeypatch):
+    po = load("check_pilot_order")
+    number, comment_id, run_id = 901, 12, 34
+    sha = "a" * 40
+    issue_url = f"https://api.github.com/repos/{po.REPO}/issues/{number}"
+    linked_run = f"https://github.com/{po.REPO}/actions/runs/{run_id}"
+    report = (f"### 2026-12-18: #{number}, review and fixes\n"
+              "A fresh independent review found no P0 and no P1 open. All findings were fixed.")
+    comment = {
+        "id": comment_id, "issue_url": issue_url, "created_at": "2026-12-18T11:00:00Z",
+        "updated_at": "2026-12-18T11:00:00Z", "author_association": "MEMBER",
+        "body": "Accepted under D294. A fresh independent review leaves no P0 and no P1 open. "
+                f"\x60v2 checks\x60 is green on the task's last commit \x60{sha}\x60 (run [34]({linked_run})).",
+    }
+    verdict = {
+        "created_at": "2026-12-18T09:00:00Z", "updated_at": "2026-12-18T09:00:00Z",
+        "author_association": "MEMBER",
+        "body": f"## Fresh independent review of #{number}\nAll findings resolved. No P0 and no P1 open.",
+    }
+    run = {"id": run_id, "status": "completed", "conclusion": "success", "name": "v2 checks",
+           "head_sha": sha, "path": ".github/workflows/v2.yml", "updated_at": "2026-12-18T10:00:00Z"}
+    monkeypatch.setattr(po, "api", lambda endpoint, *_: comment if endpoint.startswith("issues/") else run)
+    monkeypatch.setattr(po, "pinned_text", lambda *_: report)
+    monkeypatch.setattr(po, "comments", lambda _: [verdict])
+    close = po.timestamp("2026-12-18T11:00:00Z")
+    evidence = (comment_id, "report", run_id, sha)
+    assert po.corroborates(number, close, evidence)
+    assert not po.corroborates(number + 1, close, evidence)
+    assert not po.corroborates(number, close, (comment_id, "report", run_id + 1, sha))
+    assert not po.corroborates(number, close, (comment_id, "report", run_id, "b" * 40))
+    verdict["body"] = f"## Fresh independent review of #{number}\nP1 still open."
+    assert not po.corroborates(number, close, evidence)
+    verdict["body"] = f"## Fresh independent review of #{number}\nNo P0 and no P1 open. All findings fixed."
+    verdict["created_at"] = "2026-12-18T11:01:00Z"
+    assert not po.corroborates(number, close, evidence)
+
+
+def test_acceptance_links_come_from_plan_rows_and_bind_the_same_issue():
+    po = load("check_pilot_order")
+    plan = PLAN.read_text(encoding="utf-8")
+    assert len(po.acceptance_links(plan)) >= 12
+    with pytest.raises(ValueError):
+        po.acceptance_links(plan.replace("[#233](https://github.com/GPID-WB/compound-gpid/issues/233#issuecomment",
+                                         "[#233](https://github.com/GPID-WB/compound-gpid/issues/232#issuecomment"))
+
+
+def test_check_dates_checks_live_task_links_after_local_validation(tmp_path, monkeypatch, capsys):
+    lv = load("label_v2_issues")
+    dates = lv.release_dates(PLAN.read_text(encoding="utf-8"))
+    rows = [dict(task(f"t{number}", number), start=start, due=due)
+            for number, (start, due) in dates.items()]
+    listing = tmp_path / "projection.json"
+    listing.write_text(json.dumps(rows))
+    monkeypatch.setattr(lv, "gh", lambda *_: json.dumps([{"number": n} for n in dates]))
+    monkeypatch.setattr(lv, "github_links", lambda n: f"https://app.clickup.com/t/t{n}0")
+    assert lv.main(["--check-dates", "--listing", str(listing)]) == 1
+    assert "does not link" in capsys.readouterr().out
+    monkeypatch.setattr(lv, "github_links", lambda n: f"https://app.clickup.com/t/t{n}")
+    assert lv.main(["--check-dates", "--listing", str(listing)]) == 0
+    assert "supplied snapshot" in capsys.readouterr().out
+
+
+def test_ready_checks_conditions_before_first_comment_and_start_check_keeps_earlier_cutoff(monkeypatch, capsys):
+    po = load("check_pilot_order")
+    activity = []
+    early = "2026-12-15T13:00:00Z"
+    closure = "2026-12-16T13:00:00Z"
+    late = "2026-12-17T13:00:00Z"
+    body = "**Depends on:** #233, #234, #236, #237, #239, #262, #263, #264, #267."
+    def issue(*args):
+        if args[-1] == "body":
+            return {"body": body}
+        return {"state": "CLOSED", "stateReason": "COMPLETED", "closedAt": closure, "createdAt": "2026-12-01T00:00:00Z"}
+
+    monkeypatch.setattr(po, "gh", issue)
+    monkeypatch.setattr(po, "comments", lambda n: activity if n == po.PILOT else [])
+    monkeypatch.setattr(po, "trial_problems", lambda *_: [])
+    monkeypatch.setattr(po, "privacy_problems", lambda *_: [])
+    assert po.main(["--ready"]) == 0
+    assert po.main([]) == 1
+    assert "no dated comment" in capsys.readouterr().out
+    activity.extend({"created_at": at, "updated_at": at, "body": "Pilot started", "author_association": "MEMBER"}
+                    for at in (late, early))
+    assert po.main([]) == 1
+    assert "must be closed before" in capsys.readouterr().out
+
+
+def test_pilot_checks_actual_trial_cases_instead_of_trusting_summary():
+    po = load("check_pilot_order")
+    result = json.loads((HUB / ".cg-docs/gate-m1/m2-round2/results.json").read_text(encoding="utf-8"))
+    assert po.passed_trial(result, "codex")
+    agent = result["agents"]["codex"]
+    key = "B: nothing written before the yes"
+    del agent["checks"][key]
+    assert not po.passed_trial(result, "codex")
+    agent["checks"][key] = False
+    agent["optional_failed"]["names"].append(key)
+    agent["optional_failed"].update(count=3, of=40)
+    assert not po.passed_trial(result, "codex")
+
+
+def test_privacy_evidence_cannot_confirm_a_failed_condition():
+    po = load("check_pilot_order")
+    response = {"Office": "Privacy", "Answer": "Proceed only after review",
+                "Conditions": "Review", "Conditions met on": "2026-12-10", "Evidence": "example"}
+    po.pinned_text = lambda *_: "- Conditions: Review\n- Conditions met on: 2026-12-10\n- Outcome: Not approved.\n"
+    assert not po.privacy_cleared(response, po.calendar_date("2026-12-09"), po.timestamp("2026-12-12T13:00:00Z"))
