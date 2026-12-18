@@ -57,6 +57,44 @@ def test_inactive_remedy_preserves_manifest_platforms_and_cites_relink(
                       for p in consumer.rglob("*") if p.is_file()}
 
 
+@pytest.mark.parametrize("nested", [False, True])
+def test_invalid_saved_platforms_preserve_placeholder(
+    tmp_path: Path, nested: bool, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Unusable optional manifest data must not prevent a valid CLI response."""
+    consumer = _consumer(tmp_path / "consumer")
+    active = manifest.resolve_active_manifest(consumer, platforms=["copilot"], source_root=ROOT)
+    assert manifest.ensure_managed_state(consumer, active) == []
+    active["selection"]["platforms"] = None
+    content = "[" * 2000 + "0" + "]" * 2000 if nested else json.dumps(active)
+    (consumer / manifest.ACTIVE_MANIFEST_PATH).write_text(content, encoding="utf-8")
+    assert cg_help.main(["query", "--root", str(consumer), "--", "/cr-work"]) == 0
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert result["state"] == "inactive"
+    assert "--platforms <intended-full-platform-list>" in result["candidates"][0]["remedy"]
+    assert "Traceback" not in captured.err
+
+
+def test_cr_compound_available_in_research_only_project(tmp_path: Path) -> None:
+    """Research compounding works without exposing the inactive technical workflow."""
+    consumer = _consumer(tmp_path / "consumer", "cr")
+    result = cg_help.query("/cr-compound", consumer)
+    assert result["state"] == "active"
+    assert any(row["id"] == "cr-compound" for row in result["evidence"])
+    assert "/cg-compound" not in cg_help.serialize(result)
+
+
+def test_query_retries_transient_catalog_absence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A query during secure replacement can read the next published version."""
+    path = tmp_path / "catalog.json"
+    monkeypatch.setattr(cg_help.time, "sleep", lambda delay: _catalog_file(path))
+    result = cg_help.query("install on Windows", tmp_path, catalog_path=path)
+    assert result["status"] == "ok" and result["evidence"]
+
+
 @pytest.mark.parametrize("platform", ["Windows", "macOS"])
 @pytest.mark.parametrize("configured", [True, False])
 def test_install_question_returns_real_platform_clone_install_and_link_steps(
@@ -79,9 +117,10 @@ def test_install_question_returns_real_platform_clone_install_and_link_steps(
     body = "\n".join(row["body"] for row in evidence)
     assert "git clone https://github.com/GPID-WB/compound-gpid.git" in body
     assert ("install.ps1" if platform == "Windows" else "scripts/install.sh") in body
-    if configured or platform == "macOS":
-        assert any("Step 3" in row["heading"] and "cg-link" in row["body"]
-                   for row in evidence)
+    link = next(row for row in evidence if "Step 3" in row["heading"] and "cg-link" in row["body"])
+    if platform == "Windows":
+        assert any("Python" in text for text in link["prerequisites"])
+        assert "/cg-setup" not in link["body"]
     assert not any(word in row["heading"].casefold() for row in evidence
                    for word in ("uninstall", "tracking main", "repair", "updating"))
     assert any(row["prerequisites"] for row in evidence)

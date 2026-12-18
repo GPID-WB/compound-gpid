@@ -560,7 +560,6 @@
       "kind": "command",
       "owner": "suite-cr",
       "required_owners": [
-        "suite-cg",
         "suite-cr"
       ],
       "platform": "all",
@@ -568,8 +567,8 @@
       "heading": "cr-compound",
       "start_line": 2,
       "end_line": 2,
-      "body": "description: 'Research compound \u2014 capture a solved research problem for future reuse. Extends /cg-compound with research-specific categories: identification, specification, derivation, ml-methodology, reproducibility.'",
-      "summary": "Research compound \u2014 capture a solved research problem for future reuse. Extends /cg-compound with research-specific categories: identification, specification, derivation, ml-methodology, reproducibility.",
+      "body": "description: 'Capture a solved research problem for future reuse in identification, specification, derivation, ML methodology, or reproducibility.'",
+      "summary": "Capture a solved research problem for future reuse in identification, specification, derivation, ML methodology, or reproducibility.",
       "prerequisites": [],
       "warnings": [],
       "general_setup": false
@@ -899,7 +898,7 @@
       "heading": "Choose the problem",
       "start_line": 7,
       "end_line": 27,
-      "body": "## Choose the problem\n\nFor source-cited guidance, ask `/cg-help` in chat, for example\n`/cg-help compare planning and work`. Help is advisory: it does not activate\nsuites, repair installations, or execute the recommended commands. It asks for\nclarification when needed and reports unsupported requests instead of inventing\nan answer. Ask in your preferred language; command identifiers remain unchanged.\n\nFrom a terminal on Windows or macOS, use the installed wrapper:\n\n```text\ncg-help query \"How do I configure this project?\" --root \"/path/to/project\" --format json\n```\n\nOn Windows use a Windows path, such as `--root \"E:\\my project\"`. The catalog\nand cited sources belong to the plugin installation, so consumers need no local\n`docs/` or `scripts/`. Help distinguishes active commands from inactive suites;\nbefore setup or with invalid configuration, it labels general setup guidance\nwithout claiming verified command availability. Inactive commands receive\nmetadata and a remedy, not their workflow instructions.\n",
+      "body": "## Choose the problem\n\nFor source-cited guidance, ask `/cg-help` in chat, for example\n`/cg-help compare planning and work`. Help is advisory: it does not activate\nsuites, repair installations, or execute the recommended commands. It asks for\nclarification when needed and reports unsupported requests instead of inventing\nan answer. Ask in your preferred language; command identifiers remain unchanged.\n\nFrom a terminal on Windows or macOS, use the installed wrapper:\n\n```text\ncg-help query --root \"/path/to/project\" --format json -- \"How do I configure this project?\"\n```\n\nOn Windows use a Windows path, such as `--root \"E:\\my project\"`. The catalog\nand cited sources belong to the plugin installation, so consumers need no local\n`docs/` or `scripts/`. Help distinguishes active commands from inactive suites;\nbefore setup or with invalid configuration, it labels general setup guidance\nwithout claiming verified command availability. Inactive commands receive\nmetadata and a remedy, not their workflow instructions.\n",
       "summary": "",
       "prerequisites": [
         "before setup or with invalid configuration, it labels general setup guidance"
@@ -919,7 +918,7 @@
       "heading": "Installation",
       "start_line": 1,
       "end_line": 26,
-      "body": "# Installation\n\nThis detailed page covers platform-specific installation, linking, repair, and\nuninstall procedures. New users should follow the shorter\n[Getting Started](getting-started/index.md) path first.\n\nExisting users on any older version, pinned or tracking `latest`: follow [Upgrade from an older version](upgrade.md) before running installed update or link commands, and keep the resulting release pin.\n\n> **New here?** See the [Home](../README.md) page for an overview of what Compound GPID is and why it exists.\n\n**Platform**: Jump to your operating system:\n- [Windows installation](#windows-installation)\n- [macOS installation](#macos-installation)\n\nBoth installers register the committed `cg-help` wrapper alongside the existing\ncommands (`cg-help.cmd` on Windows). After restarting the terminal, run\n`cg-help query \"How do I configure this project?\" --root \"<project path>\" --format json`.\nUse a real Windows path such as `E:\\my project`, or a macOS path such as\n`/Users/me/my project`. Python 3.8+ is required; Windows Store stubs are rejected.\nThe [help guide](help/index.md) explains active/inactive selection, labelled\npre-setup guidance, source citations, unsupported requests, and catalog refresh.\nThe consumer does not need its own `docs/` or `scripts/`; evidence comes from the\nplugin installation. Help never installs, configures, or repairs anything.\n\n---\n",
+      "body": "# Installation\n\nThis detailed page covers platform-specific installation, linking, repair, and\nuninstall procedures. New users should follow the shorter\n[Getting Started](getting-started/index.md) path first.\n\nExisting users on any older version, pinned or tracking `latest`: follow [Upgrade from an older version](upgrade.md) before running installed update or link commands, and keep the resulting release pin.\n\n> **New here?** See the [Home](../README.md) page for an overview of what Compound GPID is and why it exists.\n\n**Platform**: Jump to your operating system:\n- [Windows installation](#windows-installation)\n- [macOS installation](#macos-installation)\n\nBoth installers register the committed `cg-help` wrapper alongside the existing\ncommands (`cg-help.cmd` on Windows). After restarting the terminal, run\n`cg-help query --root \"<project path>\" --format json -- \"How do I configure this project?\"`.\nUse a real Windows path such as `E:\\my project`, or a macOS path such as\n`/Users/me/my project`. Python 3.8+ is required; Windows Store stubs are rejected.\nThe [help guide](help/index.md) explains active/inactive selection, labelled\npre-setup guidance, source citations, unsupported requests, and catalog refresh.\nThe consumer does not need its own `docs/` or `scripts/`; evidence comes from the\nplugin installation. Help never installs, configures, or repairs anything.\n\n---\n",
       "summary": "",
       "prerequisites": [
         "Existing users on any older version, pinned or tracking `latest`: follow [Upgrade from an older version](upgrade.md) before running installed update or link commands, and keep the resulting release pin.",
@@ -931,7 +930,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:148",
+      "id": "docs/installation.md:149",
       "kind": "guide",
       "owner": "suite-cg",
       "required_owners": [
@@ -941,9 +940,9 @@
       "platform": "windows",
       "source": "docs/installation.md",
       "heading": "Step 4 - Configure your project (once per project)",
-      "start_line": 148,
-      "end_line": 193,
-      "body": "## Step 4 - Configure your project (once per project)\n\nOpen your project in VS Code and run in Copilot Chat:\n\n```\n/cg-setup\n```\n\n> \u26a0\ufe0f **Do not skip this step.** `/cg-setup` creates the `.cg-docs/` directory structure (brainstorms, plans, reviews, strategy, solutions, archive) required by all workflow prompts. If you skip it, `/cg-strategy`, `/cg-review`, and `/cg-compound` will fail to write their output artifacts.\n\nThis configures language preferences, project type, review depth, and active\nsuites, scaffolds the `.cg-docs/` directory,\nand creates three config files:\n\n- `compound-gpid.local.md` \u2014 always created and committed; shared team config (language, review depth, and `suites: [cg]`, `[cr]`, or `[cg, cr]`)\n- `compound-gpid.md` \u2014 optional; committed; shared project charter (objective, deliverables, constraints, current focus). All `/cg-*` prompts read this automatically.\n- `compound-gpid.context.md` \u2014 optional; committed; a growing knowledge base for project-specific facts Copilot can consult when needed (data sources, variable caveats, workspace folder descriptions, domain vocabulary). Ordinary prompts load targeted headings or snippets instead of reading the whole file by default. Grows over time via `/cg-compound`.\n\n> **Existing repos**: If your project already has code (R, Python, Stata, etc.), `/cg-setup` will dispatch `@cg-project-scanner` to scan the file tree first. The scanner infers language, project type, and a charter draft from existing signals \u2014 you only confirm or correct what it found. High-confidence detections are set silently; medium-confidence ones are pre-filled and shown for confirmation. You can skip the charter entirely and create `compound-gpid.md` later by re-running `/cg-setup`.\n\n> **Claude Code / Codex / OpenCode / Kilo support**: Compound GPID generates native\n> platform trees (`.claude/`, `.agents/`, `.opencode/`, `.kilo/`) from the\n> canonical `.github/` source. `cg-link` links them by default; pass `--platforms`\n> to narrow the target set. The legacy `adapters/` directory contains\n> opt-in source adapters that are superseded by the generated trees but remain\n> for backward compatibility.\n>\n> Each linked skill is an atomic bundle: `SKILL.md` and all nested regular\n> support files are included by default. Executable resources are opaque files;\n> packaging preserves their mode but never executes them. See\n> [Generated Native Platform Trees](context-files.md#generated-native-platform-trees).\n\n> **Kilo parser diagnostics**: malformed managed Kilo skill, agent, and `cg-*`\n> command frontmatter is reported as a local-content failure. Kilo's own\n> schema-validation failure is reported separately from external skill\n> discovery; one must not be used as evidence for the other.\n\n> **Suite selection**: `/cg-setup` records active suites in\n> `compound-gpid.local.md`. An absent `suites:` field defaults to `[cg]` for\n> backward compatibility. For configured consumers, suites and capabilities\n> determine the active manifest and project-local runtime projection. The global\n> generated trees remain the shared source baseline. Maintainers can request an isolated filtered build\n> with `--active-suites`. See the [Modular Guide](modular-guide.md).\n\n---\n",
+      "start_line": 149,
+      "end_line": 194,
+      "body": "## Step 4 - Configure your project (once per project)\n\nAfter restarting your editor, open your project and run this command in Copilot Chat:\n\n```\n/cg-setup\n```\n\n> \u26a0\ufe0f **Do not skip this step.** `/cg-setup` creates the `.cg-docs/` directory structure (brainstorms, plans, reviews, strategy, solutions, archive) required by all workflow prompts. If you skip it, `/cg-strategy`, `/cg-review`, and `/cg-compound` will fail to write their output artifacts.\n\nThis configures language preferences, project type, review depth, and active\nsuites, scaffolds the `.cg-docs/` directory,\nand creates three config files:\n\n- `compound-gpid.local.md` \u2014 always created and committed; shared team config (language, review depth, and `suites: [cg]`, `[cr]`, or `[cg, cr]`)\n- `compound-gpid.md` \u2014 optional; committed; shared project charter (objective, deliverables, constraints, current focus). All `/cg-*` prompts read this automatically.\n- `compound-gpid.context.md` \u2014 optional; committed; a growing knowledge base for project-specific facts Copilot can consult when needed (data sources, variable caveats, workspace folder descriptions, domain vocabulary). Ordinary prompts load targeted headings or snippets instead of reading the whole file by default. Grows over time via `/cg-compound`.\n\n> **Existing repos**: If your project already has code (R, Python, Stata, etc.), `/cg-setup` will dispatch `@cg-project-scanner` to scan the file tree first. The scanner infers language, project type, and a charter draft from existing signals \u2014 you only confirm or correct what it found. High-confidence detections are set silently; medium-confidence ones are pre-filled and shown for confirmation. You can skip the charter entirely and create `compound-gpid.md` later by re-running `/cg-setup`.\n\n> **Claude Code / Codex / OpenCode / Kilo support**: Compound GPID generates native\n> platform trees (`.claude/`, `.agents/`, `.opencode/`, `.kilo/`) from the\n> canonical `.github/` source. `cg-link` links them by default; pass `--platforms`\n> to narrow the target set. The legacy `adapters/` directory contains\n> opt-in source adapters that are superseded by the generated trees but remain\n> for backward compatibility.\n>\n> Each linked skill is an atomic bundle: `SKILL.md` and all nested regular\n> support files are included by default. Executable resources are opaque files;\n> packaging preserves their mode but never executes them. See\n> [Generated Native Platform Trees](context-files.md#generated-native-platform-trees).\n\n> **Kilo parser diagnostics**: malformed managed Kilo skill, agent, and `cg-*`\n> command frontmatter is reported as a local-content failure. Kilo's own\n> schema-validation failure is reported separately from external skill\n> discovery; one must not be used as evidence for the other.\n\n> **Suite selection**: `/cg-setup` records active suites in\n> `compound-gpid.local.md`. An absent `suites:` field defaults to `[cg]` for\n> backward compatibility. For configured consumers, suites and capabilities\n> determine the active manifest and project-local runtime projection. The global\n> generated trees remain the shared source baseline. Maintainers can request an isolated filtered build\n> with `--active-suites`. See the [Modular Guide](modular-guide.md).\n\n---\n",
       "summary": "",
       "prerequisites": [
         "> **Requirements**: Windows 10/11, PowerShell 5.1+, git, **Python 3.8+**.",
@@ -964,7 +963,7 @@
       }
     },
     {
-      "id": "docs/installation.md:194",
+      "id": "docs/installation.md:195",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -973,8 +972,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "macOS installation",
-      "start_line": 194,
-      "end_line": 198,
+      "start_line": 195,
+      "end_line": 199,
       "body": "## macOS installation\n\n> **Requirements**: macOS 12 (Monterey) or later, bash (pre-installed), git, **Python 3.8+**.\n> macOS often provides `python3` through Xcode Command Line Tools. Compound GPID probes `python3`, then `python`, then `py` and accepts the first command whose `--version` output starts with `Python`. If none is on your PATH, run `xcode-select --install` or install Python from python.org/Homebrew.\n",
       "summary": "",
       "prerequisites": [
@@ -984,7 +983,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:199",
+      "id": "docs/installation.md:200",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -993,8 +992,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "Step 1 \u2014 Clone (once per machine)",
-      "start_line": 199,
-      "end_line": 206,
+      "start_line": 200,
+      "end_line": 207,
       "body": "### Step 1 \u2014 Clone (once per machine)\n\n```bash\ngit clone https://github.com/GPID-WB/compound-gpid.git ~/.compound-gpid\n```\n\nYou can substitute any path you prefer, e.g. `~/tools/.compound-gpid`. The scripts are fully location-agnostic.\n",
       "summary": "",
       "prerequisites": [
@@ -1005,12 +1004,12 @@
       "context_source": {
         "source": "docs/installation.md",
         "heading": "macOS installation",
-        "start_line": 194,
-        "end_line": 198
+        "start_line": 195,
+        "end_line": 199
       }
     },
     {
-      "id": "docs/installation.md:207",
+      "id": "docs/installation.md:208",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1019,8 +1018,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "Step 2 \u2014 Install (once per machine)",
-      "start_line": 207,
-      "end_line": 221,
+      "start_line": 208,
+      "end_line": 222,
       "body": "### Step 2 \u2014 Install (once per machine)\n\n```bash\nbash ~/.compound-gpid/scripts/install.sh\n```\n\nThis:\n- Registers the committed executable wrappers (`cg-link`, `cg-unlink`, `cg-update`, `cg-skill`, `cg-index`, `cg-brain-init`, `cg-render-artifact`, `cg-publish-markdown`, `cg-token-audit`) in `~/.compound-gpid/bin/`; Python 3.8+ provides skill lifecycle management, Brainstorm/Plan validation, HTML rendering, and generic Markdown publication with the `reference` theme, and the same `bin/` directory also contains repo-local summary wrappers such as `cg-test-summary`, `cg-diff-summary`, `cg-log-summary`, `cg-tree-summary`, and `cg-problems-summary`. The installer does not rewrite or chmod wrappers; missing or non-executable wrappers stop installation with re-clone guidance.\n- Adds that directory to your PATH via `~/.zshrc` (or `~/.bashrc` for bash users)\n- Creates `.cg-version` with `latest` only when absent; preserves an existing version preference\n\n> \u26a0\ufe0f **IMPORTANT \u2014 After install, restart your terminal and VS Code / Positron:**\n> - **Terminal restart**: the PATH change only takes effect in new processes.\n> - **VS Code / Positron restart**: Copilot must re-index the workspace to pick up new commands.\n",
       "summary": "",
       "prerequisites": [
@@ -1033,12 +1032,12 @@
       "context_source": {
         "source": "docs/installation.md",
         "heading": "macOS installation",
-        "start_line": 194,
-        "end_line": 198
+        "start_line": 195,
+        "end_line": 199
       }
     },
     {
-      "id": "docs/installation.md:222",
+      "id": "docs/installation.md:223",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1047,8 +1046,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "Step 3 \u2014 Link your project (once per project)",
-      "start_line": 222,
-      "end_line": 251,
+      "start_line": 223,
+      "end_line": 252,
       "body": "### Step 3 \u2014 Link your project (once per project)\n\nFrom your project root:\n\n```bash\ncg-link\n```\n\nThis links Compound GPID install units for all supported platforms by default: GitHub Copilot (`.github/`), Claude Code (`.claude/`), Codex (`.agents/`), OpenCode (`.opencode/`), and Kilo (`.kilo/`). For projects with `compound-gpid.local.md`, native runtime directories and Copilot skills are managed project-local projections; other Copilot directory units are symlinks on macOS. Projects without that config use legacy directory links, with managed copies for Kilo. Strict config/root-adapter files use ownership checks, so existing user-owned files are preserved.\n\n> **Platform selection**: To install only specific platforms:\n> ```bash\n> cg-link --platforms copilot\n> cg-link --platforms kilo\n> cg-link --platforms copilot,claude-code,codex,opencode,kilo\n> ```\n> Default (`cg-link` with no flag) links all supported platforms.\n\n> With Kilo and Codex/Claude roots present, launch Kilo only through\n> `cg-kilo`. The contained launcher is the supported containment boundary;\n> direct editor/CLI launches are intentionally unsupported by the coexistence\n> policy. Install, update, and link do not require Kilo or host certification;\n> the optional launcher's version diagnostics produce warnings only.\n\n> \u26a0\ufe0f **IMPORTANT \u2014 Restart VS Code / Positron after linking.**\n> Copilot must re-index the workspace to see the newly linked prompts, skills, and agents.\n\nThe legacy `adapters/` directory contains opt-in source adapters that are\nsuperseded by the generated native trees but remain for backward compatibility.\n",
       "summary": "",
       "prerequisites": [
@@ -1064,12 +1063,12 @@
       "context_source": {
         "source": "docs/installation.md",
         "heading": "macOS installation",
-        "start_line": 194,
-        "end_line": 198
+        "start_line": 195,
+        "end_line": 199
       }
     },
     {
-      "id": "docs/installation.md:252",
+      "id": "docs/installation.md:253",
       "kind": "guide",
       "owner": "suite-cg",
       "required_owners": [
@@ -1079,8 +1078,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "Step 4 \u2014 Configure your project (once per project)",
-      "start_line": 252,
-      "end_line": 260,
+      "start_line": 253,
+      "end_line": 261,
       "body": "### Step 4 \u2014 Configure your project (once per project)\n\nOpen your project in VS Code and run in Copilot Chat:\n```\n/cg-setup\n```\n\n> \u26a0\ufe0f **Do not skip this step.** `/cg-setup` creates the `.cg-docs/` directory structure (brainstorms, plans, reviews, strategy, solutions, archive) required by all workflow prompts. If you skip it, `/cg-strategy`, `/cg-review`, and `/cg-compound` will fail to write their output artifacts.\n",
       "summary": "",
       "prerequisites": [
@@ -1094,12 +1093,12 @@
       "context_source": {
         "source": "docs/installation.md",
         "heading": "macOS installation",
-        "start_line": 194,
-        "end_line": 198
+        "start_line": 195,
+        "end_line": 199
       }
     },
     {
-      "id": "docs/installation.md:261",
+      "id": "docs/installation.md:262",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1108,8 +1107,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "macOS \u2014 Updating",
-      "start_line": 261,
-      "end_line": 278,
+      "start_line": 262,
+      "end_line": 279,
       "body": "### macOS \u2014 Updating\n\n```bash\ncg-update\n```\n\nThis uses the installation's saved `.cg-version` preference: a pin stays on its selected tag, while `latest` pulls the branch. Normal updates refuse tracked or staged user edits rather than discarding them. Linked directory units reflect installation changes immediately; copies and projections need the [consumer refresh](#refreshing-existing-consumer-projects) steps below.\n\n**Version pinning**: the same pinning commands work on macOS:\n\n```bash\ncg-update --list       # browse three-component release tags\ncg-update v1.2.0.9024  # pin to a specific release\ncg-update latest      # return to tracking main\n```\n\nVersion preference is stored in `~/.compound-gpid/.cg-version` (or your chosen install path). See [Version Management](versioning.md) for full details.\n",
       "summary": "",
       "prerequisites": [
@@ -1122,8 +1121,8 @@
       "context_source": {
         "source": "docs/installation.md",
         "heading": "macOS installation",
-        "start_line": 194,
-        "end_line": 198
+        "start_line": 195,
+        "end_line": 199
       }
     },
     {
@@ -1148,7 +1147,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:279",
+      "id": "docs/installation.md:280",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1157,8 +1156,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Uninstalling",
-      "start_line": 279,
-      "end_line": 280,
+      "start_line": 280,
+      "end_line": 281,
       "body": "## Uninstalling\n",
       "summary": "",
       "prerequisites": [],
@@ -1166,7 +1165,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:281",
+      "id": "docs/installation.md:282",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1175,8 +1174,8 @@
       "platform": "windows",
       "source": "docs/installation.md",
       "heading": "Windows - Uninstalling",
-      "start_line": 281,
-      "end_line": 295,
+      "start_line": 282,
+      "end_line": 296,
       "body": "### Windows - Uninstalling\n\n```powershell\n& \"C:\\WBG\\.compound-gpid\\install.ps1\" -Uninstall\n# remote-server install: & \"$env:USERPROFILE\\.compound-gpid\\install.ps1\" -Uninstall\n```\n\nThis removes the PATH registry entry and legacy profile functions while preserving package-owned `bin\\cg-*` wrapper sources for reinstall. The install directory itself is not deleted \u2014 remove it manually if desired:\n\n```powershell\nRemove-Item -LiteralPath \"C:\\WBG\\.compound-gpid\" -Recurse -Force\n```\n\nRestart VS Code / Positron and your terminal after uninstalling.\n",
       "summary": "",
       "prerequisites": [
@@ -1193,7 +1192,7 @@
       }
     },
     {
-      "id": "docs/installation.md:296",
+      "id": "docs/installation.md:297",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1202,8 +1201,8 @@
       "platform": "macos",
       "source": "docs/installation.md",
       "heading": "macOS - Uninstalling",
-      "start_line": 296,
-      "end_line": 306,
+      "start_line": 297,
+      "end_line": 307,
       "body": "### macOS - Uninstalling\n\n```bash\nbash <your-install-path>/scripts/install.sh --uninstall\n# e.g. bash ~/.compound-gpid/scripts/install.sh --uninstall\n```\n\nThis removes the PATH block from your shell profile while preserving package-owned `bin/cg-*` wrapper sources for reinstall. The install directory itself is not deleted \u2014 remove it manually if desired.\n\n---\n",
       "summary": "",
       "prerequisites": [
@@ -1214,12 +1213,12 @@
       "context_source": {
         "source": "docs/installation.md",
         "heading": "macOS installation",
-        "start_line": 194,
-        "end_line": 198
+        "start_line": 195,
+        "end_line": 199
       }
     },
     {
-      "id": "docs/installation.md:307",
+      "id": "docs/installation.md:308",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1228,8 +1227,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Updating",
-      "start_line": 307,
-      "end_line": 320,
+      "start_line": 308,
+      "end_line": 321,
       "body": "## Updating\n\n**Windows** (from any terminal):\n```powershell\ncg-update\n```\n\n**macOS** (from any terminal):\n```bash\ncg-update\n```\n\nThis uses the installation's saved `.cg-version` preference: a pin stays on its selected tag, while `latest` pulls the branch. Normal updates refuse tracked or staged user edits rather than discarding them. Linked directory units reflect installation changes immediately; copies and projections need the consumer refresh steps below.\n",
       "summary": "",
       "prerequisites": [],
@@ -1239,7 +1238,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:321",
+      "id": "docs/installation.md:322",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1248,8 +1247,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Refreshing existing consumer projects",
-      "start_line": 321,
-      "end_line": 343,
+      "start_line": 322,
+      "end_line": 344,
       "body": "### Refreshing existing consumer projects\n\nThe root `.compound-gpid-source.json` marker belongs only to the Compound GPID\nsource checkout. It is not projected or installed in consumer projects.\n\n- **Legacy links**: run `cg-update`. Existing directory links receive the fixed\n  command immediately. Run `cg-link --platforms <platforms>` only to recreate or\n  repair old links.\n- **Kilo managed copies**: rerun `cg-link --platforms <platforms>` from the\n  consumer project to refresh runtime directory copies. Use the intended full\n  platform list (`kilo` only for a Kilo-only project); `cg-update` alone does not\n  queue those legacy directories for copying.\n- **Manifest projections**: `cg-update` verifies and syncs the existing active\n  manifest, but does not change its immutable selection. A changed installation\n  revision, platform selection, or other stale manifest input requires\n  `cg-link --platforms <platforms>` to resolve a fresh manifest before syncing.\n  Preserve the intended full platform list and review `cg-link --check` and any\n  manual-action diagnostics rather than bypassing ownership checks.\n\nRestart VS Code or Positron after a refresh so the host reloads command files.\n\n---\n",
       "summary": "",
       "prerequisites": [
@@ -1263,7 +1262,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:344",
+      "id": "docs/installation.md:345",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1272,8 +1271,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Version Pinning",
-      "start_line": 344,
-      "end_line": 349,
+      "start_line": 345,
+      "end_line": 350,
       "body": "## Version Pinning\n\nBy default `cg-update` tracks `main` and always pulls the latest commit. If you need stability (or want to try a beta), you can pin to a specific [GitHub Release](https://github.com/GPID-WB/compound-gpid/releases).\n\n> **`latest` is a keyword**, not a version number. It means \"track `main` and always pull the newest commit\" \u2014 it does **not** refer to the newest numbered release. `cg-update --list` shows three-component release tags only; four-component tags such as `v1.2.0.9024` require an explicit version argument.\n",
       "summary": "",
       "prerequisites": [
@@ -1283,7 +1282,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:350",
+      "id": "docs/installation.md:351",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1292,8 +1291,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Browse available releases",
-      "start_line": 350,
-      "end_line": 357,
+      "start_line": 351,
+      "end_line": 358,
       "body": "### Browse available releases\n\n```bash\ncg-update --list\n```\n\nFetches tag metadata and displays three-component release tags, with your current version marked if it is listed. A four-component pin is shown in the current-mode label but omitted from the table.\n",
       "summary": "",
       "prerequisites": [],
@@ -1301,7 +1300,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:358",
+      "id": "docs/installation.md:359",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1310,8 +1309,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Pin to a specific release",
-      "start_line": 358,
-      "end_line": 365,
+      "start_line": 359,
+      "end_line": 366,
       "body": "### Pin to a specific release\n\n```bash\ncg-update v1.2.0.9024\n```\n\nChecks out that release tag, validates its required scripts and generated targets, then writes `v1.2.0.9024` to `.cg-version` in your install directory. Subsequent bare `cg-update` calls stay on this version.\n",
       "summary": "",
       "prerequisites": [
@@ -1321,7 +1320,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:366",
+      "id": "docs/installation.md:367",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1330,8 +1329,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Return to tracking main",
-      "start_line": 366,
-      "end_line": 383,
+      "start_line": 367,
+      "end_line": 384,
       "body": "### Return to tracking main\n\n```bash\ncg-update latest\n```\n\nUnpins and resumes pulling `main` on every `cg-update` call.\n\n> **Version preference is per-machine.** It is stored in `.cg-version` inside your global install directory:\n> - **Windows**: `C:\\WBG\\.compound-gpid\\.cg-version` or `$env:USERPROFILE\\.compound-gpid\\.cg-version`\n> - **macOS**: `~/.compound-gpid/.cg-version` (or your chosen install path)\n>\n> This file is gitignored and never committed \u2014 each machine keeps its own preference independently.\n\n> **Full details on version management**: see the dedicated [Version Management](versioning.md) page for command output examples, when to use each mode, multi-machine scenarios, and troubleshooting.\n\n---\n",
       "summary": "",
       "prerequisites": [],
@@ -1341,7 +1340,7 @@
       "general_setup": true
     },
     {
-      "id": "docs/installation.md:384",
+      "id": "docs/installation.md:385",
       "kind": "guide",
       "owner": "kernel",
       "required_owners": [
@@ -1350,8 +1349,8 @@
       "platform": "all",
       "source": "docs/installation.md",
       "heading": "Repairing a broken installation",
-      "start_line": 384,
-      "end_line": 434,
+      "start_line": 385,
+      "end_line": 435,
       "body": "## Repairing a broken installation\n\nBefore repairing, back up the entire installation, including untracked files,\nlocal commits, and `.cg-version`. Inspect the clone and record the intended\nversion without changing it:\n\n**macOS:**\n```bash\ncg=\"$HOME/.compound-gpid\"   # adjust if you chose a different install path\ngit -C \"$cg\" status --short\ngit -C \"$cg\" log -1 --oneline\ncat \"$cg/.cg-version\"\n```\n\n**Windows:**\n```powershell\n# Uncomment your install path:\n$cg = \"C:\\WBG\\.compound-gpid\"              # local machine (OneDrive)\n# $cg = \"$env:USERPROFILE\\.compound-gpid\"    # remote server\ngit -C $cg status --short\ngit -C $cg log -1 --oneline\nGet-Content -LiteralPath (Join-Path $cg \".cg-version\")\n```\n\nMove conflicting untracked files to a reviewed backup and preserve tracked\nedits outside the managed clone before retrying `cg-update` with the same\nversion preference. If the pin is missing or corrupted, follow\n[pin recovery](troubleshooting.md#cg-version-missing-or-corrupted). If the clone\nhas diverged or needs replacement, keep it intact and use the fresh-clone\nprocedure in the upgrade guide linked at the top of this page; do not reset it to `origin/main`.\n\n`cg-update --fix` is a destructive opt-in, not a safe default repair: it removes\nuntracked files, discards tracked edits, then runs `git pull --ff-only`. It does\nnot switch a detached tag checkout to a branch, so it is unsuitable for pinned\ninstallations. Use it only on a branch with an upstream after deliberately\nchoosing to discard those files and keeping a complete backup. It is not a\nmigration path for an older installation.\n\nAfter recovery, follow the consumer refresh steps above for each linked project.\n\n> **Existing projects \u2014 `.cg-docs/strategy/`**: If you linked your project before this release, create the strategy folder manually:\n> ```powershell\n> New-Item -ItemType Directory -Force .cg-docs\\strategy | Out-Null\n> New-Item -ItemType File -Force .cg-docs\\strategy\\.gitkeep | Out-Null\n> ```\n\n> **Migrating from an old install path?** If you previously installed to `$env:USERPROFILE\\.compound-gpid` on a local OneDrive machine, see [Upgrading from an old installation](troubleshooting.md#upgrading-from-envuserprofilecompound-gpid-old-default-path-local-onedrive-machines-only) in the Troubleshooting page.\n\n---\n\n> **Having trouble?** Check the [Troubleshooting](troubleshooting.md) page for known issues and fixes.",
       "summary": "",
       "prerequisites": [
@@ -1426,17 +1425,45 @@
     {
       "id": "docs/installation.md:72",
       "kind": "guide",
-      "owner": "suite-cg",
+      "owner": "kernel",
       "required_owners": [
-        "kernel",
-        "suite-cg"
+        "kernel"
       ],
       "platform": "windows",
       "source": "docs/installation.md",
       "heading": "Step 3 - Link your project (once per project)",
       "start_line": 72,
-      "end_line": 147,
-      "body": "## Step 3 - Link your project (once per project)\n\nFrom your project root:\n\n```powershell\ncg-link\n```\n\nThis links Compound GPID install units for all supported platforms by default: GitHub Copilot (`.github/`), Claude Code (`.claude/`), Codex (`.agents/`), OpenCode (`.opencode/`), and Kilo (`.kilo/`). For projects with `compound-gpid.local.md`, native runtime directories and Copilot skills are managed project-local projections; other Copilot directory units are junctions on Windows. Projects without that config use legacy directory links, with managed copies for Kilo. Strict config/root-adapter files use ownership checks, so existing user-owned files are preserved.\n\n> **Platform selection**: To install only specific platforms, pass `--platforms`:\n> ```powershell\n> cg-link --platforms copilot\n> cg-link --platforms kilo\n> cg-link --platforms copilot,claude-code,codex,opencode,kilo\n> ```\n> Default (`cg-link` with no flag) links all supported platforms. See [Context\n> Files](context-files.md) for details on generated native platform trees.\n\nTo inspect the current project before linking, run `cg-link --check`. Use\n`cg-link --check --platforms kilo` to limit the report. The report uses the\ncurrent local installation, resolves desired selection and output in memory,\nand lists each relevant path's owner, current state, action that `cg-link`\nwould take, and reason. Items that need manual action are listed separately.\nIt never runs `cg-update`, Kilo, or a publication/recovery step, and does not\nwrite project files, state, `.gitignore`, HOME configuration, or caches.\nPython runs with `-B`. Compatibility mirrors under\n`.compound-gpid/kilo-compat-skills` and their links are assessed with existing\ncopy receipts and checksums. Recognized managed links need no manual action;\nmodified mirror files and foreign links are preserved for review.\nRelated permission/plugin entries in `~/.config/kilo/kilo.jsonc` are\n**INFORMATION ONLY**. They never block and are never written by `--check`.\nUnreadable or invalid global settings are reported, not repaired.\nMissing or old output alone is not a blocker. Exit codes\nare `0` for a nonblocking report, `1` for a block or preserved conflict, and `2`\nfor invalid usage. Unknown options are rejected with usage before any update\nor write, including when `--check` or `--help` is also present.\nThe report uses the same checksum-based Copilot instruction ownership policy as\nlinking, including its one-time backed-up legacy transition.\n\n> **Kilo + Codex/Claude coexistence**: when a project contains Kilo plus a\n> Codex or Claude skill root, direct Kilo editor/CLI launches are unsupported.\n> Run the contained launcher `cg-kilo` from the project root. It performs the\n> local projection and containment checks, then sets\n> `KILO_DISABLE_EXTERNAL_SKILLS=1` only for the child Kilo process. It does not\n> modify global Kilo configuration or the caller's environment. These optional\n> launcher checks do not run as lifecycle host gates. Install, update, and link\n> still validate managed files without depending on Kilo host behavior.\n\nThere is **no minimum or certified Kilo version requirement** for install,\nupdate, link, or `cg-kilo`. Old or unreadable `--version` output produces a\nwarning only; it does not prevent executable selection or a contained launch.\nThe launcher still blocks invalid local projections, failed host commands or\nschemas, missing local skills, and ineffective containment. Recorded CI\nversions and executable hashes identify tested binaries, not consumer version\nrequirements.\n\nOlder installed lifecycle scripts can still contain obsolete Kilo version\ngates. Follow the migration instructions for your installed release to obtain\nthe new scripts. Do not set `CG_INTERNAL_CALL`, disable containment, downgrade\nKilo, or edit an existing release tag to avoid an obsolete version gate.\n\n> \u26a0\ufe0f **IMPORTANT \u2014 Restart VS Code / Positron after linking.**\n> Copilot must re-index the workspace to see the newly linked prompts, skills, and agents.\n> Without a restart, `/cg-setup` and other prompts will not be available.\n\n> **Junction errors**: Windows directory junctions do not require Developer Mode.\n> Check the reported path, permissions, filesystem support, and conflicting files.\n\n> **Managed vs. user-owned files**: files inside linked directories (`prompts/`, `skills/`, `commands/`, `agents/`, etc.) are managed by Compound GPID - do not edit them directly. `copilot-instructions.md` uses checksum receipts: unchanged managed files may be refreshed, while modified files are preserved. An unreceipted legacy file with the `<!-- compound-gpid:managed -->` marker can undergo a one-time replacement only after its original bytes are saved to `.github/copilot-instructions.md.pre-9024.bak`; an existing backup blocks that transition. Review and merge custom instructions from the backup. Strict JSON config files such as `.opencode/opencode.json` also use `.compound-gpid/managed-files.json` checksums; `cg-update` refreshes them only if they are unmodified. If a user-owned config exists, `cg-link` skips it and prints a manual snippet.\n>\n> The consumer `.compound-gpid/managed-files.json` is separate from the\n> `.compound-gpid-generated.json` manifests committed inside the upstream\n> `.claude/`, `.agents/`, `.opencode/`, and `.kilo/` trees. Consumers should not\n> copy, edit, or use generated-tree manifests to resolve installation ownership.\n",
+      "end_line": 93,
+      "body": "## Step 3 - Link your project (once per project)\n\nFrom your project root:\n\n```powershell\ncg-link\n```\n\nThis links Compound GPID install units for all supported platforms by default: GitHub Copilot (`.github/`), Claude Code (`.claude/`), Codex (`.agents/`), OpenCode (`.opencode/`), and Kilo (`.kilo/`). For projects with `compound-gpid.local.md`, native runtime directories and Copilot skills are managed project-local projections; other Copilot directory units are junctions on Windows. Projects without that config use legacy directory links, with managed copies for Kilo. Strict config/root-adapter files use ownership checks, so existing user-owned files are preserved.\n\n> **Platform selection**: To install only specific platforms, pass `--platforms`:\n> ```powershell\n> cg-link --platforms copilot\n> cg-link --platforms kilo\n> cg-link --platforms copilot,claude-code,codex,opencode,kilo\n> ```\n> Default (`cg-link` with no flag) links all supported platforms. See [Context\n> Files](context-files.md) for details on generated native platform trees.\n\n> **Restart VS Code or Positron after linking** so Copilot can index the new\n> prompts, skills, and agents.\n",
+      "summary": "",
+      "prerequisites": [
+        "> **Requirements**: Windows 10/11, PowerShell 5.1+, git, **Python 3.8+**.",
+        "> Python is required by `cg-skill`, the `cg-index` knowledge indexer, the `cg-token-audit` context/model audit, and the repo-local summary tools. Install from [python.org](https://www.python.org/downloads/) or via winget: `winget install Python.Python.3.11`. The Windows Store Python stub is not sufficient \u2014 install real Python and ensure `python`, `python3`, or `py` is on your PATH. If Python is not installed, `install.ps1` will stop with an error and print install instructions. See [Python not found](troubleshooting.md#python-not-found) in Troubleshooting if you run into issues."
+      ],
+      "warnings": [
+        "This links Compound GPID install units for all supported platforms by default: GitHub Copilot (`.github/`), Claude Code (`.claude/`), Codex (`.agents/`), OpenCode (`.opencode/`), and Kilo (`.kilo/`). For projects with `compound-gpid.local.md`, native runtime directories and Copilot skills are managed project-local projections; other Copilot directory units are junctions on Windows. Projects without that config use legacy directory links, with managed copies for Kilo. Strict config/root-adapter files use ownership checks, so existing user-owned files are preserved."
+      ],
+      "general_setup": true,
+      "context_source": {
+        "source": "docs/installation.md",
+        "heading": "Windows installation",
+        "start_line": 27,
+        "end_line": 38
+      }
+    },
+    {
+      "id": "docs/installation.md:94",
+      "kind": "guide",
+      "owner": "kernel",
+      "required_owners": [
+        "kernel"
+      ],
+      "platform": "windows",
+      "source": "docs/installation.md",
+      "heading": "Windows link checks and file ownership",
+      "start_line": 94,
+      "end_line": 148,
+      "body": "### Windows link checks and file ownership\n\nTo inspect the current project before linking, run `cg-link --check`. Use\n`cg-link --check --platforms kilo` to limit the report. The report uses the\ncurrent local installation, resolves desired selection and output in memory,\nand lists each relevant path's owner, current state, action that `cg-link`\nwould take, and reason. Items that need manual action are listed separately.\nIt never runs `cg-update`, Kilo, or a publication/recovery step, and does not\nwrite project files, state, `.gitignore`, HOME configuration, or caches.\nPython runs with `-B`. Compatibility mirrors under\n`.compound-gpid/kilo-compat-skills` and their links are assessed with existing\ncopy receipts and checksums. Recognized managed links need no manual action;\nmodified mirror files and foreign links are preserved for review.\nRelated permission/plugin entries in `~/.config/kilo/kilo.jsonc` are\n**INFORMATION ONLY**. They never block and are never written by `--check`.\nUnreadable or invalid global settings are reported, not repaired.\nMissing or old output alone is not a blocker. Exit codes\nare `0` for a nonblocking report, `1` for a block or preserved conflict, and `2`\nfor invalid usage. Unknown options are rejected with usage before any update\nor write, including when `--check` or `--help` is also present.\nThe report uses the same checksum-based Copilot instruction ownership policy as\nlinking, including its one-time backed-up legacy transition.\n\n> **Kilo + Codex/Claude coexistence**: when a project contains Kilo plus a\n> Codex or Claude skill root, direct Kilo editor/CLI launches are unsupported.\n> Run the contained launcher `cg-kilo` from the project root. It performs the\n> local projection and containment checks, then sets\n> `KILO_DISABLE_EXTERNAL_SKILLS=1` only for the child Kilo process. It does not\n> modify global Kilo configuration or the caller's environment. These optional\n> launcher checks do not run as lifecycle host gates. Install, update, and link\n> still validate managed files without depending on Kilo host behavior.\n\nThere is **no minimum or certified Kilo version requirement** for install,\nupdate, link, or `cg-kilo`. Old or unreadable `--version` output produces a\nwarning only; it does not prevent executable selection or a contained launch.\nThe launcher still blocks invalid local projections, failed host commands or\nschemas, missing local skills, and ineffective containment. Recorded CI\nversions and executable hashes identify tested binaries, not consumer version\nrequirements.\n\nOlder installed lifecycle scripts can still contain obsolete Kilo version\ngates. Follow the migration instructions for your installed release to obtain\nthe new scripts. Do not set `CG_INTERNAL_CALL`, disable containment, downgrade\nKilo, or edit an existing release tag to avoid an obsolete version gate.\n\n> **Junction errors**: Windows directory junctions do not require Developer Mode.\n> Check the reported path, permissions, filesystem support, and conflicting files.\n\n> **Managed vs. user-owned files**: files inside linked directories (`prompts/`, `skills/`, `commands/`, `agents/`, etc.) are managed by Compound GPID - do not edit them directly. `copilot-instructions.md` uses checksum receipts: unchanged managed files may be refreshed, while modified files are preserved. An unreceipted legacy file with the `<!-- compound-gpid:managed -->` marker can undergo a one-time replacement only after its original bytes are saved to `.github/copilot-instructions.md.pre-9024.bak`; an existing backup blocks that transition. Review and merge custom instructions from the backup. Strict JSON config files such as `.opencode/opencode.json` also use `.compound-gpid/managed-files.json` checksums; `cg-update` refreshes them only if they are unmodified. If a user-owned config exists, `cg-link` skips it and prints a manual snippet.\n>\n> The consumer `.compound-gpid/managed-files.json` is separate from the\n> `.compound-gpid-generated.json` manifests committed inside the upstream\n> `.claude/`, `.agents/`, `.opencode/`, and `.kilo/` trees. Consumers should not\n> copy, edit, or use generated-tree manifests to resolve installation ownership.\n",
       "summary": "",
       "prerequisites": [
         "> **Requirements**: Windows 10/11, PowerShell 5.1+, git, **Python 3.8+**.",
@@ -1449,7 +1476,6 @@
         "> **Junction errors**: Windows directory junctions do not require Developer Mode."
       ],
       "warnings": [
-        "This links Compound GPID install units for all supported platforms by default: GitHub Copilot (`.github/`), Claude Code (`.claude/`), Codex (`.agents/`), OpenCode (`.opencode/`), and Kilo (`.kilo/`). For projects with `compound-gpid.local.md`, native runtime directories and Copilot skills are managed project-local projections; other Copilot directory units are junctions on Windows. Projects without that config use legacy directory links, with managed copies for Kilo. Strict config/root-adapter files use ownership checks, so existing user-owned files are preserved.",
         "It never runs `cg-update`, Kilo, or a publication/recovery step, and does not",
         "modified mirror files and foreign links are preserved for review.",
         "**INFORMATION ONLY**. They never block and are never written by `--check`.",
@@ -1460,7 +1486,7 @@
         "> **Junction errors**: Windows directory junctions do not require Developer Mode.",
         "> **Managed vs. user-owned files**: files inside linked directories (`prompts/`, `skills/`, `commands/`, `agents/`, etc.) are managed by Compound GPID - do not edit them directly. `copilot-instructions.md` uses checksum receipts: unchanged managed files may be refreshed, while modified files are preserved. An unreceipted legacy file with the `<!-- compound-gpid:managed -->` marker can undergo a one-time replacement only after its original bytes are saved to `.github/copilot-instructions.md.pre-9024.bak`; an existing backup blocks that transition. Review and merge custom instructions from the backup. Strict JSON config files such as `.opencode/opencode.json` also use `.compound-gpid/managed-files.json` checksums; `cg-update` refreshes them only if they are unmodified. If a user-owned config exists, `cg-link` skips it and prints a manual snippet."
       ],
-      "general_setup": false,
+      "general_setup": true,
       "context_source": {
         "source": "docs/installation.md",
         "heading": "Windows installation",

@@ -76,8 +76,9 @@ def test_install_keeps_clone_clean_and_wrappers_work_elsewhere(
         shutil.copy2(source, target)
     alias = tmp_path / "installation alias"
     alias.symlink_to(clone, target_is_directory=True)
-    wrappers = [name for name in current.split("\0")
-                if name.startswith("bin/") and not Path(name).suffix]
+    tracked = _git(REPO_ROOT, "ls-files", "-z", "--", "bin/cg-*")
+    wrappers = [name for name in tracked.split("\0")
+                if name and Path(name).parent == Path("bin") and not Path(name).suffix]
     before = {name: (clone / name).read_bytes() for name in wrappers}
     # Old or local wrapper names alone do not grant the installer ownership.
     unowned = ("cg-find-skill", "cg-find-skill.cmd", "cg-local-custom")

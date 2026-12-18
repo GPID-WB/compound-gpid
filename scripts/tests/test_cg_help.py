@@ -1,6 +1,7 @@
 """Behavioral checks for generated, read-only Compound GPID help."""
 from __future__ import annotations
 
+import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -106,15 +107,81 @@ def test_normal_generation_refreshes_catalog_but_dry_run_does_not(
         target_mapping={"targets": [target]}))
     monkeypatch.setattr(gen, "validate_target_mapping", lambda mapping: [])
     monkeypatch.setattr(gen, "scan_canonical_assets", lambda *a, **k: {})
-    plan = SimpleNamespace(by_target={"kilo": SimpleNamespace(entries=())})
+    entry = gen.OutputEntry("kilo", ".kilo/commands/cg-work.md",
+                            ".github/prompts/cg-work.prompt.md", "command",
+                            b"rendered", hashlib.sha256(b"rendered").hexdigest(), False)
+    plan = gen.GenerationPlan((entry,), {"kilo": gen.TargetResult("kilo", ".kilo", (entry,))})
     monkeypatch.setattr(gen, "build_generation_plan", lambda *a: plan)
-    monkeypatch.setattr(gen, "commit_generation_plan", lambda *a: SimpleNamespace(
-        entries=(), target_ids=("kilo",)))
     args = ["--root", str(sources), "--all"]
     assert gen.main(args + ["--dry-run"]) == 0
     assert not (sources / "scripts/help_catalog.json").exists()
     assert gen.main(args) == 0
-    assert (sources / "scripts/help_catalog.json").is_file()
+    output = sources / "scripts/help_catalog.json"
+    prior = output.read_bytes()
+    write(sources, "docs/help/index.md", "# New guide\n")
+    write(sources, entry.destination, "user edit")
+    assert gen.main(args) == 1
+    assert output.read_bytes() == prior
+    assert (sources / entry.destination).read_bytes() == b"user edit"
+    write(sources, ".github/prompts/cr-work.prompt.md", "---\nowner: suite-cr\n---\n")
+    (sources / entry.destination).unlink()
+    assert gen.main(args) == 1
+    assert not (sources / entry.destination).exists()
+    assert gen.main(args + ["--active-suites", "cg", "--dry-run"]) == 0
+    assert gen.main(args + ["--active-suites", "cg"]) == 0
+    assert output.read_bytes() == prior
+
+
+def test_catalog_preserves_indented_description_and_prose_between_tables(sources: Path) -> None:
+    """Cite the parsed field and retain prose without adopting adjacent suite requirements."""
+    import help_catalog
+
+    write(sources, ".github/prompts/cg-work.prompt.md",
+          '\n---\n\n  description: "Example"\n  owner: suite-cg\n---\ndescription: body\n')
+    write(sources, "docs/help/index.md",
+          "# Help\n| /cr-work |\n|---|\n\nShared advice\n\n| /cg-work |\n")
+    records = help_catalog.build_catalog(sources)["records"]
+    command = next(r for r in records if r["id"] == "cg-work")
+    assert command["body"] == '  description: "Example"'
+    assert command["start_line"] == command["end_line"] == 4
+    prose = next(r for r in records if "Shared advice" in r["body"])
+    assert prose["body"].strip() == "Shared advice"
+    assert prose["required_owners"] == ["kernel"]
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_oversized_serialization_preserves_catalog(sources: Path, dry_run: bool) -> None:
+    """Escaping non-ASCII text can exceed the limit even for small source files."""
+    import help_catalog
+
+    write(sources, help_catalog.CATALOG_PATH, "prior")
+    write(sources, "docs/help/index.md", "# Test\n" + "—" * 800_000)
+    with pytest.raises(ValueError, match="Serialized help catalog exceeds"):
+        help_catalog.refresh_catalog(sources, dry_run=dry_run)
+    assert (sources / help_catalog.CATALOG_PATH).read_bytes() == b"prior"
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_concurrent_catalog_winner_survives_refresh(
+    sources: Path, monkeypatch: pytest.MonkeyPatch, existing: bool,
+) -> None:
+    """A concurrent first publication or replacement invalidates the earlier refresh."""
+    import help_catalog
+
+    if existing:
+        help_catalog.refresh_catalog(sources)
+    build = help_catalog.build_catalog
+
+    def concurrent_build(root: Path) -> dict:
+        """Simulate another publisher winning during source extraction."""
+        data = build(root)
+        write(root, help_catalog.CATALOG_PATH, "newer catalog")
+        return data
+
+    monkeypatch.setattr(help_catalog, "build_catalog", concurrent_build)
+    with pytest.raises(OSError, match="changed after authorization"):
+        help_catalog.refresh_catalog(sources)
+    assert (sources / help_catalog.CATALOG_PATH).read_bytes() == b"newer catalog"
 
 
 def test_catalog_not_project_native_inventory() -> None:
@@ -242,7 +309,9 @@ def test_malformed_catalog_returns_bounded_error(
     assert len(help_cli.serialize(result).encode()) <= help_cli.MAX_OUTPUT_BYTES
 
 
-def test_cli_installation_catalog_not_consumer_checkout(consumer: Path, capsys) -> None:
+def test_cli_installation_catalog_not_consumer_checkout(
+    consumer: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
     help_cli = importlib.import_module("cg_help")
     assert help_cli.main(["query", "/cg-work", "--root", str(consumer), "--format", "json"]) == 0
     result = json.loads(capsys.readouterr().out)

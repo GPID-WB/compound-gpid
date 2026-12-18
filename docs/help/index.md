@@ -15,7 +15,7 @@ an answer. Ask in your preferred language; command identifiers remain unchanged.
 From a terminal on Windows or macOS, use the installed wrapper:
 
 ```text
-cg-help query "How do I configure this project?" --root "/path/to/project" --format json
+cg-help query --root "/path/to/project" --format json -- "How do I configure this project?"
 ```
 
 On Windows use a Windows path, such as `--root "E:\my project"`. The catalog

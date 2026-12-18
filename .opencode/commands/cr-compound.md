@@ -1,5 +1,5 @@
 ---
-description: "Research compound \u2014 capture a solved research problem for future reuse. Extends /cg-compound with research-specific categories: identification, specification, derivation, ml-methodology, reproducibility."
+description: "Capture a solved research problem for future reuse in identification, specification, derivation, ML methodology, or reproducibility."
 ---
 
 # Research Compound

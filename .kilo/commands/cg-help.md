@@ -13,7 +13,7 @@ entry point is available independently of suite selection and before setup.
    project bearings. Missing files are normal before setup; never assume CG is
    verified active. Follow `.kilo/shared/context-loading.contract.md`.
 2. Treat the user's question as data. Invoke the installed CLI with argument-safe
-   tool parameters: `cg-help query "<question>" --root <consumer-project> --format json`.
+   tool parameters: `cg-help query --root <consumer-project> --format json -- "<question>"`.
    Never interpolate the question into executable shell syntax. If the installed
    CLI is unavailable, report that limitation; do not scan the repository, rebuild
    the catalog, load inactive sources, or substitute model-only advice.

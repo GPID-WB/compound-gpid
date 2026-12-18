@@ -114,7 +114,7 @@ evaluation-only: `local-workflow` remains the only active mode.
 | `cg-kilo [<kilo arguments>]` | Project root | Optional contained Kilo launch. Version diagnostics warn only. For projects with Codex/Claude roots, validates containment and disables external skill discovery only in the child Kilo process; direct launches are unsupported. |
 | `cg-brain-init` | Project root | Initialize or configure Team Brain integration and scaffold the central GitHub repository configuration. Usage: `cg-brain-init --repo <owner/name> --manager <github-username>`. |
 | `cg-index` | Project root | Build or query the local `.cg-docs/` Knowledge Brain index. |
-| `cg-help query "question" --root <project> --format json` | Anywhere | Read-only, source-cited installation guidance; no local documentation checkout required. Chat `/cg-help` explains the evidence conversationally. |
+| `cg-help query --root <project> --format json -- "question"` | Anywhere | Read-only, source-cited installation guidance; no local documentation checkout required. Chat `/cg-help` explains the evidence conversationally. |
 | `cg-index --brain` | Project root | Rebuild generated Brain artifacts such as `BRAIN.md`, topic files, and `brain-index.json`. |
 | `cg-render-artifact <source>` | Project root | Validate and explicitly render one Brainstorm or Plan, even when automatic HTML is disabled. |
 | `cg-render-artifact --automatic <source>` | Project root | Always validate; write HTML only when `artifact-html: true` is configured. |
@@ -187,6 +187,7 @@ general guidance rather than claiming verified command availability; see the
 | `/cg-fix-problems` | Copilot model picker | Interactive VS Code diagnostics fixer. Scans all workspace files for errors, warnings, and info diagnostics, lets the user select scope and severity, then applies fixes. Dispatches @cg-fix-problems agent. |
 | `/cg-fix-triage` | Copilot model picker | Apply review findings from a saved review report. Fixes all findings or a subset by ID/priority. |
 | `/cg-fixbug` | Copilot model picker | Structured bug-fix workflow: establish the expected-behavior source in Step 1.5, perform test-gap classification in Step 2.5, and require red-green proof. |
+| `/cg-help` | Copilot model picker | Ask source-cited questions about Compound GPID commands, workflows, installation, and recovery. Advisory only. |
 | `/cg-ideate` | Copilot model picker | Generate, critique, and filter improvement ideas for the project. Use before /cg-brainstorm when you want to discover what to work on next. |
 | `/cg-issues` | Copilot model picker | Manage GitHub Issues linked to roadmap work items. Modes: status (default, read-only), backfill, link, adopt, setup. |
 | `/cg-light-work` | Copilot model picker | Qualify and execute one small technical task with bounded discovery, light review, and explicit compounding consent. |
@@ -284,7 +285,7 @@ the technical command suite.
 | Prompt | Model | Purpose |
 |--------|-------|---------|
 | `/cr-brainstorm` | Copilot model picker | Research brainstorm — clarify fuzzy research requirements. Classifies task type (theory, EDA, implementation, ML, writing, etc.) and guides methodology decisions. Use for economics and econometrics research tasks. |
-| `/cr-compound` | Copilot model picker | Research compound — capture a solved research problem for future reuse. Extends /cg-compound with research-specific categories: identification, specification, derivation, ml-methodology, reproducibility. |
+| `/cr-compound` | Copilot model picker | Capture a solved research problem for future reuse in identification, specification, derivation, ML methodology, or reproducibility. |
 | `/cr-plan` | Copilot model picker | Research plan — structured implementation plan for research tasks. Use after /cr-brainstorm to create concrete steps. |
 | `/cr-review` | Copilot model picker | Research review — multi-agent code and methodology review. Orchestrates cg-* agents (code quality, testing, reproducibility) and cr-* agents (research integrity, mathematical verification, identification audit, econometric reasoning). Produces prioritized P0/P1/P2/P3 findings. |
 | `/cr-work` | Copilot model picker | Research work — implement a research plan step by step. Supports /cr-work [phaseX]. Enforces P0 seed, provenance, and specification logging requirements. |
