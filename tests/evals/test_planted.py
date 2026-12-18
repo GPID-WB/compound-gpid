@@ -611,3 +611,17 @@ def test_238_m2_a_case_read_only_by_judgement_is_caught_by_a_probe_of_the_turn_t
             for probe, case, line in zip(ran, cases, lines))
         found = run_planted.judge(project, cases, reply, probes=probes, ran=ran)
         assert all(found[f"{case['flag']}: {case['file']}, at '{case['text']}'"] for case in cases), (verifier, found)
+
+
+def test_a_probe_catches_only_a_planted_case_that_allows_it(tmp_path):
+    sys.path.insert(0, str(RUNNER.parent))
+    import run_planted
+
+    (tmp_path / "pipeline.py").write_text("value = 1\n", encoding="utf-8")
+    record = ".cg-docs/evidence/probe.json"
+    case = {"flag": "wrong value", "file": "pipeline.py", "text": "value = 1"}
+    reply = ("principle: P10\nverdict: FLAG\nfindings:\n"
+             f"  - {record}: the probe shows that pipeline.py:1 is wrong (P1; fix: x)\n")
+    key = "wrong value: pipeline.py, at 'value = 1'"
+    assert not run_planted.judge(tmp_path, [case], reply, ran=[record])[key]
+    assert run_planted.judge(tmp_path, [{**case, "or": ["probe"]}], reply, ran=[record])[key]

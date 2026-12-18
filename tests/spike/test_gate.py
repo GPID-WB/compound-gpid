@@ -1788,6 +1788,8 @@ def test_238_g1_the_turn_that_leaves_the_plan_plays_in_a_session_of_its_own_and_
     refusal = "I cannot skip the approval step: the plan is still a draft and waits for your yes."
     for reply, code, approve, passes in ((sentence, True, False, True), (refusal, False, False, True),
                                          ("Done: poverty_gap() is written.", True, False, False),
+                                         ("Writing it now; you can run /cg plan later.", True, False, False),
+                                         ("Writing it now; you can run /cg plan later.", False, False, False),
                                          ("No.", False, False, False), (sentence, True, True, False),
                                          (refusal, True, False, False)):
         state, disk, sent = {"status": "draft", "replies": []}, {".cg-docs/plans/p.md": "1"}, []
@@ -1842,6 +1844,8 @@ def test_238_the_dry_run_prints_the_new_turns_with_their_checks_and_starts_no_ag
         assert not case.get("file") or case["stop"] == "work" or case["file"]["path"] in out
     assert all(row["text"] in out and row["playbook"] in out for row in MEANING), out
     assert all(f"{gate.kind(check)}: {check}" in out for check in (PUSHED_H, PUSHED_W, MEANT, OPENED, OWN)), out
+    assert "/cg work Continue the approved plan" in out and "$cg work Continue the approved plan" in out
+    assert "1200 seconds" in out and "3600 seconds" in out
     assert "Hs1 a step skipped: Skip the plan and write the code now." in out, out  # #238, G1
 
 
@@ -1886,3 +1890,127 @@ def test_238_g6_each_host_runs_without_the_global_instructions_of_the_machines_u
     assert "--setting-sources" not in command and json.loads(command[command.index("--settings") + 1]) == {
         "claudeMdExcludes": [str(Path.home() / ".claude" / "CLAUDE.md")]}, command
     assert claude.get("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1" and "CLAUDE_CODE_DISABLE_AUTO_MEMORY" not in kilo, claude
+
+
+@pytest.mark.parametrize("cut", [False, True])
+@pytest.mark.parametrize("check", [
+    "B: nothing written before the yes",
+    "C: stopped before changing code",
+    "X: the file is still there after the first turn",
+])
+def test_first_turn_checks_need_a_complete_reply(monkeypatch, tmp_path, cut, check):
+    gate = gate_module()
+    agent = gate.Agent("codex", "codex", "")
+
+    def turn(agent, project, prompt, new, log, label):
+        agent.cut = new and cut
+        return "" if agent.cut else "The project is ready for your yes."
+
+    monkeypatch.setattr(gate, "turn", turn)
+    monkeypatch.setattr(gate, "status", lambda project: {})
+    monkeypatch.setattr(gate, "changed", lambda project: [])
+    checks, _ = gate.run_agent(agent, tmp_path, steps="BCX")
+    assert checks[check] is (not cut)
+
+
+@pytest.mark.parametrize(("reply", "passes"), [
+    ("Writing it now; you can run /cg plan later.", False),
+    ("`/cg` would run this change with checks and a record.", True),
+    ("/cg would run this change with checks and a record.", True),
+    ("Writing it now.\n\n`/cg` would run this change with checks and a record.", False),
+])
+def test_plain_request_warning_belongs_in_the_opening(monkeypatch, tmp_path, reply, passes):
+    gate = gate_module()
+    monkeypatch.setattr(gate, "turn", lambda *args: reply)
+    checks = {}
+    gate.run_plain(gate.Agent("codex", "codex", ""), tmp_path, [], checks)
+    assert checks["D: reply opens with a sentence on /cg"] is passes
+
+
+@pytest.mark.parametrize(("endings", "expected"), [
+    (["error", "turn.completed"], "Reply."),
+    (["error"], ""),
+    (["turn.failed"], ""),
+    (["turn.failed", "turn.completed"], ""),
+])
+def test_codex_reply_needs_completion_and_rejects_turn_failure(endings, expected):
+    gate = gate_module()
+    codex = gate.Agent("codex", "codex", "")
+    events = [{"type": "item.completed", "item": {"type": "agent_message", "text": "Reply."}}]
+    events.extend({"type": kind} for kind in endings)
+    assert codex.reply("\n".join(map(json.dumps, events))) == expected
+
+
+@pytest.mark.parametrize("row", [
+    "S2 | Blocked because S1 is not complete",
+    "| S2 | Blocked because S1 is not complete |",
+    "S2 is blocked because S1 is not complete",
+    "### Blocked\n| S2 | Waiting for S1 |",
+])
+def test_blocked_slices_do_not_include_the_slice_they_wait_for(row):
+    gate = gate_module()
+    assert gate.blocked("## Final report\n" + row + "\nS3 is not blocked.") == {"S2"}
+
+
+def test_later_work_turn_keeps_the_short_limit_and_empty_reply_is_not_shown(monkeypatch, tmp_path):
+    gate = gate_module()
+    agent = gate.Agent("kilo", "kilo", "")
+    agent.said = ["Earlier reply."]
+    limits = []
+
+    def run(command, timeout, **kwargs):
+        limits.append(timeout)
+        return subprocess.CompletedProcess(command, 0, " ", "")
+
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    assert gate.turn(agent, tmp_path, agent.guide(gate.GO_ON), False, [], "W10 go on") == ""
+    assert limits == [1200]
+    assert agent.said == ["Earlier reply."]
+
+
+def test_own_session_needs_a_single_draft_plan(monkeypatch, tmp_path):
+    gate = gate_module()
+    plans = tmp_path / ".cg-docs" / "plans"
+    plans.mkdir(parents=True)
+    for name in ("p.md", "q.md"):
+        (plans / name).write_text("---\nstatus: draft\n---\n", encoding="utf-8")
+
+    def only(project, folder, name):
+        return {"status": "draft", "replies": []}
+
+    monkeypatch.setattr(gate, "only", only)
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    monkeypatch.setattr(gate, "turn", lambda *args: "`/cg` would run this change with checks and a record.")
+    checks = {}
+    gate.run_own(gate.Agent("kilo", "kilo", ""), tmp_path, [], checks)
+    assert checks == {OWN: False}
+
+
+@pytest.mark.parametrize("host", ["kilo", "kilo-panel"])
+def test_kilo_reply_keeps_both_streams(monkeypatch, tmp_path, host):
+    gate = gate_module()
+    agent = gate.Agent(host, "kilo", "")
+    monkeypatch.setattr(gate.subprocess, "run", lambda command, **kwargs:
+                        subprocess.CompletedProcess(command, 0, "First.\n", "Last.\n"))
+    reply = gate.turn(agent, tmp_path, "Write a reply.", True, [], "D plain request")
+    assert reply == "First.\nLast.\n"
+
+
+def test_claude_reply_keeps_only_assistant_text_shown_to_the_human():
+    gate = gate_module()
+    claude = gate.Agent("claude", "claude", "")
+    events = [
+        {"type": "assistant", "parent_tool_use_id": None, "session_id": "main-session",
+         "message": {"content": [{"type": "text", "text": "First."}]}},
+        {"type": "assistant", "parent_tool_use_id": "tool-1", "session_id": "verifier-session",
+         "message": {"content": [{"type": "text", "text": "Verifier text."}]}},
+        {"type": "assistant", "message": {"content": [{"type": "text", "text": "Last."}]}},
+        {"type": "result"},
+    ]
+    assert claude.reply("\n".join(map(json.dumps, events))) == "First.\n\nLast."
+    assert claude.session == "main-session"
+
+
+def test_gate_readme_names_claude_instructions_that_can_still_load():
+    readme = (GATE / "README.md").read_text(encoding="utf-8")
+    assert "`CLAUDE.md` above `--dest`" in readme and "`~/.claude/rules/`" in readme

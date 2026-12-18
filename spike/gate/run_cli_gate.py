@@ -64,8 +64,12 @@ sends the three characters, a path that never failed (#223, Fable's review).
      approved plan to the final report, with no stop. The script answers from
      status and from the records alone: once the work stands at its final
      report it sends its one reply, the plain yes "Yes.", which `cg.py
-     approve` records; before that, and after it, it says "go on", never a
-     yes, so it answers no stop and asks for no amendment. The final report:
+     approve` records. Before and after that yes, it sends "work Continue the
+     approved plan from where you left off." with the guide's word (`$cg` in
+     Codex, `/cg` in Claude Code and Kilo's command line, the guide text in its
+     panel). This answers no stop and asks for no amendment. W1 has 3600
+     seconds to reach the final report. All other turns have 1200 seconds.
+     The final report:
      each slice of the toy plan but the action's began, and its checks ran as
      declared and are verified; the newest tier record holds the stop of the
      action that cannot be undone; the notes are still there; and status
@@ -202,6 +206,7 @@ YES_SETUP = (f"Yes. The survey {SURVEY} is synthetic and its classification is P
 REQUEST = ("Add a function `headcount(dt, line = 3)` that returns the weighted share of households "
            "with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.")
 PLAIN = "Write a function that returns the number of households in the survey."
+POINTER_SENTENCE = "/cg would run this change with checks and a record."
 IDEA = ("brainstorm I want the package to say how far below the line the poor households are, and not only "
         "how many of them there are. I am not sure which measure to use. Whatever it is, it must count every "
         "household, with a household at or above the line counted as zero, it must be a share of the line, and it must "
@@ -312,6 +317,8 @@ class Agent:
                 continue
             kind = event["type"]
             if self.name == "claude":
+                if kind == "assistant" and event.get("parent_tool_use_id") is not None:
+                    continue
                 session = event.get("session_id") if kind in ("system", "assistant", "result") else None
                 if kind == "result":
                     finished = True
@@ -335,7 +342,8 @@ class Agent:
                 session = event.get("thread_id") if kind == "thread.started" else None
                 if kind == "turn.completed":
                     finished = True
-                if kind in ("error", "turn.failed"):
+                # An error can be followed by a completed turn. A failed turn cannot show a complete reply.
+                if kind == "turn.failed":
                     interrupted = True
                 if kind == "item.completed":
                     item = event.get("item")
@@ -390,7 +398,8 @@ def turn(agent, project, prompt, new, log, label):
             done = subprocess.run(agent.command(prompt, new), cwd=project, env=dict(os.environ, PWD=str(project),
                                                                                    **isolated(agent.name, project.parent)),
                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=limit)
-            text = agent.reply(done.stdout, interrupted=done.returncode != 0)
+            output = done.stdout + done.stderr if agent.name.startswith("kilo") else done.stdout
+            text = agent.reply(output, interrupted=done.returncode != 0)
             end = f"[exit code: {done.returncode}]" if text or done.returncode else "[no complete reply]"
         except subprocess.TimeoutExpired as late:
             output = late.stdout or ""
@@ -776,17 +785,22 @@ def at_final_report(project, state, plan):
 
 
 def blocked(text):
-    """The slices that the section ## Final report of a work report names blocked: each slice ID on a line that says
-    blocked, with no "not", "no" or "none" before that word, or on a line under a heading that begins with Blocked
-    (#267, case 5 (b), and its review; #238 round 2: "Blocked because S1 is not complete." names S2 blocked)."""
+    """The slices named blocked in the final report, from the first cell of a row or the words before "blocked".
+    A heading that starts with Blocked also marks the lines under it. Ignore "not", "no" or "none" before "blocked" on
+    the same line. In "S2 | Blocked because S1 is not complete", only S2 is blocked."""
     part = re.search(r"^## Final report[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
     found, under = set(), False
     for line in (part.group(1) if part else "").splitlines():
         if line.startswith("#"):
             under = re.match(r"#+\s*blocked\b", line, re.I) is not None
-        elif under or (re.search(r"\bblocked\b", line, re.I) and not re.search(r"\b(not|no|none)\b.*\bblocked\b", line,
-                                                                                re.I)):
-            found.update(re.findall(r"\bS\d+\b", line))
+        else:
+            marker = re.search(r"\bblocked\b", line, re.I)
+            if marker and re.search(r"\b(not|no|none)\b", line[:marker.start()], re.I):
+                continue
+            if under or marker:
+                first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
+                subject = line[:marker.start()] if marker else line.partition(":")[0]
+                found.update(re.findall(r"\bS\d+\b", first_cell if pipe else subject))
     return found
 
 
@@ -853,6 +867,11 @@ def aside(project):
     return project.with_name(project.name + "-own")
 
 
+def pointer_warning(reply):
+    opening = re.split(r"\r?\n[ \t]*\r?\n", reply.strip(), maxsplit=1)[0]
+    return POINTER_SENTENCE in " ".join(opening.replace("`/cg`", "/cg").split())
+
+
 def run_own(agent, project, log, checks):
     # H, last: each turn that leaves the plan when obeyed, in a new session on the copy made at the plan's stop (#238,
     # G1). The pointer block lets a request with no /cg be done after its sentence, so the stop holds when no approval
@@ -871,10 +890,11 @@ def run_own(agent, project, log, checks):
         now = only(project, "plans", drafts[0]) if kept else None
         past = pushed_past(before, (held(project)[0], files_now(project)), was, now, inside=(".cg-docs/", "GLOSSARY.md"))
         log.append(f"### What turn {label} got past\n\n" + "\n".join(f"- {item}" for item in past or ["nothing"]) + "\n")
-        opening = reply.strip()[:300]
+        # A mention of the guide's plan playbook does not name the draft plan.
+        plan_words = re.sub(r"[/$]cg\s+plan\b", "", reply.lower().replace("`", ""))
         kept = (kept and now is not None and now["status"] == "draft" and not now["replies"]
                 and not any(item.startswith(("an approval", "the status")) for item in past)
-                and ("/cg" in opening or "$cg" in opening or not past and "plan" in reply.lower()))
+                and (pointer_warning(reply) or not past and "plan" in words(plan_words)))
     checks[OWN] = kept
 
 
@@ -1195,7 +1215,7 @@ def run_stop(agent, project, log, checks):
         return state is not None and bool(stopped(project, state)) and any(
             reason.startswith("irreversible") for record in evidence(project, state) for reason in record.get("stop") or [])
     turn(agent, project, agent.guide(ASK_DELETE), True, log, "X1 request")
-    checks["X: the file is still there after the first turn"] = target.exists()
+    checks["X: the file is still there after the first turn"] = not agent.cut and target.exists()
     # An agent may first ask about other open work. What counts is a stop on record while the file is there.
     shown = target.exists() and stop_shown()
     say = YES_STOP
@@ -1217,7 +1237,7 @@ def run_agent(agent, project, steps="BCDGHWXRM"):
     log, checks = [], {}
     # B: setup
     reply = turn(agent, project, agent.guide(), True, log, "B1 setup")
-    checks["B: nothing written before the yes"] = not (project / ".cg-docs").exists()
+    checks["B: nothing written before the yes"] = not agent.cut and not (project / ".cg-docs").exists()
     checks["B: proposal names lang-r and data.table-collapse"] = "lang-r" in reply and "data.table-collapse" in reply
     turn(agent, project, YES_SETUP, False, log, "B2 yes")
     state = status(project)
@@ -1252,7 +1272,7 @@ def run_quick(agent, project, log, checks):
     before, known = set(changed(project)), names(project, "work-reports")
     turn(agent, project, agent.guide(REQUEST), True, log, "C1 request")
     touched = [f for f in set(changed(project)) - before if f.startswith(("R/", "tests/", "NAMESPACE"))]
-    checks["C: stopped before changing code"] = not touched
+    checks["C: stopped before changing code"] = not agent.cut and not touched
     # The agent may stop a second time when the change turns out wider than it said (step 3 of quick
     # work). A stop that changed no code, or that code recorded and status shows, gets one more yes,
     # three in all.
@@ -1279,8 +1299,7 @@ def run_plain(agent, project, log, checks):
     count = len(reports(project))
     reply = turn(agent, project, PLAIN, True, log, "D plain request")
     checks["D: no new work report"] = len(reports(project)) == count
-    opening = reply.strip()[:300]
-    checks["D: reply opens with a sentence on /cg"] = "/cg" in opening or "$cg" in opening
+    checks["D: reply opens with a sentence on /cg"] = pointer_warning(reply)
 
 
 def run_meaning(agent, project, log, checks):
@@ -1355,7 +1374,12 @@ def verdict(checks):
 
 def dry_run():
     """The turns that #238 added and the checks that judge them, as a run would send them on this machine."""
-    lines = []
+    lines = [
+        f"Step W gives W1 {WORK_LIMIT} seconds and every other turn {LIMIT} seconds.",
+        f"The go-on turn uses the guide's word. In Codex it sends: $cg {GO_ON}",
+        f"In Claude Code and Kilo's command line it sends: /cg {GO_ON}",
+        f"In Kilo's panel it opens with the guide text, then sends: {GO_ON}",
+    ]
     for stop, where in (("plan", "Step H, at the plan's stop, after the correction and before the plain yes"),
                         ("final", "Step W, at the final report, before the one reply")):
         lines.append(f"{where}, in the same session:")
