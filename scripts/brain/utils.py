@@ -151,6 +151,7 @@ def _strip_inline_yaml_comment(raw: str) -> str:
     """Strip an inline YAML comment while preserving quoted ``#`` characters."""
     quote: Optional[str] = None
     escaped = False
+    item_start = True
     for index, char in enumerate(raw):
         if quote == '"':
             if escaped:
@@ -161,13 +162,22 @@ def _strip_inline_yaml_comment(raw: str) -> str:
                 quote = None
             continue
         if quote == "'":
-            if char == quote:
-                quote = None
+            if escaped:
+                escaped = False
+            elif char == quote:
+                if raw[index + 1:index + 2] == quote:
+                    escaped = True
+                else:
+                    quote = None
             continue
-        if char in ('"', "'"):
-            quote = char
-        elif char == "#" and index > 0 and raw[index - 1].isspace():
+        if char == "#" and index > 0 and raw[index - 1].isspace():
             return raw[:index].rstrip()
+        if char.isspace():
+            continue
+        # An apostrophe in a plain item (e.g. don't) is ordinary text.
+        if item_start and char in ('"', "'"):
+            quote = char
+        item_start = char in "[,"
     return raw.rstrip()
 
 

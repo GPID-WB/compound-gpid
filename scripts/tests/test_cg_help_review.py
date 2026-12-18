@@ -243,6 +243,17 @@ def test_commented_name_and_folded_description_keep_source_span(
     assert "\n".join(text.splitlines()[slice(*spans["description"])]) == "description: first\n  second"
 
 
+def test_plain_apostrophes_and_quoted_hashes_in_frontmatter_lists() -> None:
+    """Only a quote at the start of a list item can protect a literal hash."""
+    from brain.utils import parse_frontmatter
+
+    fields = parse_frontmatter(
+        "---\ntags: [don't, regression] # note\n"
+        "mixed: [don't, \"a # b\", 'can''t # d'] # trailing comment\n---\n")
+    assert fields["tags"] == ["don't", "regression"]
+    assert fields["mixed"] == ["don't", "a # b", "can't # d"]
+
+
 def test_deeply_nested_catalog_is_bounded_cli_error_without_traceback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture,
 ) -> None:
