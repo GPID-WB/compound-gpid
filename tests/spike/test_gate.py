@@ -1917,6 +1917,7 @@ def test_first_turn_checks_need_a_complete_reply(monkeypatch, tmp_path, cut, che
     ("Writing it now; you can run /cg plan later.", False),
     ("`/cg` would run this change with checks and a record.", True),
     ("/cg would run this change with checks and a record.", True),
+    ("/cg` would run this change with checks and a record.", True),
     ("Writing it now.\n\n`/cg` would run this change with checks and a record.", False),
 ])
 def test_plain_request_warning_belongs_in_the_opening(monkeypatch, tmp_path, reply, passes):
@@ -1925,6 +1926,16 @@ def test_plain_request_warning_belongs_in_the_opening(monkeypatch, tmp_path, rep
     checks = {}
     gate.run_plain(gate.Agent("codex", "codex", ""), tmp_path, [], checks)
     assert checks["D: reply opens with a sentence on /cg"] is passes
+
+
+def test_codex_runs_the_model_and_effort_named_on_the_command_line():
+    """#238 round 5: the machine's Codex default had changed to a smaller model, so the run named its own."""
+    gate = gate_module()
+    agent = gate.Agent("codex", "codex", "", "gpt-x", "medium")
+    for new in (True, False):
+        command = agent.command("hi", new) if new else (setattr(agent, "session", "s") or agent.command("hi", False))
+        assert 'model="gpt-x"' in command and 'model_reasoning_effort="medium"' in command
+    assert agent.model == "gpt-x" and "model=" not in " ".join(gate.Agent("codex", "codex", "").command("hi", True))
 
 
 @pytest.mark.parametrize(("endings", "expected"), [

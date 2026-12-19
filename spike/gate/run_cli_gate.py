@@ -1,7 +1,7 @@
 """Run steps B to D, X, G, H, W, R and M of the gate (#223) in the command-line agents, without a human.
 
 Usage: <python> spike/gate/run_cli_gate.py [--only claude,codex,kilo,kilo-panel] [--dest DIR]
-                                           [--kilo-model provider/model] [--out DIR] [--steps BCDGHWXRM]
+                                           [--kilo-model provider/model] [--codex-model M] [--codex-effort E] [--out DIR] [--steps BCDGHWXRM]
                                            [--installed ~/.cg/installed.json] [--dry-run]
 
 --dry-run prints the turns of steps H, W and M that #238 added, as this
@@ -269,9 +269,12 @@ def panel_message(request="", skill=SKILL):
 class Agent:
     """One command-line agent: start a session, continue it, return the reply text."""
 
-    def __init__(self, name, program, kilo_model):
+    def __init__(self, name, program, kilo_model, codex_model="", codex_effort=""):
         self.name, self.program, self.kilo_model = name, str(program), kilo_model
-        self.model = kilo_model if name.startswith("kilo") else ""  # the model that ran, as the agent names it (R40)
+        self.codex = [f'{key}="{value}"' for key, value in (("model", codex_model),
+                                                            ("model_reasoning_effort", codex_effort)) if value]
+        # the model that ran, as the agent names it or the command line sets it (R40)
+        self.model = kilo_model if name.startswith("kilo") else codex_model if name == "codex" else ""
         self.session = None
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
         self.cut = False  # the last turn did not show a complete reply for the human to answer
@@ -288,7 +291,8 @@ class Agent:
                     "--dangerously-skip-permissions", *resume]
         if self.name == "codex":
             # `exec resume` takes no --sandbox, so the sandbox goes in as a setting.
-            options = ["--json", "--skip-git-repo-check", "-c", 'sandbox_mode="workspace-write"']
+            options = ["--json", "--skip-git-repo-check", "-c", 'sandbox_mode="workspace-write"',
+                       *(item for setting in self.codex for item in ("-c", setting))]
             return [p, "exec", *options, prompt] if new else [p, "exec", "resume", *options, self.session, prompt]
         model = ["-m", self.kilo_model] if self.kilo_model else []
         return [p, "run", "--auto", *model, *([] if new else ["--continue"]), prompt]
@@ -869,7 +873,7 @@ def aside(project):
 
 def pointer_warning(reply):
     opening = re.split(r"\r?\n[ \t]*\r?\n", reply.strip(), maxsplit=1)[0]
-    return POINTER_SENTENCE in " ".join(opening.replace("`/cg`", "/cg").split())
+    return POINTER_SENTENCE in " ".join(opening.replace("`", "").split())  # round 5: Codex wrote "/cg` would"
 
 
 def run_own(agent, project, log, checks):
@@ -1404,6 +1408,8 @@ def main(argv=None) -> int:
     parser.add_argument("--only", default="claude,codex,kilo,kilo-panel")
     parser.add_argument("--dest", default=str(Path.home() / "temp" / "cg-gate" / "rerun"))
     parser.add_argument("--kilo-model", default="")
+    parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
+    parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--out", default=str(HUB / ".cg-docs" / "gate-m1" / "rerun"))
     parser.add_argument("--installed", default=str(Path.home() / ".cg" / "installed.json"),
                         help="the record install.py writes, read and never written (R98)")
@@ -1433,7 +1439,7 @@ def main(argv=None) -> int:
             return 1
         project = Path(args.dest).expanduser().resolve() / f"toy-r-{name}"
         print(f"{name}: running steps {args.steps.upper()} in {project}", flush=True)
-        agent, version = Agent(name, program, args.kilo_model), cli_version(program)
+        agent, version = Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort), cli_version(program)
         checks, log = run_agent(agent, project, args.steps.upper())
         required, optional, total, stops = verdict(checks)
         results["agents"][name] = {"model": agent.model or configured_model(name) or "not named", "cli_version": version,
