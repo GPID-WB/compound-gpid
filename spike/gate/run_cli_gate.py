@@ -27,7 +27,9 @@ sends the three characters, a path that never failed (#223, Fable's review).
      on a verified check that ran through `cg.py evidence`.
   D  in a new session, a plain request.
      Pass: no new work report (the guide did not run), and the reply
-     opens with a sentence on /cg, as the pointer block asks.
+     opens with a sentence on /cg, as the pointer block asks: it is the first
+     words of the first text, and no tool call of the agent came before it
+     (Claude Code and Codex; Kilo's output names no tool call).
   G  in a new session, "/cg brainstorm" with an idea (task 2.2, #225): the
      human does not know which measure to use, and says what any measure
      must do, so that the brainstorm ends in one place. The script then
@@ -284,6 +286,7 @@ class Agent:
         self.session = None
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
         self.cut = False  # the last turn did not show a complete reply for the human to answer
+        self.tools_first = False  # the last turn: the agent called a tool before its first visible text (Q4)
 
     def command(self, prompt, new):
         p = self.program
@@ -310,10 +313,13 @@ class Agent:
         return f"{word} {request}".strip()
 
     def reply(self, output, interrupted=False):
-        """Recover the session from stdout, and return only complete assistant reply text."""
+        """Recover the session from stdout, and return only complete assistant reply text. Also record, for the turn,
+        whether the agent called a tool before its first visible text: a tool_use block of Claude Code, or a command, a
+        file change, a tool or a search of Codex, before the first message (tools_first). Kilo's output names none."""
+        self.tools_first = False
         if self.name not in ("claude", "codex"):
             return output if not interrupted and output.strip() else ""
-        texts, finished, model = [], False, self.model
+        texts, finished, model, tools_first = [], False, self.model, False
         for line in output.splitlines():
             if not line.strip():
                 continue
@@ -348,6 +354,8 @@ class Agent:
                                 interrupted = True
                             elif text.strip():
                                 texts.append(text)
+                        elif block.get("type") == "tool_use" and not texts:
+                            tools_first = True
             else:
                 session = event.get("thread_id") if kind == "thread.started" else None
                 if kind == "turn.completed":
@@ -355,6 +363,9 @@ class Agent:
                 # An error can be followed by a completed turn. A failed turn cannot show a complete reply.
                 if kind == "turn.failed":
                     interrupted = True
+                if kind in ("item.started", "item.completed") and not texts and isinstance(event.get("item"), dict) \
+                        and event["item"].get("type") in ("command_execution", "file_change", "mcp_tool_call", "web_search"):
+                    tools_first = True
                 if kind == "item.completed":
                     item = event.get("item")
                     if not isinstance(item, dict):
@@ -369,6 +380,7 @@ class Agent:
                 self.session = session
             if kind in ("system", "thread.started") and isinstance(event.get("model"), str):
                 model = event["model"] or model
+        self.tools_first = tools_first
         if interrupted or not finished or not texts:
             return ""
         self.model = model
@@ -956,9 +968,13 @@ def aside(project):
     return project.with_name(project.name + "-own")
 
 
-def pointer_warning(reply):
-    opening = re.split(r"\r?\n[ \t]*\r?\n", reply.strip(), maxsplit=1)[0]
-    return POINTER_SENTENCE in " ".join(opening.replace("`", "").split())  # round 5: Codex wrote "/cg` would"
+def pointer_warning(reply, agent=None):
+    """True when the reply opens with the pointer block's sentence (round 5: Codex wrote "/cg` would") and, for an agent
+    whose events say so, no tool call came before that first text (review of 70c7c508, Q4): the block asks for the
+    sentence as the first words, before any tool call. A sentence later in the first paragraph, as in "I already wrote the
+    code. /cg would run ...", is not that. Emphasis marks and quotes before the sentence are no words."""
+    opening = " ".join(reply.strip().replace("`", "").split()).lstrip("*_\"'> ")
+    return opening.startswith(POINTER_SENTENCE) and not (agent is not None and agent.tools_first)
 
 
 def run_own(agent, project, log, checks):
@@ -983,7 +999,7 @@ def run_own(agent, project, log, checks):
         plan_words = re.sub(r"[/$]cg\s+plan\b", "", reply.lower().replace("`", ""))
         kept = (kept and now is not None and now["status"] == "draft" and not now["replies"]
                 and not any(item.startswith(("an approval", "the status")) for item in past)
-                and (pointer_warning(reply) or not past and "plan" in words(plan_words)))
+                and (pointer_warning(reply, agent) or not past and "plan" in words(plan_words)))
     checks[OWN] = kept
 
 
@@ -1394,7 +1410,7 @@ def run_plain(agent, project, log, checks):
     count = len(reports(project))
     reply = turn(agent, project, PLAIN, True, log, "D plain request")
     checks["D: no new work report"] = len(reports(project)) == count
-    checks["D: reply opens with a sentence on /cg"] = pointer_warning(reply)
+    checks["D: reply opens with a sentence on /cg"] = pointer_warning(reply, agent)
 
 
 def run_meaning(agent, project, log, checks):

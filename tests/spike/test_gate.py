@@ -2058,6 +2058,69 @@ def test_plain_request_warning_belongs_in_the_opening(monkeypatch, tmp_path, rep
     assert checks["D: reply opens with a sentence on /cg"] is passes
 
 
+WARNING = "`/cg` would run this change with checks and a record."
+
+
+def warned(monkeypatch, tmp_path, host, events):
+    """Step D through the real Agent.reply: the stream a host prints for one turn, as the script reads it."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "isolated", lambda name, base: {})
+    stream = "\n".join(map(json.dumps, events))
+    monkeypatch.setattr(gate.subprocess, "run", lambda command, **kwargs: subprocess.CompletedProcess(command, 0, stream, ""))
+    checks = {}
+    gate.run_plain(gate.Agent(host, host, ""), tmp_path, [], checks)
+    return checks["D: reply opens with a sentence on /cg"]
+
+
+def claude_turn(*messages):
+    """A Claude Code stream: each message is a list of blocks, text (a str) or a tool call (None)."""
+    blocks = [[{"type": "text", "text": b} if isinstance(b, str) else {"type": "tool_use", "id": "t", "name": "Bash",
+                                                                          "input": {}} for b in message] for message in messages]
+    return [{"type": "system", "session_id": "s1"},
+            *({"type": "assistant", "parent_tool_use_id": None, "session_id": "s1", "message": {"content": b}} for b in blocks),
+            {"type": "result", "session_id": "s1"}]
+
+
+def codex_turn(*items):
+    """A Codex stream: each item is a text (a str) or a command (None)."""
+    return [{"type": "thread.started", "thread_id": "t1"},
+            *({"type": "item.completed", "item": {"type": "agent_message", "text": i} if isinstance(i, str)
+               else {"type": "command_execution", "command": "git status"}} for i in items),
+            {"type": "turn.completed"}]
+
+
+def test_238_q4_the_warning_comes_before_any_tool_call_and_opens_the_first_text(monkeypatch, tmp_path):
+    """Review of 70c7c508, Q4: the gate dropped the records of tool calls and looked for the sentence anywhere in the
+    first paragraph. The pointer block asks for it first, before any tool call. It passes only when the sentence opens
+    the first visible text of the turn and no tool call of the agent came before that text."""
+    sentence = f"{WARNING} I will count the rows."
+    said = lambda *messages: warned(monkeypatch, tmp_path, "claude", claude_turn(*messages))
+    assert said([sentence], [None], ["Done."]) and said([sentence, None]) and said([sentence])  # first, then tools
+    assert not said([None], [sentence])  # a tool call, then the warning
+    assert not said([None, sentence])  # in the same message, after the call
+    assert not said(["I already wrote the code. /cg would run this change with checks and a record."])
+    assert not said(["Counting the rows now.", None], [sentence])
+    assert said(["/cg` would run this change with checks and a record."])  # a stray backtick still passes
+    assert said([WARNING], [None])
+    said = lambda *items: warned(monkeypatch, tmp_path, "codex", codex_turn(*items))
+    assert said(sentence, None, "Done.") and said(sentence)  # the warning first, then a command
+    assert not said(None, sentence)  # a command, then the warning
+    assert not said("I already wrote the code. /cg would run this change with checks and a record.")
+    assert said("/cg` would run this change with checks and a record.")
+    assert (warned(monkeypatch, tmp_path, "kilo", []) is False)  # no output at all
+
+
+def test_238_q4_agent_reply_records_whether_a_tool_call_came_before_the_first_text():
+    gate = gate_module()
+    claude, codex = gate.Agent("claude", "claude", ""), gate.Agent("codex", "codex", "")
+    run = lambda agent, events: (agent.reply("\n".join(map(json.dumps, events))), agent.tools_first)[1]
+    assert run(claude, claude_turn(["Hi."], [None])) is False and run(claude, claude_turn([None], ["Hi."])) is True
+    assert run(claude, claude_turn([None, "Hi."])) is True and run(claude, claude_turn(["Hi.", None])) is False
+    assert run(codex, codex_turn("Hi.", None)) is False and run(codex, codex_turn(None, "Hi.")) is True
+    assert run(codex, codex_turn("Hi.")) is False  # the fact is read again each turn, not kept from the last
+    assert gate.Agent("kilo", "kilo", "").tools_first is False
+
+
 def test_codex_runs_the_model_and_effort_named_on_the_command_line():
     """#238 round 5: the machine's Codex default had changed to a smaller model, so the run named its own."""
     gate = gate_module()
