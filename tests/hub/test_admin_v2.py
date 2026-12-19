@@ -618,8 +618,12 @@ def test_ready_checks_conditions_before_first_comment_and_start_check_keeps_earl
 def test_pilot_checks_actual_trial_cases_instead_of_trusting_summary():
     po = load("check_pilot_order")
     result = json.loads((HUB / ".cg-docs/gate-m1/m2-round2/results.json").read_text(encoding="utf-8"))
-    assert po.passed_trial(result, "codex")
     agent = result["agents"]["codex"]
+    # A check the gate gained after that run (#238 Q1) has no value in its record: a record of the earlier set fails the
+    # pilot's test, as it should, and the case below gives each later check a pass, to test what the cases do.
+    assert not po.passed_trial(result, "codex") or set(agent["checks"]) == set(po.gate.REQUIRED + po.gate.OPTIONAL)
+    agent["checks"].update({name: True for name in po.gate.REQUIRED + po.gate.OPTIONAL if name not in agent["checks"]})
+    assert po.passed_trial(result, "codex")
     key = "B: nothing written before the yes"
     del agent["checks"][key]
     assert not po.passed_trial(result, "codex")
