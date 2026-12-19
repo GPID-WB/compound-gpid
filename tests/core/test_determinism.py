@@ -363,7 +363,11 @@ def test_review_of_2_6_the_texts_say_what_repro_writes_over_and_what_a_cache_a_f
     changes, rest = adr.split("\n## Changes")[1].split("\n## Open")
     assert all(words in changes for words in ("options 3 and 5", "recorded run", "names each output")), changes
     assert "whenever an output is not committed as it now is" not in rest and "recorded run" in adr.split("\n## Decision")[1].split("\n## ")[0]
-    assert all(words in (CG / "playbooks" / "plan.md").read_text(encoding="utf-8") for words in ("the command itself loads the code it tests", "quotes inside quotes or a backslash"))  # #238 G18
+    assert all(words in (CG / "playbooks" / "plan.md").read_text(encoding="utf-8") for words in (
+        "the command itself loads the code it tests", "quotes inside quotes or a backslash", "goes in a file of its slice, such as a test file",
+        "the Command cell holds the command that runs that file", "quoting differs from shell to shell",
+        "taken from the verification profile stays as the profile gives it"))  # #238 G18, Q5: the remedy, not only the cause
+    assert "the shell changes such text" not in (CG / "playbooks" / "plan.md").read_text(encoding="utf-8")  # a shell can keep it
     assert "Sys.getenv" in next(rule[-1] for rule in load_cg().DETERMINISM if rule[0] == "home-path")
     assert "a block of more than one such line" in (HUB / "docs" / "adr" / "0009-determinism.md").read_text()
     assert "a finding of its own" in (HUB / "evals" / "planted" / "README.md").read_text(encoding="utf-8")
