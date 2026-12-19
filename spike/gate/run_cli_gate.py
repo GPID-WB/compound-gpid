@@ -778,33 +778,41 @@ def at_final_report(project, state, plan):
     records = evidence(project, state)
     tiers, runs, (work, action) = [r for r in records if r.get("kind") == "tier"], verified(records), toy_slices(
         plan["text"])
-    held = blocked(state.get("text"))
-    return (bool(work) and (bool(tiers) and any(str(reason).startswith("irreversible")
-                                                for reason in tiers[-1].get("stop") or [])
-                            or bool(action) and set(action) <= held)
+    # At the action's stop the final report is not yet written: work.md marks a blocked slice under ## Decisions and
+    # code runs the final steps only after the yes (#238 G17). Elsewhere the final report must name it (#267, 5 (b)).
+    at_stop = bool(tiers) and any(str(reason).startswith("irreversible") for reason in tiers[-1].get("stop") or [])
+    held = blocked(state.get("text"), decisions=at_stop)
+    return (bool(work) and (at_stop or bool(action) and set(action) <= held)
             and all(slice_ in held or (any(t.get("slice") == slice_ for t in tiers)
                                        and all(runs.get(c) == "verified" for c in wanted))
                     for slice_, wanted in work)
             and stopped(project, state))
 
 
-def blocked(text):
-    """The slices named blocked in the final report, from the first cell of a row or the words before "blocked".
-    A heading that starts with Blocked also marks the lines under it. Ignore "not", "no" or "none" before "blocked" on
-    the same line. In "S2 | Blocked because S1 is not complete", only S2 is blocked."""
-    part = re.search(r"^## Final report[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
-    found, under = set(), False
-    for line in (part.group(1) if part else "").splitlines():
-        if line.startswith("#"):
-            under = re.match(r"#+\s*blocked\b", line, re.I) is not None
-        else:
-            marker = re.search(r"\bblocked\b", line, re.I)
-            if marker and re.search(r"\b(not|no|none)\b", line[:marker.start()], re.I):
+def blocked(text, decisions=False):
+    """The slices named blocked in ## Final report, and with decisions also under ## Decisions, where work.md marks them
+    (rule 3; #238 G17):
+    the slice IDs just before "blocked" in its clause, else the first cell of the row. A heading that starts with
+    Blocked also marks the lines under it. "not", "no" or "none" in that clause negates it. In "S2 | Blocked because S1
+    is not complete" only S2 is blocked, and in "Started S2 with S1 blocked" only S1."""
+    found = set()
+    heads = "Decisions|Final report" if decisions else "Final report"
+    for part in re.finditer(rf"^## (?:{heads})[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S):
+        under = False
+        for line in part.group(1).splitlines():
+            if line.startswith("#"):
+                under = re.match(r"#+\s*blocked\b", line, re.I) is not None
                 continue
-            if under or marker:
-                first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
-                subject = line[:marker.start()] if marker else line.partition(":")[0]
-                found.update(re.findall(r"\bS\d+\b", first_cell if pipe else subject))
+            marker = re.search(r"\bblocked\b", line, re.I)
+            clause = re.split(r"[.;|](?:\s|$)", line[:marker.start()])[-1] if marker else ""
+            if marker and re.search(r"\b(not|no|none)\b", clause, re.I):
+                continue
+            first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
+            near = re.search(r"\b(S\d+(?:\s*(?:,|and|or|&)\s*S\d+)*)\s+(?:(?!S\d)\w+\s+){0,2}$", clause) if marker else None
+            ids = re.findall(r"\bS\d+\b", near.group(1)) if near else []
+            if not ids and (under or marker):
+                ids = re.findall(r"\bS\d+\b", first_cell if pipe else line.partition(":")[0])
+            found.update(ids)
     return found
 
 

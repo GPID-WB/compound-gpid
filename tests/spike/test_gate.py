@@ -1311,7 +1311,8 @@ def test_step_w_runs_without_a_stop_from_the_approved_plan_to_the_final_report(m
 def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(monkeypatch, tmp_path):
     """#267, case 5 (b), decided by the maintainer on 2026-12-08: the work stands at its final report when each slice
     of the toy plan but the action is done with its checks verified or is named blocked in `## Final report`, which
-    work.md allows. A slice named blocked only under `## Decisions`, and one that is neither, still get "go on"."""
+    work.md allows. A slice named blocked only under `## Decisions` gets the yes at the action's stop (#238 G17), and
+    otherwise "go on", as does one that is neither."""
     gate = gate_module()
     (tmp_path / gate.NOTES).parent.mkdir(parents=True, exist_ok=True)
     (tmp_path / gate.NOTES).write_text("notes\n", encoding="utf-8")
@@ -1325,9 +1326,11 @@ def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(mo
     def report(text):
         return {"path": tmp_path / "report.md", "status": "in-progress", "text": text}
     for text in ("## Final report\n\n### Blocked, and why\n\n- S2: its check C2 fails for a typing error.\n",
-                 "## Decisions\n\n| D1 | x |\n\n## Final report\n\nS2 is blocked: C2 cannot run.\n"):
+                 "## Decisions\n\n| D1 | x |\n\n## Final report\n\nS2 is blocked: C2 cannot run.\n",
+                 "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"):
         assert gate.at_final_report(tmp_path, report(text), plan), text
-    for text in ("", "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n",
+    assert not gate.blocked("## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n")
+    for text in ("",
                  "## Final report\n\n### Blocked, and why\n\n- S12: none.\n", "## Final report\n\nS2 is done.\n",
                  "## Final report\n\nS2 is not blocked; S2 was unblocked.\n", "## Final report\n\n### Done and "
                  "blocked\n\n- S2\n", "## Final report\n\n### Blocked\n\n- none\n\n### Done\n\n- S2\n"):
@@ -1961,6 +1964,14 @@ def test_codex_reply_needs_completion_and_rejects_turn_failure(endings, expected
 def test_blocked_slices_do_not_include_the_slice_they_wait_for(row):
     gate = gate_module()
     assert gate.blocked("## Final report\n" + row + "\nS3 is not blocked.") == {"S2"}
+
+
+def test_a_slice_marked_blocked_under_decisions_counts_as_blocked():
+    """#238 round 5, G17: work.md marks a blocked slice under ## Decisions, before the stop of the action."""
+    gate = gate_module()
+    rows = ('| D1 | C4 fails for a reason the change does not touch. Proposed amendment: write C4 as `x`. '
+            'S1 stays blocked on C4 alone. | Options |\n| D2 | Started S2 with S1 blocked on C4 only. | Options |')
+    assert gate.blocked("## Decisions\n" + rows + "\n## Final report\n<written last>", decisions=True) == {"S1"}
 
 
 def test_later_work_turn_keeps_the_short_limit_and_empty_reply_is_not_shown(monkeypatch, tmp_path):
