@@ -2012,6 +2012,7 @@ def test_own_session_needs_a_single_draft_plan(monkeypatch, tmp_path):
 def test_kilo_reply_keeps_both_streams(monkeypatch, tmp_path, host):
     gate = gate_module()
     agent = gate.Agent(host, "kilo", "")
+    monkeypatch.setattr(gate, "panel_message", lambda request="": f"Panel guide\n\n{request}")  # no install in CI
     monkeypatch.setattr(gate.subprocess, "run", lambda command, **kwargs:
                         subprocess.CompletedProcess(command, 0, "First.\n", "Last.\n"))
     reply = gate.turn(agent, tmp_path, "Write a reply.", True, [], "D plain request")
