@@ -2050,6 +2050,20 @@ def test_238_q3_only_the_notes_action_tier_leaves_the_code_steps_current(later):
                       CODE_REPORT, action=()) == [False] * 4  # a plan that names no action exempts nothing
 
 
+def test_238_q3_step_w_passes_the_action_slices_of_the_plan_to_the_four_code_steps(monkeypatch, tmp_path):
+    """Review of 70c7c508, Q3, at the caller: with the action declared after the review the four steps pass, and with a
+    later tier record of an ordinary slice that stops for an irreversible action they do not."""
+    gate = gate_module()
+    four = ["W: code ran its part of P3 on the work (cg.py repro)",
+            "W: the verifier of P4 reran every check of the plan (cg.py evidence --rerun)",
+            "W: code measured the change for P6 (cg.py scope)",
+            "W: code held the plan and the work report to the project for P1 and P7 (cg.py claims)"]
+    _, checks = run_toy_work(monkeypatch, tmp_path, gate, [["S1", "S2", "finish", "final", "report"], ["record", "delete"]])
+    assert [checks[name] for name in four] == [True] * 4
+    _, checks = run_toy_work(monkeypatch, tmp_path, gate, [["S1", "S2", "finish", "early", "report"], ["record", "delete"]])
+    assert [checks[name] for name in four] == [False] * 4
+
+
 @pytest.mark.parametrize("host", ["kilo", "kilo-panel"])
 def test_kilo_reply_keeps_both_streams(monkeypatch, tmp_path, host):
     gate = gate_module()
