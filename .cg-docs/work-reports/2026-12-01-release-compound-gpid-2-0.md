@@ -1647,3 +1647,12 @@ Round 5 ran from the install of `89ba1ae7`. On Claude Code (Opus 5.5) the turn o
 | D453 | ★ The trial runs Codex on `gpt-6.3-astra` at medium effort through new `--codex-model` and `--codex-effort` options, and leaves the machine's Codex default alone | Codex's pass of round 2 was on Astra. The maintainer may have set the smaller default on purpose. Luna's run is kept as `m2-round5/codex-luna`, a limit of that model as D435 is for Kilo | Run without the options |
 | D454 | The warning check ignores all backticks | Codex wrote the sentence with one stray backtick. The words, not the marks, carry the warning | Restore the paired replacement |
 | D455 | Leave C4's shell quoting to the plan verifiers and #287 | The guide handled the broken check as it should: it blocked the slice and went on. Catching such a check at the plan stage is the contract lens's open point in #287 | None needed |
+
+### 2026-12-18 · #238 part 2, round 6, and the rule for a check's quoting
+
+Codex on `gpt-6.3-astra` at medium effort, from the install of `a21f3e8a`, failed no required check and 1 of 24 optional (`m2-round5/codex-astra/`). Claude Code's round 6, from `3d475e71`, reached the action's stop and the script sent its one yes (G17 fixed). But its plan again wrote a check of the help page as `Rscript -e` with `"\\alias"` in the shell's double quotes, and this time the deletion slice came after the blocked slice. So the guide rightly did not delete the file after the yes, and one required check failed, with 6 of 24 optional (G18). It is the same kind of fault as Kilo's G7: the agent's own plan declares a check that cannot pass.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D456 | ★ Rule 1 of a check in `plan.md`: a command that needs quotes inside quotes or a backslash goes in a file of its slice that the command runs, such as a test file | Two of three Claude Code runs since round 4 wrote such a check, and the shell broke it, so the slice could never finish. G7's sentence in the contract lens did not catch it. One sentence where the author writes the check is the least complicated place. The test that holds rule 1 holds it too, with no new line | Remove the sentence and its words in the test |
+| D457 | Count G18 as a real failure, not a fault of the script, as D419 did for Kilo, and run round 7 on Claude Code and on Codex with Astra from the new text | The guide behaved safely, but the plan's check could not pass. The new rule changes text both hosts read | None needed |
