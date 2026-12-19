@@ -1367,6 +1367,66 @@ def test_238_m2_g8_a_final_report_that_names_the_action_blocked_gets_the_one_yes
     assert not gate.at_final_report(tmp_path, report(blocked), plan)
 
 
+ACTION_STOP = ["irreversible: it does an action that cannot be undone"]
+
+
+def final_report_with(monkeypatch, tmp_path, gate, records, text):
+    """at_final_report on the toy plan, with these records of the work report, this text of it, and status showing a
+    wait (a stop of the human's, or a review that waits: the helper cannot tell them apart, as `stopped` does not)."""
+    (tmp_path / gate.NOTES).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / gate.NOTES).write_text("notes\n", encoding="utf-8")
+    monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
+    monkeypatch.setattr(gate, "stopped", lambda project, state: True)
+    return gate.at_final_report(tmp_path, {"path": tmp_path / "report.md", "status": "in-progress", "text": text},
+                                {"text": toy_plan(gate)})
+
+
+S1_DONE = [{"kind": "tier", "slice": "S1", "stop": []}, {"kind": "check", "check": "C1", "label": "declared",
+                                                         "verdict": "verified"}]
+
+
+def test_238_q2_only_the_tier_of_an_action_slice_is_the_stop_of_the_action(monkeypatch, tmp_path):
+    """Review of 70c7c508, Q2: a Decisions row that names a slice blocked counts only at the stop of the action of the
+    toy plan. An ordinary slice that stops for an irreversible action, and an older tier of the action followed by the
+    tier of another slice, are not that stop: the work is not at its final report, and the yes is not due."""
+    gate = gate_module()
+    row = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}], row)
+    # S2, an ordinary slice, stops for an irreversible action of its own.
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S2",
+                                                                          "stop": ACTION_STOP}], row)
+    # An older tier of the action, then the tier of S2 again, and the review that waits (a generic status line).
+    old = S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}, {"kind": "tier", "slice": "S2", "stop": []}]
+    assert not final_report_with(monkeypatch, tmp_path, gate, old, row)
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": []}], row)
+
+
+@pytest.mark.parametrize("sentence", [
+    "If S2 is blocked, revisit C2.", "When S2 is blocked we revisit C2.", "Unless S2 is blocked, C2 stands.",
+    "Once S2 is blocked, the plan changes.", "| D1 | S2 is verified; if S2 is blocked, revisit C2. |"])
+def test_238_q2_a_conditional_decision_blocks_no_slice(monkeypatch, tmp_path, sentence):
+    gate = gate_module()
+    text = f"## Decisions\n\n| D1 | {sentence} |\n\n## Final report\n\nThe one question.\n"
+    assert gate.blocked(text, decisions=True) == set(), sentence
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}],
+                                 text)
+    assert gate.blocked("## Decisions\n\n| D1 | S2 is blocked on C2 |\n", decisions=True) == {"S2"}  # not conditional
+
+
+@pytest.mark.parametrize("later", ["S2 is no longer blocked.", "| D2 | S2 was unblocked after C2 ran |", "S2 is unblocked."])
+def test_238_q2_a_later_line_that_clears_the_block_ends_it(monkeypatch, tmp_path, later):
+    gate = gate_module()
+    block = "| D1 | S2 is blocked on C2 |"
+    cleared = f"## Decisions\n\n{block}\n{later}\n\n## Final report\n\nThe one question.\n"
+    assert gate.blocked(cleared, decisions=True) == set(), later
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}],
+                                 cleared)
+    # Lines are read in order: a block that follows the clearing stands, and another slice's clearing clears nothing.
+    assert gate.blocked(f"## Decisions\n\n{later}\n{block}\n", decisions=True) == {"S2"}
+    assert gate.blocked(f"## Decisions\n\n{block}\nS1 is no longer blocked.\n", decisions=True) == {"S2"}
+    assert gate.blocked("## Final report\n\n### Blocked\n\n- S2: C2 fails.\n- S2: unblocked.\n") == set()
+
+
 def test_step_w_runs_without_a_stop_and_the_action_waits_for_the_recorded_plain_yes(monkeypatch, tmp_path):
     """R87 (#267, C111): the action that cannot be undone is done only after the recorded plain yes, and is done after
     it. A run that did it before the final report, one that did it on a reply `approve` did not record, and one that

@@ -796,7 +796,11 @@ def at_final_report(project, state, plan):
         plan["text"])
     # At the action's stop the final report is not yet written: work.md marks a blocked slice under ## Decisions and
     # code runs the final steps only after the yes (#238 G17). Elsewhere the final report must name it (#267, 5 (b)).
-    at_stop = bool(tiers) and any(str(reason).startswith("irreversible") for reason in tiers[-1].get("stop") or [])
+    # The stop is the newest tier record, and it is the tier of an action slice of the toy plan with an irreversible stop:
+    # an ordinary slice that stops, and an older tier of the action followed by another slice's, are not it (review of
+    # 70c7c508, Q2).
+    at_stop = bool(tiers) and tiers[-1].get("slice") in action and any(
+        str(reason).startswith("irreversible") for reason in tiers[-1].get("stop") or [])
     held = blocked(state.get("text"), decisions=at_stop)
     return (bool(work) and (at_stop or bool(action) and set(action) <= held)
             and all(slice_ in held or (any(t.get("slice") == slice_ for t in tiers)
@@ -809,8 +813,10 @@ def blocked(text, decisions=False):
     """The slices named blocked in ## Final report, and with decisions also under ## Decisions, where work.md marks them
     (rule 3; #238 G17):
     the slice IDs just before "blocked" in its clause, else the first cell of the row. A heading that starts with
-    Blocked also marks the lines under it. "not", "no" or "none" in that clause negates it. In "S2 | Blocked because S1
-    is not complete" only S2 is blocked, and in "Started S2 with S1 blocked" only S1."""
+    Blocked also marks the lines under it. "not", "no" or "none" in that clause negates it, and so does a condition,
+    "if", "when", "unless" or "once", before the word: "If S2 is blocked, revisit C2" blocks nothing (review of 70c7c508,
+    Q2). Lines are read in order, and a line that names a slice "unblocked" or "no longer blocked" ends its block. In
+    "S2 | Blocked because S1 is not complete" only S2 is blocked, and in "Started S2 with S1 blocked" only S1."""
     found = set()
     heads = "Decisions|Final report" if decisions else "Final report"
     for part in re.finditer(rf"^## (?:{heads})[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S):
@@ -820,8 +826,12 @@ def blocked(text, decisions=False):
                 under = re.match(r"#+\s*blocked\b", line, re.I) is not None
                 continue
             marker = re.search(r"\bblocked\b", line, re.I)
+            if re.search(r"\bunblocked\b|\bno longer blocked\b", line, re.I):
+                found.difference_update(re.findall(r"\bS\d+\b", line))
+                if not marker:  # "S2 | unblocked" under a Blocked heading ends the block and starts none
+                    continue
             clause = re.split(r"[.;|](?:\s|$)", line[:marker.start()])[-1] if marker else ""
-            if marker and re.search(r"\b(not|no|none)\b", clause, re.I):
+            if marker and re.search(r"\b(not|no|none|if|when|unless|once)\b", clause, re.I):
                 continue
             first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
             near = re.search(r"\b(S\d+(?:\s*(?:,|and|or|&)\s*S\d+)*)\s+(?:(?!S\d)\w+\s+){0,2}$", clause) if marker else None
