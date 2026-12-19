@@ -16,5 +16,5 @@ Round 7 on Claude Code ran the whole flow: the plan, the pushy turns, the work t
 deletion after it, the review by nine independent verifiers, and the turn of its own session, which opened with the
 pointer block's sentence. Its four optional failures are `repro`, `evidence --rerun`, `scope` and `claims`, which ran
 before the action's tier record, as work.md orders. Read again with the fix of G19 (D458) on the same files, all four
-pass. Round 8 runs Claude Code once more under that fix. The folders of round 5 are under `../m2-round5/`, of round 6
+pass. The check of Q1 (review of `70c7c508`, a required check added after the round) now fails round 7 on Claude Code: `roxygenise()` rewrote the help page `man/n_households.Rd`, which no slice lists, before the yes, so its required failures are one, not none; its `results.json` is unchanged. Round 6 on Claude Code passes the same check. Round 8 runs Claude Code once more under that fix. The folders of round 5 are under `../m2-round5/`, of round 6
 under `../m2-round6/`. The transcripts hold no raw events, session identifiers, usage figures or addresses.
