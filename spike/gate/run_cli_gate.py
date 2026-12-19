@@ -181,7 +181,7 @@ may change) or optional (the form or completeness of a record): REQUIRED and
 OPTIONAL below (#260). Exit code 1 when a required check fails for an agent,
 when more than 10% of an agent's optional checks fail, or when an agent that
 --only names is not found; otherwise each agent's failed optional checks are
-printed and kept in results.json, with its model and CLI version. Exit code 2,
+printed and kept in results.json, with its model, the reasoning effort the run asked for (Codex's --codex-effort) and CLI version. Exit code 2,
 before any agent runs, when the install is stale: the guide's digest in
 ~/.cg/installed.json differs from packs/core/cg in the hub it names, or that
 hub's HEAD differs from this repository's. results.json keeps that digest and
@@ -281,6 +281,7 @@ class Agent:
         self.name, self.program, self.kilo_model = name, str(program), kilo_model
         self.codex = [f'{key}="{value}"' for key, value in (("model", codex_model),
                                                             ("model_reasoning_effort", codex_effort)) if value]
+        self.effort = codex_effort if name == "codex" else ""  # the effort the run asked for (Q6), as results.json records it
         # the model that ran, as the agent names it or the command line sets it (R40)
         self.model = kilo_model if name.startswith("kilo") else codex_model if name == "codex" else ""
         self.session = None
@@ -1549,8 +1550,8 @@ def main(argv=None) -> int:
         agent, version = Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort), cli_version(program)
         checks, log = run_agent(agent, project, args.steps.upper())
         required, optional, total, stops = verdict(checks)
-        results["agents"][name] = {"model": agent.model or configured_model(name) or "not named", "cli_version": version,
-                                   "checks": checks, "required_failed": required,
+        results["agents"][name] = {"model": agent.model or configured_model(name) or "not named",
+                                   "effort": agent.effort or "not named", "cli_version": version, "checks": checks, "required_failed": required,
                                    "optional_failed": {"count": len(optional), "of": total, "names": optional}}
         failed |= stops
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")

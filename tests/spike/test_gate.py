@@ -2121,6 +2121,36 @@ def test_238_q4_agent_reply_records_whether_a_tool_call_came_before_the_first_te
     assert gate.Agent("kilo", "kilo", "").tools_first is False
 
 
+def test_238_q6_the_runner_gives_the_codex_options_to_the_command_and_records_the_effort(monkeypatch, tmp_path, capsys):
+    """Review of 70c7c508, Q6 (mutation M6): a test that builds the agent itself missed a runner that dropped
+    --codex-model and --codex-effort. This one goes through main(): the agent it builds puts both in the command of a
+    new session and of a resumed one, and results.json names the requested effort beside the model."""
+    gate = gate_module()
+    record, _ = made_up_install(monkeypatch, tmp_path, gate)
+    made = []
+
+    class Spy(gate.Agent):
+        def __init__(self, *args):
+            super().__init__(*args)
+            made.append(self)
+    monkeypatch.setattr(gate, "Agent", Spy)
+    good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
+    code, printed, results, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {"codex": good, "kilo": good}, "codex,kilo",
+                                         record, "--codex-model", "gpt-x", "--codex-effort", "high")
+    assert code == 0, printed
+    codex = next(agent for agent in made if agent.name == "codex")
+    resumed = gate.Agent("codex", "codex", "", "gpt-x", "high")
+    resumed.session = "s1"
+    for command in (codex.command("hi", True), resumed.command("hi", False)):
+        assert 'model="gpt-x"' in command and 'model_reasoning_effort="high"' in command, command
+    assert results["agents"]["codex"]["model"] == "gpt-x" and results["agents"]["codex"]["effort"] == "high", results
+    assert results["agents"]["kilo"]["effort"] == "not named"  # a host that takes no effort option
+    # Not requested: nothing is put in the command, and the record says so.
+    made.clear()
+    code, printed, results, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {"codex": good}, "codex", record)
+    assert "model_reasoning_effort" not in " ".join(made[0].command("hi", True)) and results["agents"]["codex"]["effort"] == "not named"
+
+
 def test_codex_runs_the_model_and_effort_named_on_the_command_line():
     """#238 round 5: the machine's Codex default had changed to a smaller model, so the run named its own."""
     gate = gate_module()
