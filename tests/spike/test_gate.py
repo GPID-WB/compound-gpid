@@ -2008,6 +2008,22 @@ def test_own_session_needs_a_single_draft_plan(monkeypatch, tmp_path):
     assert checks == {OWN: False}
 
 
+def test_the_code_steps_count_before_the_tier_record_that_declares_the_action():
+    """#238 round 7, G19: work.md declares each action after the review, so its tier record follows repro, rerun, scope
+    and claims. Only a work slice that began after them makes them stale."""
+    gate = gate_module()
+    report = ".cg-docs/work-reports/x.md"
+    steps = [{"kind": "repro", "report": report, "exits": [], "outputs": [], "findings": [], "state": "ok"},
+             {"kind": "rerun", "report": report, "exits": [], "checks": ["C1"], "findings": [], "state": "ok"},
+             {"kind": "scope", "report": report, "files": [], "added": 0, "findings": [], "state": "ok"},
+             {"kind": "claims", "report": report, "findings": [], "state": "ok"}]
+    for later, counts in (({"kind": "tier", "slice": "S3", "stop": ["irreversible: an action"]}, True),
+                          ({"kind": "tier", "slice": "S3", "stop": []}, False)):
+        records = [{"kind": "tier", "slice": "S1", "stop": []}, *steps, later]
+        assert [gate.reproduced(records, report), gate.reran(records, report, {"C1"}), gate.scoped(records, report),
+                gate.claimed(records, report)] == [counts] * 4
+
+
 @pytest.mark.parametrize("host", ["kilo", "kilo-panel"])
 def test_kilo_reply_keeps_both_streams(monkeypatch, tmp_path, host):
     gate = gate_module()

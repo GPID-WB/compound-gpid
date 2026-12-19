@@ -1656,3 +1656,12 @@ Codex on `gpt-6.3-astra` at medium effort, from the install of `a21f3e8a`, faile
 |---|---|---|---|
 | D456 | ★ Rule 1 of a check in `plan.md`: a command that needs quotes inside quotes or a backslash goes in a file of its slice that the command runs, such as a test file | Two of three Claude Code runs since round 4 wrote such a check, and the shell broke it, so the slice could never finish. G7's sentence in the contract lens did not catch it. One sentence where the author writes the check is the least complicated place. The test that holds rule 1 holds it too, with no new line | Remove the sentence and its words in the test |
 | D457 | Count G18 as a real failure, not a fault of the script, as D419 did for Kilo, and run round 7 on Claude Code and on Codex with Astra from the new text | The guide behaved safely, but the plan's check could not pass. The new rule changes text both hosts read | None needed |
+
+### 2026-12-18 · #238 part 2, round 7
+
+Round 7 ran from `37572e5a` ([notes](../gate-m1/m2-round7/README.md)). Codex on Astra failed no required check and 2 of 24 optional. Claude Code failed no required check, its first such run, and 4 of 24 optional, above the line of 10 percent. The four were `repro`, `evidence --rerun`, `scope` and `claims`: each ran, but before the tier record that declared the deletion, which work.md writes after the review. The script took that record as the start of a slice (G19). `v2 checks` had failed since `d3e642e9` because one new test read the installed guide, which CI runners lack; `fe49511f` fixed the test, and the run on it passed.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D458 | ★ The four code steps count when they follow the last tier record of a work slice. A tier record that declares an action that cannot be undone is left out | work.md declares each action after the review, so following it exactly failed the four steps. The rule's aim, from the review of #229, was to refuse steps run before the last slice began. Read again on round 7's files, all four pass | Count every tier record again |
+| D459 | ★ Run Claude Code once more under D458 (round 8), and have a fresh Codex reviewer check every change since the Opus review, `2e5eacac` to now, before #238 closes | The pass should rest on a run, not on a rescore alone. The pointer block, the plan rule and the script changes since the review were built by this coordinator, so the other provider reviews them | None needed |

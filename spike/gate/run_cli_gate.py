@@ -680,11 +680,18 @@ def conformance(project, state, stage, log):
     return found if isinstance(found, dict) else {}
 
 
+def slice_began(records):
+    """The index of the last tier record of a work slice. A tier record that declares an action that cannot be undone
+    is left out: work.md declares each action after the review, so it follows repro, rerun, scope and claims (G19)."""
+    return max((n for n, record in enumerate(records) if record.get("kind") == "tier" and not any(
+        str(reason).startswith("irreversible") for reason in record.get("stop") or [])), default=-1)
+
+
 def reproduced(records, report):
     """True when code ran its part of P3 on the work (#229): a record that `cg.py repro` wrote for this work
     report, with the keys it writes, after the last tier record. A record typed by hand, one of another work
     report, and one written before the last slice began passed (review of #229)."""
-    last = max((n for n, record in enumerate(records) if record.get("kind") == "tier"), default=-1)
+    last = slice_began(records)
     return any(record.get("kind") == "repro" and record.get("report") == report and n > last
                and {"exits", "outputs", "findings", "state"} <= set(record) for n, record in enumerate(records))
 
@@ -692,7 +699,7 @@ def reproduced(records, report):
 def reran(records, report, wanted):
     """True when the verifier of P4 reran every check of the plan itself (#230): a record that `cg.py evidence
     --rerun` wrote for this work report, with the keys it writes, after the last tier record, holding each check."""
-    last = max((n for n, record in enumerate(records) if record.get("kind") == "tier"), default=-1)
+    last = slice_began(records)
     return bool(wanted) and any(record.get("kind") == "rerun" and record.get("report") == report and n > last
                                 and {"exits", "checks", "findings", "state"} <= set(record)
                                 and set(wanted) <= set(record["checks"]) for n, record in enumerate(records))
@@ -701,7 +708,7 @@ def reran(records, report, wanted):
 def scoped(records, report):
     """True when code measured the change for P6 (#231): a record that `cg.py scope` wrote for this work report, with
     the keys it writes, after the last tier record."""
-    last = max((n for n, record in enumerate(records) if record.get("kind") == "tier"), default=-1)
+    last = slice_began(records)
     return any(record.get("kind") == "scope" and record.get("report") == report and n > last
                and {"files", "added", "findings", "state"} <= set(record) for n, record in enumerate(records))
 
@@ -709,7 +716,7 @@ def scoped(records, report):
 def claimed(records, report):
     """True when code held the plan and the work report to the project for P1 and P7 (#231): a record that `cg.py
     claims` wrote for this work report, with the keys it writes, after the last tier record."""
-    last = max((n for n, record in enumerate(records) if record.get("kind") == "tier"), default=-1)
+    last = slice_began(records)
     return any(record.get("kind") == "claims" and record.get("report") == report and n > last
                and {"findings", "state"} <= set(record) for n, record in enumerate(records))
 
