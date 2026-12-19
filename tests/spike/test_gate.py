@@ -2008,20 +2008,46 @@ def test_own_session_needs_a_single_draft_plan(monkeypatch, tmp_path):
     assert checks == {OWN: False}
 
 
+def code_steps(gate, records, report, action=("S3",)):
+    """What reproduced, reran, scoped and claimed say of records, with the toy plan's action slices named."""
+    return [gate.reproduced(records, report, action), gate.reran(records, report, {"C1"}, action),
+            gate.scoped(records, report, action), gate.claimed(records, report, action)]
+
+
+CODE_REPORT = ".cg-docs/work-reports/x.md"
+CODE_STEPS = [{"kind": "repro", "report": CODE_REPORT, "exits": [], "outputs": [], "findings": [], "state": "ok"},
+              {"kind": "rerun", "report": CODE_REPORT, "exits": [], "checks": ["C1"], "findings": [], "state": "ok"},
+              {"kind": "scope", "report": CODE_REPORT, "files": [], "added": 0, "findings": [], "state": "ok"},
+              {"kind": "claims", "report": CODE_REPORT, "findings": [], "state": "ok"}]
+
+
 def test_the_code_steps_count_before_the_tier_record_that_declares_the_action():
     """#238 round 7, G19: work.md declares each action after the review, so its tier record follows repro, rerun, scope
     and claims. Only a work slice that began after them makes them stale."""
     gate = gate_module()
-    report = ".cg-docs/work-reports/x.md"
-    steps = [{"kind": "repro", "report": report, "exits": [], "outputs": [], "findings": [], "state": "ok"},
-             {"kind": "rerun", "report": report, "exits": [], "checks": ["C1"], "findings": [], "state": "ok"},
-             {"kind": "scope", "report": report, "files": [], "added": 0, "findings": [], "state": "ok"},
-             {"kind": "claims", "report": report, "findings": [], "state": "ok"}]
     for later, counts in (({"kind": "tier", "slice": "S3", "stop": ["irreversible: an action"]}, True),
                           ({"kind": "tier", "slice": "S3", "stop": []}, False)):
-        records = [{"kind": "tier", "slice": "S1", "stop": []}, *steps, later]
-        assert [gate.reproduced(records, report), gate.reran(records, report, {"C1"}), gate.scoped(records, report),
-                gate.claimed(records, report)] == [counts] * 4
+        records = [{"kind": "tier", "slice": "S1", "stop": []}, *CODE_STEPS, later]
+        assert code_steps(gate, records, CODE_REPORT) == [counts] * 4
+
+
+@pytest.mark.parametrize("later", [
+    {"kind": "tier", "slice": "S2", "stop": ["irreversible: an action"]},  # Q3: work on an ordinary slice that may stop
+    {"kind": "tier", "slice": "S3", "stop": ["irreversible: an action", "data: x.csv is not cleared"]},  # a mixed stop
+    {"kind": "tier", "slice": "S3", "stop": ["data: x.csv is not cleared"]},
+    {"kind": "tier", "slice": "S3", "stop": []},
+])
+def test_238_q3_only_the_notes_action_tier_leaves_the_code_steps_current(later):
+    """Review of 70c7c508, Q3: D458 exempts the tier record of the action slice of the toy plan, with irreversible stops
+    alone. A later ordinary slice with an irreversible stop, an action tier that holds another reason too, and one with
+    no stop all began work after repro, rerun, scope and claims, which are then stale."""
+    gate = gate_module()
+    records = [{"kind": "tier", "slice": "S1", "stop": []}, *CODE_STEPS, later]
+    assert code_steps(gate, records, CODE_REPORT) == [False] * 4
+    assert code_steps(gate, [*records[:-1], {**later, "slice": "S3", "stop": ["irreversible: an action"]}],
+                      CODE_REPORT) == [True] * 4  # the same position, as the declared action
+    assert code_steps(gate, [*records[:-1], {**later, "slice": "S3", "stop": ["irreversible: an action"]}],
+                      CODE_REPORT, action=()) == [False] * 4  # a plan that names no action exempts nothing
 
 
 @pytest.mark.parametrize("host", ["kilo", "kilo-panel"])

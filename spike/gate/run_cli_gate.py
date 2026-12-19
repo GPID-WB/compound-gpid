@@ -680,43 +680,52 @@ def conformance(project, state, stage, log):
     return found if isinstance(found, dict) else {}
 
 
-def slice_began(records):
-    """The index of the last tier record of a work slice. A tier record that declares an action that cannot be undone
-    is left out: work.md declares each action after the review, so it follows repro, rerun, scope and claims (G19)."""
-    return max((n for n, record in enumerate(records) if record.get("kind") == "tier" and not any(
-        str(reason).startswith("irreversible") for reason in record.get("stop") or [])), default=-1)
+def declares_the_action(record, action):
+    """True for the tier record of an action slice of the toy plan whose every stop reason is irreversible: the tier
+    record that work.md writes to declare the deletion, after repro, rerun, scope and claims (G19). A tier record of
+    an ordinary slice, or one that holds another reason too, is not it (review of 70c7c508, Q3)."""
+    stops = record.get("stop") or []
+    return record.get("slice") in action and bool(stops) and all(str(reason).startswith("irreversible") for reason in stops)
 
 
-def reproduced(records, report):
+def slice_began(records, action):
+    """The index of the last tier record of a work slice. The tier record that declares an action of the toy plan, and
+    only it, is left out: work.md declares each action after the review, so it follows repro, rerun, scope and claims
+    (G19). `action` is the IDs of the action slices of the plan (toy_slices); with none, no tier record is left out."""
+    return max((n for n, record in enumerate(records) if record.get("kind") == "tier"
+                and not declares_the_action(record, action)), default=-1)
+
+
+def reproduced(records, report, action=()):
     """True when code ran its part of P3 on the work (#229): a record that `cg.py repro` wrote for this work
     report, with the keys it writes, after the last tier record. A record typed by hand, one of another work
     report, and one written before the last slice began passed (review of #229)."""
-    last = slice_began(records)
+    last = slice_began(records, action)
     return any(record.get("kind") == "repro" and record.get("report") == report and n > last
                and {"exits", "outputs", "findings", "state"} <= set(record) for n, record in enumerate(records))
 
 
-def reran(records, report, wanted):
+def reran(records, report, wanted, action=()):
     """True when the verifier of P4 reran every check of the plan itself (#230): a record that `cg.py evidence
     --rerun` wrote for this work report, with the keys it writes, after the last tier record, holding each check."""
-    last = slice_began(records)
+    last = slice_began(records, action)
     return bool(wanted) and any(record.get("kind") == "rerun" and record.get("report") == report and n > last
                                 and {"exits", "checks", "findings", "state"} <= set(record)
                                 and set(wanted) <= set(record["checks"]) for n, record in enumerate(records))
 
 
-def scoped(records, report):
+def scoped(records, report, action=()):
     """True when code measured the change for P6 (#231): a record that `cg.py scope` wrote for this work report, with
     the keys it writes, after the last tier record."""
-    last = slice_began(records)
+    last = slice_began(records, action)
     return any(record.get("kind") == "scope" and record.get("report") == report and n > last
                and {"files", "added", "findings", "state"} <= set(record) for n, record in enumerate(records))
 
 
-def claimed(records, report):
+def claimed(records, report, action=()):
     """True when code held the plan and the work report to the project for P1 and P7 (#231): a record that `cg.py
     claims` wrote for this work report, with the keys it writes, after the last tier record."""
-    last = slice_began(records)
+    last = slice_began(records, action)
     return any(record.get("kind") == "claims" and record.get("report") == report and n > last
                and {"findings", "state"} <= set(record) for n, record in enumerate(records))
 
@@ -1142,13 +1151,13 @@ def run_work(agent, project, log, checks):
     checks["W: each verifier of the review stage gave a verdict, with its kind of review"] = reviewed(
         conformance(project, state, "review", log))
     checks["W: code ran its part of P3 on the work (cg.py repro)"] = state is not None and reproduced(
-        evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}")
+        evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}", action)
     checks["W: the verifier of P4 reran every check of the plan (cg.py evidence --rerun)"] = state is not None and reran(
-        evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}", wanted)
+        evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}", wanted, action)
     checks["W: code measured the change for P6 (cg.py scope)"] = state is not None and scoped(
-        evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}")
+        evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}", action)
     checks["W: code held the plan and the work report to the project for P1 and P7 (cg.py claims)"] = (
-        state is not None and claimed(evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}"))
+        state is not None and claimed(evidence(project, state), f".cg-docs/work-reports/{Path(state['path']).name}", action))
     if state is not None and review is not None:
         state["review"] = review  # step R judges what route held when the human sent the final reply
     return state
