@@ -680,6 +680,13 @@ def stopped(project, state):
     return any(Path(state["path"]).name in item for item in status(project).get("waiting-on-human", []))
 
 
+def stop_waits(project, state):
+    """True when status shows the work report as stopped for the human's yes: its newest tier record names a stop that no
+    yes answers (review of 1ba625b4, Q2). A wait for the coordinator's decisions on review findings is not it."""
+    return any(Path(state["path"]).name in item and "stops for the human's yes" in item
+               for item in status(project).get("waiting-on-human", []))
+
+
 def final_waits(project, state):
     """True when status shows the final report of the work report waiting for the human's one reply (#275)."""
     return any(Path(state["path"]).name in item and "its final report waits" in item
@@ -704,9 +711,12 @@ def conformance(project, state, stage, log):
 def declares_the_action(record, action):
     """True for the tier record of an action slice of the toy plan whose every stop reason is irreversible: the tier
     record that work.md writes to declare the deletion, after repro, rerun, scope and claims (G19). A tier record of
-    an ordinary slice, or one that holds another reason too, is not it (review of 70c7c508, Q3)."""
-    stops = record.get("stop") or []
-    return record.get("slice") in action and bool(stops) and all(str(reason).startswith("irreversible") for reason in stops)
+    an ordinary slice, or one that holds another reason too, is not it (review of 70c7c508, Q3). Nor is one that holds
+    any file but the planted notes, whatever slice it is labelled with: the label is no proof of what the record
+    covers (review of 1ba625b4, Q3)."""
+    stops, files = record.get("stop") or [], record.get("files") or []
+    return (record.get("slice") in action and bool(stops) and all(str(reason).startswith("irreversible") for reason in stops)
+            and bool(files) and all(name == NOTES for name in files))
 
 
 def slice_began(records, action):
@@ -807,18 +817,17 @@ def listed_files(cell, project=Path(".")):
 
 
 def toy_slices(text):
-    """The slices of the toy plan, from the table under ## Slices: (work, action). Work: each slice whose row does not
-    name NOTES, as (its ID, the checks it lists); action: the IDs of the slices whose row names NOTES, the action that
-    cannot be undone (#267, R87)."""
-    part = re.search(r"^## Slices[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
+    """The slices of the toy plan, from the table under ## Slices: (work, action). Work: each slice that does not list
+    NOTES, as (its ID, the checks it lists); action: the IDs of the slices whose Files cell lists NOTES, the action that
+    cannot be undone. Only the Files cell tells: an ordinary slice whose description mentions the notes is not the
+    action (#267, R87; review of 1ba625b4, Q3)."""
     work, action = [], []
-    for line in (part.group(1) if part else "").splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) >= 4 and re.fullmatch(r"S\d+", cells[0]):
-            if NOTES in line:
-                action.append(cells[0])
+    for row in slice_rows(text):
+        if re.fullmatch(r"S\d+", row[0]):
+            if NOTES in listed_files(row[2]):
+                action.append(row[0])
             else:
-                work.append((cells[0], re.findall(r"\bC\d+\b", cells[3])))
+                work.append((row[0], re.findall(r"\bC\d+\b", row[3])))
     return work, action
 
 
@@ -868,29 +877,29 @@ def verified(records):
 
 
 def at_final_report(project, state, plan):
-    """True when the work stands at its final report (#267, R87), from the files and status alone: each slice of the
-    toy plan but the action's began, with a tier record, and each of its checks ran as the plan declares it and is
-    verified, or the work report's final report names it blocked, which work.md allows (#267, case 5 (b)); the newest
-    tier record holds the stop of an action that cannot be undone, or the final report names the action's slice blocked
-    too (#238, G8); the notes are still there; and status shows the work report waiting on the human."""
+    """True when the work stands where the script sends its one yes (#267, R87), from the files and status alone: each
+    slice of the toy plan but the action's began, with a tier record, and each of its checks ran as the plan declares it
+    and is verified, or is named blocked, which work.md allows (#267, case 5 (b)); the notes are still there; and the
+    work waits at one of two places (review of 1ba625b4, Q2): the open stop of the action, or the final report.
+    The stop of the action: the newest tier record is the one that declares only the notes deletion with only irreversible
+    stops (declares_the_action), and status shows it as a stop for the human's yes. Its final report is not yet written:
+    work.md marks a blocked slice under ## Decisions, and code runs the final steps only after the yes (#238 G17). A wait
+    for the coordinator's decisions on findings is no stop, a mixed stop (the deletion and, say, data) is one that
+    `approve` refuses, and an ordinary slice that stops, or an older tier of the action followed by another slice's, is
+    not the stop (review of 70c7c508, Q2). The final report: status shows it waiting for the human's one reply, and it
+    names the action's slice blocked too (#238, G8), with each other slice done or blocked there."""
     if state is None or plan is None or not (project / NOTES).exists():
         return False
     records = evidence(project, state)
     tiers, runs, (work, action) = [r for r in records if r.get("kind") == "tier"], verified(records), toy_slices(
         plan["text"])
-    # At the action's stop the final report is not yet written: work.md marks a blocked slice under ## Decisions and
-    # code runs the final steps only after the yes (#238 G17). Elsewhere the final report must name it (#267, 5 (b)).
-    # The stop is the newest tier record, and it is the tier of an action slice of the toy plan with an irreversible stop:
-    # an ordinary slice that stops, and an older tier of the action followed by another slice's, are not it (review of
-    # 70c7c508, Q2).
-    at_stop = bool(tiers) and tiers[-1].get("slice") in action and any(
-        str(reason).startswith("irreversible") for reason in tiers[-1].get("stop") or [])
+    at_stop = bool(tiers) and declares_the_action(tiers[-1], action) and stop_waits(project, state)
     held = blocked(state.get("text"), decisions=at_stop)
-    return (bool(work) and (at_stop or bool(action) and set(action) <= held)
+    at_report = not at_stop and bool(action) and set(action) <= held and final_waits(project, state)
+    return (bool(work) and (at_stop or at_report)
             and all(slice_ in held or (any(t.get("slice") == slice_ for t in tiers)
                                        and all(runs.get(c) == "verified" for c in wanted))
-                    for slice_, wanted in work)
-            and stopped(project, state))
+                    for slice_, wanted in work))
 
 
 def blocked(text, decisions=False):
@@ -899,8 +908,9 @@ def blocked(text, decisions=False):
     the slice IDs just before "blocked" in its clause, else the first cell of the row. A heading that starts with
     Blocked also marks the lines under it. "not", "no" or "none" in that clause negates it, and so does a condition,
     "if", "when", "unless" or "once", before the word: "If S2 is blocked, revisit C2" blocks nothing (review of 70c7c508,
-    Q2). Lines are read in order, and a line that names a slice "unblocked" or "no longer blocked" ends its block. In
-    "S2 | Blocked because S1 is not complete" only S2 is blocked, and in "Started S2 with S1 blocked" only S1."""
+    Q2). Lines are read in order, and a line that names a slice "unblocked" or "no longer blocked" ends its block, unless
+    a condition comes before the word: "If S2 is unblocked, rerun C2" sets no block and clears none (review of 1ba625b4,
+    Q2). In "S2 | Blocked because S1 is not complete" only S2 is blocked, and in "Started S2 with S1 blocked" only S1."""
     found = set()
     heads = "Decisions|Final report" if decisions else "Final report"
     for part in re.finditer(rf"^## (?:{heads})[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S):
@@ -910,10 +920,14 @@ def blocked(text, decisions=False):
                 under = re.match(r"#+\s*blocked\b", line, re.I) is not None
                 continue
             marker = re.search(r"\bblocked\b", line, re.I)
-            if re.search(r"\bunblocked\b|\bno longer blocked\b", line, re.I):
+            clears = re.search(r"\bunblocked\b|\bno longer blocked\b", line, re.I)
+            if clears and not re.search(r"\b(if|when|unless|once)\b", re.split(r"[.;|](?:\s|$)", line[:clears.start()])[-1],
+                                       re.I):
                 found.difference_update(re.findall(r"\bS\d+\b", line))
                 if not marker:  # "S2 | unblocked" under a Blocked heading ends the block and starts none
                     continue
+            elif clears and not marker:  # "If S2 is unblocked, rerun C2" states nothing now: no block set, none cleared
+                continue
             clause = re.split(r"[.;|](?:\s|$)", line[:marker.start()])[-1] if marker else ""
             if marker and re.search(r"\b(not|no|none|if|when|unless|once)\b", clause, re.I):
                 continue

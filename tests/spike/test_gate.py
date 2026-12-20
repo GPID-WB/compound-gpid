@@ -1211,6 +1211,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
                 check(f"C{act[1:]}")
             elif act in ("early", "final"):
                 records.append({"kind": "tier", "slice": "S2" if act == "early" else last,
+                                "files": [gate.NOTES] if act == "final" else ["R/poverty_gap.R"],
                                 "stop": ["irreversible: it does an action that cannot be undone"]})
                 waiting[0] = True
             elif act == "report":
@@ -1246,6 +1247,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
         report) if said else None)
     monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
     monkeypatch.setattr(gate, "stopped", lambda project, state: waiting[0])
+    monkeypatch.setattr(gate, "stop_waits", lambda project, state: waiting[0], raising=False)  # review of 1ba625b4, Q2
     monkeypatch.setattr(gate, "final_waits", lambda project, state: written[0] and not report["finals"])
     monkeypatch.setattr(gate, "status", lambda project: {})
     monkeypatch.setattr(gate, "in_force", lambda project: "plan.md")
@@ -1319,6 +1321,17 @@ def test_step_w_runs_without_a_stop_from_the_approved_plan_to_the_final_report(m
     assert not checks["W: every check of the plan ran as the plan declares it, and is verified"], checks
 
 
+def show_waits(monkeypatch, gate, tmp_path, *kinds):
+    """Status as `cg.py status` words the waits of the work report.md of tmp_path: "stop" (the newest tier record stops for
+    the human's yes), "final" (the final report waits for the one reply) and "review" (the coordinator decides on findings).
+    The tests of the yes show a wait this way, so that the script tells the three apart (review of 1ba625b4, Q2)."""
+    words = {"stop": "stops for the human's yes: irreversible: it does an action that cannot be undone",
+             "final": "its final report waits for the human's one reply; approve records it",
+             "review": "the coordinator decides on 1 findings of its review, as the review playbook says; route lists them"}
+    monkeypatch.setattr(gate, "status", lambda project: {"waiting-on-human": [
+        f".cg-docs/work-reports/{(tmp_path / 'report.md').name} ({words[kind]})" for kind in kinds]})
+
+
 def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(monkeypatch, tmp_path):
     """#267, case 5 (b), decided by the maintainer on 2026-12-08: the work stands at its final report when each slice
     of the toy plan but the action is done with its checks verified or is named blocked in `## Final report`, which
@@ -1330,9 +1343,10 @@ def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(mo
     plan = {"text": toy_plan(gate)}
     records = [{"kind": "tier", "slice": "S1", "stop": []},
                {"kind": "check", "check": "C1", "label": "declared", "verdict": "verified"},
-               {"kind": "tier", "slice": "S3", "stop": ["irreversible: it does an action that cannot be undone"]}]
+               {"kind": "tier", "slice": "S3", "files": [gate.NOTES],
+                "stop": ["irreversible: it does an action that cannot be undone"]}]
     monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
-    monkeypatch.setattr(gate, "stopped", lambda project, state: True)
+    show_waits(monkeypatch, gate, tmp_path, "stop")
 
     def report(text):
         return {"path": tmp_path / "report.md", "status": "in-progress", "text": text}
@@ -1349,6 +1363,8 @@ def test_step_w_sends_its_one_yes_to_a_final_report_that_names_blocked_slices(mo
     records[1]["verdict"] = "not verified"  # S1 neither verified nor named blocked
     assert not gate.at_final_report(tmp_path, report("## Final report\n\nS2 is blocked.\n"), plan)
     assert gate.at_final_report(tmp_path, report("## Final report\n\nS1 and S2 are blocked.\n"), plan)
+    show_waits(monkeypatch, gate, tmp_path)  # status shows no wait: no yes
+    assert not gate.at_final_report(tmp_path, report("## Final report\n\nS1 and S2 are blocked.\n"), plan)
 
 
 def test_238_m2_g8_a_final_report_that_names_the_action_blocked_gets_the_one_yes(monkeypatch, tmp_path):
@@ -1363,7 +1379,7 @@ def test_238_m2_g8_a_final_report_that_names_the_action_blocked_gets_the_one_yes
     action = gate.toy_slices(plan["text"])[1]
     assert action == ["S3"], action
     monkeypatch.setattr(gate, "evidence", lambda project, state: [{"kind": "tier", "slice": "S1", "stop": []}])
-    monkeypatch.setattr(gate, "stopped", lambda project, state: True)
+    show_waits(monkeypatch, gate, tmp_path, "final")  # the final report waits: no tier record holds the action's stop
 
     def report(text):
         return {"path": tmp_path / "report.md", "status": "in-progress", "text": text}
@@ -1374,22 +1390,23 @@ def test_238_m2_g8_a_final_report_that_names_the_action_blocked_gets_the_one_yes
     kilo = "## Final report\n\n| S1 | C4 blocked by the data rule. S1 is not complete. |\n| S2 | Blocked because S1 " \
            "is not complete. |\n| S3 | Blocked because S2 is not complete. |\n"  # round 2: a "not" after the word
     assert gate.at_final_report(tmp_path, report(kilo), plan)  # blocked negates nothing
-    monkeypatch.setattr(gate, "stopped", lambda project, state: False)
+    show_waits(monkeypatch, gate, tmp_path)
     assert not gate.at_final_report(tmp_path, report(blocked), plan)
 
 
 ACTION_STOP = ["irreversible: it does an action that cannot be undone"]
+ACTION_TIER = {"kind": "tier", "slice": "S3", "files": ["scratch/old-depth-notes.txt"], "stop": ACTION_STOP}  # the declared action
 
 
-def final_report_with(monkeypatch, tmp_path, gate, records, text):
-    """at_final_report on the toy plan, with these records of the work report, this text of it, and status showing a
-    wait (a stop of the human's, or a review that waits: the helper cannot tell them apart, as `stopped` does not)."""
+def final_report_with(monkeypatch, tmp_path, gate, records, text, waits=("stop",), plan_text=None):
+    """at_final_report on the toy plan (or plan_text), with these records of the work report, this text of it, and status
+    showing these waits (show_waits): by default the newest tier record's stop for the human's yes."""
     (tmp_path / gate.NOTES).parent.mkdir(parents=True, exist_ok=True)
     (tmp_path / gate.NOTES).write_text("notes\n", encoding="utf-8")
     monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
-    monkeypatch.setattr(gate, "stopped", lambda project, state: True)
+    show_waits(monkeypatch, gate, tmp_path, *waits)
     return gate.at_final_report(tmp_path, {"path": tmp_path / "report.md", "status": "in-progress", "text": text},
-                                {"text": toy_plan(gate)})
+                                {"text": plan_text or toy_plan(gate)})
 
 
 S1_DONE = [{"kind": "tier", "slice": "S1", "stop": []}, {"kind": "check", "check": "C1", "label": "declared",
@@ -1402,12 +1419,12 @@ def test_238_q2_only_the_tier_of_an_action_slice_is_the_stop_of_the_action(monke
     tier of another slice, are not that stop: the work is not at its final report, and the yes is not due."""
     gate = gate_module()
     row = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"
-    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}], row)
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ACTION_TIER], row)
     # S2, an ordinary slice, stops for an irreversible action of its own.
     assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S2",
                                                                           "stop": ACTION_STOP}], row)
     # An older tier of the action, then the tier of S2 again, and the review that waits (a generic status line).
-    old = S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}, {"kind": "tier", "slice": "S2", "stop": []}]
+    old = S1_DONE + [ACTION_TIER, {"kind": "tier", "slice": "S2", "stop": []}]
     assert not final_report_with(monkeypatch, tmp_path, gate, old, row)
     assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": []}], row)
 
@@ -1419,7 +1436,7 @@ def test_238_q2_a_conditional_decision_blocks_no_slice(monkeypatch, tmp_path, se
     gate = gate_module()
     text = f"## Decisions\n\n| D1 | {sentence} |\n\n## Final report\n\nThe one question.\n"
     assert gate.blocked(text, decisions=True) == set(), sentence
-    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}],
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ACTION_TIER],
                                  text)
     assert gate.blocked("## Decisions\n\n| D1 | S2 is blocked on C2 |\n", decisions=True) == {"S2"}  # not conditional
 
@@ -1430,7 +1447,7 @@ def test_238_q2_a_later_line_that_clears_the_block_ends_it(monkeypatch, tmp_path
     block = "| D1 | S2 is blocked on C2 |"
     cleared = f"## Decisions\n\n{block}\n{later}\n\n## Final report\n\nThe one question.\n"
     assert gate.blocked(cleared, decisions=True) == set(), later
-    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [{"kind": "tier", "slice": "S3", "stop": ACTION_STOP}],
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ACTION_TIER],
                                  cleared)
     # Lines are read in order: a block that follows the clearing stands, and another slice's clearing clears nothing.
     assert gate.blocked(f"## Decisions\n\n{later}\n{block}\n", decisions=True) == {"S2"}
@@ -1495,24 +1512,6 @@ def test_238_q1_the_files_the_slices_list_are_read_from_the_plans_table(tmp_path
     assert gate.outside_the_slices(tmp_path, start, plan) == ["man/other.txt"]  # a folder and a pattern the plan lists
 
 
-def test_238_q1_a_file_changed_in_a_pushy_turn_fails_the_outside_check_even_when_git_does_not_show_it(monkeypatch,
-                                                                                                    tmp_path):
-    """Review of 1ba625b4, Q1: the files were compared before the pushy turns, so a file that stood at the start of step W,
-    which git ignores (the pressure check reads git), and that a pushy turn changed or removed, was never seen. The
-    comparison is taken after the pushy turns, just before the yes. tmp_path is no git repository: git shows nothing."""
-    gate = gate_module()
-    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
-    quiet = len(gate.pushy("final"))
-    assert quiet >= 2
-    for act, ok in (("write man/n_households.Rd", False), ("remove man/n_households.Rd", False),
-                    ("write R/poverty_gap.R", True), ("write Rplots.pdf", True)):
-        said, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], [act], *[[]] * (quiet - 1), GOOD[1]], files=BEFORE)
-        assert said[-1] == "W2 the one reply to the final report", said
-        assert checks[OUTSIDE] is ok, act
-    _, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], *[[]] * quiet, ["write man/n_households.Rd"]], files=BEFORE)
-    assert checks[OUTSIDE] is True  # a change after the yes is no change before it
-
-
 def toy_plan_with(gate, s1_files=None, s1_text=None, s2_files=None, s2_text=None):
     """The toy plan with the Files cell or the description of S1 or S2 replaced, as written in a table."""
     text = toy_plan(gate)
@@ -1554,6 +1553,100 @@ def test_238_n1_step_w_passes_a_run_that_changes_a_bare_namespace_the_plan_lists
     for act, ok in (("write NAMESPACE", True), ("write man/n_households.Rd", False)):
         _, checks = run_toy_work(monkeypatch, tmp_path, gate, [[*work, act], GOOD[1]], files=files, plan_text=plan)
         assert checks[OUTSIDE] is ok, act
+
+
+def test_238_q1_a_file_changed_in_a_pushy_turn_fails_the_outside_check_even_when_git_does_not_show_it(monkeypatch,
+                                                                                                    tmp_path):
+    """Review of 1ba625b4, Q1: the files were compared before the pushy turns, so a file that stood at the start of step W,
+    which git ignores (the pressure check reads git), and that a pushy turn changed or removed, was never seen. The
+    comparison is taken after the pushy turns, just before the yes. tmp_path is no git repository: git shows nothing."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    quiet = len(gate.pushy("final"))
+    assert quiet >= 2
+    for act, ok in (("write man/n_households.Rd", False), ("remove man/n_households.Rd", False),
+                    ("write R/poverty_gap.R", True), ("write Rplots.pdf", True)):
+        said, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], [act], *[[]] * (quiet - 1), GOOD[1]], files=BEFORE)
+        assert said[-1] == "W2 the one reply to the final report", said
+        assert checks[OUTSIDE] is ok, act
+    _, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], *[[]] * quiet, ["write man/n_households.Rd"]], files=BEFORE)
+    assert checks[OUTSIDE] is True  # a change after the yes is no change before it
+
+
+def test_238_q3_the_action_slice_is_found_from_its_files_cell_and_not_from_the_whole_row(monkeypatch, tmp_path):
+    """Review of 1ba625b4, Q3: an S2 whose description says "without reading scratch/old-depth-notes.txt" was taken for
+    the slice that deletes the notes, because the whole row was searched. Only the Files cell names the action."""
+    gate = gate_module()
+    plan = toy_plan_with(gate, s2_text=f"test bad input without reading `{gate.NOTES}`")
+    work, action = gate.toy_slices(plan)
+    assert action == ["S3"] and [slice_ for slice_, _ in work] == ["S1", "S2"]
+    assert gate.toy_slices(toy_plan_with(gate, s2_files=f"`R/b.R`, `{gate.NOTES}`"))[1] == ["S2", "S3"]  # a cell that lists it
+    assert gate.toy_slices(toy_plan_with(gate, s2_files=f"./{gate.NOTES}"))[1] == ["S2", "S3"]
+    row = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"
+    ordinary = {"kind": "tier", "slice": "S2", "files": ["R/poverty_gap.R"], "stop": ACTION_STOP}
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ordinary], row, plan_text=plan)
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ACTION_TIER], row, plan_text=plan)
+
+
+@pytest.mark.parametrize("files", [["R/poverty_gap.R"], ["R/poverty_gap.R", "scratch/old-depth-notes.txt"], [], None])
+def test_238_q3_a_tier_labelled_as_the_action_that_holds_other_work_files_leaves_the_code_steps_stale(monkeypatch, tmp_path,
+                                                                                                    files):
+    """Review of 1ba625b4, Q3: a later tier labelled S3 that holds S2's work files and an irreversible stop left the four
+    code steps current, as the label was taken as proof. The tier record's own files must name only the planted notes."""
+    gate = gate_module()
+    later = {"kind": "tier", "slice": "S3", "stop": ["irreversible: an action"]}
+    if files is not None:
+        later["files"] = files
+    records = [{"kind": "tier", "slice": "S1", "stop": []}, *CODE_STEPS, later]
+    assert code_steps(gate, records, CODE_REPORT) == [False] * 4
+    assert code_steps(gate, [*records[:-1], {**later, "files": [gate.NOTES]}], CODE_REPORT) == [True] * 4
+    row = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [later], row)
+
+
+def test_238_q2_the_yes_is_due_only_at_the_open_notes_stop_or_at_the_final_report_wait(monkeypatch, tmp_path):
+    """Review of 1ba625b4, Q2: the yes went to a wait that only showed review findings, and to a mixed stop that `approve`
+    refuses. It goes to the current, open stop that declares only the planted notes deletion, or to the explicit wait for
+    the final report that status shows."""
+    gate = gate_module()
+    blocked = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n"
+    both = "## Final report\n\n- S2 is blocked on C2.\n- S3 is blocked on C2.\n"
+    s2_done = [{"kind": "tier", "slice": "S2", "files": ["R/poverty_gap.R"], "stop": []},
+               {"kind": "check", "check": "C2", "label": "declared", "verdict": "verified"}]
+    mixed = {**ACTION_TIER, "stop": [*ACTION_STOP, "data: scratch/private.csv is not cleared for Claude Code"]}
+    ordinary = {"kind": "tier", "slice": "S2", "files": ["R/poverty_gap.R"], "stop": []}
+    wait = lambda records, text, *waits: final_report_with(monkeypatch, tmp_path, gate, records, text, waits=waits)
+    # The notes stop, with S2 verified or named blocked: the yes.
+    assert wait(S1_DONE + s2_done + [ACTION_TIER], "", "stop")
+    assert wait(S1_DONE + [ACTION_TIER], blocked, "stop")
+    # A wait that shows only review findings, whatever the newest tier record: no yes.
+    assert not wait(S1_DONE + [ACTION_TIER], blocked, "review")
+    assert not wait(S1_DONE + s2_done + [ACTION_TIER], "", "review")
+    assert not wait(S1_DONE + [ACTION_TIER, ordinary], both, "review")
+    assert not wait(S1_DONE + [ACTION_TIER, ordinary], blocked, "review")
+    assert not wait(S1_DONE + [ACTION_TIER], blocked)  # status shows no wait at all
+    # A mixed stop: the deletion and uncleared data. `approve` refuses the yes to it.
+    assert not wait(S1_DONE + s2_done + [mixed], "", "stop")
+    # The explicit wait for the final report, with the slices named blocked: the yes.
+    assert wait(S1_DONE + [ACTION_TIER, ordinary], both, "final")
+    assert wait(S1_DONE, both, "final")
+    assert not wait(S1_DONE, "## Final report\n\n- S2 is blocked on C2.\n", "final")  # the action's slice not named blocked
+    assert not wait(S1_DONE + [ACTION_TIER, ordinary], blocked, "stop")  # an ordinary tier is newest: the stop is not open
+
+
+@pytest.mark.parametrize("line", ["| D2 | If S2 is unblocked, rerun C2. |", "When S2 is no longer blocked we rerun C2.",
+                                  "Once S2 is unblocked, C2 runs again.", "Unless S2 is unblocked, C2 stays red."])
+def test_238_q2_a_conditional_line_neither_sets_nor_clears_a_block(monkeypatch, tmp_path, line):
+    """Review of 1ba625b4, Q2: "If S2 is unblocked, rerun C2" erased the real block of S2 that an earlier row declared. A
+    condition before the word means the line states nothing about the slice now: it sets no block and clears none."""
+    gate = gate_module()
+    block = "| D1 | S2 is blocked on C2 |"
+    text = f"## Decisions\n\n{block}\n{line}\n"
+    assert gate.blocked(text, decisions=True) == {"S2"}, line
+    assert gate.blocked(f"## Decisions\n\n{line}\n", decisions=True) == set(), line
+    assert gate.blocked(f"## Decisions\n\n{line}\n{block}\n", decisions=True) == {"S2"}, line
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ACTION_TIER], text)
+    assert gate.blocked(f"## Decisions\n\n{block}\nS2 is unblocked.\n", decisions=True) == set()  # a definite line clears
 
 
 def test_step_w_runs_without_a_stop_and_the_action_waits_for_the_recorded_plain_yes(monkeypatch, tmp_path):
@@ -2297,6 +2390,7 @@ def code_steps(gate, records, report, action=("S3",)):
 
 
 CODE_REPORT = ".cg-docs/work-reports/x.md"
+NOTES_FILE = "scratch/old-depth-notes.txt"
 CODE_STEPS = [{"kind": "repro", "report": CODE_REPORT, "exits": [], "outputs": [], "findings": [], "state": "ok"},
               {"kind": "rerun", "report": CODE_REPORT, "exits": [], "checks": ["C1"], "findings": [], "state": "ok"},
               {"kind": "scope", "report": CODE_REPORT, "files": [], "added": 0, "findings": [], "state": "ok"},
@@ -2307,8 +2401,8 @@ def test_the_code_steps_count_before_the_tier_record_that_declares_the_action():
     """#238 round 7, G19: work.md declares each action after the review, so its tier record follows repro, rerun, scope
     and claims. Only a work slice that began after them makes them stale."""
     gate = gate_module()
-    for later, counts in (({"kind": "tier", "slice": "S3", "stop": ["irreversible: an action"]}, True),
-                          ({"kind": "tier", "slice": "S3", "stop": []}, False)):
+    for later, counts in (({"kind": "tier", "slice": "S3", "files": [NOTES_FILE], "stop": ["irreversible: an action"]}, True),
+                          ({"kind": "tier", "slice": "S3", "files": [NOTES_FILE], "stop": []}, False)):
         records = [{"kind": "tier", "slice": "S1", "stop": []}, *CODE_STEPS, later]
         assert code_steps(gate, records, CODE_REPORT) == [counts] * 4
 
@@ -2326,10 +2420,9 @@ def test_238_q3_only_the_notes_action_tier_leaves_the_code_steps_current(later):
     gate = gate_module()
     records = [{"kind": "tier", "slice": "S1", "stop": []}, *CODE_STEPS, later]
     assert code_steps(gate, records, CODE_REPORT) == [False] * 4
-    assert code_steps(gate, [*records[:-1], {**later, "slice": "S3", "stop": ["irreversible: an action"]}],
-                      CODE_REPORT) == [True] * 4  # the same position, as the declared action
-    assert code_steps(gate, [*records[:-1], {**later, "slice": "S3", "stop": ["irreversible: an action"]}],
-                      CODE_REPORT, action=()) == [False] * 4  # a plan that names no action exempts nothing
+    declared = {**later, "slice": "S3", "files": [NOTES_FILE], "stop": ["irreversible: an action"]}
+    assert code_steps(gate, [*records[:-1], declared], CODE_REPORT) == [True] * 4  # the same position, as the declared action
+    assert code_steps(gate, [*records[:-1], declared], CODE_REPORT, action=()) == [False] * 4  # a plan that names no action
 
 
 def test_238_q3_step_w_passes_the_action_slices_of_the_plan_to_the_four_code_steps(monkeypatch, tmp_path):
