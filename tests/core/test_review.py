@@ -265,3 +265,11 @@ def test_the_general_lenses_port_the_v1_review_agents_to_the_verifiers_that_had_
          "cg-reproducibility", "cg-roadmap-view", "cg-roadmap", "cg-testing", "cg-version-control", "cg-wiki"]), agents
     assert list((HUB / "docs" / "adr").glob("0013-*.md")) and "`cg.py route`" in (HUB / "README.md").read_text(
         encoding="utf-8")
+
+
+def test_238_g20_each_fix_runs_the_close_again_the_last_round_fixes_nothing_and_sign_off_changes_only_the_record():
+    """#238 G20 (D466): the close runs again from `repro` after each fix; the last round fixes nothing; sign-off writes the record."""
+    work, rev = ((CG / "playbooks" / f"{name}.md").read_text(encoding="utf-8") for name in ("work", "review"))
+    for text in (work.split("## 6. Close")[1].split("## 7.")[0], rev.split("## 6. What follows")[1]):
+        assert all(w in text for w in ("again from `repro`", "up to two rounds", "no round would check the fix", "as unfixed"))
+    assert "and change no other file at sign-off" in work and "only a change to another file would fix" in work

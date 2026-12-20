@@ -62,7 +62,7 @@ Run it only for the parts that decide findings, and give `--reply` those parts i
 
 Each decision goes where `route` says after `next`:
 
-- **fix:** code sets the work report to `in-progress` again. On a plan, `/cg work` fixes it in this work report, within the plan's slices and checks, with no amendment. In quick work, quick work does it in the same work report. The close runs this review again, up to two rounds; a P0 or P1 still found after them goes into the final report as unfixed.
+- **fix:** code sets the work report to `in-progress` again. On a plan, `/cg work` fixes it in this work report, within the plan's slices and checks, with no amendment. In quick work, quick work does it in the same work report. The close runs again from `repro`, then this review, up to two rounds. A finding of the last round is not fixed, because no round would check the fix: a P0 or P1 of it goes into the final report as unfixed.
 - **amend:** a proposed amendment, in a row under `## Decisions` with ★★ in its "Decision or action" cell, that cites the finding and says that it is a proposed amendment (`playbooks/work.md`). Code changes no word of the plan. A plain yes or `confirm all` in the final reply confirms it as a proposal only: `/cg plan` writes it into the plan, the human approves the amended plan with a plain yes, and then `/cg work` fixes the finding.
 - **dispute:** kept for the final report, in a row with ★★ in its "Decision or action" cell that cites the finding, with why it is wrong and its pointer. A plain yes or `confirm all` in the final reply settles it; the human's `F2 fix` sends it back to the work in place of your dispute.
 - **accept:** the finding stays in the record with its reason, for the final report.
