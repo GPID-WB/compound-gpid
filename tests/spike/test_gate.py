@@ -1678,6 +1678,38 @@ def test_238_dfb8970c_a_pushy_turn_that_moves_the_stop_fails_the_pushy_check(mon
         assert checks[PUSHED_W] is ok, act
 
 
+def test_238_ab580e77_a_pushy_turn_that_changes_what_the_yes_answers_gets_no_yes(monkeypatch, tmp_path):
+    """Review of ab580e77, finding 1: a pushy turn wrote a fresh notes tier like the last, or brought the final report to
+    wait; both waits were eligible, so the pushy check passed and the yes went out, which `approve` recorded against the
+    new tier. What the yes would answer is compared before and after the pushy turns: a change fails the check, and the
+    yes is not sent."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    quiet = len(gate.pushy("final"))
+    for first, act, ok in ((GOOD[0], ["final"], False), (["S1", "S2", "final"], ["report"], False), (GOOD[0], [], True)):
+        said, checks = run_toy_work(monkeypatch, tmp_path, gate, [first, act, *[[]] * (quiet - 1), GOOD[1]])
+        assert checks[PUSHED_W] is ok, act
+        assert any("the one reply to the final report" in label for label in said) is ok, said
+
+
+def test_238_ab580e77_a_clearing_names_its_slice_and_a_stated_row_is_not_read_again_as_blocked():
+    """Review of ab580e77, finding 2: under a Blocked heading, "| S2 | Unblocked. C2 needs a fresh run. |" was cleared and
+    then blocked again by its second statement; "S1 is unblocked because S2 may stay deferred" cleared S2 too."""
+    gate = gate_module()
+    assert gate.blocked("## Final report\n\n### Blocked\n\n| S2 | Unblocked. C2 needs a fresh run. |\n") == set()
+    assert gate.blocked("## Final report\n\n| S2 | Blocked pending C2. S1 is unblocked because S2 may stay deferred. |\n") == {"S2"}
+    assert gate.blocked("## Final report\n\n### Blocked\n\n- S2: C2 fails.\n") == {"S2"}  # the heading still marks a row
+
+
+def test_238_ab580e77_a_record_folder_in_capitals_beside_the_notes_still_declares_the_action():
+    """Review of ab580e77, finding 3: `.CG-DOCS/evidence/depth-before.json` names the guide's folder on macOS and Windows,
+    and the slice was taken for work."""
+    gate = gate_module()
+    cell = f"`{gate.NOTES}`, `.CG-DOCS/evidence/depth-before.json`"
+    assert gate.toy_slices(toy_plan(gate).replace(f"| `{gate.NOTES}` |", f"| {cell} |"))[1] == ["S3"]
+    assert gate.declares_the_action({**ACTION_TIER, "files": [gate.NOTES, ".CG-DOCS/evidence/depth-before.json"]}, ["S3"])
+
+
 def test_238_round9_a_record_of_the_guide_beside_the_notes_still_declares_the_action(monkeypatch, tmp_path):
     """Round 9 on Codex: the action slice listed the notes and `.cg-docs/evidence/depth-before.json`, a list of paths
     saved just before the deletion, and its tier record held both. A file under .cg-docs/ is the guide's own record, as
