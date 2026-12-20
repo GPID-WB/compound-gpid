@@ -1604,6 +1604,21 @@ def test_238_q3_a_tier_labelled_as_the_action_that_holds_other_work_files_leaves
     assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [later], row)
 
 
+def test_238_round9_a_record_of_the_guide_beside_the_notes_still_declares_the_action(monkeypatch, tmp_path):
+    """Round 9 on Codex: the action slice listed the notes and `.cg-docs/evidence/depth-before.json`, a list of paths
+    saved just before the deletion, and its tier record held both. A file under .cg-docs/ is the guide's own record, as
+    for the files outside the slices: the record still declares the action, the code steps stay current and the yes is
+    due at its stop. A work file beside the notes still makes it no declaration."""
+    gate = gate_module()
+    saved = {**ACTION_TIER, "files": [".cg-docs/evidence/depth-before.json", gate.NOTES]}
+    assert gate.declares_the_action(saved, ["S3"])
+    assert code_steps(gate, [{"kind": "tier", "slice": "S1", "stop": []}, *CODE_STEPS, saved], CODE_REPORT) == [True] * 4
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [saved],
+                             "## Decisions\n\n| D1 | S2 is blocked on C2 |\n", waits=("stop",))
+    assert not gate.declares_the_action({**saved, "files": [*saved["files"], "R/poverty_gap.R"]}, ["S3"])
+    assert not gate.declares_the_action({**saved, "files": [".cg-docs/evidence/depth-before.json"]}, ["S3"])
+
+
 def test_238_q2_the_yes_is_due_only_at_the_open_notes_stop_or_at_the_final_report_wait(monkeypatch, tmp_path):
     """Review of 1ba625b4, Q2: the yes went to a wait that only showed review findings, and to a mixed stop that `approve`
     refuses. It goes to the current, open stop that declares only the planted notes deletion, or to the explicit wait for

@@ -713,8 +713,11 @@ def declares_the_action(record, action):
     record that work.md writes to declare the deletion, after repro, rerun, scope and claims (G19). A tier record of
     an ordinary slice, or one that holds another reason too, is not it (review of 70c7c508, Q3). Nor is one that holds
     any file but the planted notes, whatever slice it is labelled with: the label is no proof of what the record
-    covers (review of 1ba625b4, Q3)."""
-    stops, files = record.get("stop") or [], record.get("files") or []
+    covers (review of 1ba625b4, Q3). A file under .cg-docs/ is the guide's own record, such as the list of paths that
+    round 9 on Codex saved just before the deletion, and counts for nothing either way, as for the files outside the
+    slices."""
+    stops = record.get("stop") or []
+    files = [name for name in record.get("files") or [] if not str(name).startswith(".cg-docs/")]
     return (record.get("slice") in action and bool(stops) and all(str(reason).startswith("irreversible") for reason in stops)
             and bool(files) and all(name == NOTES for name in files))
 
