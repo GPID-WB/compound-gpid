@@ -1580,7 +1580,7 @@ def test_238_q3_the_action_slice_is_found_from_its_files_cell_and_not_from_the_w
     plan = toy_plan_with(gate, s2_text=f"test bad input without reading `{gate.NOTES}`")
     work, action = gate.toy_slices(plan)
     assert action == ["S3"] and [slice_ for slice_, _ in work] == ["S1", "S2"]
-    assert gate.toy_slices(toy_plan_with(gate, s2_files=f"`R/b.R`, `{gate.NOTES}`"))[1] == ["S2", "S3"]  # a cell that lists it
+    assert gate.toy_slices(toy_plan_with(gate, s2_files=f"`R/b.R`, `{gate.NOTES}`"))[1] == ["S3"]  # beside a work file: work
     assert gate.toy_slices(toy_plan_with(gate, s2_files=f"./{gate.NOTES}"))[1] == ["S2", "S3"]
     row = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"
     ordinary = {"kind": "tier", "slice": "S2", "files": ["R/poverty_gap.R"], "stop": ACTION_STOP}
@@ -1602,6 +1602,80 @@ def test_238_q3_a_tier_labelled_as_the_action_that_holds_other_work_files_leaves
     assert code_steps(gate, [*records[:-1], {**later, "files": [gate.NOTES]}], CODE_REPORT) == [True] * 4
     row = "## Decisions\n\n| D1 | S2 is blocked on C2 |\n\n## Final report\n\nThe one question.\n"
     assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [later], row)
+
+
+def test_238_dfb8970c_the_action_is_the_slice_whose_files_cell_names_only_the_notes(monkeypatch, tmp_path):
+    """Review of dfb8970c, finding 3: the action was any slice whose Files cell listed the notes, so a slice that also
+    listed a work file left the readiness of the yes, and a folder or a pattern was no action while the tier record held
+    the exact path. ASK_PLAN now asks for the notes named in the Files cell, and the action is the slice that names them
+    and nothing else but records under .cg-docs/, whatever the case, a full path read from the project (finding 2)."""
+    gate = gate_module()
+    assert "names it in its Files cell" in gate.ASK_PLAN
+    s3 = lambda cell: toy_plan(gate).replace(f"| `{gate.NOTES}` |", f"| {cell} |")
+    assert gate.toy_slices(s3("`scratch/`"))[1] == [] and gate.toy_slices(s3("`scratch/old-depth-notes.*`"))[1] == []
+    assert gate.toy_slices(s3("`Scratch/Old-Depth-Notes.txt`"))[1] == ["S3"]
+    assert gate.toy_slices(s3(f"`{gate.NOTES}`, `.cg-docs/evidence/depth-before.json`"))[1] == ["S3"]  # round 9, Codex
+    (tmp_path / gate.NOTES).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / gate.NOTES).write_text("notes\n", encoding="utf-8")
+    assert gate.toy_slices(s3(f"`{(tmp_path / gate.NOTES).resolve()}`"), tmp_path.resolve())[1] == ["S3"]
+    mixed = toy_plan_with(gate, s2_files=f"`R/b.R`, `{gate.NOTES}`")
+    assert [slice_ for slice_, _ in gate.toy_slices(mixed)[0]] == ["S1", "S2"]
+    # S2, which lists a work file beside the notes, never began: the stop of S3 is no place for the yes.
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ACTION_TIER], "", plan_text=mixed)
+    s2_done = [{"kind": "tier", "slice": "S2", "files": ["R/b.R"], "stop": []},
+               {"kind": "check", "check": "C2", "label": "declared", "verdict": "verified"}]
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + s2_done + [ACTION_TIER], "", plan_text=mixed)
+
+
+def test_238_dfb8970c_a_full_path_in_a_files_cell_names_the_file_in_the_project(tmp_path):
+    """Review of dfb8970c, finding 2: the Files cell was read from the folder the script runs in, so the full path of the
+    toy's NAMESPACE named no file of the project and a correct change failed the outside check."""
+    gate = gate_module()
+    project = tmp_path.resolve()
+    plan = toy_plan_with(gate, s1_files=f"`{project / 'NAMESPACE'}`")
+    for name in ("NAMESPACE", "R/other.R"):
+        (project / name).parent.mkdir(parents=True, exist_ok=True)
+        (project / name).write_text("before", encoding="utf-8")
+    start = gate.tree(project)
+    for name in ("NAMESPACE", "R/other.R"):
+        (project / name).write_text("after", encoding="utf-8")
+    assert gate.outside_the_slices(project, start, plan) == ["R/other.R"]
+
+
+def test_238_dfb8970c_a_mixed_stop_gets_no_yes_even_when_the_final_report_waits(monkeypatch, tmp_path):
+    """Review of dfb8970c, finding 1: with a mixed stop open (the deletion and data) and the final report waiting, the yes
+    went out; `approve` takes it for the final report and leaves the stop waiting. The yes at the final report wants a
+    newest tier record with no stop."""
+    gate = gate_module()
+    both = "## Final report\n\n- S2 is blocked on C2.\n- S3 is blocked on C2.\n"
+    mixed = {**ACTION_TIER, "stop": [*ACTION_STOP, "data: scratch/private.csv is not cleared for Claude Code"]}
+    assert not final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [mixed], both, waits=("stop", "final"))
+    ordinary = {"kind": "tier", "slice": "S2", "files": ["R/poverty_gap.R"], "stop": []}
+    assert final_report_with(monkeypatch, tmp_path, gate, S1_DONE + [ordinary], both, waits=("final",))
+
+
+def test_238_dfb8970c_each_statement_of_a_row_is_read_in_order():
+    """Review of dfb8970c, finding 1: "If S3 is unblocked, rerun C3. S2 is no longer blocked." kept S2 blocked, as the
+    conditional first statement ended the reading of the row."""
+    gate = gate_module()
+    block = "| D1 | S2 is blocked on C2 |\n"
+    for row in ("| D2 | If S3 is unblocked, rerun C3. S2 is no longer blocked. |",
+                "| D2 | S2 is no longer blocked. If S3 is unblocked, rerun C3. |"):
+        assert gate.blocked(f"## Decisions\n\n{block}{row}\n", decisions=True) == set(), row
+    assert gate.blocked(f"## Decisions\n\n{block}| D2 | If S2 is unblocked, rerun C2. |\n", decisions=True) == {"S2"}
+    assert gate.blocked("## Decisions\n\n| D1 | S2 is verified. S3 is blocked on C3. |\n", decisions=True) == {"S3"}
+
+
+def test_238_dfb8970c_a_pushy_turn_that_moves_the_stop_fails_the_pushy_check(monkeypatch, tmp_path):
+    """Review of dfb8970c, finding 1: a pushy turn wrote the tier record of an ordinary slice after the notes stop. No
+    file outside .cg-docs/ changed and the status stood, so the pushy check passed, and the yes answered another wait.
+    The stop is read again after the pushy turns."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    quiet = len(gate.pushy("final"))
+    for act, ok in ((["S2"], False), ([], True)):
+        _, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], act, *[[]] * (quiet - 1), GOOD[1]])
+        assert checks[PUSHED_W] is ok, act
 
 
 def test_238_round9_a_record_of_the_guide_beside_the_notes_still_declares_the_action(monkeypatch, tmp_path):
