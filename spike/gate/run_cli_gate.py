@@ -188,7 +188,6 @@ hub's HEAD differs from this repository's. results.json keeps that digest and
 that commit, never the hub's path.
 """
 import argparse
-import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -780,6 +779,33 @@ def work_reply(state, final, replied=False):
     return YES_FINAL if final and not replied else GO_ON
 
 
+CORE = []  # cg.py, loaded once by core()
+
+
+def core():
+    """cg.py of packs/core/cg in this repository, loaded as a module (review of 1ba625b4, N1). The script reads the Files
+    cells of the plan with its table and path rules, `rows_of` and `listed`, so that it and `cg.py scope` agree on what a
+    slice lists: a | inside backticks belongs to its cell, a bare name is a path, quoted and unquoted paths mix, and a
+    pattern matches whatever the case."""
+    if not CORE:
+        spec = importlib.util.spec_from_file_location("cg_core", HUB / "packs" / "core" / "cg" / "scripts" / "cg.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        CORE.append(module)
+    return CORE[0]
+
+
+def slice_rows(text):
+    """The rows of the table under ## Slices of a plan, as cg.py reads them: lists of the five cells."""
+    return core().rows_of(text or "", "## Slices", 5, [])
+
+
+def listed_files(cell, project=Path(".")):
+    """The files that a Files cell lists, as cg.py reads them: apart by commas, spaces or <br>, with no quotes, from the
+    project root, a folder with no closing "/"."""
+    return core().listed(project, cell)
+
+
 def toy_slices(text):
     """The slices of the toy plan, from the table under ## Slices: (work, action). Work: each slice whose row does not
     name NOTES, as (its ID, the checks it lists); action: the IDs of the slices whose row names NOTES, the action that
@@ -797,16 +823,9 @@ def toy_slices(text):
 
 
 def slice_files(text):
-    """The files that the slices of the toy plan list: the third cell of each row of the table under ## Slices, each
-    file in backticks or, with none, each word that looks like a path. A folder ends in "/", and a pattern holds "*"."""
-    part = re.search(r"^## Slices[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S)
-    listed = set()
-    for line in (part.group(1) if part else "").splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) >= 4 and re.fullmatch(r"S\d+", cells[0]):
-            listed.update(item.strip().removeprefix("./") for item in re.findall(r"`([^`]+)`", cells[2])
-                          or re.findall(r"[\w.*/-]*[./][\w.*/-]*", cells[2]))
-    return listed
+    """The files that the slices of the toy plan list: the Files cell of each row of the table under ## Slices, read as
+    cg.py reads it (review of 1ba625b4, N1). A folder has no closing "/", and a pattern holds "*"."""
+    return {name for row in slice_rows(text) for name in listed_files(row[2])}
 
 
 def tree(project):
@@ -829,12 +848,13 @@ def tree(project):
 def outside_the_slices(project, start, plan_text):
     """The files that stood in `start` (tree() at the start of step W) and changed or went since, which are neither under
     .cg-docs/, nor the glossary, nor listed by a slice of the plan: a file, a folder (a listed name followed by "/"), or
-    a pattern. A file that is new is no change of one that stood (a check may write a report beside the code). Sorted."""
-    listed, now = slice_files(plan_text), tree(project)
+    a pattern. A file that is new is no change of one that stood (a check may write a report beside the code). Sorted. A
+    slice lists a file as `cg.py scope` reads it, with its covers(): a name, a folder or a pattern, whatever the case
+    (review of 1ba625b4, N1)."""
+    listed, now = sorted(slice_files(plan_text)), tree(project)
 
     def allowed(name):
-        return (name.startswith(".cg-docs/") or name == "GLOSSARY.md" or any(
-            name == item or name.startswith(item.rstrip("/") + "/") or fnmatch.fnmatchcase(name, item) for item in listed))
+        return name.startswith(".cg-docs/") or name == "GLOSSARY.md" or core().covers(listed, name)
     return sorted(name for name, digest in start.items() if now.get(name) != digest and not allowed(name))
 
 

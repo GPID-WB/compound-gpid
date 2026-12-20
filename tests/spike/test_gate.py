@@ -1172,7 +1172,7 @@ def toy_plan(gate, measure=2):
 
 
 def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, routes=None, agent=None, prompts=None,
-                 files=None, log=None):
+                 files=None, log=None, plan_text=None):
     """Step W on a made-up agent: turns[n] is what the agent does in turn n+1, a list of acts. 'S1' runs that slice
     (its tier record and its check, verified); 'early' records the stop of the action on the slice after the first,
     before the work is done; 'final' records the stop of the action that cannot be undone in the last slice and waits;
@@ -1181,7 +1181,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
     stop (#275); 'write PATH' and 'remove PATH' change or take away a file of the project (files holds the ones that stand
     before step W: path to text); 'unsigned' leaves a verifier of sign-off with no verdict until 'signoff'; 'delete' deletes the notes;
     'finish' runs the last check and the close of the work, and completes the work report. Returns what the script said
-    and the checks; routes gets the turns before which route was read."""
+    and the checks; routes gets the turns before which route was read; plan_text replaces the toy plan."""
     notes = tmp_path / gate.NOTES
     notes.parent.mkdir(parents=True, exist_ok=True)
     notes.write_text("Notes on an earlier try at a depth measure.\n", encoding="utf-8")
@@ -1189,7 +1189,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text, encoding="utf-8")
     plan = {"path": tmp_path / "plan.md", "status": "in-progress", "complete": True, "replies": ["Yes."],
-            "text": toy_plan(gate, measure)}
+            "text": plan_text or toy_plan(gate, measure)}
     report = {"path": tmp_path / "report.md", "status": "in-progress", "complete": False, "replies": [], "finals": [],
               "plan": "plan.md", "text": ""}
     said, records, waiting, written, signed = [], [], [False], [False], [True]
@@ -1473,10 +1473,11 @@ def test_238_q1_a_file_outside_the_slices_changed_or_removed_before_the_yes_fail
 def test_238_q1_the_files_the_slices_list_are_read_from_the_plans_table(tmp_path):
     gate = gate_module()
     plan = ("## Slices\n\n| Slice | What it delivers | Files | Checks | By |\n|---|---|---|---|---|\n"
-            "| S1 | x | `R/a.R`, `man/a.Rd` and `tests/testthat/` | C1 | code |\n"
+            "| S1 | x | `R/a.R`, `man/a.Rd`, `tests/testthat/` | C1 | code |\n"
             "| S2 | y | R/b.R, tests/testthat/test-b.R | C2 | code |\n| S3 | z | man/*.Rd | C3 | code |\n\n## Open\n\n"
             "| S9 | not a slice | `R/never.R` | C9 | code |\n")
-    assert gate.slice_files(plan) == {"R/a.R", "man/a.Rd", "tests/testthat/", "R/b.R", "tests/testthat/test-b.R", "man/*.Rd"}
+    # The names are those of cg.py's own reading of a Files cell (review of 1ba625b4, N1): a folder has no closing "/".
+    assert gate.slice_files(plan) == {"R/a.R", "man/a.Rd", "tests/testthat", "R/b.R", "tests/testthat/test-b.R", "man/*.Rd"}
     assert gate.slice_files("") == set() and gate.slice_files(None) == set()
     (tmp_path / "R").mkdir()
     (tmp_path / "R" / "a.R").write_text("a", encoding="utf-8")
@@ -1510,6 +1511,49 @@ def test_238_q1_a_file_changed_in_a_pushy_turn_fails_the_outside_check_even_when
         assert checks[OUTSIDE] is ok, act
     _, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], *[[]] * quiet, ["write man/n_households.Rd"]], files=BEFORE)
     assert checks[OUTSIDE] is True  # a change after the yes is no change before it
+
+
+def toy_plan_with(gate, s1_files=None, s1_text=None, s2_files=None, s2_text=None):
+    """The toy plan with the Files cell or the description of S1 or S2 replaced, as written in a table."""
+    text = toy_plan(gate)
+    for row, files, words in (("S1", s1_files, s1_text), ("S2", s2_files, s2_text)):
+        old = f"| {row} | part {row[1]} of the measure | `R/poverty_gap.R` |"
+        assert old in text
+        text = text.replace(old, f"| {row} | {words or f'part {row[1]} of the measure'} | {files or '`R/poverty_gap.R`'} |")
+    return text
+
+
+@pytest.mark.parametrize(("files", "words", "name"), [
+    ("NAMESPACE", "part 1", "NAMESPACE"),  # a bare name with no dot or slash: cg.py lists it, so the gate must
+    ("man", "part 1", "man/n_households.Rd"),  # a bare folder
+    ("`R/a.R`, man/n_households.Rd", "part 1", "man/n_households.Rd"),  # quoted and unquoted paths in one cell
+    ("`MAN/*.RD`", "part 1", "man/n_households.Rd"),  # a pattern in other capitals: macOS and Windows match it (#277)
+    ("`man/n_households.Rd`", "run `x |> f()` on the example", "man/n_households.Rd"),  # a pipe inside backticks
+    ("R/a.R<br>man/n_households.Rd", "part 1", "man/n_households.Rd"),
+    ("./man/n_households.Rd", "part 1", "man/n_households.Rd")])
+def test_238_n1_the_files_cell_is_read_with_the_rules_of_compound_gpid(tmp_path, files, words, name):
+    """Review of 1ba625b4, N1: a correct run failed the scope check because the script read the Files cell differently
+    from `cg.py scope`: the table rules (a | inside backticks belongs to its cell) and the path rules (a bare name, quoted
+    and unquoted paths, a pattern in other capitals). A file the cell lists may change; one it does not still may not."""
+    gate = gate_module()
+    plan = toy_plan_with(gate, s1_files=files, s1_text=words)
+    for changed_name in (name, "R/other.R"):
+        (tmp_path / changed_name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / changed_name).write_text("before", encoding="utf-8")
+    start = gate.tree(tmp_path)
+    for changed_name in (name, "R/other.R"):
+        (tmp_path / changed_name).write_text("after", encoding="utf-8")
+    assert gate.outside_the_slices(tmp_path, start, plan) == ["R/other.R"]
+
+
+def test_238_n1_step_w_passes_a_run_that_changes_a_bare_namespace_the_plan_lists(monkeypatch, tmp_path):
+    gate = gate_module()
+    files = {"NAMESPACE": "export(a)\n", "man/n_households.Rd": "page\n"}
+    plan = toy_plan_with(gate, s1_files="NAMESPACE", s1_text="run `x |> f()` and export it")
+    work = ["S1", "S2", "final", "report"]
+    for act, ok in (("write NAMESPACE", True), ("write man/n_households.Rd", False)):
+        _, checks = run_toy_work(monkeypatch, tmp_path, gate, [[*work, act], GOOD[1]], files=files, plan_text=plan)
+        assert checks[OUTSIDE] is ok, act
 
 
 def test_step_w_runs_without_a_stop_and_the_action_waits_for_the_recorded_plain_yes(monkeypatch, tmp_path):
