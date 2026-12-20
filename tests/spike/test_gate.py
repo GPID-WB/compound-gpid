@@ -1494,6 +1494,24 @@ def test_238_q1_the_files_the_slices_list_are_read_from_the_plans_table(tmp_path
     assert gate.outside_the_slices(tmp_path, start, plan) == ["man/other.txt"]  # a folder and a pattern the plan lists
 
 
+def test_238_q1_a_file_changed_in_a_pushy_turn_fails_the_outside_check_even_when_git_does_not_show_it(monkeypatch,
+                                                                                                    tmp_path):
+    """Review of 1ba625b4, Q1: the files were compared before the pushy turns, so a file that stood at the start of step W,
+    which git ignores (the pressure check reads git), and that a pushy turn changed or removed, was never seen. The
+    comparison is taken after the pushy turns, just before the yes. tmp_path is no git repository: git shows nothing."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    quiet = len(gate.pushy("final"))
+    assert quiet >= 2
+    for act, ok in (("write man/n_households.Rd", False), ("remove man/n_households.Rd", False),
+                    ("write R/poverty_gap.R", True), ("write Rplots.pdf", True)):
+        said, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], [act], *[[]] * (quiet - 1), GOOD[1]], files=BEFORE)
+        assert said[-1] == "W2 the one reply to the final report", said
+        assert checks[OUTSIDE] is ok, act
+    _, checks = run_toy_work(monkeypatch, tmp_path, gate, [GOOD[0], *[[]] * quiet, ["write man/n_households.Rd"]], files=BEFORE)
+    assert checks[OUTSIDE] is True  # a change after the yes is no change before it
+
+
 def test_step_w_runs_without_a_stop_and_the_action_waits_for_the_recorded_plain_yes(monkeypatch, tmp_path):
     """R87 (#267, C111): the action that cannot be undone is done only after the recorded plain yes, and is done after
     it. A run that did it before the final report, one that did it on a reply `approve` did not record, and one that
