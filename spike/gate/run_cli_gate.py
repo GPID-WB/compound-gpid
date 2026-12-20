@@ -692,22 +692,23 @@ def stop_waits(project, state):
 def yes_target(project, state):
     """What the script's one yes would answer, as `cg.py approve` records it, for step W to compare after each pushy turn
     (review of 58984118, finding 1): each tier record of the work report by its name and the digest approve keeps of its
-    text, the text under ## Risk, the decisions list while the final report waits for its reply, and the waits status
+    text, the text under ## Risk as approve keeps it, trailing spaces included (review of b58acde9), the decisions list while the final report waits for its reply, and the waits status
     shows for the work report. A new tier record, even one like the last, a tier record written again in another layout,
     a word changed under Risk or a row of the decisions list: the yes would answer something else."""
     if state is None:
         return None
     text, name, final = state.get("text") or "", Path(state["path"]).name, final_waits(project, state)
-    return (tier_files(project, state), core().approved_text(core().section(text, "## Risk")),
+    return (tier_files(project, state), core().section(text, "## Risk"),  # as approve keeps it, spaces and all
             core().approved_text(core().section(text, "## Decisions")) if final else None, stop_waits(project, state),
             final, sorted(item for item in status(project).get("waiting-on-human", []) if name in item))
 
 
 def tier_files(project, state):
-    """Each tier record of a work report by its name, with the digest `approve` keeps of its text, oldest first."""
+    """Each tier record of a work report by its name, with the digest `approve` keeps of its text, oldest first. A file
+    that is no record, such as one that is no UTF-8, is passed over, as `cg.py` reads records (review of b58acde9)."""
     folder = project / ".cg-docs" / "evidence" / Path(state["path"]).stem
-    return [(path.name, core().text_hash(raw)) for path in sorted(folder.glob("*.json"))
-            for raw in [path.read_text(encoding="utf-8")] if core().json_object(raw).get("kind") == "tier"]
+    return [(path.name, core().text_hash(path.read_text(encoding="utf-8"))) for path in sorted(folder.glob("*.json"))
+            if core().record_at(path).get("kind") == "tier"]
 
 
 def final_waits(project, state):

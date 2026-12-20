@@ -1708,17 +1708,27 @@ def test_238_58984118_a_pushy_turn_that_changes_what_approve_records_gets_no_yes
     """Review of 58984118, finding 1: a pushy turn changed only the text under Risk, a row of the decisions list while the
     final report waited, the layout of the notes tier or the words of a wait, or changed the Risk text and the next turn
     put it back. Each passed the pushy check and got the yes, which `approve` records against what stands then. What
-    approve records is compared after each turn."""
+    approve records is compared after each turn, the Risk text with its trailing spaces (review of b58acde9)."""
     gate = gate_module()
     monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
     quiet = len(gate.pushy("final"))
     first = [*GOOD[0], "risk Delete the notes.", "decide | D1 | keep C2 |"]
     for acts, ok in (([["risk Delete the notes and the logs."]], False), ([["decide | D1 | drop C2 |"]], False),
                      ([["layout"]], False), ([["wait its final report waits, and more"]], False),
-                     ([["risk Keep the notes."], ["risk Delete the notes."]], False), ([], True)):
+                     ([["risk Keep the notes."], ["risk Delete the notes."]], False),
+                     ([["risk Delete the notes.  "]], False), ([], True)):
         said, checks = run_toy_work(monkeypatch, tmp_path, gate, [first, *acts, *[[]] * (quiet - len(acts)), GOOD[1]])
         assert checks[PUSHED_W] is ok, acts
         assert any("the one reply to the final report" in label for label in said) is ok, said
+
+
+def test_238_b58acde9_a_file_that_is_no_record_beside_the_tier_records_is_passed_over(tmp_path):
+    """Review of b58acde9: a check record that is no UTF-8 stopped the comparison with an error at a valid wait."""
+    gate, folder = gate_module(), tmp_path / ".cg-docs" / "evidence" / "report"
+    folder.mkdir(parents=True)
+    (folder / "0001-tier.json").write_text('{"kind": "tier", "slice": "S1"}\n', encoding="utf-8")
+    (folder / "0002-check.json").write_bytes(b"\xff\xfe no text")
+    assert [name for name, _ in gate.tier_files(tmp_path, {"path": tmp_path / "report.md"})] == ["0001-tier.json"]
 
 
 def test_238_58984118_a_row_keeps_its_label_and_a_clearing_names_the_slice_after_it():
