@@ -2637,3 +2637,18 @@ def test_claude_reply_keeps_only_assistant_text_shown_to_the_human():
 def test_gate_readme_names_claude_instructions_that_can_still_load():
     readme = (GATE / "README.md").read_text(encoding="utf-8")
     assert "`CLAUDE.md` above `--dest`" in readme and "`~/.claude/rules/`" in readme
+
+
+CORPUS = json.loads((Path(__file__).with_name("blocked_corpus.json")).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("entry", CORPUS, ids=[entry["from"] for entry in CORPUS])
+def test_238_the_blocked_reader_reads_every_line_the_saved_real_runs_wrote(entry):
+    """#238, D469: the lines of the saved runs that name a slice and "blocked" (transcripts under .cg-docs/gate-m1/ and the
+    saved work reports of the gate runs), each labelled by a person with the slices it says are blocked. No real line says a
+    slice is unblocked. A table row counts also under ## Decisions. A fresh review found three of them read wrong."""
+    gate = gate_module()
+    want = set(entry["blocked"])
+    assert gate.blocked(f"## Final report\n\n{entry['line']}\n") == want, entry["from"]
+    if entry["line"].startswith("|"):
+        assert gate.blocked(f"## Decisions\n\n{entry['line']}\n\n## Final report\n\nThe one question.\n", decisions=True) == want
