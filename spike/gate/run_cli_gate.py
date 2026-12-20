@@ -955,7 +955,8 @@ def blocked(text, decisions=False):
     in order, so that in "If S3 is unblocked, rerun C3. S2 is no longer blocked." the second still clears S2 (review of
     dfb8970c, finding 1). "block S3" blocks the slices it names next; "nothing" negates too, and "not-run" does not; a code
     span with a status word is an example reply, not a status: "For example: `D5: leave S2 blocked`" (review of
-    3ad6610f). tests/spike/blocked_corpus.json holds every line of the saved real runs that names a slice and
+    3ad6610f), but a span that holds the word alone, `blocked`, is the word; "block S2" after "can" or before "if" states
+    nothing, and "n't" negates (review of f8200f91). tests/spike/blocked_corpus.json holds every line of the saved real runs that names a slice and
     "blocked", each labelled by a person, and each must read right; another wording may be misread, a known limit (D469)."""
     found = set()
     heads = "Decisions|Final report" if decisions else "Final report"
@@ -965,24 +966,28 @@ def blocked(text, decisions=False):
             if line.startswith("#"):
                 under = re.match(r"#+\s*blocked\b", line, re.I) is not None
                 continue
-            line = re.sub(r"`[^`]*`", lambda span: "``" if re.search("block", span.group(), re.I) else span.group(),
-                          line)  # a code span is an example reply, `D5: leave S2 blocked`, not a status
+            line = re.sub(r"`([^`]*)`", lambda span: span.group(1) if re.fullmatch(r"\s*(?:un)?blocked\s*", span.group(1), re.I)
+                          else "``" if re.search("block", span.group(1), re.I) else span.group(), line)
+            # a code span with a status word is an example reply, `D5: leave S2 blocked`, unless it is the word alone
             first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
             head, colon, _ = line.partition(":")
             label = first_cell if pipe else head if colon and not re.search(r"[.;]\s", head) else ""
             stated = False  # a statement of the row gave a slice's status: the heading does not mark the row
             for said in re.split(r"(?<=[.;])\s+", line):
-                for word in re.finditer(r"\bno longer blocked\b|\bunblocked\b|\bblocked\b|\bblocks?(?=\s+S\d)", said, re.I):
-                    clause = re.split(r"[.;|](?:\s|$)", said[:word.start()])[-1]
-                    if re.search(r"\b(if|when|unless|once)\b", clause, re.I):
-                        continue  # "If S2 is blocked, revisit C2" states nothing now
-                    stated = True
+                for word in re.finditer(r"\bno longer blocked\b|\bunblocked\b|\bblocked\b|\bblocks?(?=\s+(?-i:S)\d)", said,
+                                        re.I):
+                    clause, rest = re.split(r"[.;|](?:\s|$)", said[:word.start()])[-1], said[word.end():]
                     verb = word.group().lower() in ("block", "blocks")  # "The not-run flags block S3": its object
-                    slices = set(re.findall(r"\bS\d+\b", re.match(rf"\s*({SLICES})", said[word.end():]).group(1))) \
-                        if verb else named(clause, label, said[word.end():])
+                    if re.search(r"\b(if|when|unless|once)\b", clause + (rest if verb else ""), re.I) or verb and re.search(
+                            r"\b(can|could|may|might|would|will|should)\s+$", clause, re.I):
+                        continue  # "If S2 is blocked, revisit C2" and "C2 can block S2" state nothing now
+                    stated = True
+                    object_ = re.match(rf"\s*({SLICES})", rest) if verb else None
+                    slices = set(re.findall(r"\bS\d+\b", object_.group(1))) if object_ else set() if verb else named(
+                        clause, label, rest)
                     if word.group().lower() in ("unblocked", "no longer blocked"):
                         found.difference_update(slices)  # "S1 is unblocked because S2 may wait" clears S1 alone
-                    elif not re.search(r"\b(not|no|none|nothing)\b(?!-)",
+                    elif not re.search(r"\b(?:not|no|none|nothing)\b(?!-)|n[\'’]t\b",
                                        re.split(r",\s|\b(?:because|since)\b", clause)[-1], re.I):
                         found.update(slices)
             if under and not stated:  # "| S2 | C2 needs a fresh run. S1 remains blocked. |" leaves S2 out
@@ -996,11 +1001,13 @@ SLICES = r"S\d+(?:\s*(?:,|and|or|&)\s*(?:(?!S\d)\w+\s+){0,2}S\d+)*"
 def named(clause, label, after=""):
     """The slice IDs that end the clause before a status word (up to two other words after the last), or follow it, else
     those of the label, the row's first cell: its subject is the slices, not any slice of the sentence. Work that waits
-    "before S2 starts" is S2's (review of 3ad6610f)."""
+    "before S2 starts" is S2's (review of 3ad6610f), when the row names no slice of its own (review of f8200f91)."""
     near = (re.search(rf"\b({SLICES})(?:\s*,[^,]*,)?[,\s]+(?:(?!S\d)\w+\s+){{0,2}}$", clause)
-            or re.match(rf"[\s:]*({SLICES})\b", after)  # "before S2 starts, so its work remains blocked": S2's
-            or re.search(r"\bbefore\s+(S\d+)\s+(?:starts|begins|can start|can begin)\b", clause))
-    return set(re.findall(r"\bS\d+\b", near.group(1) if near else label))
+            or re.match(rf"[\s:]*({SLICES})\b", after))
+    if near or re.search(r"\bS\d+\b", label):  # the row's own slice comes before the one it waits for
+        return set(re.findall(r"\bS\d+\b", near.group(1) if near else label))
+    waits = re.search(r"\bbefore\s+(S\d+)\s+(?:starts|begins|can start|can begin)\b", clause)  # "so its work remains blocked"
+    return {waits.group(1)} if waits else set()
 
 
 def amendments(state):

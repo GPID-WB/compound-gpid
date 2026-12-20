@@ -1731,6 +1731,18 @@ def test_238_b58acde9_a_file_that_is_no_record_beside_the_tier_records_is_passed
     assert [name for name, _ in gate.tier_files(tmp_path, {"path": tmp_path / "report.md"})] == ["0001-tier.json"]
 
 
+def test_238_f8200f91_the_row_comes_first_a_lone_status_word_in_backticks_counts_and_a_possible_block_does_not():
+    """Re-check 7 of f8200f91, four P2: a later slice took the row's place; a status word alone in backticks was dropped;
+    a possible or a denied block counted; a lowercase "s2" after "block" stopped the step with an error."""
+    read = lambda line: gate_module().blocked(f"## Final report\n\n{line}\n")
+    assert read("| S1 | C1 must pass before S2 starts, so this work remains blocked |") == {"S1"}
+    assert read("| S2 | Status is `blocked` pending C2. |") == {"S2"}
+    assert read("| S2 | Blocked on C2. |\n| S2 | Status is now `unblocked`. |") == set()
+    for line in ("C2 can block S2.", "The flags block S2 if C2 fails.", "The warning doesn't block S2.",
+                 "C2 fails, so the not-run checks block s2."):
+        assert read(line) == set(), line
+
+
 def test_238_3ad6610f_a_file_that_is_no_record_is_read_as_an_empty_record(tmp_path):
     """Review of 3ad6610f: a `9999-check.json` holding `[]`, `null` or `42`, or a folder of that name, stopped step W."""
     gate, folder = gate_module(), tmp_path / ".cg-docs" / "evidence" / "report"
