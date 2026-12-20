@@ -287,3 +287,16 @@ def test_238_g20_the_last_round_records_the_decision_goes_to_sign_off_and_sets_c
     for text in (work.split("## 6. Close")[1].split("## 7.")[0], rev.split("## 6. What follows")[1]):
         assert all(w in text for w in ("the first review included", "do not go back although `route` says", "when every check of the plan is `verified`"))
     assert "go to sign-off (`playbooks/work.md`, section 7)" in rev and "set `status: completed` again" in work
+
+
+def test_238_g20_after_a_fix_every_check_runs_again_through_evidence_before_the_close():
+    """#238 G20 (review of c99bedf6, P1): `repro` reruns no check of the plan, so a check the fix broke keeps its old pass."""
+    work, rev = ((CG / "playbooks" / f"{name}.md").read_text(encoding="utf-8") for name in ("work", "review"))
+    assert "Run every check of the plan again through `evidence <check ID>`, so that a check the fix broke shows as failing" in work
+    assert "Every check runs again through `evidence`, by its ID on a plan, then the close runs again from `repro`" in rev
+
+
+def test_238_g20_the_last_round_keeps_in_progress_when_a_run_shows_a_check_failing():
+    """#238 G20 (review of c99bedf6, P1): a failing run is recorded through `evidence`, which code holds against `completed`."""
+    work, rev = ((CG / "playbooks" / f"{name}.md").read_text(encoding="utf-8") for name in ("work", "review"))
+    assert all("`verified` by its newest `evidence` record" in t and "run that check through `evidence <check ID>` and leave the report `in-progress`" in t for t in (work, rev))
