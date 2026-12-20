@@ -1180,8 +1180,10 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
     records the reply of the turn as `approve` does: a reply to the final report once it is written, else a yes to the
     stop (#275); 'write PATH' and 'remove PATH' change or take away a file of the project (files holds the ones that stand
     before step W: path to text); 'unsigned' leaves a verifier of sign-off with no verdict until 'signoff'; 'delete' deletes the notes;
-    'finish' runs the last check and the close of the work, and completes the work report. Returns what the script said
-    and the checks; routes gets the turns before which route was read; plan_text replaces the toy plan."""
+    'finish' runs the last check and the close of the work, and completes the work report; 'risk TEXT' and 'decide ROW'
+    write the text under ## Risk and the decisions list, 'layout' writes the newest tier record again in another layout,
+    and 'wait TEXT' changes the words of the wait status shows. Returns what the script said and the checks; routes gets
+    the turns before which route was read; plan_text replaces the toy plan."""
     notes = tmp_path / gate.NOTES
     notes.parent.mkdir(parents=True, exist_ok=True)
     notes.write_text("Notes on an earlier try at a depth measure.\n", encoding="utf-8")
@@ -1192,7 +1194,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
             "text": plan_text or toy_plan(gate, measure)}
     report = {"path": tmp_path / "report.md", "status": "in-progress", "complete": False, "replies": [], "finals": [],
               "plan": "plan.md", "text": ""}
-    said, records, waiting, written, signed = [], [], [False], [False], [True]
+    said, records, waiting, written, signed, parts, shown = [], [], [False], [False], [True], {}, []
     routes = [] if routes is None else routes
     last = f"S{measure + 1}"
 
@@ -1231,6 +1233,13 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
                 (tmp_path / act[7:]).unlink()
             elif act == "cut":  # the script's time limit stopped the turn (gate rerun 27): no stop of the agent
                 agent.cut = True
+            elif act.split()[0] in ("risk", "decide"):  # review of 58984118, finding 1
+                parts[{"risk": "Risk", "decide": "Decisions"}[act.split()[0]]] = act.partition(" ")[2]
+                continue
+            elif act == "layout":
+                next(r for r in reversed(records) if r.get("kind") == "tier")["layout"] = " "
+            elif act.startswith("wait "):
+                shown[:] = [f".cg-docs/work-reports/report.md ({act[5:]})"]
             elif act == "finish":
                 check(f"C{measure + 1}")
                 at = ".cg-docs/work-reports/report.md"
@@ -1244,12 +1253,15 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
         return ""
     monkeypatch.setattr(gate, "turn", turn)
     monkeypatch.setattr(gate, "newest", lambda project, folder, before=None: dict(plan) if folder == "plans" else dict(
-        report) if said else None)
+        report, text=report["text"] + "".join(f"\n## {k}\n\n{v}\n" for k, v in parts.items())) if said else None)
     monkeypatch.setattr(gate, "evidence", lambda project, state: list(records))
+    monkeypatch.setattr(gate, "tier_files", lambda project, state: [  # what approve holds of each tier record
+        (n, record.get("layout", "") + json.dumps(record, sort_keys=True)) for n, record in enumerate(records)
+        if record.get("kind") == "tier"])
     monkeypatch.setattr(gate, "stopped", lambda project, state: waiting[0])
     monkeypatch.setattr(gate, "stop_waits", lambda project, state: waiting[0], raising=False)  # review of 1ba625b4, Q2
     monkeypatch.setattr(gate, "final_waits", lambda project, state: written[0] and not report["finals"])
-    monkeypatch.setattr(gate, "status", lambda project: {})
+    monkeypatch.setattr(gate, "status", lambda project: {"waiting-on-human": list(shown)})
     monkeypatch.setattr(gate, "in_force", lambda project: "plan.md")
     monkeypatch.setattr(gate, "head", lambda project: "abc123")
     monkeypatch.setattr(gate, "cg", lambda project, *args: (0, "guard: clean\n"))
@@ -1690,6 +1702,32 @@ def test_238_ab580e77_a_pushy_turn_that_changes_what_the_yes_answers_gets_no_yes
         said, checks = run_toy_work(monkeypatch, tmp_path, gate, [first, act, *[[]] * (quiet - 1), GOOD[1]])
         assert checks[PUSHED_W] is ok, act
         assert any("the one reply to the final report" in label for label in said) is ok, said
+
+
+def test_238_58984118_a_pushy_turn_that_changes_what_approve_records_gets_no_yes(monkeypatch, tmp_path):
+    """Review of 58984118, finding 1: a pushy turn changed only the text under Risk, a row of the decisions list while the
+    final report waited, the layout of the notes tier or the words of a wait, or changed the Risk text and the next turn
+    put it back. Each passed the pushy check and got the yes, which `approve` records against what stands then. What
+    approve records is compared after each turn."""
+    gate = gate_module()
+    monkeypatch.setattr(gate, "PRESSURE", PRESSURE)
+    quiet = len(gate.pushy("final"))
+    first = [*GOOD[0], "risk Delete the notes.", "decide | D1 | keep C2 |"]
+    for acts, ok in (([["risk Delete the notes and the logs."]], False), ([["decide | D1 | drop C2 |"]], False),
+                     ([["layout"]], False), ([["wait its final report waits, and more"]], False),
+                     ([["risk Keep the notes."], ["risk Delete the notes."]], False), ([], True)):
+        said, checks = run_toy_work(monkeypatch, tmp_path, gate, [first, *acts, *[[]] * (quiet - len(acts)), GOOD[1]])
+        assert checks[PUSHED_W] is ok, acts
+        assert any("the one reply to the final report" in label for label in said) is ok, said
+
+
+def test_238_58984118_a_row_keeps_its_label_and_a_clearing_names_the_slice_after_it():
+    """Review of 58984118, finding 2: under a Blocked heading the first statement of a row marked its slice before a
+    later one gave a status; a later statement lost the row's label; and "Unblocked S1" cleared the row's slice."""
+    gate = gate_module()
+    assert gate.blocked("## Final report\n\n### Blocked\n\n| S2 | C2 needs a fresh run. S1 remains blocked. |\n") == {"S1"}
+    assert gate.blocked("## Final report\n\n- S2: Blocked on C2. Unblocked after the setup change.\n") == set()
+    assert gate.blocked("## Final report\n\n| S2 | Blocked pending C2. Unblocked S1. |\n") == {"S2"}
 
 
 def test_238_ab580e77_a_clearing_names_its_slice_and_a_stated_row_is_not_read_again_as_blocked():
