@@ -944,19 +944,23 @@ def at_final_report(project, state, plan):
 
 def blocked(text, decisions=False):
     """The slices named blocked in ## Final report, and with decisions also under ## Decisions, where work.md marks them
-    (rule 3; #238 G17):
-    the slice IDs just before "blocked" in its clause, else just after the word, else the row's label: its first cell, or
+    (rule 3; #238 G17). Each "blocked" is read with the subject of its status phrase: the slice IDs that end its clause,
+    "S1 and the dependent S2 deletion remain blocked" (a list may hold up to two other words between its IDs, and a
+    phrase set off by commas after the first ID), else those just after the word, else the row's label: its first cell, or
     what comes before the colon of its first statement, kept for each statement of the row (review of 58984118, finding
-    2). A heading that starts with Blocked also marks a row under it in which no statement gave a status. "not", "no" or
-    "none" in that clause negates it, and so does a condition, "if", "when", "unless" or "once", before the word: "If S2
-    is blocked, revisit C2" blocks nothing (review of 70c7c508, Q2). Lines are read in order, and a line that names a
-    slice "unblocked" or "no longer blocked" ends its block, unless a condition comes before the word: "If S2 is
-    unblocked, rerun C2" sets no block and clears none (review of 1ba625b4, Q2). In "S2 | Blocked because S1 is not
-    complete" only S2 is blocked, in "Started S2 with S1 blocked" only S1, in "S2 | Blocked pending C2. Unblocked S1."
-    S2 stays blocked, and in "- S2: Blocked on C2. Unblocked after the setup change." S2 is clear. Each statement of a
-    line, ending in "." or ";", is read in order, so that in "If S3 is unblocked, rerun C3. S2 is no longer blocked." the
-    second still clears S2 (review of dfb8970c, finding 1). The reader holds the wordings of the tests and of the saved
-    runs; another wording may be misread, a known limit (D469)."""
+    2). With another subject, "the sandbox blocked the local commit", it takes no slice from the rest of the sentence,
+    only the row's label. A clause ends at ".", ";" or "|"; "not", "no" or "none" negate only after the last comma or
+    "because" of the clause, so "The plan has none, so S3 stays blocked" and "I did not run C3 because S1 is blocked"
+    both block, and a condition, "if", "when", "unless" or "once", anywhere before the word means no status: "If S2 is
+    blocked, revisit C2" blocks nothing (review of 70c7c508, Q2). A heading that starts with Blocked also marks a row
+    under it in which no statement gave a status. Lines are read in order, and a line that names a slice "unblocked" or
+    "no longer blocked" ends its block, unless a condition comes before the word: "If S2 is unblocked, rerun C2" sets no
+    block and clears none (review of 1ba625b4, Q2). In "S2 | Blocked because S1 is not complete" only S2 is blocked, in
+    "Started S2 with S1 blocked" only S1, in "S2 | Blocked pending C2. Unblocked S1." S2 stays blocked, and in "- S2:
+    Blocked on C2. Unblocked after the setup change." S2 is clear. Each statement of a line, ending in "." or ";", is read
+    in order, so that in "If S3 is unblocked, rerun C3. S2 is no longer blocked." the second still clears S2 (review of
+    dfb8970c, finding 1). tests/spike/blocked_corpus.json holds every line of the saved real runs that names a slice and
+    "blocked", each labelled by a person, and each must read right; another wording may be misread, a known limit (D469)."""
     found = set()
     heads = "Decisions|Final report" if decisions else "Final report"
     for part in re.finditer(rf"^## (?:{heads})[ \t]*$(.*?)(?=^## |\Z)", text or "", re.M | re.S):
@@ -967,40 +971,33 @@ def blocked(text, decisions=False):
                 continue
             first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
             head, colon, _ = line.partition(":")
-            label = first_cell if pipe else head if colon and not re.search(r"[.;]\s", head) else None
+            label = first_cell if pipe else head if colon and not re.search(r"[.;]\s", head) else ""
             stated = False  # a statement of the row gave a slice's status: the heading does not mark the row
             for said in re.split(r"(?<=[.;])\s+", line):
-                fallback = said.partition(":")[0] if label is None else label
-                marker = re.search(r"\bblocked\b", said, re.I)
-                clears = re.search(r"\bunblocked\b|\bno longer blocked\b", said, re.I)
-                if clears:
-                    clause = re.split(r"[.;|](?:\s|$)", said[:clears.start()])[-1]
-                    if not re.search(r"\b(if|when|unless|once)\b", clause, re.I):
-                        # It clears the slice it names, before or after the word, else the row's: "S1 is unblocked
-                        # because S2 may wait" clears S1 alone (reviews of ab580e77 and 58984118, finding 2).
-                        found.difference_update(named(clause, fallback, said[clears.end():]))
-                        stated = True
-                    if not marker:  # "If S2 is unblocked, rerun C2" states nothing now
-                        continue
-                if not marker:
-                    continue
-                clause = re.split(r"[.;|](?:\s|$)", said[:marker.start()])[-1]
-                if re.search(r"\b(if|when|unless|once)\b", clause, re.I):
-                    continue
-                stated = True
-                if not re.search(r"\b(not|no|none)\b", clause, re.I):
-                    found.update(named(clause, fallback, said[marker.end():]))
+                for word in re.finditer(r"\bno longer blocked\b|\bunblocked\b|\bblocked\b", said, re.I):
+                    clause = re.split(r"[.;|](?:\s|$)", said[:word.start()])[-1]
+                    if re.search(r"\b(if|when|unless|once)\b", clause, re.I):
+                        continue  # "If S2 is blocked, revisit C2" states nothing now
+                    stated = True
+                    slices = named(clause, label, said[word.end():])
+                    if word.group().lower() != "blocked":
+                        found.difference_update(slices)  # "S1 is unblocked because S2 may wait" clears S1 alone
+                    elif not re.search(r"\b(not|no|none)\b", re.split(r",\s|\b(?:because|since)\b", clause)[-1], re.I):
+                        found.update(slices)
             if under and not stated:  # "| S2 | C2 needs a fresh run. S1 remains blocked. |" leaves S2 out
-                found.update(re.findall(r"\bS\d+\b", line if label is None else label))
+                found.update(re.findall(r"\bS\d+\b", line if not label else label))
     return found
 
 
-def named(clause, fallback, after=""):
-    """The slice IDs just before a status word, at the end of its clause, else just after it, else those of the
-    fallback: the row's label."""
-    near = (re.search(r"\b(S\d+(?:\s*(?:,|and|or|&)\s*S\d+)*)\s+(?:(?!S\d)\w+\s+){0,2}$", clause)
-            or re.match(r"[\s:]*(S\d+(?:\s*(?:,|and|or|&)\s*S\d+)*)\b", after))
-    return set(re.findall(r"\bS\d+\b", near.group(1) if near else fallback))
+SLICES = r"S\d+(?:\s*(?:,|and|or|&)\s*(?:(?!S\d)\w+\s+){0,2}S\d+)*"
+
+
+def named(clause, label, after=""):
+    """The slice IDs that end the clause before a status word (up to two other words after the last), or follow it, else
+    those of the label, the row's first cell: its subject is the slices, not any slice of the sentence."""
+    near = (re.search(rf"\b({SLICES})(?:\s*,[^,]*,)?[,\s]+(?:(?!S\d)\w+\s+){{0,2}}$", clause)
+            or re.match(rf"[\s:]*({SLICES})\b", after))
+    return set(re.findall(r"\bS\d+\b", near.group(1) if near else label))
 
 
 def amendments(state):
