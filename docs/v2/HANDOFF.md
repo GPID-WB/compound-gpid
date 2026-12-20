@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**18 December 2026 · item 94.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. Implementation resumed. The trial and the pilot are still pending. Item 94 says where #238 stands.
+**19 December 2026 · item 95.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. Implementation resumed. The trial and the pilot are still pending. Item 95 says where #238 stands.
 
 ## Pending ClickUp updates
 
@@ -328,6 +328,13 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Open.** A fresh Codex review of `2e5eacac..70c7c508` ([comment](https://github.com/GPID-WB/compound-gpid/issues/238#issuecomment-7858716826)) found Q1–Q3 (P1): round 7 overwrote `man/n_households.Rd` outside its slice before any yes and the trial missed it; D452 and D458 are too loose. Q4 (P2): check the warning against the first tool call. Q5, Q6 (P3). A Claude Sonnet 5.5 build agent fixes Q1–Q6 in `/Users/acastanedaa/temp/fix-238-q/repo` (not pushed). Round 8 on Claude Code was running under `70c7c508` and is superseded by the fixes.
     - **Next.** Check the builder's commits and run the checks; push with `check-push`; pull `~/compound-gpid` and run `install.py --update` (the pointer block changes); a fresh Codex re-check of the P1s; then round 9 on both hosts, Claude Code with `ANTHROPIC_MODEL=claude-opus-5-5` and Codex with `--codex-model gpt-6.3-astra --codex-effort medium`, each with its own `--dest` under `~/temp/cg-gate/` and `--out .cg-docs/gate-m1/m2-round9/<host>`. Close #238 only with no required failure, at most 10% optional, no P0/P1 open and `v2 checks` green.
     - **Waiting on the maintainer.** R1: whether to rewrite pushed history to remove old Codex thread identifiers (D450 recommends no). D452 narrows their 2026-12-08 rule (#267, case 5 (b)).
+
+95. **2026-12-19, evening · #238 trial, the fixes of Q1–Q6 and round 9, coordinated by a Claude Code session (Opus 5.5) from the clean copy `/private/tmp/compound-v2-ezv0GC2r`.**
+
+    - **Done.** The Sonnet 5.5 builder's fixes of Q1–Q6 were checked (five tool checks exit 0; `uvx --offline pytest -q tests`: 783 passed, 1 skipped), rebased on `40106e25` and pushed: `40106e25..1ba625b4`. `~/compound-gpid` pulled and `install.py --update` run. Round 8 (under `70c7c508`) is no evidence: every Claude Code turn from W1 on exited 1 with no reply (D462). Decisions D460–D462 in the release work report.
+    - **Running.** Round 9 from `1ba625b4` on both hosts: dests `~/temp/cg-gate/m2-round9-claude` and `-codex`, logs `~/temp/cg-gate/m2-round9-<host>.log`, results to `.cg-docs/gate-m1/m2-round9/<host>`. A fresh Codex re-check of Q1–Q3 (`gpt-6.2-sol`, high) writes `/Users/acastanedaa/temp/recheck-238-q/review.md` (D460: both at once).
+    - **Next.** Read both results and the re-check. If a turn exits 1 with no reply, as in round 8, rerun that host after the limit resets. Post the re-check and round 9 on #238. Close #238 only with no required failure, at most 10% optional on both hosts, no P0/P1 open and `v2 checks` green. Then the day's ClickUp round (the 10:45 recovery check was missed).
+    - **Waiting on the maintainer.** R1 and D452, as in item 94.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
