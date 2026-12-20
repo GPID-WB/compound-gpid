@@ -273,3 +273,17 @@ def test_238_g20_each_fix_runs_the_close_again_the_last_round_fixes_nothing_and_
     for text in (work.split("## 6. Close")[1].split("## 7.")[0], rev.split("## 6. What follows")[1]):
         assert all(w in text for w in ("again from `repro`", "up to two rounds", "no round would check the fix", "as unfixed"))
     assert "and change no other file at sign-off" in work and "only a change to another file would fix" in work
+
+
+def test_238_g20_after_a_fix_the_review_starts_at_step_2_though_route_lists_nothing_missing():
+    """#238 G20 (review of 58984118, P1): `route` lists nothing missing after a fix, yet each verdict is on an earlier text."""
+    other = (CG / "playbooks" / "review.md").read_text(encoding="utf-8").split("## 1. Start")[1].split("## 2.")[0].split("- **Otherwise**")[1]
+    assert "After a fix" in other and "go to step 2 first" in other and "the one of P4 with its rerun" in other
+
+
+def test_238_g20_the_last_round_records_the_decision_goes_to_sign_off_and_sets_completed_again():
+    """#238 G20 (review of 58984118, P2): `route` says go back in the last round; the text says not to, and what status stays."""
+    work, rev = ((CG / "playbooks" / f"{name}.md").read_text(encoding="utf-8") for name in ("work", "review"))
+    for text in (work.split("## 6. Close")[1].split("## 7.")[0], rev.split("## 6. What follows")[1]):
+        assert all(w in text for w in ("the first review included", "do not go back although `route` says", "when every check of the plan is `verified`"))
+    assert "go to sign-off (`playbooks/work.md`, section 7)" in rev and "set `status: completed` again" in work
