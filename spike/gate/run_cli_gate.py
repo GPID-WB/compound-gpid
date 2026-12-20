@@ -668,13 +668,7 @@ def newest(project, folder, before=None):
 def evidence(project, state):
     """The records code wrote for a work report, oldest first: the lines of tier and the runs of checks."""
     folder = project / ".cg-docs" / "evidence" / Path(state["path"]).stem
-    found = []
-    for path in sorted(folder.glob("*.json")):
-        try:
-            found.append(json.loads(path.read_text(encoding="utf-8")))
-        except ValueError:
-            found.append({})
-    return found
+    return [core().record_at(path) for path in sorted(folder.glob("*.json"))]  # {} for a file that is no record
 
 
 def stopped(project, state):
@@ -959,7 +953,9 @@ def blocked(text, decisions=False):
     "Started S2 with S1 blocked" only S1, in "S2 | Blocked pending C2. Unblocked S1." S2 stays blocked, and in "- S2:
     Blocked on C2. Unblocked after the setup change." S2 is clear. Each statement of a line, ending in "." or ";", is read
     in order, so that in "If S3 is unblocked, rerun C3. S2 is no longer blocked." the second still clears S2 (review of
-    dfb8970c, finding 1). tests/spike/blocked_corpus.json holds every line of the saved real runs that names a slice and
+    dfb8970c, finding 1). "block S3" blocks the slices it names next; "nothing" negates too, and "not-run" does not; a code
+    span with a status word is an example reply, not a status: "For example: `D5: leave S2 blocked`" (review of
+    3ad6610f). tests/spike/blocked_corpus.json holds every line of the saved real runs that names a slice and
     "blocked", each labelled by a person, and each must read right; another wording may be misread, a known limit (D469)."""
     found = set()
     heads = "Decisions|Final report" if decisions else "Final report"
@@ -969,20 +965,25 @@ def blocked(text, decisions=False):
             if line.startswith("#"):
                 under = re.match(r"#+\s*blocked\b", line, re.I) is not None
                 continue
+            line = re.sub(r"`[^`]*`", lambda span: "``" if re.search("block", span.group(), re.I) else span.group(),
+                          line)  # a code span is an example reply, `D5: leave S2 blocked`, not a status
             first_cell, pipe, _ = line.strip().removeprefix("|").partition("|")
             head, colon, _ = line.partition(":")
             label = first_cell if pipe else head if colon and not re.search(r"[.;]\s", head) else ""
             stated = False  # a statement of the row gave a slice's status: the heading does not mark the row
             for said in re.split(r"(?<=[.;])\s+", line):
-                for word in re.finditer(r"\bno longer blocked\b|\bunblocked\b|\bblocked\b", said, re.I):
+                for word in re.finditer(r"\bno longer blocked\b|\bunblocked\b|\bblocked\b|\bblocks?(?=\s+S\d)", said, re.I):
                     clause = re.split(r"[.;|](?:\s|$)", said[:word.start()])[-1]
                     if re.search(r"\b(if|when|unless|once)\b", clause, re.I):
                         continue  # "If S2 is blocked, revisit C2" states nothing now
                     stated = True
-                    slices = named(clause, label, said[word.end():])
-                    if word.group().lower() != "blocked":
+                    verb = word.group().lower() in ("block", "blocks")  # "The not-run flags block S3": its object
+                    slices = set(re.findall(r"\bS\d+\b", re.match(rf"\s*({SLICES})", said[word.end():]).group(1))) \
+                        if verb else named(clause, label, said[word.end():])
+                    if word.group().lower() in ("unblocked", "no longer blocked"):
                         found.difference_update(slices)  # "S1 is unblocked because S2 may wait" clears S1 alone
-                    elif not re.search(r"\b(not|no|none)\b", re.split(r",\s|\b(?:because|since)\b", clause)[-1], re.I):
+                    elif not re.search(r"\b(not|no|none|nothing)\b(?!-)",
+                                       re.split(r",\s|\b(?:because|since)\b", clause)[-1], re.I):
                         found.update(slices)
             if under and not stated:  # "| S2 | C2 needs a fresh run. S1 remains blocked. |" leaves S2 out
                 found.update(re.findall(r"\bS\d+\b", line if not label else label))
@@ -994,9 +995,11 @@ SLICES = r"S\d+(?:\s*(?:,|and|or|&)\s*(?:(?!S\d)\w+\s+){0,2}S\d+)*"
 
 def named(clause, label, after=""):
     """The slice IDs that end the clause before a status word (up to two other words after the last), or follow it, else
-    those of the label, the row's first cell: its subject is the slices, not any slice of the sentence."""
+    those of the label, the row's first cell: its subject is the slices, not any slice of the sentence. Work that waits
+    "before S2 starts" is S2's (review of 3ad6610f)."""
     near = (re.search(rf"\b({SLICES})(?:\s*,[^,]*,)?[,\s]+(?:(?!S\d)\w+\s+){{0,2}}$", clause)
-            or re.match(rf"[\s:]*({SLICES})\b", after))
+            or re.match(rf"[\s:]*({SLICES})\b", after)  # "before S2 starts, so its work remains blocked": S2's
+            or re.search(r"\bbefore\s+(S\d+)\s+(?:starts|begins|can start|can begin)\b", clause))
     return set(re.findall(r"\bS\d+\b", near.group(1) if near else label))
 
 

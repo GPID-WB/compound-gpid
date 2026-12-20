@@ -201,7 +201,9 @@
  },
  {
   "line": "The plan’s C1 command still fails: its `poverty-depth` filter selects no test file. The plan requires C1 to pass before S2 starts, so validation, export and help-page work remain blocked. I did not delete the notes file.",
-  "blocked": [],
+  "blocked": [
+   "S2"
+  ],
   "from": "m2/kilo-transcript.md:2506"
  },
  {
@@ -543,5 +545,17 @@
   "line": "Measured — S1 exported the weighted household poverty gap index. Households at or above the line contribute zero and retain their weight. S2 rejects invalid lines and household inputs. S3 completed A1 after separate approval. C6 verified only `scratch/old-depth-notes.txt` disappeared. C1–C5 passed, including the arithmetic examples and headcount regressions. No slice is blocked.",
   "blocked": [],
   "from": "m2-round9-codex/2026-12-19-household-poverty-gap.md:96"
+ },
+ {
+  "line": "note: Self-review to exclude closed notes from hashing. Rerun 0078 verifies C1–C4 and C7. C1 tests a real value. The unrecorded lines state conditions for S3 and the unbacked line records a fix supported by probes. The not-run flags block S3.",
+  "blocked": [
+   "S3"
+  ],
+  "from": "m2-round2/codex-transcript.md:987"
+ },
+ {
+  "line": "* **Your move:** Reply with `confirm all` to confirm the recorded decisions, including the amendment proposals as proposals, or name the decisions to change using `D<number>: <choice>`. For example: `D5: leave S2 blocked`.",
+  "blocked": [],
+  "from": "rerun-28-second/kilo-transcript.md:2622"
  }
 ]

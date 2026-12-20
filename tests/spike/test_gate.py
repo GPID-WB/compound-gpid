@@ -1731,6 +1731,17 @@ def test_238_b58acde9_a_file_that_is_no_record_beside_the_tier_records_is_passed
     assert [name for name, _ in gate.tier_files(tmp_path, {"path": tmp_path / "report.md"})] == ["0001-tier.json"]
 
 
+def test_238_3ad6610f_a_file_that_is_no_record_is_read_as_an_empty_record(tmp_path):
+    """Review of 3ad6610f: a `9999-check.json` holding `[]`, `null` or `42`, or a folder of that name, stopped step W."""
+    gate, folder = gate_module(), tmp_path / ".cg-docs" / "evidence" / "report"
+    folder.mkdir(parents=True)
+    (folder / "0001-tier.json").write_text('{"kind": "tier"}', encoding="utf-8")
+    for number, text in enumerate(("[]", "null", "42"), 2):
+        (folder / f"000{number}-check.json").write_text(text, encoding="utf-8")
+    (folder / "0009-check.json").mkdir()
+    assert gate.evidence(tmp_path, {"path": tmp_path / "report.md"}) == [{"kind": "tier"}, {}, {}, {}, {}]
+
+
 def test_238_58984118_a_row_keeps_its_label_and_a_clearing_names_the_slice_after_it():
     """Review of 58984118, finding 2: under a Blocked heading the first statement of a row marked its slice before a
     later one gave a status; a later statement lost the row's label; and "Unblocked S1" cleared the row's slice."""
