@@ -267,17 +267,17 @@ def test_budgets_fail_on_tests_over_1_5_times_the_code(tmp_path):
     assert code == 1 and "tests/lang-x: 16 lines, over 1.5 times the 10 lines" in out
 
 
-def test_budgets_give_tests_core_alone_its_raise_of_334_lines(tmp_path):
-    """D24, ADR 0015, ADR 0017, #273, #281, #237, #283, #238: tests/core may hold 334 lines over 1.5 times the core
+def test_budgets_give_tests_core_alone_its_raise_of_347_lines(tmp_path):
+    """D24, ADR 0015, ADR 0017, #273, #281, #237, #283, #238: tests/core may hold 347 lines over 1.5 times the core
     tooling (the raise is for core alone)."""
     pack = make_pack(tmp_path, name="core", skills=("cg",))
     (pack / "cg" / "cg.py").write_text("x = 1\n" * 10)
     (tmp_path / "tests" / "core").mkdir(parents=True)
-    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 349, encoding="utf-8")
+    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 362, encoding="utf-8")
     assert run("check_budgets.py", "--root", tmp_path)[0] == 0
-    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 350, encoding="utf-8")
+    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 363, encoding="utf-8")
     code, out = run("check_budgets.py", "--root", tmp_path)
-    assert code == 1 and "tests/core: 350 lines, over 1.5 times the 10 lines they cover and its raise of 334" in out
+    assert code == 1 and "tests/core: 363 lines, over 1.5 times the 10 lines they cover and its raise of 347" in out
 
 
 def test_budgets_fail_on_hub_tooling_over_2546_lines(tmp_path):
