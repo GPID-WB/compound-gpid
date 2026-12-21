@@ -82,7 +82,7 @@ manipulate $R$.
 | Manipulation test | McCrary (2008) density test | Report statistic and p-value; p < 0.05 is a problem |
 | Covariate balance at cutoff | Local linear regression of covariates on $R$ near $c$ | Report table of balance tests |
 | Placebo cutoffs | Estimate RDD at non-cutoff values | Should find no effect |
-| Bandwidth selection | Use the data-driven `rdrobust` bandwidth that minimizes mean squared error (Calonico, Cattaneo and Titiunik), with robust bias-corrected inference | Report the chosen bandwidth. Try alternatives, such as half and double, as sensitivity checks |
+| Bandwidth selection | Use the data-driven `rdrobust` bandwidth that minimizes mean squared error (Calonico, Cattaneo and Titiunik), with robust bias-corrected inference | Report the chosen bandwidth. Alternatives, such as half and double, are sensitivity checks: missing ones are P1, not P0, when bias-corrected intervals are reported |
 | Polynomial order | Sensitivity to p=1 vs p=2 | Report results for both |
 
 ```r
@@ -100,8 +100,8 @@ summary(rdd_density)
 rdplot(x1, r, c = cutoff, title = "Covariate Balance: X1")
 
 # Stata, sharp design
-rdrobust y r, c(cutoff) all    // use the robust bias-corrected inference row
-rddensity r, c(cutoff)         // manipulation test
+rdrobust y r, c(0) all         // c(): your cutoff value; use the robust bias-corrected row
+rddensity r, c(0)              // manipulation test
 ```
 
 **Fuzzy RDD**: When treatment probability (not treatment status) jumps at
@@ -111,13 +111,13 @@ jump by the treatment jump and returns the local treatment effect:
 
 ```r
 rdd_fuzzy <- rdrobust(y, r, c = cutoff, fuzzy = d)
-# Stata: rdrobust y r, c(cutoff) fuzzy(d) all
+# Stata: rdrobust y r, c(0) fuzzy(d) all   // c(): your cutoff value
 ```
 
 **Anti-patterns**:
 - Omitting McCrary test (P0)
 - Using global polynomial instead of local linear/polynomial (over-fitting bias)
-- No bandwidth sensitivity analysis
+- No bandwidth sensitivity analysis (P1 when bias-corrected intervals are reported)
 - Treating a fuzzy design as sharp gives the jump in the outcome at the
   cutoff. To estimate the local treatment effect, divide that jump by the
   jump in treatment probability. When treatment probability rises by less

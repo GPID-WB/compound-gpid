@@ -152,9 +152,10 @@ treatment is assigned, or failing to cluster when treatment is assigned
 by group. This can silently understate uncertainty.
 
 **Detection patterns**:
-1. Identify the level at which treatment varies (county, firm, household)
+1. Identify the level at which treatment is assigned (county, firm, household)
+   and the level at which the sample was drawn: which groups were actually sampled
 2. Identify the level at which SEs are clustered in the code
-3. Flag if clustering level < treatment variation level (under-clustering)
+3. Flag if clustering is below either of these levels (under-clustering)
 4. Flag if clustering level >> treatment variation level without justification
 5. Check for multi-way clustering when treatment varies along multiple dimensions
 

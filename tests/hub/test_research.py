@@ -109,6 +109,28 @@ def test_identification_lens_keeps_version_1_priorities_for_staggered_timing_and
     assert "density or bandwidth check" not in lens
     skill = (PACK / "cr-skill-identification-strategies/SKILL.md").read_text(encoding="utf-8")
     assert "rdrobust(y, r, c = cutoff, fuzzy = d)" in skill and "fuzzy(d)" in skill
+    # Re-check 2 of #240, S2 and S3: Stata's c() takes a number, and the skill rates bandwidth sensitivity as the lens
+    assert "c(cutoff)" not in skill and "missing ones are P1, not P0" in skill
+
+
+def test_clustering_accounts_for_assignment_and_sampling():
+    """Re-checks of #240, Q5 and S4: the remedy and the detection steps look at the level of treatment assignment
+    and the level at which the sample was drawn, so county clusters in a sample drawn by state are flagged."""
+    skill = (PACK / "cr-skill-research-integrity/SKILL.md").read_text(encoding="utf-8")
+    error = " ".join(skill.split("## Error Class 6", 1)[1].split("## Error Class 7", 1)[0].split())
+    assert "which groups were actually sampled" in error and "below either of these levels" in error
+    assert "Account for both the level of treatment assignment and the level at which the sample was drawn" in error
+    assert "Match clustering level to treatment variation level" not in error
+
+
+def test_work_finds_the_approved_plan_and_help_keeps_the_alias():
+    """Re-check 2 of #240, S1 and S5: status's `active` line can name a newer draft, so the work playbook finds the
+    approved plan in the plans folder; and `/cr help` names its lines with the alias, so a new study keeps the track."""
+    work = (HUB / "packs/core/cg/playbooks/work.md").read_text(encoding="utf-8")
+    assert "the plan in `.cg-docs/plans/` whose frontmatter has `status: approved` or `status: in-progress`" in work
+    assert "the one status shows as" not in work and "ask which one" in work
+    guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
+    assert "with the track's alias in place of `/cg` when the human used one" in guide.split("## Help", 1)[1]
 
 
 def test_status_names_missing_research_and_its_command_installs_the_pack(env):

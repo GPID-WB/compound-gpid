@@ -75,7 +75,7 @@ Take these lines of the status output in this order.
 Help answers a question about the guide and hands the human a line to type. It starts nothing: it follows no playbook, writes no file, and runs no `cg.py` line but the status line of section 1. The human sends the line. A yes to your reply starts nothing: give the line again for the human to send.
 
 1. Find what they need from their message and the status lines. When it is still unclear, ask one question with at most three options.
-2. Give at most three candidates, the one you recommend first: each a line to type from a row of section 2's table, such as `/cg brainstorm <the idea>`, with what it does and when it fits, in a sentence. Before you say what a playbook does, read the playbook: this file is no source for it. The state changes the answer: in a project that is not set up, `/cg` is the one candidate, and an item under `waiting-on-human` comes before new work.
+2. Give at most three candidates, the one you recommend first: each a line to type from a row of section 2's table, such as `/cg brainstorm <the idea>` (with the track's alias in place of `/cg` when the human used one), with what it does and when it fits, in a sentence. Before you say what a playbook does, read the playbook: this file is no source for it. The state changes the answer: in a project that is not set up, `/cg` is the one candidate, and an item under `waiting-on-human` comes before new work.
 3. For what a word means, quote its entry in `GLOSSARY.md` or in the project's `GLOSSARY.md`.
 
 ## What holds in every playbook
