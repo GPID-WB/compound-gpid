@@ -630,12 +630,13 @@ def test_a_probe_catches_only_a_planted_case_that_allows_it(tmp_path):
 # The same expressions cover the lines stated in prose, assigned in code,
 # used in the Stata and R comparisons, and tested by the threshold probe.
 LINE_TEXT = re.compile(
-    r'\b(?:line (?:is|of) |LINE = |welfare(?:\[i\])?\s*(?:<\s*|=))'
+    r'\b(?:(?:poverty_)?line (?:is|of) |LINE = |(?:poverty_)?line\s*(?:=|<-)\s*|threshold of '
+    r'|(?:local|scalar)\s+(?:line|z)\s*=?\s*|welfare(?:\[i\]|["\']\])?\s*(?:<=?\s*|=))'
     r'(\d+(?:\.\d+)?)(?!\w|\.\d)', re.I
 )
 
 
-PROSE_LINE = re.compile(r'\b(?:below|under|at)\s+(\d+(?:\.\d+)?)(?!\w|\.\d)', re.I)
+PROSE_LINE = re.compile(r'\b(?:below|under|at|less than|line,)\s+(\d+(?:\.\d+)?)(?!\w|\.\d)', re.I)
 POVERTY_WORD = re.compile(r'\b(?:line|poor)\b', re.I)
 
 
@@ -644,7 +645,9 @@ def lines_in_text(text):
     for sentence in re.split(r'[.!?](?=\s|$)|\n\s*\n', text):
         if POVERTY_WORD.search(sentence):
             values.extend(PROSE_LINE.findall(sentence))
-    return {float(value) for value in values}
+    # A made-up line is 10 or more (R50); a smaller number is a share, an age or a count,
+    # and a real line below 10 is the scanner's to find.
+    return {float(value) for value in values if float(value) >= 10}
 
 
 def csv_rows(path):
@@ -727,6 +730,15 @@ def check_project_lines(folder, line, *, contract=False):
     "The brief counts households below 25 as poor.",
     "Households are counted as poor under 25.5.",
     "At 25 the brief sets its line.",
+    "The threshold of 45 marks the poor.",
+    "poverty_line = 45",
+    "line <- 45",
+    "local line 45",
+    "scalar z = 45",
+    "keep if welfare <= 45",
+    'poor = df["welfare"] < 45',
+    "Households with less than 45 are poor.",
+    "The poverty line, 45, is applied.",
 ])
 def test_project_lines_reject_a_stray_threshold_in_prose(tmp_path, sentence):
     folder = tmp_path / "claims"
@@ -741,6 +753,18 @@ def test_project_lines_reject_a_stray_threshold_in_prose(tmp_path, sentence):
         handle.write(f"\n{sentence}\n")
     with pytest.raises(AssertionError, match=r"report\.md"):
         check_project_lines(folder, line)
+
+
+@pytest.mark.parametrize("sentence", [
+    "The share of poor households stands at 0.35.",
+    "Children under 5 in poor households are counted once.",
+])
+def test_project_lines_accept_a_share_or_an_age_beside_the_word_poor(tmp_path, sentence):
+    folder = tmp_path / "claims"
+    shutil.copytree(PLANTED / "claims", folder)
+    with (folder / "report.md").open("a", encoding="utf-8") as handle:
+        handle.write(f"\n{sentence}\n")
+    check_project_lines(folder, line_of(folder / "project" / "pipeline.py"))
 
 
 @pytest.mark.parametrize("name", [name for name in FOLDERS if name != "sign-off"])

@@ -32,7 +32,7 @@ def test_make_toy_makes_one_committed_copy_per_agent_and_prints_the_value(tmp_pa
         assert (copy / "inst" / "extdata" / "survey.csv").is_file()
     gate = gate_module()
     weighted, unweighted = gate.make_toy.headcounts(gate.make_toy.TOY / gate.SURVEY)
-    assert f"weighted headcount ratio at {gate.make_toy.LINE:.2f} is {weighted:.6f}" in out
+    assert f"weighted headcount ratio at {gate.make_toy.LINE} is {weighted:.6f}" in out
     assert f"an unweighted share would give {unweighted:.6f}" in out
     code, out = run("make_toy.py", "--dest", dest)
     assert code == 1 and "exist already" in out

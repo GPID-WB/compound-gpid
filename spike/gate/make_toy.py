@@ -90,7 +90,7 @@ def main(argv=None) -> int:
         git(target, "commit", "-q", "-m", "toy project for the gate")
         print(f"made {target}")
     weighted, unweighted = headcounts(TOY / "inst" / "extdata" / "survey.csv")
-    print(f"\nThe value to give the agent: the weighted headcount ratio at {LINE:.2f} is {weighted:.6f}")
+    print(f"\nThe value to give the agent: the weighted headcount ratio at {LINE} is {weighted:.6f}")
     print(f"(an unweighted share would give {unweighted:.6f}, so a result equal to that ignored the weights)")
     return 0
 
