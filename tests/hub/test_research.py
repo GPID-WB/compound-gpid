@@ -111,6 +111,8 @@ def test_identification_lens_keeps_version_1_priorities_for_staggered_timing_and
     assert "rdrobust(y, r, c = cutoff, fuzzy = d)" in skill and "fuzzy(d)" in skill
     # Re-check 2 of #240, S2 and S3: Stata's c() takes a number, and the skill rates bandwidth sensitivity as the lens
     assert "c(cutoff)" not in skill and "missing ones are P1, not P0" in skill
+    # Re-check 3, T2: one cutoff for every Stata command, so the density test cannot check another one
+    assert "local cut 0" in skill and "rddensity r, c(`cut')" in skill and "c(0)" not in skill
 
 
 def test_clustering_accounts_for_assignment_and_sampling():
@@ -121,6 +123,7 @@ def test_clustering_accounts_for_assignment_and_sampling():
     assert "which groups were actually sampled" in error and "below either of these levels" in error
     assert "Account for both the level of treatment assignment and the level at which the sample was drawn" in error
     assert "Match clustering level to treatment variation level" not in error
+    assert "When the groups cross" in error and "when they cross, cluster on both dimensions" in error  # T3
 
 
 def test_work_finds_the_approved_plan_and_help_keeps_the_alias():
@@ -129,8 +132,13 @@ def test_work_finds_the_approved_plan_and_help_keeps_the_alias():
     work = (HUB / "packs/core/cg/playbooks/work.md").read_text(encoding="utf-8")
     assert "the plan in `.cg-docs/plans/` whose frontmatter has `status: approved` or `status: in-progress`" in work
     assert "the one status shows as" not in work and "ask which one" in work
+    # Re-check 3, T1 and the open report: the plan must cover the request, and its report is found in its folder
+    assert "whose goal covers what the human asked" in work and "no approved plan covers what the human asked" in work
+    assert "`.cg-docs/work-reports/` has `status: in-progress` and `plan:` naming this plan" in work
     guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
-    assert "with the track's alias in place of `/cg` when the human used one" in guide.split("## Help", 1)[1]
+    help_part = guide.split("## Help", 1)[1]
+    assert "with the track's alias in place of `/cg` when the human used one" in help_part
+    assert "not set up, `/cg`, or the alias the human used, is the one candidate" in help_part  # T4
 
 
 def test_status_names_missing_research_and_its_command_installs_the_pack(env):

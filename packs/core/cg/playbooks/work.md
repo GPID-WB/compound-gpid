@@ -9,11 +9,11 @@ derived-from: "addyosmani/agent-skills@e997ac5:skills/incremental-implementation
 
 ## 1. Start or resume
 
-Read the plan in full: the contract, the boundaries, the data register and the slices. It is the plan the human named, or else the plan in `.cg-docs/plans/` whose frontmatter has `status: approved` or `status: in-progress`; status's `active` line may name other work. When more than one plan fits and the human named none, ask which one. When status lists it under `waiting-on-human`, or when no plan is approved, do no work: say that `/cg plan` gets the human's yes first, and end your turn.
+Read the plan in full: the contract, the boundaries, the data register and the slices. It is the plan the human named, or else the plan in `.cg-docs/plans/` whose frontmatter has `status: approved` or `status: in-progress` and whose goal covers what the human asked (a bare `/cg work` asks for any); status's `active` line may name other work. When more than one plan fits and the human named none, ask which one. When status lists it under `waiting-on-human`, or when no approved plan covers what the human asked, do no work: say that `/cg plan` gets the human's yes first, and end your turn.
 
 The work report is the record of this work. Take the first line that fits.
 
-- **Status shows an open work report for this plan.** Continue in that file. Have code say where the work stands:
+- **A work report in `.cg-docs/work-reports/` has `status: in-progress` and `plan:` naming this plan.** Continue in that file. Have code say where the work stands:
 
   `"<python>" "<cg>" evidence --report "<the work report>" --project "<project root>"`
 
