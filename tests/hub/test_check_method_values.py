@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from decimal import Decimal
+from difflib import SequenceMatcher
 from pathlib import Path
 
 HUB = Path(__file__).resolve().parents[2]
@@ -130,3 +131,78 @@ def test_allow_list_hides_no_line(tmp_path):
     (tmp_path / "x.do").write_text(f"local povline {value} // in tax\nlocal rate {value} // in tax\n")
     entries = [{"path": "x.do", "text": "in tax", "reason": "a made-up tax rate"}]
     assert hidden_lines(cg, entries, tmp_path) == [f"x.do:1: local povline {value} // in tax"]
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=HUB, capture_output=True, check=True).stdout
+
+
+def methodology_baseline():
+    records = (HUB / ".cg-docs" / "evidence").rglob("*-tier.json")
+    tiers = [json.loads(path.read_text(encoding="utf-8")) for path in records]
+    return min((tier for tier in tiers if tier.get("kind") == "tier" and tier.get("slice") == "S23"),
+               key=lambda tier: tier["time"])["commit"]
+
+
+# At these places the match was unrelated to the choice of a poverty line,
+# or the replacement gets its value from code. Check what replaced it.
+REPLACEMENT = {
+    "evals/planted/determinism/project/pipeline.py": ("example.org/ppp.csv",),
+    "evals/planted/run_planted.py": ("FINDING_DISTANCE",),
+    "spike/gate/run_cli_gate.py": ("make_toy.LINE",),
+    "tests/spike/test_gate.py": ("gate.make_toy.LINE",),
+    "tests/packs/test_lang_stata.py": ('"T16": method_value_patterns',),
+    "tests/core/test_cg.py": ("survey units", "use-survey-units"),
+}
+METHOD_BLANK = re.compile(r"<(?:[a-z0-9_]*(?:line|ppp|degree)[a-z0-9_]*)>")
+MADE_UP_LINE = re.compile(
+    r'\b(?:line\s*(?:of |is |says |[=:]\s*)|at |welfare(?:\[i\])?\s*[<=]\s*)'
+    r'([1-9]\d+)(?:\.0+)?(?!\w|\.\d)', re.I
+)
+
+
+def test_methodology_pass_leaves_blanks(tmp_path):
+    """C136. Compare each match with the same place in the current file."""
+    values = load()
+    commit = methodology_baseline()
+    allow_path = tmp_path / ALLOWED.name
+    allow_path.write_bytes(git("show", f"{commit}:tools/{ALLOWED.name}"))
+    allowed = values.read_allowed(allow_path)
+    assert allowed is not None
+    names = git("ls-tree", "-r", "--name-only", commit, "--", "packs", "tests", "evals", "spike/gate")
+    places = 0
+    problems = []
+    for name in names.decode("utf-8").splitlines():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(git("show", f"{commit}:{name}"))
+        if not list(values.files(path)):
+            continue
+        hits = values.scan(path, allowed.get((HUB / name).resolve(), []))
+        if not hits:
+            continue
+        places += len(hits)
+        current = HUB / name
+        if not current.is_file():
+            problems.append(f"{name} is missing")
+            continue
+        old = path.read_text(encoding="utf-8").splitlines()
+        now = current.read_text(encoding="utf-8").splitlines()
+        locations = {int(hit.split(": ", 1)[0].rsplit(":", 1)[1]) - 1 for hit in hits}
+        for kind, first, end, start, stop in SequenceMatcher(None, old, now, autojunk=False).get_opcodes():
+            for number in sorted(locations.intersection(range(first, end))):
+                # The generated request and its test can replace one line with several.
+                replacement = now[start:stop]
+                if end - first == stop - start:
+                    replacement = now[start + number - first:start + number - first + 1]
+                if kind == "replace" and any(
+                    not values.find(line) and (
+                        METHOD_BLANK.search(line)
+                        or (not name.startswith("packs/") and MADE_UP_LINE.search(line))
+                        or any(text in line for text in REPLACEMENT.get(name, ()))
+                    ) for line in replacement
+                ):
+                    continue
+                problems.append(f"{name}:{number + 1} at {commit[:8]} has no replacement method value")
+    assert places, f"no matches at {commit[:8]}"
+    assert problems == []
