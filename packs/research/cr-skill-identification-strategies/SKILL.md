@@ -157,7 +157,11 @@ aggte(cs_fit, type = "dynamic")   # event-study aggregation
 # Sun-Abraham via sunab() in fixest. sunab() reads a cohort inside the panel's
 # periods as treated, and one outside them as never treated. So drop units
 # treated before the panel starts, and give the never treated (0 for att_gt())
-# a code after the last period, since 0 can itself be a period.
+# a code after the last period, since 0 can itself be a period. Both columns
+# must be numbered periods, as att_gt() also requires: turn dates into a
+# period number first, such as year * 12 + month for monthly data.
+stopifnot("period and first_treated must be numbered periods" =
+  is.numeric(df$period) && is.numeric(df$first_treated))
 periods <- range(df$period, na.rm = TRUE)
 df_sa <- subset(df, !is.na(period) & (first_treated == 0 | first_treated >= periods[1]))
 df_sa$cohort <- ifelse(df_sa$first_treated == 0, periods[2] + 1, df_sa$first_treated)

@@ -248,6 +248,7 @@ def test_examples_of_the_last_review_say_their_errors_and_route_setup():
     assert "first_treated == 0 | first_treated >= periods[1]" in text["cr-skill-identification-strategies"]
     assert "periods[2] + 1" in text["cr-skill-identification-strategies"]  # final check W1: 0 can be a period
     assert "sunab(cohort, period)" in text["cr-skill-identification-strategies"]
+    assert "is.numeric(df$period) && is.numeric(df$first_treated)" in text["cr-skill-identification-strategies"]  # X1
     assert "transitions[[a]] %*% V" in text["cr-skill-structural-econometrics"]
     assert "do.call(cbind, lapply(seq_along(transitions)" in text["cr-skill-structural-econometrics"]  # W3
     assert "transition %*% V" not in text["cr-skill-structural-econometrics"]
