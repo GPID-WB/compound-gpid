@@ -635,6 +635,18 @@ LINE_TEXT = re.compile(
 )
 
 
+PROSE_LINE = re.compile(r'\b(?:below|under|at)\s+(\d+(?:\.\d+)?)(?!\w|\.\d)', re.I)
+POVERTY_WORD = re.compile(r'\b(?:line|poor)\b', re.I)
+
+
+def lines_in_text(text):
+    values = LINE_TEXT.findall(text)
+    for sentence in re.split(r'[.!?](?=\s|$)|\n\s*\n', text):
+        if POVERTY_WORD.search(sentence):
+            values.extend(PROSE_LINE.findall(sentence))
+    return {float(value) for value in values}
+
+
 def csv_rows(path):
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -675,8 +687,8 @@ def stated_lines(path):
                      for text in [case.get("text", ""), *case.get("also", [])])
         texts.extend(case["probe"] for case in cases.get("review", [])
                      if "at the line" in case["flag"] and "probe" in case)
-        return {float(value) for value in LINE_TEXT.findall("\n".join(texts))}
-    return {float(value) for value in LINE_TEXT.findall(path.read_text(encoding="utf-8"))}
+        return lines_in_text("\n\n".join(texts))
+    return lines_in_text(path.read_text(encoding="utf-8"))
 
 
 def regional_shares(project, rows, line, name, weighted):
@@ -701,6 +713,36 @@ def regional_shares(project, rows, line, name, weighted):
     return {names[code]: share(group, line, weighted) for code, group in groups.items() if len(group) >= minimum}
 
 
+def check_project_lines(folder, line, *, contract=False):
+    for path in folder.rglob("*"):
+        if path.suffix in {".py", ".md", ".json", ".qmd", ".do"}:
+            want = line
+            if contract and path.name in {"intent.md", "plan.md"}:
+                want = float(re.search(r"The poverty line is (\d+)",
+                                       (folder / "intent.md").read_text(encoding="utf-8"))[1])
+            assert stated_lines(path) <= {want}, path
+
+
+@pytest.mark.parametrize("sentence", [
+    "The brief counts households below 25 as poor.",
+    "Households are counted as poor under 25.5.",
+    "At 25 the brief sets its line.",
+])
+def test_project_lines_reject_a_stray_threshold_in_prose(tmp_path, sentence):
+    folder = tmp_path / "claims"
+    shutil.copytree(PLANTED / "claims", folder)
+    line = line_of(folder / "project" / "pipeline.py")
+    report = folder / "report.md"
+    with report.open("a", encoding="utf-8") as handle:
+        handle.write("\n\nThe line comes from the plan. The survey ended at 25.\n")
+    check_project_lines(folder, line)
+
+    with report.open("a", encoding="utf-8") as handle:
+        handle.write(f"\n{sentence}\n")
+    with pytest.raises(AssertionError, match=r"report\.md"):
+        check_project_lines(folder, line)
+
+
 @pytest.mark.parametrize("name", [name for name in FOLDERS if name != "sign-off"])
 def test_expected_values_recomputed(name, tmp_path, monkeypatch):
     folder = PLANTED / name
@@ -708,13 +750,7 @@ def test_expected_values_recomputed(name, tmp_path, monkeypatch):
     if (folder / "before").is_dir():
         sources.append(folder / "before")
     line = line_of(sources[0] / "pipeline.py")
-    for path in folder.rglob("*"):
-        if path.suffix in {".py", ".md", ".json", ".qmd", ".do"}:
-            want = line
-            if name == "contract" and path.name in {"intent.md", "plan.md"}:
-                want = float(re.search(r"The poverty line is (\d+)",
-                                       (folder / "intent.md").read_text(encoding="utf-8"))[1])
-            assert stated_lines(path) <= {want}, path
+    check_project_lines(folder, line, contract=(name == "contract"))
 
     monkeypatch.delenv("REFRESH_PPP", raising=False)
     monkeypatch.delenv("FROM_ARCHIVE", raising=False)
