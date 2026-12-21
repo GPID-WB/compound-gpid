@@ -17,8 +17,8 @@ SCRIPT = HUB / "tools" / "check_method_values.py"
 ALLOWED = HUB / "tools" / "method_values_allowed.json"
 
 
-def load():
-    spec = importlib.util.spec_from_file_location("check_method_values", SCRIPT)
+def load(script=SCRIPT):
+    spec = importlib.util.spec_from_file_location(script.stem, script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -164,6 +164,7 @@ MADE_UP_LINE = re.compile(
 def test_methodology_pass_leaves_blanks(tmp_path):
     """C136. Compare each match with the same place in the current file."""
     values = load()
+    pack_text = load(HUB / "tests" / "packs" / "conftest.py")
     commit = methodology_baseline()
     allow_path = tmp_path / ALLOWED.name
     allow_path.write_bytes(git("show", f"{commit}:tools/{ALLOWED.name}"))
@@ -187,7 +188,10 @@ def test_methodology_pass_leaves_blanks(tmp_path):
             problems.append(f"{name} is missing")
             continue
         old = path.read_text(encoding="utf-8").splitlines()
-        now = current.read_text(encoding="utf-8").splitlines()
+        text = current.read_text(encoding="utf-8")
+        if name.startswith("packs/"):
+            problems.extend(f"{name}: {problem}" for problem in pack_text.blank_problems(text))
+        now = text.splitlines()
         locations = {int(hit.split(": ", 1)[0].rsplit(":", 1)[1]) - 1 for hit in hits}
         for kind, first, end, start, stop in SequenceMatcher(None, old, now, autojunk=False).get_opcodes():
             for number in sorted(locations.intersection(range(first, end))):

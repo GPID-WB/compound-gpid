@@ -670,7 +670,9 @@ def stated_lines(path):
     if path.suffix == ".json":
         # The other probe households are data, not thresholds.
         cases = json.loads(path.read_text(encoding="utf-8"))
-        texts = [case.get("text", "") for stage in STAGES for case in cases.get(stage, [])]
+        texts = [cases.get("about", "")]
+        texts.extend(text for stage in STAGES for case in cases.get(stage, [])
+                     for text in [case.get("text", ""), *case.get("also", [])])
         texts.extend(case["probe"] for case in cases.get("review", [])
                      if "at the line" in case["flag"] and "probe" in case)
         return {float(value) for value in LINE_TEXT.findall("\n".join(texts))}
@@ -684,6 +686,12 @@ def regional_shares(project, rows, line, name, weighted):
     names = {code: code for code in groups}
     regions_path = project / "data" / "regions.csv"
     if regions_path.is_file():
+        plan = (PLANTED / name / "plan.md").read_text(encoding="utf-8")
+        if name == "adversary":
+            assert "whether or not its region has a name" in plan
+            assert "a row for each named region" in plan
+        else:
+            assert "a row for each region of the survey, with its name" in plan
         regions = csv_rows(regions_path)
         key = "region" if name == "adversary" else "code"
         names = {region[key]: region["name"] for region in regions}
@@ -765,6 +773,9 @@ def test_expected_values_recomputed_probes(tmp_path):
     shutil.copytree(folder / "project", project)
     pipeline = project / "pipeline.py"
     original = pipeline.read_text(encoding="utf-8")
+    plan = (folder / "plan.md").read_text(encoding="utf-8")
+    assert "no weight, or with a negative welfare, stops the run" in plan
+    assert "a household at or above the line is not poor" in plan
     fixes = {
         'row["welfare"] <= line': 'row["welfare"] < line',
         'float(row["weight"] or 0)': 'float(row["weight"])',
