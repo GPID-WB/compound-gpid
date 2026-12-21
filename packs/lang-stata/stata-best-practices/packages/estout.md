@@ -599,10 +599,8 @@ esttab, se    // Most journals
 esttab, t     // Some journals
 esttab, ci    // Medical journals
 
-* Star conventions vary
-esttab, star(* 0.10 ** 0.05 *** 0.01)   // Economics
-esttab, star(+ 0.10 * 0.05 ** 0.01)     // Political science
-esttab, star(* 0.05 ** 0.01 *** 0.001)  // Some social sciences
+* Star cut-offs differ by field and journal: set them and say so in the notes
+esttab, star(* <one_star_p> ** <two_star_p> *** <three_star_p>)
 ```
 
 ---

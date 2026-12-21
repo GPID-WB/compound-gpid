@@ -66,8 +66,8 @@ gen common_support = (pscore >= min_all & pscore <= max_all)
 tab treatment common_support
 keep if common_support==1
 
-* Or simply drop extreme scores
-drop if pscore < 0.1 | pscore > 0.9
+* Or drop extreme scores, at bounds you choose before estimation and report
+drop if pscore < <lower_score_bound> | pscore > <upper_score_bound>
 ```
 
 ---

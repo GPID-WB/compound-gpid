@@ -381,12 +381,12 @@ teffects overlap               // Propensity score overlap
 ### Common Support Restrictions
 
 ```stata
-* Trimming by propensity score
+* Trimming by propensity score, at bounds you choose and report
 teffects ipw (wage) (training age education) ///
-    if inrange(ps, 0.1, 0.9), ate
+    if inrange(ps, <lower_score_bound>, <upper_score_bound>), ate
 
 * Trimming by percentiles
-_pctile ps, percentiles(5 95)
+_pctile ps, percentiles(<lower_percentile> <upper_percentile>)
 teffects ipw (wage) (training age education) ///
     if ps >= r(r1) & ps <= r(r2), ate
 ```
@@ -401,14 +401,10 @@ teffects ipw (wage) (training age education) ///
 * After teffects estimation
 tebalance summarize
 
-* Interpret standardized differences:
-* |std diff| < 0.1: Good balance
-* |std diff| < 0.25: Acceptable
-* |std diff| > 0.25: Poor balance
-
-* Variance ratios:
-* Between 0.5 and 2: Good
-* Outside this range: Concerning
+* Judge balance against thresholds you choose before matching and report:
+* |std diff| below <std_diff_threshold>, and a variance ratio
+* between <lower_variance_ratio> and <upper_variance_ratio>.
+* Published conventions differ; cite the one you follow.
 ```
 
 ### Manual Balance Tables

@@ -400,7 +400,8 @@ test children otherincome
 * Calculate pseudo-F equivalent
 local F_stat = r(chi2) / r(df)
 display "First-stage F-statistic: " `F_stat'
-* Rule of thumb: F > 10 for strong instruments
+* The old rule "F above 10" assumes homoskedastic errors; with robust or
+* clustered errors use the effective F of `weakivtest` (see packages/ivreg2.md)
 ```
 
 ### Overidentification Test (multiple exclusions)

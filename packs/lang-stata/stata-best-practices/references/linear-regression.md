@@ -76,7 +76,7 @@ estimates table model1 model2, se stats(N r2 r2_a)
 ```
 
 **`estimates table` common options:** `b()` (format coefficients), `se()` (format SEs),
-`star()` (significance stars, e.g. `star(.05 .01 .001)`), `stats()` (scalar statistics),
+`star()` (significance stars, e.g. `star(<one_star_p> <two_star_p> <three_star_p>)`, cut-offs you choose), `stats()` (scalar statistics),
 `modelwidth()` (column width) and `title()` (a title above the table). Use `esttab` from the
 `estout` package for richer formatting:
 

@@ -279,7 +279,6 @@ estimates stats model1 model2
 ```stata
 estat mindices                  // All modification indices
 estat mindices, minchi(<chi_squared_cutoff>)    // Use the study's chosen cutoff
-estat mindices, minchi(10)      // Only large MIs
 
 // If MI suggests error covariance, add only if theoretically justified:
 sem (F -> x1 x2 x3 x4 x5 x6), cov(e.x1*e.x2)
@@ -402,7 +401,7 @@ regress outcome f1 f2 f3
 
 ### Cronbach's Alpha
 
-Thresholds: >= 0.70 acceptable, >= 0.80 good, >= 0.90 excellent.
+Judge alpha against a threshold you choose and report, such as `<alpha_threshold>`; published conventions differ by field.
 
 ```stata
 alpha varlist
@@ -552,8 +551,8 @@ screeplot            // Scree plot
 
 **Reliability:**
 1. Report alpha for each scale/subscale
-2. Item-rest correlations > 0.30
-3. Alpha > 0.90 may indicate item redundancy
+2. Item-rest correlations above a threshold you choose and report (`<item_rest_threshold>`)
+3. A very high alpha may indicate item redundancy
 4. Alpha assumes tau-equivalence; consider omega for ordinal data
 
 ---

@@ -305,12 +305,12 @@ display "Common support: [" `lower' ", " `upper' "]"
 // Min-Max: keep overlapping region only
 keep if pscore >= max(`min_t', `min_c') & pscore <= min(`max_t', `max_c')
 
-// Percentile trimming
-_pctile pscore, p(2.5 97.5)
+// Percentile trimming, at percentiles you choose and report
+_pctile pscore, p(<lower_percentile> <upper_percentile>)
 keep if pscore >= r(r1) & pscore <= r(r2)
 
-// Extreme value trimming
-drop if pscore < 0.1 | pscore > 0.9
+// Extreme value trimming, at bounds you choose and report
+drop if pscore < <lower_score_bound> | pscore > <upper_score_bound>
 ```
 
 ## ATT, ATE, ATU
