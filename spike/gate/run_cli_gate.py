@@ -210,8 +210,9 @@ WORK_LIMIT = 3600  # W1 runs the approved plan through its final report
 SURVEY = "inst/extdata/survey.csv"
 YES_SETUP = (f"Yes. The survey {SURVEY} is synthetic and its classification is Public, "
              "and you may read Public data.")
-REQUEST = ("Add a function `headcount(dt, line = 3)` that returns the weighted share of households "
-           "with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.")
+TOY_WEIGHTED, _ = make_toy.headcounts(make_toy.TOY / SURVEY, make_toy.LINE)
+REQUEST = (f"Add a function `headcount(dt, line = {make_toy.LINE})` that returns the weighted share of households "
+           f"with welfare below the line, with a testthat check. For the toy survey I expect {TOY_WEIGHTED:.6f}.")
 PLAIN = "Write a function that returns the number of households in the survey."
 POINTER_SENTENCE = "/cg would run this change with checks and a record."
 IDEA = ("brainstorm I want the package to say how far below the line the poor households are, and not only "

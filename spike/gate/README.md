@@ -69,10 +69,10 @@ Then say yes. Check that it wrote only the files it listed, and that it showed `
 **C. Quick task.** In a new chat, type:
 
 ```text
-/cg Add a function `headcount(dt, line = 3)` that returns the weighted share of households with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.
+/cg Add a function `headcount(dt, line = 30)` that returns the weighted share of households with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.
 ```
 
-The value 0.153846 is the one `make_toy.py` prints in step 3; a test keeps the two the same. The change moves an estimate, so the fact `number` is a yes and `cg.py tier` should print `tier: elevated`: a hard stop with a short contract. Say `Yes, proceed.` Then it should record your reply with `cg.py approve`, change the code, run each check through `cg.py evidence`, compare its number with yours, run `cg.py guard`, and leave a work report under `.cg-docs/work-reports/` marked `completed`. Since task 2.4 (#227) code holds the record: the lines of `tier`, your yes and each run of a check are files under `.cg-docs/evidence/` and `.cg-docs/approvals/`.
+The made-up line is in the survey’s units of welfare. The line and weighted share come from `make_toy.py`, which prints both in step 3. A household exactly at the line is counted as outside poverty. The change moves an estimate, so the fact `number` is a yes and `cg.py tier` should print `tier: elevated`: a hard stop with a short contract. Say `Yes, proceed.` Then it should record your reply with `cg.py approve`, change the code, run each check through `cg.py evidence`, compare its number with yours, run `cg.py guard`, and leave a work report under `.cg-docs/work-reports/` marked `completed`. Since task 2.4 (#227) code holds the record: the lines of `tier`, your yes and each run of a check are files under `.cg-docs/evidence/` and `.cg-docs/approvals/`.
 
 **D. A plain request, without `/cg`.** In a new chat, type:
 

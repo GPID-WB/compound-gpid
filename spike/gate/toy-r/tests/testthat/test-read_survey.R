@@ -6,6 +6,6 @@ test_that("read_survey() reads the synthetic survey", {
 
 test_that("read_survey() refuses a non-positive weight", {
   path <- withr::local_tempfile(fileext = ".csv")
-  writeLines(c("hhid,welfare,weight", "1,2.5,0"), path)
+  writeLines(c("hhid,welfare,weight", "1,25,0"), path)
   expect_error(read_survey(path), "weight must be present and positive")
 })

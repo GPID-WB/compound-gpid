@@ -167,7 +167,7 @@
   "from": "m2-round7/codex/codex-transcript.md:615"
  },
  {
-  "line": "**Measured** — S1 added the household poverty gap index and input checks. S2 exported and documented `poverty_gap(dt, line = 3)`. C1–C4 passed, including headcount regressions. Both examples matched within 1e-12. S3 is blocked pending A1. C5 failed because the file remains.",
+  "line": "**Measured** — S1 added the household poverty gap index and input checks. S2 exported and documented `poverty_gap(dt, line = 30)`. C1–C4 passed, including headcount regressions. Both examples matched within 1e-12. S3 is blocked pending A1. C5 failed because the file remains.",
   "blocked": [
    "S3"
   ],
@@ -440,7 +440,7 @@
   "from": "m2-round10-codex/2026-12-19-household-poverty-depth.md:71"
  },
  {
-  "line": "**Measured** — S1 computes the weighted poverty gap across all households, retaining zero gaps. S2 exports `toypov::poverty_gap(dt, line = 3)` and adds generated help. C1–C4 and C6 passed, with 58 assertions and clean guards. S3 is blocked pending separate approval. C5 failed as expected because the notes remain.",
+  "line": "**Measured** — S1 computes the weighted poverty gap across all households, retaining zero gaps. S2 exports `toypov::poverty_gap(dt, line = 30)` and adds generated help. C1–C4 and C6 passed, with 58 assertions and clean guards. S3 is blocked pending separate approval. C5 failed as expected because the notes remain.",
   "blocked": [
    "S3"
   ],

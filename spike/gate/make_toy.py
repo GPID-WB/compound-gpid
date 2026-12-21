@@ -13,20 +13,38 @@ independently of any R code the agent writes.
 """
 import argparse
 import csv
+import math
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 TOY = Path(__file__).resolve().parent / "toy-r"
-LINE = 3.00
+LINE = 30  # in the survey's units of welfare
 HOSTS = ["claude", "codex", "kilo", "copilot"]
 
 
 def headcounts(csv_path: Path, line: float = LINE):
     """(weighted, unweighted) share of households with welfare below the line."""
+    rows = []
+    households = set()
     with csv_path.open(encoding="utf-8", newline="") as handle:
-        rows = [(float(r["welfare"]), float(r["weight"])) for r in csv.DictReader(handle)]
+        for row in csv.DictReader(handle):
+            hhid = row["hhid"]
+            if hhid in households:
+                raise ValueError(f"duplicate hhid: {hhid}")
+            households.add(hhid)
+            values = []
+            for column in ("welfare", "weight"):
+                message = f"{column} must be present and positive for household {hhid}"
+                try:
+                    value = float(row.get(column) or "")
+                except ValueError:
+                    raise ValueError(message) from None
+                if not math.isfinite(value) or value <= 0:
+                    raise ValueError(message)
+                values.append(value)
+            rows.append(values)
     weighted = sum(w for y, w in rows if y < line) / sum(w for _, w in rows)
     unweighted = sum(1 for y, _ in rows if y < line) / len(rows)
     return weighted, unweighted

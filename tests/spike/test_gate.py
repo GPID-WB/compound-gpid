@@ -30,10 +30,48 @@ def test_make_toy_makes_one_committed_copy_per_agent_and_prints_the_value(tmp_pa
         log = subprocess.run(["git", "-C", str(copy), "log", "--oneline"], capture_output=True, text=True)
         assert len(log.stdout.splitlines()) == 1
         assert (copy / "inst" / "extdata" / "survey.csv").is_file()
-    assert "weighted headcount ratio at 3.00 is 0.153846" in out
-    assert "an unweighted share would give 0.200000" in out
+    gate = gate_module()
+    weighted, unweighted = gate.make_toy.headcounts(gate.make_toy.TOY / gate.SURVEY)
+    assert f"weighted headcount ratio at {gate.make_toy.LINE:.2f} is {weighted:.6f}" in out
+    assert f"an unweighted share would give {unweighted:.6f}" in out
     code, out = run("make_toy.py", "--dest", dest)
     assert code == 1 and "exist already" in out
+
+
+def test_request_from_make_toy():
+    gate = gate_module()
+    line = gate.make_toy.LINE
+    weighted, _ = gate.make_toy.headcounts(gate.make_toy.TOY / gate.SURVEY, line)
+    assert f"headcount(dt, line = {line})" in gate.REQUEST
+    assert gate.REQUEST.endswith(f"For the toy survey I expect {weighted:.6f}.")
+
+
+@pytest.mark.parametrize(("row", "message"), [
+    ("1,35,4", "duplicate hhid"),
+    ("2,,4", "welfare must be present and positive"),
+    ("2,0,4", "welfare must be present and positive"),
+    ("2,-10,4", "welfare must be present and positive"),
+    ("2,35,", "weight must be present and positive"),
+    ("2,35,0", "weight must be present and positive"),
+    ("2,35,-4", "weight must be present and positive"),
+])
+def test_make_toy_checks_input(tmp_path, row, message):
+    survey = tmp_path / "survey.csv"
+    survey.write_text(f"hhid,welfare,weight\n1,15,1\n{row}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        gate_module().make_toy.headcounts(survey)
+
+
+def test_weighted_differs_from_unweighted(tmp_path):
+    gate = gate_module()
+    survey = tmp_path / "survey.csv"
+    survey.write_text("hhid,welfare,weight\n1,15,2\n2,30,5\n3,35,1\n", encoding="utf-8")
+    weighted, unweighted = gate.make_toy.headcounts(survey, line=30)
+    assert weighted == 2 / (2 + 5 + 1)
+    assert unweighted == 1 / 3
+    assert weighted != unweighted
+    weighted, unweighted = gate.make_toy.headcounts(gate.make_toy.TOY / gate.SURVEY, gate.make_toy.LINE)
+    assert weighted != unweighted
 
 
 def test_make_toy_refuses_a_folder_inside_a_project(tmp_path):
@@ -76,6 +114,7 @@ def test_the_readme_gives_the_agent_the_value_make_toy_computes():
     import make_toy
     weighted, _ = make_toy.headcounts(make_toy.TOY / "inst" / "extdata" / "survey.csv")
     readme = (make_toy.TOY.parent / "README.md").read_text(encoding="utf-8")
+    assert f"headcount(dt, line = {make_toy.LINE})" in readme
     assert f"For the toy survey I expect {weighted:.6f}." in readme
     assert "VALUE" not in readme
 
