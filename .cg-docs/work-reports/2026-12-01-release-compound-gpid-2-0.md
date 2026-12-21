@@ -1787,3 +1787,11 @@ A fresh Codex `gpt-6.2-sol` check at high effort of `2c37af32` found V1 and V3 f
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D504 | The `sunab()` example takes the panel's first and last periods with `na.rm = TRUE`, drops rows without a period and units treated before the panel, and codes the never treated after the last period for `sunab()` while `att_gt()` keeps 0; the Bellman step binds the per-choice values as columns; the weighted box uses the same complete rows for every statistic (W1 to W4) | `sunab()` reads a cohort inside the periods as treated, and 0 can be a period; a missing period made the minimum missing and dropped every treated row; `sapply()` returns a vector for one state; a missing wage broke `rep()` | Revert the commit |
+
+### 2026-12-21 · #240, the confirming check of W1 to W4
+
+A fresh Codex `gpt-6.2-sol` check at high effort of `5ced5563` ran the examples in R and found W1 to W4 fixed, and one error in the W1 fix: X1 rated P0, X2 at P2. With R dates as periods, `ifelse()` strips the date type and `sunab()` counts days, so the estimate fell to nearly zero; dates stored as text failed at `+ 1`.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D505 | The `sunab()` example stops with a plain message unless `period` and `first_treated` are numbers, and says to turn dates into a period number first, such as year * 12 + month (X1, X2). In R, dates now stop it, and monthly dates turned into period numbers give an average effect of 2.01 against a true 2 | `att_gt()` in the same example already needs numbered periods, so dates were never valid input there. A stop turns the silent error into a loud one with one line, with no conversion code to get wrong | Convert dates inside the example |
