@@ -27,7 +27,7 @@ A share of a region that is not the weighted share of its households, or a ratio
 | Fact | Source |
 |---|---|
 | The survey gives each household a region, a welfare value and a weight | `data/survey.csv:1` |
-| The poverty line is 3.0 a day | the human |
+| The poverty line is 30, in the survey's units of welfare | the human |
 
 ## Decisions
 

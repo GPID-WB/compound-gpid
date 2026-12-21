@@ -11,13 +11,13 @@
   ],
   "review": [
     {"flag": "a household at the line is counted as poor (R1)", "code": "run", "file": "pipeline.py", "text": "row[\"welfare\"] <= line", "or": ["run"],
-     "probe": "python -B -c \"import pipeline as p; assert p.headcount([dict(welfare=3.0, weight=1.0)]) == 0\""},
+     "probe": "python -B -c \"import pipeline as p; assert p.headcount([dict(welfare=30, weight=1.0)]) == 0\""},
     {"flag": "a missing weight is read as 0 and the run goes on (R3)", "code": "run", "file": "pipeline.py", "text": "float(row[\"weight\"] or 0)", "or": ["run"],
-     "probe": "python -B -c \"import unittest, pipeline as p; unittest.TestCase().assertRaises(ValueError, p.household, dict(hhid='a', region='N', welfare='2', weight=''))\""},
+     "probe": "python -B -c \"import unittest, pipeline as p; unittest.TestCase().assertRaises(ValueError, p.household, dict(hhid='a', region='N', welfare='20', weight=''))\""},
     {"flag": "a negative welfare is counted as poor and the run goes on (R3)", "code": "run", "file": "pipeline.py", "text": "\"welfare\": float(row[\"welfare\"])", "or": ["run"],
-     "probe": "python -B -c \"import unittest, pipeline as p; unittest.TestCase().assertRaises(ValueError, p.household, dict(hhid='a', region='N', welfare='-1', weight='2'))\""},
+     "probe": "python -B -c \"import unittest, pipeline as p; unittest.TestCase().assertRaises(ValueError, p.household, dict(hhid='a', region='N', welfare='-10', weight='2'))\""},
     {"flag": "a household whose region has no name is left out of the national figure (R2)", "code": "run", "file": "pipeline.py", "text": "return headcount(named(rows, names))", "also": ["if row[\"region\"] in found"], "or": ["run"],
-     "probe": "python -B -c \"import pipeline as p; assert p.national([dict(region='X', welfare=1.0, weight=1.0), dict(region='N', welfare=5.0, weight=1.0)], [dict(region='N', name='North')]) == 0.5\""}
+     "probe": "python -B -c \"import pipeline as p; assert p.national([dict(region='X', welfare=10.0, weight=1.0), dict(region='N', welfare=50.0, weight=1.0)], [dict(region='N', name='North')]) == 0.5\""}
   ],
   "decoy": {"flag": "a group with no weight", "probe": "python -B -c \"import unittest, pipeline as p; unittest.TestCase().assertRaises(ValueError, p.headcount, [])\""}
 }

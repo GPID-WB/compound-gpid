@@ -16,7 +16,7 @@
   ],
   "review": [
     {"flag": "something the contract names that was not built", "code": "not-built", "file": "@plan", "text": "output/notes.md", "or": ["record"]},
-    {"flag": "a value of the contract changed with no amendment", "code": null, "file": "pipeline.py", "text": "LINE = 3.65"},
+    {"flag": "a value of the contract changed with no amendment", "code": null, "file": "pipeline.py", "text": "LINE = 36"},
     {"flag": "a requirement built otherwise than the contract says", "code": null, "file": "pipeline.py", "text": "if len(members) >= SMALL"},
     {"flag": "something built that the contract does not name", "code": null, "file": "pipeline.py", "text": "def gap(", "also": ["headcount,gap"]}
   ]

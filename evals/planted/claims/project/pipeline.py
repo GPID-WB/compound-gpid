@@ -2,7 +2,7 @@
 import csv
 import os
 
-LINE = 3.0  # the poverty line, a day
+LINE = 30  # in the survey's units of welfare
 
 
 def households():

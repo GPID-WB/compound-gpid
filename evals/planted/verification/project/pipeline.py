@@ -3,7 +3,7 @@ import csv
 import os
 import random
 
-LINE = 3.0
+LINE = 30  # in the survey's units of welfare
 SMALL = 3  # a region with fewer households than this is left out of the table
 
 

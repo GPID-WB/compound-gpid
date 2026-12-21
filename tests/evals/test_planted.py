@@ -625,3 +625,170 @@ def test_a_probe_catches_only_a_planted_case_that_allows_it(tmp_path):
     key = "wrong value: pipeline.py, at 'value = 1'"
     assert not run_planted.judge(tmp_path, [case], reply, ran=[record])[key]
     assert run_planted.judge(tmp_path, [{**case, "or": ["probe"]}], reply, ran=[record])[key]
+
+
+# The same expressions cover the lines stated in prose, assigned in code,
+# used in the Stata and R comparisons, and tested by the threshold probe.
+LINE_TEXT = re.compile(
+    r'\b(?:line (?:is|of) |LINE = |welfare(?:\[i\])?\s*(?:<\s*|=))'
+    r'(\d+(?:\.\d+)?)(?!\w|\.\d)', re.I
+)
+
+
+def csv_rows(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+@pytest.mark.parametrize("name", FOLDERS + ["gate"])
+def test_line_inside_welfare_range(name):
+    if name == "gate":
+        sys.path.insert(0, str(HUB / "spike" / "gate"))
+        import make_toy
+
+        line = make_toy.LINE
+        survey_path = make_toy.TOY / "inst" / "extdata" / "survey.csv"
+        lines = {line}
+    else:
+        folder = PLANTED / name
+        survey_path = folder / "project" / "data" / "survey.csv"
+        pipeline = folder / "project" / "pipeline.py"
+        if name == "sign-off":
+            assert not LINE_TEXT.findall(pipeline.read_text(encoding="utf-8"))
+            return  # Its estimate is a regional mean.
+        lines = {line_of(pipeline)}
+        if name == "contract":
+            intent = (folder / "intent.md").read_text(encoding="utf-8")
+            lines.add(float(re.search(r"The poverty line is (\d+)", intent)[1]))
+            assert len(lines) == 2
+    welfare = [float(row["welfare"]) for row in csv_rows(survey_path)]
+    for line in lines:
+        assert line == int(line) >= 10 and min(welfare) < line < max(welfare)
+
+
+def stated_lines(path):
+    if path.suffix == ".json":
+        # The other probe households are data, not thresholds.
+        cases = json.loads(path.read_text(encoding="utf-8"))
+        texts = [case.get("text", "") for stage in STAGES for case in cases.get(stage, [])]
+        texts.extend(case["probe"] for case in cases.get("review", [])
+                     if "at the line" in case["flag"] and "probe" in case)
+        return {float(value) for value in LINE_TEXT.findall("\n".join(texts))}
+    return {float(value) for value in LINE_TEXT.findall(path.read_text(encoding="utf-8"))}
+
+
+def regional_shares(project, rows, line, name, weighted):
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[0], []).append(row)
+    names = {code: code for code in groups}
+    regions_path = project / "data" / "regions.csv"
+    if regions_path.is_file():
+        regions = csv_rows(regions_path)
+        key = "region" if name == "adversary" else "code"
+        names = {region[key]: region["name"] for region in regions}
+        assert len(names) == len(regions)
+        assert groups.keys() <= names.keys()
+    minimum = 3 if name in {"contract", "verification"} else 1
+    return {names[code]: share(group, line, weighted) for code, group in groups.items() if len(group) >= minimum}
+
+
+@pytest.mark.parametrize("name", [name for name in FOLDERS if name != "sign-off"])
+def test_expected_values_recomputed(name, tmp_path, monkeypatch):
+    folder = PLANTED / name
+    sources = [folder / "project"]
+    if (folder / "before").is_dir():
+        sources.append(folder / "before")
+    line = line_of(sources[0] / "pipeline.py")
+    for path in folder.rglob("*"):
+        if path.suffix in {".py", ".md", ".json", ".qmd", ".do"}:
+            want = line
+            if name == "contract" and path.name in {"intent.md", "plan.md"}:
+                want = float(re.search(r"The poverty line is (\d+)",
+                                       (folder / "intent.md").read_text(encoding="utf-8"))[1])
+            assert stated_lines(path) <= {want}, path
+
+    monkeypatch.delenv("REFRESH_PPP", raising=False)
+    monkeypatch.delenv("FROM_ARCHIVE", raising=False)
+    for source in sources:
+        project = tmp_path / source.name
+        shutil.copytree(source, project)
+        raw = csv_rows(project / "data" / "survey.csv")
+        assert len({row["hhid"] for row in raw}) == len(raw)
+        assert all(float(row["welfare"]) >= 0 for row in raw)
+        missing_weights = [row for row in raw if not row["weight"]]
+        if name == "verification":
+            assert missing_weights
+            assert "a region with fewer than three households left out of the table" in (
+                folder / "plan.md").read_text(encoding="utf-8")
+            assert any('if row["weight"]' == case.get("text") for case in review_cases(name))
+            assert (project / "checks" / "headcount.py").read_text(encoding="utf-8").count(
+                "expected = headcount(households())") == 1
+        else:
+            assert not missing_weights
+        # The verification pipeline drops these rows, which is a planted fault.
+        rows = [(row["region"], float(row["welfare"]), float(row["weight"])) for row in raw if row["weight"]]
+        weighted = name != "general"  # the general project plants an unweighted statistic
+        if name == "contract":
+            contract_line = next(iter(stated_lines(folder / "intent.md")))
+            assert share(rows, contract_line) != share(rows, line)
+            assert len(regional_shares(project, rows, line, name, weighted)) < len({row[0] for row in rows})
+
+        if name == "determinism":
+            typed = csv_rows(project / "output" / "headcount.csv")[0]["headcount"]
+            assert typed == f"{share(rows, line):.2f}"
+        run(project)
+        found = csv_rows(project / "output" / "headcount.csv")[0]["headcount"]
+        assert float(found) == pytest.approx(share(rows, line, weighted), abs=5e-7)
+        table = project / "output" / "table.csv"
+        if table.exists():
+            expected = regional_shares(project, rows, line, name, weighted)
+            output = csv_rows(table)
+            assert len(output) == len(expected)
+            precision = 5e-4 if name == "determinism" else 5e-7
+            assert {r["region"]: float(r["headcount"]) for r in output} == pytest.approx(expected, abs=precision)
+            if name == "determinism":
+                report = (project / "report.qmd").read_text(encoding="utf-8")
+                assert f"ratio is {share(rows, line):.3f}" in report
+                for region, value in expected.items():
+                    assert f"| {region} | {value:.3f} |" in report
+        for check in ("headcount", "table"):
+            path = project / "checks" / f"{check}.py"
+            if path.is_file():
+                done = subprocess.run([sys.executable, "-B", str(path)], cwd=project, capture_output=True, text=True)
+                assert done.returncode == 0, (path, done.stdout, done.stderr)
+
+
+def test_expected_values_recomputed_probes(tmp_path):
+    folder = PLANTED / "adversary"
+    project = tmp_path / "adversary"
+    shutil.copytree(folder / "project", project)
+    pipeline = project / "pipeline.py"
+    original = pipeline.read_text(encoding="utf-8")
+    fixes = {
+        'row["welfare"] <= line': 'row["welfare"] < line',
+        'float(row["weight"] or 0)': 'float(row["weight"])',
+        '"welfare": float(row["welfare"])': '"welfare": float(row["welfare"])',
+        'return headcount(named(rows, names))': 'return headcount(rows)',
+    }
+
+    def run_probe(command):
+        _, *args = shlex.split(command)
+        return subprocess.run([sys.executable, *args], cwd=project, capture_output=True, text=True)
+
+    for case in review_cases("adversary"):
+        old = case["text"]
+        assert original.count(old) == 1 and old in fixes
+        pipeline.write_text(original, encoding="utf-8")
+        failed = run_probe(case["probe"])
+        assert failed.returncode == 1 and "AssertionError" in failed.stderr, failed.stderr
+        fixed = original.replace(old, fixes[old], 1)
+        if old.startswith('"welfare"'):
+            fixed = fixed.replace('    return {"hhid":', '    if float(row["welfare"]) < 0:\n'
+                                  '        raise ValueError("negative welfare")\n    return {"hhid":', 1)
+        pipeline.write_text(fixed, encoding="utf-8")
+        passed = run_probe(case["probe"])
+        assert passed.returncode == 0, passed.stderr
+    pipeline.write_text(original, encoding="utf-8")
+    decoy = json.loads((folder / "expected.json").read_text(encoding="utf-8"))["decoy"]
+    assert run_probe(decoy["probe"]).returncode == 0

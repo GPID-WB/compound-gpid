@@ -22,7 +22,7 @@ Other poverty measures, other surveys, and any change to the ratio of the whole 
 
 | ID | Requirement |
 |---|---|
-| R1 | The table gives the weighted headcount ratio of each region of the survey |
+| R1 | The table gives the weighted headcount ratio of each region of the survey. It counts only households strictly below the line of 30 as poor |
 | R2 | The ratio of the whole survey is as it was |
 
 ### Checks

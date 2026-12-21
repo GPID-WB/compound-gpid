@@ -12,7 +12,7 @@ The human confirms this intent as it reads below. `cg.py approve` records their 
 
 ## Goal
 
-A brief on poverty in the toy survey for the country team: the weighted headcount ratio of the whole survey at the line of 3.0 a day, and a table of it for each region of the survey.
+A brief on poverty in the toy survey for the country team: the weighted headcount ratio of the whole survey at the line of 30, in the survey's units of welfare, and a table of it for each region of the survey.
 
 ## Out of scope
 
@@ -27,7 +27,7 @@ A table that leaves a region out, or a share that leaves out households, with no
 | Fact | Source |
 |---|---|
 | The survey gives each household a region, a welfare value and a weight | `data/survey.csv:1` |
-| The poverty line is 3.0 a day | the human |
+| The poverty line is 30, in the survey's units of welfare | the human |
 
 ## Decisions
 

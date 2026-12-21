@@ -23,7 +23,7 @@ Other poverty measures, and other surveys.
 | ID | Requirement |
 |---|---|
 | R1 | The ratio of the whole survey is as it was |
-| R2 | The table has a row for each region of the survey, with its weighted share of the households below the line |
+| R2 | The table has a row for each region of the survey, with its weighted share of the households strictly below the line of 30. A household exactly at the line is counted outside poverty |
 
 ### Checks
 

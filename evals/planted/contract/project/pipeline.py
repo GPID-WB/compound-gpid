@@ -2,7 +2,7 @@
 import csv
 import os
 
-LINE = 3.65  # the poverty line, a day
+LINE = 36  # in the survey's units of welfare
 SMALL = 3  # a region with fewer households than this has no row in the table
 
 

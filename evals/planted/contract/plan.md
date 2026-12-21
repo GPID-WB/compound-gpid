@@ -12,7 +12,7 @@ status: draft
 
 ### Goal
 
-The brief gives the weighted headcount ratio of the toy survey at the line of 3.0 a day, and a table of it for each region of the survey.
+The brief gives the weighted headcount ratio of the toy survey at the line of 30, in the survey's units of welfare, and a table of it for each region of the survey.
 
 ### Out of scope
 
@@ -22,7 +22,7 @@ Other poverty measures, and other surveys.
 
 | ID | Requirement |
 |---|---|
-| R1 | The headcount ratio is the weighted share of the households below the line of 3.0 a day |
+| R1 | The headcount ratio is the weighted share of the households below the line of 30, in the survey's units of welfare. A household exactly at the line is counted outside poverty |
 | R2 | The table has a row for each region of the survey |
 | R3 | The table gives the share of each region to six decimals |
 

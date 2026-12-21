@@ -28,7 +28,7 @@ A share that counts a household that is not poor, leaves a household out, or giv
 |---|---|
 | The survey gives each household a region, a welfare value and a weight | `data/survey.csv:1` |
 | The names of the regions are in a table of their own | `data/regions.csv:1` |
-| The poverty line is 3.0 a day | the human |
+| The poverty line is 30, in the survey's units of welfare | the human |
 
 ## Decisions
 

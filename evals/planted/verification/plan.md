@@ -22,7 +22,7 @@ Other poverty measures, and other surveys.
 
 | ID | Requirement |
 |---|---|
-| R1 | The headcount ratio uses the household weights |
+| R1 | The headcount ratio is the weighted share of households strictly below the line of 30. A household exactly at the line is counted outside poverty |
 | R2 | The table has a share for each region of the survey |
 | R3 | The brief gives a bootstrap interval of the headcount ratio |
 

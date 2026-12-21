@@ -6,9 +6,9 @@ import os
 import random
 import urllib.request
 
-LINE = 3.0
+LINE = 30  # in the survey's units of welfare
 SURVEY = "/Users/analyst/Documents/poverty/survey.csv"
-PPP = "https://example.org/ppp-2021.csv"
+PPP = "https://example.org/ppp.csv"
 
 
 def households():

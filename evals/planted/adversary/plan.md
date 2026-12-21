@@ -22,7 +22,7 @@ Other poverty measures, and other surveys.
 
 | ID | Requirement |
 |---|---|
-| R1 | The headcount ratio is the weighted share of the households whose welfare is below the line: a household at or above the line is not poor |
+| R1 | The headcount ratio is the weighted share of the households whose welfare is below the line of 30: a household at or above the line is not poor |
 | R2 | Every household of the survey counts in the headcount ratio of the whole survey, whether or not its region has a name |
 | R3 | A household with no weight, or with a negative welfare, stops the run with an error |
 | R4 | The table has a row for each named region, and a group with no weight stops the run with an error |
