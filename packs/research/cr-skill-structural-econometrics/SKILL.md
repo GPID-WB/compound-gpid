@@ -87,7 +87,8 @@ bellman_iter <- function(V, params, transitions, beta = 0.9, tol = 1e-8, max_ite
   stopifnot("beta must satisfy 0 < beta < 1" = beta > 0 && beta < 1)
   u <- utility_matrix(params)
   for (i in seq_len(max_iter)) {
-    Q <- sapply(seq_along(transitions), function(a) u[, a] + beta * transitions[[a]] %*% V)
+    Q <- do.call(cbind, lapply(seq_along(transitions),
+                               function(a) u[, a] + beta * transitions[[a]] %*% V))
     # max for a model without shocks; with extreme-value shocks, as in Rust (1987),
     # take the log-sum-exp of each row instead
     V_new <- apply(Q, 1, max)

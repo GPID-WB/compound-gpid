@@ -245,11 +245,13 @@ def test_examples_of_the_last_review_say_their_errors_and_route_setup():
         "cr-skill-research-eda")}
     assert 'vcov     = list("HC1", "HC1", ~worker_id)' in text["cr-skill-publication-output"]
     assert "OLS: robust SE" not in text["cr-skill-publication-output"]
-    assert "first_treated == 0 | first_treated >= min(period)" in text["cr-skill-identification-strategies"]
-    assert "data = df_sa, cluster = ~id" in text["cr-skill-identification-strategies"]
+    assert "first_treated == 0 | first_treated >= periods[1]" in text["cr-skill-identification-strategies"]
+    assert "periods[2] + 1" in text["cr-skill-identification-strategies"]  # final check W1: 0 can be a period
+    assert "sunab(cohort, period)" in text["cr-skill-identification-strategies"]
     assert "transitions[[a]] %*% V" in text["cr-skill-structural-econometrics"]
+    assert "do.call(cbind, lapply(seq_along(transitions)" in text["cr-skill-structural-econometrics"]  # W3
     assert "transition %*% V" not in text["cr-skill-structural-econometrics"]
-    assert "fquantile(df$log_wage, probs = c(0.25, 0.50, 0.75)" in text["cr-skill-research-eda"]
+    assert "fquantile(x, probs = c(0.25, 0.50, 0.75), w = df$weight[keep])" in text["cr-skill-research-eda"]  # W4
     assert "outline = !" not in text["cr-skill-research-eda"] and "bxp(list(stats" in text["cr-skill-research-eda"]
     guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
     assert "| The human, with `setup` after `/cg`" in guide and "`--playbook setup` added" in guide

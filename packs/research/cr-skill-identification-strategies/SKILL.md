@@ -154,11 +154,14 @@ cs_fit <- att_gt(yname = "y", tname = "period", idname = "id",
                   est_method = "reg")
 aggte(cs_fit, type = "dynamic")   # event-study aggregation
 
-# Sun-Abraham via sunab() in fixest. sunab() counts every cohort outside the
-# panel's periods as never treated, so a unit treated before the panel starts
-# would serve as a control: drop such units. Never treated: first_treated = 0.
-df_sa <- subset(df, first_treated == 0 | first_treated >= min(period))
-feols(y ~ sunab(first_treated, period) + controls | id + period,
+# Sun-Abraham via sunab() in fixest. sunab() reads a cohort inside the panel's
+# periods as treated, and one outside them as never treated. So drop units
+# treated before the panel starts, and give the never treated (0 for att_gt())
+# a code after the last period, since 0 can itself be a period.
+periods <- range(df$period, na.rm = TRUE)
+df_sa <- subset(df, !is.na(period) & (first_treated == 0 | first_treated >= periods[1]))
+df_sa$cohort <- ifelse(df_sa$first_treated == 0, periods[2] + 1, df_sa$first_treated)
+feols(y ~ sunab(cohort, period) + controls | id + period,
       data = df_sa, cluster = ~id)
 
 # Rambachan-Roth sensitivity (HonestDiD package)

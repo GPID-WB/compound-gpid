@@ -246,17 +246,21 @@ stopifnot("Welfare variable contains zero or negative values" = all(df$welfare >
 
 # Weighted boxplot of key variables
 # Base boxplot ignores weights; compute weighted quartiles explicitly
-wq <- fquantile(df$log_wage, probs = c(0.25, 0.50, 0.75), w = df$weight)
+# Use the same rows, with both wage and weight, for every statistic below
+keep <- !is.na(df$log_wage) & !is.na(df$weight)
+message(sum(!keep), " rows without wage or weight left out of the boxplot")
+x <- df$log_wage[keep]
+wq <- fquantile(x, probs = c(0.25, 0.50, 0.75), w = df$weight[keep])
 iqr_w <- wq[3] - wq[1]
 lower_fence <- wq[1] - 1.5 * iqr_w
 upper_fence <- wq[3] + 1.5 * iqr_w
-is_out <- df$log_wage < lower_fence | df$log_wage > upper_fence
+is_out <- x < lower_fence | x > upper_fence
 message(sum(is_out), " weighted-boxplot outliers (fences: [",
         round(lower_fence, 2), ", ", round(upper_fence, 2), "])")
 # Draw the box from the weighted statistics; boxplot() would compute unweighted ones
-whiskers <- range(df$log_wage[!is_out])
-bxp(list(stats = matrix(c(whiskers[1], wq, whiskers[2])), n = nrow(df),
-         out = df$log_wage[is_out], group = rep(1, sum(is_out)), names = ""),
+whiskers <- range(x[!is_out])
+bxp(list(stats = matrix(c(whiskers[1], wq, whiskers[2])), n = length(x),
+         out = x[is_out], group = rep(1, sum(is_out)), names = ""),
     main = "Log Wage — Outliers")
 
 # Rule: document all outliers considered; state whether dropped, capped, or retained
