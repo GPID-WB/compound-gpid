@@ -113,7 +113,7 @@ def test_the_readme_request_uses_the_line_and_share_make_toy_prints():
     gate = gate_module()
     readme = (GATE / "README.md").read_text(encoding="utf-8")
     template, = (line for line in readme.splitlines() if line.startswith("/cg Add a function"))
-    line_blank = "<make_toy.LINE>"
+    line_blank = "<toy_poverty_line>"
     share_blank = "<the weighted share make_toy.py prints>"
     assert template.count(line_blank) == template.count(share_blank) == 1
     weighted, _ = gate.make_toy.headcounts(gate.make_toy.TOY / gate.SURVEY)
