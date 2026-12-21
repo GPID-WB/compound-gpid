@@ -1,0 +1,39 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "tier",
+  "slice": "S23",
+  "tier": "elevated",
+  "reasons": [
+    "number: it computes a number someone will read, or can change one"
+  ],
+  "stop": [],
+  "files": [
+    "evals/planted",
+    "packs",
+    "spike/gate",
+    "tests"
+  ],
+  "facts": {
+    "number": "yes",
+    "personal": "no",
+    "irreversible": "no",
+    "interface": "no",
+    "choice": "no",
+    "no-check": "no"
+  },
+  "commit": "fb1912c45c66270c1215b5cf30c6136f62c01018",
+  "before": {},
+  "data": [
+    {
+      "path": "spike/gate/toy-r/inst/extdata/survey.csv",
+      "level": "Public",
+      "cleared": true
+    },
+    {
+      "path": "evals/planted",
+      "level": "Public",
+      "cleared": true
+    }
+  ],
+  "time": "2026-12-21T14:52:14Z"
+}
