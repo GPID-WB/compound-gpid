@@ -39,7 +39,7 @@ mixed logit.
 
 > **Survey design note**: `mlogit`, `asclogit`, and `xtlogit` do not account
 > for survey clustering or stratification by default. For survey data, use
-> `a survey-aware estimator for the intended population, such as `svyglm()`
+> a survey-aware estimator for the intended population, such as `svyglm()`
 > with a survey design for appropriate binary models. Check weights, strata,
 > clusters and variance under the stated design. Ordinary case weights and
 > clustered standard errors do not automatically represent the survey design.

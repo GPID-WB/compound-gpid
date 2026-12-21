@@ -1,6 +1,6 @@
 ---
 name: cr-skill-research-workflow
-description: "Overarching conventions for the research track. Covers research task taxonomy (10 types), Research Integrity Priority System (P0-P3), active P0 detection mechanisms, verification chain, c-research/ layout, reasoning-trail documentation, and PhD student scaffolding conventions."
+description: "Research workflow for choosing methods by task, checking value-laden decisions, and verifying results before reporting. Covers estimation records, the c-research/ folder layout, and the reasoning trail for each study."
 metadata:
   derived-from: "GPID-WB/compound-gpid@4e9035eea1a49bac673e548c912a12edd77e4412:.github/skills/cr-skill-research-workflow/SKILL.md"
 ---

@@ -2,7 +2,7 @@
 derived-from: "GPID-WB/compound-gpid@4e9035eea1a49bac673e548c912a12edd77e4412:.github/agents/cr-ml-methodology.agent.md"
 ---
 
-# Ml Methodology
+# ML Methodology
 
 Use the ML economics skill to select the one or two references most relevant
 to the failure under review. Add a reference when concrete evidence calls

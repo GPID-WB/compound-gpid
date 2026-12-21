@@ -221,7 +221,7 @@ Observations: ~50,000 households × 5 waves
 Key variables: [list with types and ranges]
 ```
 
-### personal identifiers/Sensitivity Checklist
+### Personal Identifiers and Restricted Data Checklist
 
 Before packaging the archive, verify:
 
@@ -261,7 +261,7 @@ All paths must be relative to the project root.
 
 ---
 
-## 7. restricted data Handling
+## 7. Restricted Data Handling
 
 ### `.gitignore` Rules
 
@@ -390,14 +390,14 @@ Each item maps to one of the 8 checks in the agent.
 
 **Check 5 — Data Documentation (P1)**
 - [ ] Codebook present for every dataset
-- [ ] personal identifiers/sensitivity checklist completed
+- [ ] Personal identifiers and restricted data checklist completed
 - [ ] Data-use agreement instructions provided for restricted data
 
 **Check 6 — Path Portability (P1)**
 - [ ] No absolute paths, tilde paths, or hardcoded usernames
 - [ ] All paths use `here::here()`, `reproot`, or `pathlib.Path`
 
-**Check 7 — restricted data (P0)**
+**Check 7 — Restricted Data Handling (P0)**
 - [ ] `.gitignore` covers all data directories and secret files
 - [ ] No personal identifiers in any committed file
 - [ ] Synthetic data generator provided if real data is restricted

@@ -139,6 +139,8 @@ Branch `v1`. Our own text from earlier versions, read in full with `git show v1:
 
 ## Research pack sources (#240)
 
+The review lenses keep version 1's P0 rating for silent-error classes and treat rules of thumb such as a first-stage F below ten or fewer than ten observations per parameter as matters of judgment (D485).
+
 All source paths are from `GPID-WB/compound-gpid@4e9035eea1a49bac673e548c912a12edd77e4412`.
 
 | Version 1 source | Version 2 destination | Adaptation |

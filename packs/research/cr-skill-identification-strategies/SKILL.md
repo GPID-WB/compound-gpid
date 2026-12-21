@@ -82,7 +82,7 @@ manipulate $R$.
 | Manipulation test | McCrary (2008) density test | Report statistic and p-value; p < 0.05 is a problem |
 | Covariate balance at cutoff | Local linear regression of covariates on $R$ near $c$ | Report table of balance tests |
 | Placebo cutoffs | Estimate RDD at non-cutoff values | Should find no effect |
-| Bandwidth selection | Optimal bandwidth (Imbens-Kalyanaraman) | Report IK bandwidth; try half and double |
+| Bandwidth selection | Use the data-driven `rdrobust` bandwidth that minimizes mean squared error (Calonico, Cattaneo and Titiunik), with robust bias-corrected inference | Report the chosen bandwidth. Try alternatives, such as half and double, as sensitivity checks |
 | Polynomial order | Sensitivity to p=1 vs p=2 | Report results for both |
 
 ```r
@@ -100,7 +100,7 @@ summary(rdd_density)
 rdplot(x1, r, c = cutoff, title = "Covariate Balance: X1")
 
 # Stata
-rdrobust y r, c(cutoff) all    // all bandwidth selectors
+rdrobust y r, c(cutoff) all    // use the robust bias-corrected inference row
 rddensity r, c(cutoff)         // manipulation test
 ```
 
@@ -111,7 +111,10 @@ cutoff — use IV where instrument is I(R > c). First-stage F-test required.
 - Omitting McCrary test (P0)
 - Using global polynomial instead of local linear/polynomial (over-fitting bias)
 - No bandwidth sensitivity analysis
-- Interpreting fuzzy RDD as sharp (understates standard errors)
+- Treating a fuzzy design as sharp gives the jump in the outcome at the
+  cutoff. To estimate the local treatment effect, divide that jump by the
+  jump in treatment probability. When treatment probability rises by less
+  than one, the outcome jump understates the effect in absolute value.
 - Not checking for bunching/heaping in running variable
 
 **References**: Lee & Lemieux (2010) JEL; Calonico, Cattaneo & Titiunik (2014) Econometrica

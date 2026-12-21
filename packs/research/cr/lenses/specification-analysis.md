@@ -11,8 +11,8 @@ and in the records under `c-research/specifications/` and `c-research/results/`.
 - Reconcile estimation branches, loops and tuning runs with what was recorded
   and reported. Preprocessing fits and the required first stage and reduced
   form of an IV design do not constitute separate searched specifications.
-  A large number of fits is a lead. Verify actual selective reporting against
-  the estimates and selection rule before calling it P0.
+  Use P0 when the record shows more estimation attempts than reported
+  specifications and the report does not disclose the extra attempts.
 - Check stated implications against conditional means, variance, monotonicity,
   support and tail behavior. Check warranted diagnostics for distributional
   assumptions and the effect of untested assumptions. Distinguish

@@ -19,6 +19,7 @@ the code and derivation. If any is absent, name what prevents checking it.
   their rank and relevance. Examine common support, effective observations and
   clusters, weak instruments and power where relevant. An observations-to-
   parameters ratio below ten is a warning to investigate finite-sample behavior.
+  Use P1 or P2 for concerns raised by that ratio, based on further checks.
 - For a binary outcome, check the stated purpose of a linear probability model,
   predicted support where prediction matters, and appropriate variance.
 - Verify that the reasoning trail explains alternatives, parameter meaning and

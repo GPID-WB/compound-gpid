@@ -270,7 +270,7 @@ Always specify `units = "in"` explicitly. Never rely on `ggsave()` defaults.
 
 ## 5. Figure-Caption Discipline
 
-> **Review criteria** (for `research.academic-writing` Check 6):
+> **Figure caption checks in the academic writing lens**
 > - Caption missing the data source → flag
 > - Caption not self-contained (requires body text to understand) → flag
 > - Caption missing required elements (what is plotted, sample, key takeaway) → flag
@@ -310,7 +310,7 @@ must understand it without reading the body text.
 
 ## 6. Table-Note Discipline
 
-> **Review criteria** (for `research.academic-writing` Check 6):
+> **Table note checks in the academic writing lens**
 > - Missing SE type sentence → flag
 > - Missing significance level key (`* p < 0.10...`) → flag
 > - Variable not defined in notes → flag

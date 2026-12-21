@@ -11,8 +11,9 @@ claims, then trace discrepancies to the calculations. No new estimation is
 needed for this audit.
 
 - Trace population weights through the numerator, denominator, and missing
-  data rule. Mark undisclosed weighting for a published ranking or a silent
-  departure from the agreed weights. Use a made-up check where it helps.
+  data rule. Use P0 if the weights behind a reported ranking or aggregate
+  measure are undisclosed. Check for a silent departure from agreed weights.
+  Use a made-up check where it helps.
   Outcomes 0 and 1 with weights 9 and 1 give 0.10. The unweighted 0.50 is
   plausible and wrong for the weighted target.
 - Check that weighting sensitivity compares defensible normalization,

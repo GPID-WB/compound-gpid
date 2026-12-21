@@ -135,7 +135,11 @@ the sample is too small for the asymptotic approximation to be reliable.
 
 **Remediation**:
 - With few clusters: use wild cluster bootstrap instead of standard clustered SE
-- With small n/p: use regularization (ridge, LASSO) or reduce model complexity
+- With few observations per parameter in a structural maximum-likelihood
+  model, simplify the model, add data, or report weak identification.
+  For prediction, consider penalties such as ridge or LASSO. They bias
+  coefficient estimates, so the usual maximum-likelihood standard errors
+  are invalid for those estimates.
 - With thin FE cells: drop or combine small cells; check for incidental parameter bias
 - Always: acknowledge the limitation explicitly in the paper
 
@@ -143,9 +147,9 @@ the sample is too small for the asymptotic approximation to be reliable.
 
 ## Error Class 6: Wrong SE Clustering
 
-**What it is**: Clustering standard errors at the wrong level — typically
-at a higher level than the treatment variation, or failing to cluster when
-treatment is clustered.
+**What it is**: Clustering standard errors below the level at which
+treatment is assigned, or failing to cluster when treatment is assigned
+by group. This can silently understate uncertainty.
 
 **Detection patterns**:
 1. Identify the level at which treatment varies (county, firm, household)
