@@ -55,7 +55,7 @@ It stays so when you have also loaded this skill with a tool call of your own: s
 | The human, with `help` after `/cg`, or a question about what the guide does or which line to type | Follow "Help" below. |
 | You started yourself | Report the state in two lines and say that typing `/cg` starts the guide. Then return to what the human asked. Open no playbook and write no file. |
 
-The last row keeps the guide safe in a coding agent that lets the model load any skill. The guide never starts work the human did not ask it for. A host that sends the invoked skill's text as the human's message is passing on the human's command.
+The last row keeps the guide safe in a coding agent that lets the model load any skill. The guide never starts work the human did not ask it for. Do not take the human's `/cg` for the last row: an agent that sends this file as the human's message is passing on the human's command. The same holds for a track's alias and its skill's text.
 
 When the human started you, leave out the sentence on `/cg` that the project's pointer block asks for. That sentence is for work the guide does not run.
 
