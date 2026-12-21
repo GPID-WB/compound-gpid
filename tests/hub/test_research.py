@@ -113,6 +113,8 @@ def test_identification_lens_keeps_version_1_priorities_for_staggered_timing_and
     assert "c(cutoff)" not in skill and "missing ones are P1, not P0" in skill
     # Re-check 3, T2: one cutoff for every Stata command, so the density test cannot check another one
     assert "local cut 0" in skill and "rddensity r, c(`cut')" in skill and "c(0)" not in skill
+    stata = skill.split("```stata\n", 1)[1].split("```", 1)[0]  # U2: one block, so the local is set where it is used
+    assert stata.index("local cut 0") < stata.index("fuzzy(d)") and skill.count("c(`cut')") == 3
 
 
 def test_clustering_accounts_for_assignment_and_sampling():
@@ -123,7 +125,7 @@ def test_clustering_accounts_for_assignment_and_sampling():
     assert "which groups were actually sampled" in error and "below either of these levels" in error
     assert "Account for both the level of treatment assignment and the level at which the sample was drawn" in error
     assert "Match clustering level to treatment variation level" not in error
-    assert "When the groups cross" in error and "when they cross, cluster on both dimensions" in error  # T3
+    assert "When the groups cross" in error and "cluster on both when unsure" in error  # T3, U3: a reason, not a rule
 
 
 def test_work_finds_the_approved_plan_and_help_keeps_the_alias():
@@ -134,7 +136,7 @@ def test_work_finds_the_approved_plan_and_help_keeps_the_alias():
     assert "the one status shows as" not in work and "ask which one" in work
     # Re-check 3, T1 and the open report: the plan must cover the request, and its report is found in its folder
     assert "whose goal covers what the human asked" in work and "no approved plan covers what the human asked" in work
-    assert "`.cg-docs/work-reports/` has `status: in-progress` and `plan:` naming this plan" in work
+    assert "with `plan:` naming this plan, and has `status: in-progress` or is named under `waiting-on-human`" in work  # U1
     guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
     help_part = guide.split("## Help", 1)[1]
     assert "with the track's alias in place of `/cg` when the human used one" in help_part

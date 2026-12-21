@@ -157,7 +157,9 @@ by group. This can silently understate uncertainty.
 2. Identify the level at which SEs are clustered in the code
 3. Flag if clustering is below either of these levels (under-clustering). When
    the groups cross, such as treatment by employer and a sample drawn by
-   district, check that both dimensions are accounted for, as in two-way clustering
+   district, check that the study says which dimensions drive uncertainty in its design
+   and why its clustering covers them; two-way clustering is the cautious
+   choice when that is unclear
 4. Flag if clustering level >> treatment variation level without justification
 5. Check for multi-way clustering when treatment varies along multiple dimensions
 
@@ -172,7 +174,8 @@ SE clustering at:    state level       → may be fine, but document why
 - Account for both the level of treatment assignment and the level at which the
   sample was drawn (Abadie, Athey, Imbens and Wooldridge 2023). When one nests
   in the other, such as treatment by county in a sample drawn by state, cluster
-  at the coarser level; when they cross, cluster on both dimensions
+  at the coarser level. When they cross, state which dimensions drive
+  uncertainty in the design and why; cluster on both when unsure
 - If two-way clustering needed: use `ivreg2` with `cluster(id1 id2)` or R's `sandwich` package
 - Document the clustering choice in the empirical strategy section
 

@@ -13,7 +13,7 @@ Read the plan in full: the contract, the boundaries, the data register and the s
 
 The work report is the record of this work. Take the first line that fits.
 
-- **A work report in `.cg-docs/work-reports/` has `status: in-progress` and `plan:` naming this plan.** Continue in that file. Have code say where the work stands:
+- **A work report on this plan is open or waits for the human.** It is in `.cg-docs/work-reports/` with `plan:` naming this plan, and has `status: in-progress` or is named under `waiting-on-human`. Continue in that file. Have code say where the work stands:
 
   `"<python>" "<cg>" evidence --report "<the work report>" --project "<project root>"`
 

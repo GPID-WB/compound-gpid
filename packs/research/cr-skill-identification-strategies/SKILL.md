@@ -98,11 +98,14 @@ summary(rdd_density)
 
 # Covariate balance
 rdplot(x1, r, c = cutoff, title = "Covariate Balance: X1")
+```
 
-# Stata, sharp design: set the cutoff once and use it in every command
-local cut 0                    // your cutoff value
-rdrobust y r, c(`cut') all     // use the robust bias-corrected row
-rddensity r, c(`cut')          // manipulation test
+```stata
+* Stata: run this block together, so that every command uses the one cutoff
+local cut 0                          // your cutoff value
+rdrobust y r, c(`cut') all           // sharp design; use the robust bias-corrected row
+rddensity r, c(`cut')                // manipulation test
+rdrobust y r, c(`cut') fuzzy(d) all  // fuzzy design: d is the treatment received
 ```
 
 **Fuzzy RDD**: When treatment probability (not treatment status) jumps at
@@ -111,8 +114,7 @@ Give `rdrobust` the treatment received, `d`, so that it divides the outcome
 jump by the treatment jump and returns the local treatment effect:
 
 ```r
-rdd_fuzzy <- rdrobust(y, r, c = cutoff, fuzzy = d)
-# Stata: rdrobust y r, c(`cut') fuzzy(d) all   // `cut' set as above
+rdd_fuzzy <- rdrobust(y, r, c = cutoff, fuzzy = d)  # Stata: last line of the block above
 ```
 
 **Anti-patterns**:
