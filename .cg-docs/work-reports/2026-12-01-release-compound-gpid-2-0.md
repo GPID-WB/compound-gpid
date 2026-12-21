@@ -1841,3 +1841,12 @@ A fresh Opus 5.5 re-check at high effort, with no part in round 1, of `7ecb5186.
 |---|---|---|---|
 | D515 | The fixes of round 2's findings get no third round: each is a P2 or P3, fixed by the coordinator with tests and checks run | D510's bound: after the last round, a finding that is not a P0 or a P1 on a check of S23 is fixed when small. The reviewer named H1 to H3 small, about 12 lines | Send the fixes for a confirming check |
 | D516 | ★ `check_pilot_order.py --acceptances` (C138) fails today on #238 and #240: their acceptance comments name neither D294 nor the run of their last commit. They are left as they are, for the release checks; #266 closes in the form the check reads | Evidence written after a close does not count, and the plan says missing proof stays unresolved and no approval is made after the fact. Both were accepted under D294's rule, as their work report sections show | Reopen both and accept them again with comments the check reads |
+
+### 2026-12-21 · #266 accepted
+
+`v2 checks` is green on #266's last commit, `0c46b96d` (run `50847793301`; both macOS jobs rerun after GitHub had no runner for them, as the handoff's "When `v2 checks` is red" says). The acceptance comment on #266 names D294, the fresh review and its re-check, and the run; the release plan holds its row of evidence for C138. C64 ran through `cg.py evidence` after the close: its first run (`0520`), two seconds after the close, found no closed issue, as GitHub's search had not yet indexed it; 45 seconds later the same command found it, and the rerun is verified (`0521`).
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D517 | #266 is accepted and closed; its ClickUp task is `done` with its planned window kept, 2027-01-20 to 2027-01-21 | The acceptance rule of 15 December (D294): a fresh review and its re-check leave no P0 and no P1 open, every finding fixed, and `v2 checks` is green on the last commit. Its Done when holds: C34, C40, C77, C78 and C88 verified through `cg.py evidence`, and C64 with the close | Reopen #266 |
+| D518 | #261 is the next task, then #268, both the regular way once assessed | They are the first ready tasks of the plan after #266: #243 is the maintainer's, and #246, #252, #253 and #257 wait for the pilot. Both are required by C27; the table lists #261 first | Take #268 first |

@@ -1,14 +1,17 @@
 # Handoff: where the 2.0 build stands
 
-**21 December 2026 · item 97.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238 and #240 are accepted; #266 is the next task. The pilot is still pending. Item 97 says where the work stands.
+**21 December 2026 · item 98.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240 and #266 are accepted; #261 is the next task, then #268. The pilot is still pending. Item 98 says where the work stands.
 
 ## Pending ClickUp updates
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `e4c3160a` and GitHub activity through 21 December 2026 at 01:41 New York time.
+**Compared locally** through `0c46b96d` and the plan and handoff commit after it, and GitHub activity through 21 December 2026 at 12:20 New York time (#266 closed at 12:16).
 
-- **#266** `1gar0bkp3q6`: started on 21 December (D508 to D510): status `in progress`, planned window 2027-01-20 to 2027-01-21 kept, as D480 did for #240; next action "Codex build of S23, then a fresh Opus review". To be combined with its acceptance in one round if it comes the same day. Also check M3 `1gar0bknzgj` and the project task `868hrz0p4` summaries then.
+- **#266** `1gar0bkp3q6`: started and accepted on 21 December (D508 to D517): status `done`, planned window 2027-01-20 to 2027-01-21 kept; one comment for the start, the two reviews and the acceptance, with the [acceptance comment](https://github.com/GPID-WB/compound-gpid/issues/266#issuecomment-7920394121) and run `50847793301`.
+- **M3** `1gar0bknzgj`: summary shows #266 `done` among its subtasks; status and dates kept.
+- **Project task** `868hrz0p4`: summary takes #266 off the remaining work and names #261 next, then #268 (D518).
+- **#261** `1gar0bkp35c`: next action "next task after #266 (D518), the regular way"; status `to do` and dates kept.
 
 **Verification record.** 21 December 2026, 01:41 to 01:45 New York time (ClickUp account clock), by the dispatching Claude Code session, for #240's acceptance, one of the prompt exceptions to the daily round. *Compared first:* the commits `a3eab0f2..e4c3160a` (22, all on #240) and GitHub issue activity since 20 December 23:30 New York time (only #240, closed at 06:41 UTC); nothing fell outside the four entries. *Outside edits:* one listing of the ClickUp list by update time; the newest edits were the 20 December round's own, at 23:33. *Verified by reading back the fields and the comments:* #240 `1gar0bknzhm` set `done`, its planned window kept (D506); M3 `1gar0bknzgj`, its summary updated, status and dates kept, #240 shown `done` among its subtasks; the project task `868hrz0p4`, its summary updated (#240 off the remaining work, #266 next); #266 `1gar0bkp3q6`, its next action updated, status `to do` and dates kept (D507). The order field holds no value on any of the four. 22 ClickUp calls, no refusal. Comment keys `[host-op:cgpid-round-dec21-<task id>]`.
 
@@ -346,6 +349,13 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Done.** #240 built, reviewed and accepted (D483 to D507): a Codex build of steps 4 and 5, a fresh Opus review (R1 to R8), five Codex re-checks and two confirming checks, every finding fixed with a test; live `/cr` turns on both assistants (`.cg-docs/gate-m1/240-cr-probe/`); the issue closed; the ClickUp round verified (see Pending ClickUp updates). The research pack was removed from the maintainer's installed copy after the live checks.
     - **Next.** #266, the review of method choices, the regular way (D507); #261 and #268 fill gaps. The pilot (#243) waits for the maintainer and the dated privacy clearance.
     - **Waiting on the maintainer.** R1 and D452, as in item 94. ★ for a second look: D469, D472, D476, D477, D483, D485, D488, D490, D492, D494, D497, D499, D501 and D502.
+
+98. **2026-12-21 · #266 accepted, coordinated by a Claude Code session (Opus 5.5) from the same clean copy as item 96.**
+
+    - **Done.** #266, the methodology pass (S23), built the regular way (D508): S23's first `tier` record at `fb1912c4` (`c074f4be`); a Codex `gpt-6.2-sol` build at medium (`a871ec62..e4b2ab91`); a fresh Opus 5.5 review at high (G1 to G6, one P1) and its Codex fixes (`020dc4b4..0004211f`); a fresh Opus 5.5 re-check, the last round agreed up front (D510), which answered "accept" (H1 to H5, fixed by the coordinator in `3281b2ed`, `21e50b59`). The scanner finds 0 lines of 40; the planted projects and the gate use made-up lines (30, 40, 60; the contract's pipeline 36), their welfare scaled by 10 where needed (D511); significance and confidence levels, calipers and cut-offs are left to the user (D514). C34, C40, C64, C77, C78, C88, C118, C136 and C141 verified through `cg.py evidence` (`0512` to `0521`); 955 tests pass, 1 skipped; `v2 checks` green on `0c46b96d` (run `50847793301`). The push of the scaled toy survey had the maintainer's yes. Issue closed; the plan holds its C138 row; the ClickUp round (see Pending ClickUp updates).
+    - **Next.** #261, then #268, the regular way once assessed (D518). The roadmap tool (#246) gets its method-value check when it is built. The pilot (#243) waits for the maintainer and the dated privacy clearance.
+    - **Open, found on the way.** `check_pilot_order.py --acceptances` (C138) fails on #238 and #240: their acceptance comments name neither D294 nor their final run. Left for the release checks; proof cannot be added after a close (D516). No automated check holds the method classes of D514; R46 rests on review, as the plan says.
+    - **Waiting on the maintainer.** R1 and D452, as in item 94. ★ for a second look: those of item 97, and D510, D513, D514 and D516.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
