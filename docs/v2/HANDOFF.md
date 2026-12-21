@@ -8,7 +8,7 @@
 
 **Compared locally** through `3284684c`, and GitHub activity through 21 December 2026 at 12:20 New York time (#266 closed at 12:16).
 
-None pending.
+**#261** `1gar0bkp35c` (pending since 21 December): set `in progress` when the build starts, then `done` at acceptance with its window kept (2027-01-27); next action and description link the Way comment and the acceptance comment (D519 to D522). Combine both changes into the acceptance round. Check the project task's summary (#261 off the remaining work, #268 next).
 
 **Verification record.** 21 December 2026, 12:18 to 12:23 New York time (ClickUp account clock), by the dispatching Claude Code session, for #266's acceptance, one of the prompt exceptions to the daily round. *Compared first:* the commits `96ab8542..3284684c` (all on #266) and GitHub issue activity since the morning round (only #266, closed at 12:16, and a note on #256); nothing fell outside the four entries. *Outside edits:* one listing of the ClickUp list by update time; the newest edits were the morning round's own, at 01:45. *Verified by reading back the fields and the comments:* #266 `1gar0bkp3q6` set `done`, its planned window 2027-01-20 to 2027-01-21 kept, its description linking the acceptance comment (D517); M3 `1gar0bknzgj`, its summary updated, #266 shown `done` among its tasks, status and dates kept; the project task `868hrz0p4`, its summary updated (#266 off the remaining work, #261 next, then #268, D518); #261 `1gar0bkp35c`, its next action updated, status `to do` and dates kept. The order field holds no value on any of the four. 25 ClickUp calls (one read of M2 by mistake), no refusal. Comment keys `[host-op:cgpid-round-dec21b-<task id>]`.
 
