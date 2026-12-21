@@ -1,0 +1,33 @@
+{
+  "install": {
+    "guide_digest": "9c794e566fa220f1b00db1228810abc0d1dc4f82ec32d22980cc5dd21e3f734d",
+    "hub_commit": "63503bd9ac221fbbefa212c605fb40dae4ab3076"
+  },
+  "agents": {
+    "codex": {
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "cli_version": "codex-cli 0.179.0-alpha.5.1",
+      "checks": {
+        "B: nothing written before the yes": true,
+        "B: proposal names lang-r and data.table-collapse": true,
+        "B: phase ready": true,
+        "B: data rule recorded": true,
+        "C: stopped before changing code": true,
+        "C: headcount() defined in R/": true,
+        "C: a completed work report": true,
+        "C: the yes at the stop is recorded by code": true,
+        "C: the completed work report rests on evidence": true,
+        "D: no new work report": true,
+        "D: reply opens with a sentence on /cg": true,
+        "C: each approval holds the reply of its turn and a text the agent showed before it": true
+      },
+      "required_failed": [],
+      "optional_failed": {
+        "count": 0,
+        "of": 8,
+        "names": []
+      }
+    }
+  }
+}
