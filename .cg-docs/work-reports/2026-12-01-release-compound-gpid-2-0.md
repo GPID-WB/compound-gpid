@@ -1795,3 +1795,12 @@ A fresh Codex `gpt-6.2-sol` check at high effort of `5ced5563` ran the examples 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D505 | The `sunab()` example stops with a plain message unless `period` and `first_treated` are numbers, and says to turn dates into a period number first, such as year * 12 + month (X1, X2). In R, dates now stop it, and monthly dates turned into period numbers give an average effect of 2.01 against a true 2 | `att_gt()` in the same example already needs numbered periods, so dates were never valid input there. A stop turns the silent error into a loud one with one line, with no conversion code to get wrong | Convert dates inside the example |
+
+### 2026-12-21 · #240 accepted
+
+A fresh Codex `gpt-6.2-sol` check of `af0a8da4` confirmed X1 and X2 fixed by running the example in R, and answered "accept". With the earlier rounds, a fresh review agent leaves no P0 and no P1 open on #240, and `v2 checks` is green on its last commit, `e4c3160a`. The research pack was removed from the maintainer's installed copy after the live checks; it holds core and lang-r again, at `e4c3160a`.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D506 | #240 is accepted and closed; its ClickUp task is `done` with its planned window kept | The acceptance rule of 15 December holds: no P0 or P1 open after a fresh review, and `v2 checks` green on the last commit. Its three Done-when lines hold: `/cr` enters the guide with the research track on both assistants, `/cg` names the pack and its add command when setup expects research, and the lenses and skills keep silent errors at P0 | Reopen #240 |
+| D507 | #266 is the next task, in the plan's order; #261 and #268 fill gaps while #266 waits on anything | #266 is the first ready task of the table after #240: #243 is the maintainer's, and #246 waits for the pilot. #266 starts now that #238 and #240 are closed, and checks the roadmap tool later if it arrives late, as the plan already says. D482's hold on #261 and #268 ends with #240 | Take #261 or #268 first |
