@@ -491,13 +491,21 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_a
     assert "each one you can fix" in check and "say at the hard stop why" in check  # W8
     assert "one round of every verifier" in approve and "given on an earlier text" in approve  # W8, W11
     for words in ("Only if the second round leaves findings", "carried to S<n>, <why that slice answers it>",
-                  "dropped, <reason>", "Never propose dropping a P0 or P1", "run the listing again"):
+                  "dropped, <reason>", "for the human, <why no slice answers it>", "Never propose dropping a P0 or P1",
+                  "run the listing again", "rewrite that section and never add a second"):
         assert words in check, words
-    assert "The human decides on each finding left" in approve and "only change since the second round" in approve
+    assert "The human decides on each finding left" in approve and "only change since the last round" in approve
+    assert "only when no P0 or P1 is left for the human; otherwise recommend the correction that fixes it" in approve
     assert "Run no third round unless the human asks for one or corrects the plan" in approve
     assert "## Findings after the second round" in plan[plan.index("**Reply:**"):]
-    assert "Answer each finding carried to this slice" in work and "record the choice under `## Decisions`" in work
-    assert "If the answer needs a change to the plan, propose an amendment" in work
+    for words in ("and its `## Findings after the second round` when it has one",
+                  "Answer each finding that the plan's `## Findings after the second round` carries to this slice",
+                  "record the choice under `## Decisions`",
+                  "A carried P0 or P1 is answered only by a change that the slice's checks cover",
+                  "with the answer to each finding carried to it;",
+                  "the table marks the plan's verdicts as given on an earlier text",
+                  "If the answer needs a change to the plan, propose an amendment"):
+        assert words in work, words
     assert "first proposes carrying" in text and "or dropping it, with a reason either way" in text
     assert "each finding with its pointer" in plan[plan.index("**Reply:**"):]  # W9
     close = work[work.index("## 6."):]
