@@ -42,7 +42,7 @@ The Open questions table holds the second kind and nothing else. After a brainst
 
 The contract is the part of the plan the human approves and the work is held to (P1). Fill each part of the file that `new` made.
 
-- **Goal.** What will be true when the work is done, in terms someone can measure. "Harmonize the welfare variable" becomes "every survey has one welfare column, in 2021 PPP dollars per person per day, with no missing value for a sampled household".
+- **Goal.** What will be true when the work is done, in terms someone can measure. "Harmonize the welfare variable" becomes "every survey has one welfare column, in <ppp_year> PPP dollars per person per day, with no missing value for a sampled household".
 - **Out of scope.** What this work will not do, from the intent, and what is deferred: an idea that is good and that the goal does not need goes here in one line, with the reason, so that it is kept and not built (P6).
 - **Requirements.** One thing the work must do in each row. A requirement that needs "and" is two.
 - **Checks.** Every requirement has at least one check, and every check can fail (P4). Hold each check to these six:

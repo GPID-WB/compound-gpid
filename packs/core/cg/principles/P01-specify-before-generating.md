@@ -27,7 +27,7 @@ Before the agent produces anything consequential, the human has stated what they
 
 - Write the contract: goal, out of scope, the named checks, and the boundaries (always do, ask first, never do).
 - Give every requirement a check. Every check names its command and the outcome that would mean failure.
-- Turn vague aims into measurable ones. "Harmonize the welfare variable" becomes "every survey has one welfare column, in 2021 PPP dollars per person per day, with no missing values for sampled households".
+- Turn vague aims into measurable ones. "Harmonize the welfare variable" becomes "every survey has one welfare column, in <ppp_year> PPP dollars per person per day, with no missing values for sampled households".
 
 ### Work
 

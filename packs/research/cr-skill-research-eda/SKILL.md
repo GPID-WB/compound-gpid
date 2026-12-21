@@ -275,7 +275,7 @@ df[age < 16 & employed == 1]            # impossible age-employment combination
 ```
 
 > **PPP vintage consistency**: When welfare or income variables involve cross-country
-> comparisons, ensure all series use the same PPP vintage (2011 or 2017). Mixing
+> comparisons, ensure all series use the same PPP vintage (<ppp_year>). Mixing
 > vintages invalidates poverty headcounts and international comparisons. Document
 > the vintage in the data section of the plan.
 

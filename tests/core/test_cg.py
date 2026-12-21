@@ -203,9 +203,9 @@ def test_new_never_overwrites(env):
 
 
 def test_new_escapes_quotes_in_the_title(env):
-    env["cg"]("new", "decision", 'Use "PPP 2021"', "--date", "2026-11-24")
-    path = env["project"] / ".cg-docs" / "decisions" / "2026-11-24-use-ppp-2021.md"
-    assert 'title: "Use \\"PPP 2021\\""' in path.read_text()
+    env["cg"]("new", "decision", 'Use "survey units"', "--date", "2026-11-24")
+    path = env["project"] / ".cg-docs" / "decisions" / "2026-11-24-use-survey-units.md"
+    assert 'title: "Use \\"survey units\\""' in path.read_text()
 
 
 def test_new_rejects_a_bad_date_and_type(env):

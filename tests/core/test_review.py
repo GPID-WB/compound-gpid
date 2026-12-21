@@ -13,7 +13,7 @@ from test_plan import lines_run
 from test_verifiers import REVIEW_STAGE, dispatched, give, held, working
 from test_work import CODE, REPORT, fill, run_line
 
-FOUND = [("contract", f"{CODE}:1: the line is 3.65 where the contract says 3.0 (P1; fix: 3.0)"),
+FOUND = [("contract", f"{CODE}:1: the line is 36 where the contract says 30 (P1; fix: 30)"),
          ("governance", f"{CODE}:1: a token stands in the code (P0; fix: an environment variable)"),
          ("determinism", f"{CODE}:1: the share is typed in (P2; fix: compute it)"),
          ("claims", "the work report names no record for its share (P3; fix: name the record)")]

@@ -188,7 +188,7 @@ p <- ggplot(df, aes(x = year, y = poverty_rate, color = region)) +
   labs(
     title   = "Poverty Rate Trends by Region",
     x       = "Year",
-    y       = "Poverty rate (%, $2.15/day)",
+    y       = "Poverty rate (%, <poverty_line> in <ppp_year> PPP dollars per person per day)",
     color   = NULL,
     caption = "Source: PovcalNet. Sample: 45 countries with consistent data 2000–2020."
   )
@@ -228,8 +228,8 @@ ggplot(df, aes(x = log_wage, fill = group)) +
 ```r
 library(binsreg)
 binsreg(y = df$log_wage, x = df$education, data = df,
-        line   = c(3, 3),
-        ci     = c(3, 3),
+        line   = c(<fit_degree>, <fit_smoothness>),
+        ci     = c(<ci_degree>, <ci_smoothness>),
         plotxrange = c(0, 20))
 ```
 
@@ -295,7 +295,7 @@ must understand it without reading the body text.
 
 **Example**:
 > "Figure 1. Poverty trends by region, 2000–2020. Each line plots the annual
-> headcount poverty rate (%) using the $2.15/day international line.
+> headcount poverty rate (%) using <poverty_line> in <ppp_year> PPP dollars per person per day.
 > Sample: 45 countries with comparable welfare surveys in every year.
 > All regions show declining poverty, with Sub-Saharan Africa converging toward
 > East Asian levels after 2010. Source: PovcalNet."

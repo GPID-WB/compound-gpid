@@ -146,7 +146,7 @@ def test_validate_strict_holds_the_final_lists_match_the_records_of_route_tier_a
     and numbers each open stop of a tier record as the records do."""
     fill(working(env) / REPORT, risk="Tag v2.0.")
     a1 = stop(env)
-    review(env, [("contract", f"{CODE}:1: the line is 3.65 where the contract says 3.0 (P1; fix: 3.0)")])
+    review(env, [("contract", f"{CODE}:1: the line is 36 where the contract says 30 (P1; fix: 30)")])
     assert give(env, REPORT, "sign-off", "ownership", "FLAG", "independent", "--finding",
                 f"{CODE}:1: the cap of 50 was chosen alone (P2; fix: ask)")[0] == 0
     for rows, named in (([D1], ("F1", "O1", "A1", a1)), ([D1, act(2, a1)], ("A2",))):

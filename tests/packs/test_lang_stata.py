@@ -139,6 +139,13 @@ PORTED = [".agents/skills/cg-skill-stata-best-practices", ".agents/skills/cg-ski
 LAYOUT = {PORTED[0]: "stata-best-practices", PORTED[1]: "stata-testing",
           PORTED[2]: "stata-shared/references/stata.instructions.md"}
 SEED_FREE = r"(?:(?![^\n]*(?:```|set seed|seed\())[^\n]*\n)*?(?![^\n]*seed\()[^\n]*"
+def method_value_patterns(values):
+    lines = "|".join(re.escape(f"{cents / 100:.2f}") for cents in values.LINES_CENTS)
+    years = "|".join(map(str, values.YEARS))
+    return [rf"line\((?:{lines})\)", rf"foreach z in (?:{lines})(?![\d.])",
+            rf"\bppp_(?:{years})\b", rf"local poverty_line = (?:{lines})(?![\d.])"]
+
+
 ANCHORS = {
     "R1": [r"`?long2`?:? (?:Use only )?never-treated", r"Use never-treated as control instead of not-yet-treated",
            r"Never-treated \(time-invariant control\)\n[^\n]*\blong2\b"],
@@ -211,7 +218,7 @@ ANCHORS = {
     "T12": [r"Sort order not restored"],
     "T13": [r"assert, capture, exit codes\)", r"Use `exit` or `error` to halt with a meaningful code"],
     "T14": [r"- `sort` without unique key\n- `bysort` without a secondary sort variable"],
-    "T16": [r"line\((?:1\.90|3\.20|2\.15|3\.65)\)", r"foreach z in 1\.90", r"\bppp_2017\b", r"local poverty_line = 2\.15"],
+    "T16": method_value_patterns,
     "T17": [r"silently wrong, not an error", r"silently produces no matches"],
     "T18": [r"starts with `version 17`"],
 }
@@ -272,9 +279,14 @@ def version_1(record, folder):
     return files
 
 
-@pytest.mark.parametrize("item", review_cases())
-def test_review_item_claim_is_gone_from_the_pack(item):
+def claim_patterns(item, pack_text):
     patterns = ANCHORS.get(item["id"])
+    return patterns(pack_text.tool("values")) if callable(patterns) else patterns
+
+
+@pytest.mark.parametrize("item", review_cases())
+def test_review_item_claim_is_gone_from_the_pack(item, pack_text):
+    patterns = claim_patterns(item, pack_text)
     assert patterns, f"{item['id']} ({item['section']}) has no anchor words"
     hits = [f"{name}:{text.count(chr(10), 0, m.start()) + 1}" for pattern in patterns
             for name, text in pack_files().items() for m in re.finditer(pattern, text, re.M)]
@@ -293,7 +305,7 @@ def test_review_item_anchors_find_each_claim_in_version_1(tmp_path, pack_text):
     assert record, "no evidence record of S13 holds a git archive command"
     old = version_1(record, tmp_path)
     blind = [p.values[0]["id"] for p in review_cases()
-             if not any(re.search(a, t, re.M) for a in ANCHORS.get(p.values[0]["id"], []) for t in old.values())]
+             if not any(re.search(a, t, re.M) for a in claim_patterns(p.values[0], pack_text) or [] for t in old.values())]
     assert blind == [], "these anchors find nothing in the version 1 text, so they cannot catch its claim"
 
 
