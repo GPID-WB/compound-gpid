@@ -86,7 +86,7 @@ manipulate $R$.
 | Polynomial order | Sensitivity to p=1 vs p=2 | Report results for both |
 
 ```r
-# R — rdrobust
+# R — rdrobust, sharp design: crossing the cutoff sets treatment
 library(rdrobust)
 rdd_fit <- rdrobust(y, r, c = cutoff)
 summary(rdd_fit)             # estimates, bandwidth, SE
@@ -99,13 +99,20 @@ summary(rdd_density)
 # Covariate balance
 rdplot(x1, r, c = cutoff, title = "Covariate Balance: X1")
 
-# Stata
+# Stata, sharp design
 rdrobust y r, c(cutoff) all    // use the robust bias-corrected inference row
 rddensity r, c(cutoff)         // manipulation test
 ```
 
 **Fuzzy RDD**: When treatment probability (not treatment status) jumps at
 cutoff — use IV where instrument is I(R > c). First-stage F-test required.
+Give `rdrobust` the treatment received, `d`, so that it divides the outcome
+jump by the treatment jump and returns the local treatment effect:
+
+```r
+rdd_fuzzy <- rdrobust(y, r, c = cutoff, fuzzy = d)
+# Stata: rdrobust y r, c(cutoff) fuzzy(d) all
+```
 
 **Anti-patterns**:
 - Omitting McCrary test (P0)

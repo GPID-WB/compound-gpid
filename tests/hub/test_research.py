@@ -71,7 +71,7 @@ def test_guide_accepts_declared_alias_and_applies_track_playbook():
     human = decide.split("**The human started you**", 1)[1].split("**You started yourself**", 1)[0]
     assert all(marker in human for marker in ("`alias`", "`tracks`", "`/`", "`$`", "`track: <name>`"))
     assert all(marker in follow for marker in (
-        "`track: <name>`", "`pack.json`", "track's playbook", "plans and work reports",
+        "`track: <name>`", "`pack.json`", "track's playbook", "brainstorm, plan or work report",
     ))
 
 
@@ -87,11 +87,28 @@ def test_cr_reads_the_guide_file_and_the_pointer_block_leaves_its_alias_to_the_g
         "in this order")
 
 
-def test_the_guide_carries_the_track_of_the_active_plan_or_work_report():
-    """Review of #240, R2: after `/cr plan` the human types `/cg work`; the track comes from the active artifact."""
+def test_the_guide_carries_the_track_of_the_record_the_work_continues():
+    """Review of #240, R2 and Q1: after `/cr plan` the human types `/cg work`. The track comes from the plan that
+    the work continues, not from status's `active` line, which a newer draft or a fresh report can take."""
     guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
     step = next(row for row in guide.split("## 3. Follow status", 1)[1].splitlines() if "`track: <name>`" in row)
-    assert "`active`" in step and "`track:`" in step and "frontmatter" in step
+    assert "the work continues names a `track:` in its frontmatter" in step
+    assert "`active` line may name other work" in step and "takes the track of the one it continues" in step
+    overlay = (PACK / "cr/playbooks/research.md").read_text(encoding="utf-8")
+    assert "new research brainstorms, plans and work reports" in overlay
+    assert "next command, write it\nwith `/cr` (or `$cr`)" in overlay  # the live check: Codex had named /cg brainstorm
+
+
+def test_identification_lens_keeps_version_1_priorities_for_staggered_timing_and_bandwidth():
+    """Re-check of #240, Q2 and Q4: a decomposition does not lift the P0 for plain two-way fixed effects under
+    staggered timing, and one bandwidth with bias-corrected intervals stays P1, as in version 1."""
+    lens = " ".join((PACK / "cr/lenses/identification-audit.md").read_text(encoding="utf-8").split())
+    assert "plain two-way fixed effects without an estimator that allows effects to differ" in lens
+    assert "A decomposition shows which comparisons drive the estimate; it does not correct it." in lens
+    assert "no further bandwidth checks, is incomplete sensitivity: P1" in lens
+    assert "density or bandwidth check" not in lens
+    skill = (PACK / "cr-skill-identification-strategies/SKILL.md").read_text(encoding="utf-8")
+    assert "rdrobust(y, r, c = cutoff, fuzzy = d)" in skill and "fuzzy(d)" in skill
 
 
 def test_status_names_missing_research_and_its_command_installs_the_pack(env):

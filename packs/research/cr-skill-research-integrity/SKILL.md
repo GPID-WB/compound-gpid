@@ -166,7 +166,10 @@ SE clustering at:    state level       → may be fine, but document why
 ```
 
 **Remediation**:
-- Match clustering level to treatment variation level
+- Account for both the level of treatment assignment and the level at which the
+  sample was drawn (Abadie, Athey, Imbens and Wooldridge 2023). When one nests
+  in the other, such as treatment by county in a sample drawn by state, cluster
+  at the coarser level
 - If two-way clustering needed: use `ivreg2` with `cluster(id1 id2)` or R's `sandwich` package
 - Document the clustering choice in the empirical strategy section
 

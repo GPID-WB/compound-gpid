@@ -28,12 +28,15 @@ A package call or a method name in a comment is a lead to trace.
 
 Use P0 for a causal claim that lacks a required diagnostic from the
 identification strategies skill, such as an IV first-stage check, a
-pre-trend or event-study check for difference-in-differences, a density or
-bandwidth check for regression discontinuity, or a balance or overlap check
-for matching.
-Use P0 for plain two-way fixed effects with staggered treatment timing when
-there is no estimator that allows effects to differ across groups or over
-time and no decomposition that shows which comparisons drive the estimate.
+pre-trend or event-study check for difference-in-differences, a density
+check for regression discontinuity, or a balance or overlap check for
+matching. Regression discontinuity reported at one bandwidth, with bias-corrected
+`rdrobust` intervals but no further bandwidth checks, is incomplete
+sensitivity: P1.
+Use P0 when a headline estimate under staggered treatment timing comes from
+plain two-way fixed effects without an estimator that allows effects to differ
+across groups or over time. A decomposition shows which comparisons drive the
+estimate; it does not correct it.
 Use P1 or P2 for concerns raised by a first-stage F below ten, based on what
 the design and further checks show.
 A materially unsupported causal claim, or a design failure that silently

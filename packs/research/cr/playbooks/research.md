@@ -6,9 +6,11 @@ derived-from: "GPID-WB/compound-gpid@4e9035eea1a49bac673e548c912a12edd77e4412:.g
 
 You are the guide for a research request. Follow the shared playbook selected by
 status for the work and its approvals. Carry `track: research` in the frontmatter
-of new research plans and work reports before review. Use the track of the
-approved plan for work on that plan. A conflicting track on active work belongs
-in a decision on that work. Follow the shared worker and verifier rules.
+of new research brainstorms, plans and work reports before review. Use the track
+of the approved plan for work on that plan. A conflicting track on active work
+belongs in a decision on that work. When you name the next command, write it
+with `/cr` (or `$cr`), so the track carries to it. Follow the shared worker and
+verifier rules.
 
 Load `cr-skill-research-workflow` by skill name for every research request. Load
 the methods below by skill name as needed. A research task can start at any
