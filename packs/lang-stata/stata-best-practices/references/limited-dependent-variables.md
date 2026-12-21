@@ -137,7 +137,7 @@ estimates store m_pois
 nbreg doctor_visits age grade
 estimates store m_nbreg
 lrtest m_pois m_nbreg
-// p < 0.05: use Negative Binomial
+// p < <significance_level>: use Negative Binomial
 ```
 
 ### Zero-Inflated Models
@@ -214,7 +214,7 @@ predict pr_ge3, pr(3,.)              // Pr(Y>=3)
 ```stata
 // Logit/Probit goodness of fit
 logit union age grade south
-estat gof, group(10)                  // Hosmer-Lemeshow (p > 0.05 = good fit)
+estat gof, group(10)                  // Hosmer-Lemeshow (p > <significance_level> = good fit)
 estat classification                  // Sensitivity, specificity
 lroc                                  // AUC (0.7-0.8 acceptable, >0.9 outstanding)
 
@@ -223,7 +223,7 @@ logit union age grade
 estimates store restricted
 logit union age grade south i.race i.married
 estimates store full
-lrtest restricted full                // LR test (p < 0.05: use full model)
+lrtest restricted full                // LR test (p < <significance_level>: use full model)
 
 // Information criteria
 estimates table model1 model2 model3, stats(N ll aic bic)

@@ -332,7 +332,7 @@ eststo: quietly regress price mpg weight foreign
 coefplot est1 est2, drop(_cons) xline(0) bylabel
 
 esttab est1 est2 using "table.tex", ///
-    b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) ///
+    b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs replace
 ```
 

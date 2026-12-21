@@ -258,7 +258,7 @@ estimates store m5
 
 esttab m1 m2 m3 m4 m5, ///
     mtitles("Original" "Wins1%" "Wins5%" "Log" "Robust") ///
-    b(3) se(3) r2 star(* 0.10 ** 0.05 *** 0.01)
+    b(3) se(3) r2 star(* <one_star_p> ** <two_star_p> *** <three_star_p>)
 ```
 
 ---

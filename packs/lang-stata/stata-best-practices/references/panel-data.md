@@ -153,8 +153,8 @@ quietly xtreg ln_wage age tenure, re
 estimates store random
 
 hausman fixed random
-// p < 0.05: Reject H0 -> Use FE
-// p >= 0.05: Fail to reject -> RE acceptable
+// p < <significance_level>: Reject H0 -> Use FE
+// p >= <significance_level>: Fail to reject -> RE acceptable
 ```
 
 ### Hausman Gotchas
@@ -202,7 +202,7 @@ test mean_age mean_tenure
 xtreg ln_wage age tenure, re
 xttest0
 // H0: sigma_u^2 = 0 (pooled OLS appropriate)
-// p < 0.05: Use panel methods
+// p < <significance_level>: Use panel methods
 ```
 
 ---
@@ -237,7 +237,7 @@ xtdpdsys n w k, lags(2) maxldep(2) vce(robust)
 ```stata
 // After xtabond or xtdpdsys:
 estat abond     // AR test: Expect AR(1) significant, AR(2) NOT significant
-estat sargan    // Overidentification: H0 = instruments valid (want p > 0.05)
+estat sargan    // Overidentification: H0 = instruments valid (want p > <significance_level>)
 ```
 
 ### xtabond2 (User-Written, More Flexible)

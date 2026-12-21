@@ -261,7 +261,7 @@ reghdfe log_wage experience education, absorb(firm_id year) cluster(firm_id)
 est store m2
 
 esttab m1 m2 using "table1.tex", ///
-    se star(* 0.10 ** 0.05 *** 0.01) ///
+    se star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label replace booktabs ///
     keep(experience education) ///
     stats(N r2_within, labels("Observations" "Within R-sq")) ///

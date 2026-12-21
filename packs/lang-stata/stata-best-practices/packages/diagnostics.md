@@ -198,7 +198,7 @@ webuse nlswork, clear
 xtset idcode year
 
 xtserial ln_wage tenure ttl_exp age grade
-// Reject H0 (p < 0.05): Serial correlation present
+// Reject H0 (p < <significance_level>): Serial correlation present
 ```
 
 ### Remedies
@@ -457,7 +457,7 @@ program define diagnostic_suite
     display "White test: chi2=" %7.2f r(chi2) ", p=" %6.4f r(p)
     scalar white_p = r(p)
 
-    if bp_p < 0.05 | white_p < 0.05 {
+    if bp_p < <significance_level> | white_p < <significance_level> {
         display "-> Heteroskedasticity detected: Use robust SE"
     }
 
@@ -471,7 +471,7 @@ program define diagnostic_suite
     test _hatsq
     scalar link_p = r(p)
 
-    if reset_p < 0.05 | link_p < 0.05 {
+    if reset_p < <significance_level> | link_p < <significance_level> {
         display "-> Misspecification detected: Check functional form"
     }
 
@@ -482,7 +482,7 @@ program define diagnostic_suite
     predict resid_temp, residuals
     swilk resid_temp
     scalar norm_p = r(p)
-    if norm_p < 0.05 {
+    if norm_p < <significance_level> {
         display "-> Non-normality: Consider robust inference"
     }
 
@@ -496,11 +496,11 @@ program define diagnostic_suite
     display ""
     display "{hline 70}"
     display "RECOMMENDED SPECIFICATION"
-    if bp_p < 0.05 | white_p < 0.05 {
+    if bp_p < <significance_level> | white_p < <significance_level> {
         display "-> Use robust SE"
         regress `depvar' `indepvars' `if' `in', robust
     }
-    if reset_p < 0.05 | link_p < 0.05 {
+    if reset_p < <significance_level> | link_p < <significance_level> {
         display "-> Check functional form (quadratic, log, interactions)"
     }
 
@@ -557,23 +557,23 @@ program define panel_diagnostics
     display "RECOMMENDED SPECIFICATION"
     display "{hline 70}"
 
-    if het_p < 0.05 & serial_p < 0.05 & csd_p < 0.05 {
+    if het_p < <significance_level> & serial_p < <significance_level> & csd_p < <significance_level> {
         display "All three violations -> Driscoll-Kraay SE"
         xtscc `depvar' `indepvars' `if' `in', fe lag(`lags')
     }
-    else if het_p < 0.05 & serial_p < 0.05 {
+    else if het_p < <significance_level> & serial_p < <significance_level> {
         display "Heteroskedasticity + serial correlation -> Clustered SE"
         xtreg `depvar' `indepvars' `if' `in', fe vce(cluster `panel')
     }
-    else if het_p < 0.05 {
+    else if het_p < <significance_level> {
         display "Heteroskedasticity only -> Robust SE"
         xtreg `depvar' `indepvars' `if' `in', fe vce(robust)
     }
-    else if serial_p < 0.05 {
+    else if serial_p < <significance_level> {
         display "Serial correlation only -> Clustered SE"
         xtreg `depvar' `indepvars' `if' `in', fe vce(cluster `panel')
     }
-    else if csd_p < 0.05 {
+    else if csd_p < <significance_level> {
         display "CSD only -> Time FE or Driscoll-Kraay"
     }
     else {

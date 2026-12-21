@@ -112,7 +112,7 @@ logit wage_miss age grade i.race married, nolog
 foreach var of varlist wage age grade hours {
     generate miss_`var' = missing(`var')
 }
-pwcorr miss_*, star(0.05)
+pwcorr miss_*, star(<significance_level>)
 tabulate miss_wage miss_age, chi2 expected
 ```
 

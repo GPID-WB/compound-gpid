@@ -100,7 +100,7 @@ Valid inference even with weak instruments (conservative but correct size):
 
 ```stata
 ivreg2 mpg foreign (price = weight length turn), robust
-scalar ar_p = e(archi2p)    // p < 0.05: endogenous var has significant effect
+scalar ar_p = e(archi2p)    // p < <significance_level>: endogenous var has significant effect
 ```
 
 ### Weak Instrument Detection Strategy
@@ -152,7 +152,7 @@ Require more instruments than endogenous variables.
 ivreg2 mpg foreign (price = weight length turn), robust
 
 scalar j_stat = e(j)
-scalar j_p = e(jp)     // p > 0.05: cannot reject instrument validity
+scalar j_p = e(jp)     // p > <significance_level>: cannot reject instrument validity
 ```
 
 **Hansen vs Sargan**: Use Hansen J (with `robust`) in practice. Sargan (without `robust`) assumes i.i.d. errors.
@@ -164,7 +164,7 @@ Test validity of a specific instrument subset:
 ```stata
 // Built-in orthog() option
 ivreg2 mpg foreign (price = weight length turn), robust orthog(turn)
-// C-statistic for 'turn' reported; p > 0.05 means cannot reject exogeneity
+// C-statistic for 'turn' reported; p > <significance_level> means cannot reject exogeneity
 ```
 
 Manual approach:
@@ -187,8 +187,8 @@ scalar c_p = chi2tail(1, c_stat)
 ivreg2 wage experience (education = parent_edu sibling_edu), robust endog(education)
 
 scalar endog_p = e(endogp)
-// p > 0.05: cannot reject exogeneity (OLS may be preferred)
-// p < 0.05: reject exogeneity (use IV)
+// p > <significance_level>: cannot reject exogeneity (OLS may be preferred)
+// p < <significance_level>: reject exogeneity (use IV)
 ```
 
 ### Manual Augmented Regression Approach
@@ -200,7 +200,7 @@ predict education_resid, residuals
 
 // Include residuals in OLS; test significance
 regress wage education experience education_resid, robust
-test education_resid    // p < 0.05: reject exogeneity
+test education_resid    // p < <significance_level>: reject exogeneity
 ```
 
 **Caveat**: Endogeneity test unreliable with weak instruments (low power).
@@ -342,9 +342,9 @@ program define iv_diagnostics
     display "Effective F: " %6.2f f_eff ///
         cond(f_eff > f_crit, " (above the 2SLS critical value)", " (WEAK)")
     display "Hansen J p: " %5.3f hansen_p ///
-        cond(hansen_p > 0.05, " (valid)", " (INVALID)")
+        cond(hansen_p > <significance_level>, " (valid)", " (INVALID)")
     display "Endogeneity p: " %5.3f endog_p ///
-        cond(endog_p < 0.05, " (endogenous, IV needed)", " (exogenous?)")
+        cond(endog_p < <significance_level>, " (endogenous, IV needed)", " (exogenous?)")
 end
 
 // Usage (<tau>: 5, 10, 20 or 30, the worst-case bias of 2SLS you accept, in percent of the OLS bias):

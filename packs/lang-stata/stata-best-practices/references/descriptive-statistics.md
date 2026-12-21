@@ -125,10 +125,10 @@ correlate price mpg weight, means         // Include means and SDs
 ### pwcorr (pairwise, with significance tests)
 ```stata
 pwcorr price mpg weight length, sig             // With p-values
-pwcorr price mpg weight length, star(0.05)      // Star significant
+pwcorr price mpg weight length, star(<significance_level>)      // Star significant
 pwcorr price mpg weight length, obs             // Show N per pair
 pwcorr price mpg weight length, print(0.5)      // Only |r| > 0.5
-pwcorr price mpg weight, sig star(0.05) bonferroni  // Multiple testing adjustment
+pwcorr price mpg weight, sig star(<significance_level>) bonferroni  // Multiple testing adjustment
 ```
 
 Key difference: `correlate` uses casewise deletion; `pwcorr` uses pairwise deletion by default.

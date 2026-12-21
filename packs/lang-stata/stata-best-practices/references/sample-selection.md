@@ -85,7 +85,7 @@ heckman wage grade experience, ///
 *    - lambda significant → selection bias present
 *    - lambda positive → selected have higher outcomes
 * 3. rho, sigma, lambda = rho × sigma
-* 4. Test: H0: rho = 0. p < 0.05 → selection bias present
+* 4. Test: H0: rho = 0. p < <significance_level> → selection bias present
 ```
 
 ### Manual Two-Step (for illustration only)
@@ -662,7 +662,7 @@ estimates store m3
 
 esttab m1 m2 m3 using "results.tex", ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.05 ** 0.01 *** 0.001) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     stats(N ll rho, labels("Observations" "Log-likelihood" "Rho")) ///
     title("Wage Equation with Selection Correction") ///
     mtitles("OLS" "Heckman-2Step" "Heckman-MLE") ///

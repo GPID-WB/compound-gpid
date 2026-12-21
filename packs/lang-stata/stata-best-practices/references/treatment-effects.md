@@ -566,7 +566,7 @@ teffects aipw (wage age education) (training age education), ate
 estimates store m3
 
 esttab m1 m2 m3 using "results.rtf", ///
-    se star(* 0.10 ** 0.05 *** 0.01) ///
+    se star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label title("Treatment Effects Estimates") ///
     mtitles("RA" "IPW" "AIPW") ///
     scalars("N Observations") replace
@@ -680,7 +680,7 @@ nlcom (pct: _b[ATE:r1vs0.prenatal1] / _b[POmean:0.prenatal1] * 100)
 
 * Publication table
 esttab ate_ra ate_ipw ate_aipw ate_psm using "prenatal_effects.rtf", ///
-    se star(* 0.10 ** 0.05 *** 0.01) label replace ///
+    se star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label replace ///
     title("Effect of Prenatal Care on Birthweight (grams)") ///
     mtitles("RA" "IPW" "AIPW" "PSM")
 ```
@@ -750,6 +750,8 @@ forvalues i = 1/3 {
 | Large sample with good overlap | `aipw` | Most efficient |
 
 ### Balance Thresholds
+
+Illustrative rules of thumb. Choose and report the thresholds for your study.
 
 | Metric | Good | Acceptable | Poor |
 |--------|------|------------|------|

@@ -108,7 +108,7 @@ outreg2 using table.csv, replace           // CSV
 ```stata
 * Default: * p<0.05, ** p<0.01, *** p<0.001
 * Custom levels:
-outreg2 using t.doc, replace pvalue alpha(0.01, 0.05, 0.10)
+outreg2 using t.doc, replace pvalue alpha(<three_star_p>, <two_star_p>, <one_star_p>)
 ```
 
 ---

@@ -259,8 +259,8 @@ esttab m1 m2 m3 using "regression_results.tex", ///
     title("Price Regression Models") ///
     mtitles("Model 1" "Model 2" "Model 3") ///
     addnote("Standard errors in parentheses" ///
-            "* p<0.05, ** p<0.01, *** p<0.001") ///
-    star(* 0.05 ** 0.01 *** 0.001) ///
+            "* p<<one_star_p>, ** p<<two_star_p>, *** p<<three_star_p>") ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     stats(N r2 r2_a, labels("Observations" "R-squared" "Adjusted R-squared"))
 ```
 

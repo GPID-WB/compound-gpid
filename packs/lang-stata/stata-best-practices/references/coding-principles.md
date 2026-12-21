@@ -393,16 +393,16 @@ forvalues i = 1/100 {
 
 ### 6.11 Unweighted Statistics on Survey Data
 
-On complex survey data, unweighted statistics are biased for population
-parameters. Every statistical command on survey data must use `svy:` prefix or
-explicit `[pw=weight]` syntax.
+For population estimates from complex surveys, use sampling weights and
+account for the survey design. In Stata, declare the design with `svyset`
+and use `svy:` for commands that support it.
 
 ```stata
 * WRONG — unweighted
 summarize income
 regress ln_income education age
 
-* RIGHT — always use survey weights
+* RIGHT — estimates for the survey population
 svyset psu [pw=weight], strata(stratum)
 svy: mean income
 svy: regress ln_income education age

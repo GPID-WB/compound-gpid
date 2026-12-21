@@ -79,7 +79,7 @@ manipulate $R$.
 
 | Diagnostic | Test | P0 Threshold |
 |-----------|------|-------------|
-| Manipulation test | McCrary (2008) density test | Report statistic and p-value; p < 0.05 is a problem |
+| Manipulation test | McCrary (2008) density test | Report the statistic, p-value and chosen significance level. Rejection indicates evidence of manipulation |
 | Covariate balance at cutoff | Local linear regression of covariates on $R$ near $c$ | Report table of balance tests |
 | Placebo cutoffs | Estimate RDD at non-cutoff values | Should find no effect |
 | Bandwidth selection | Use the data-driven `rdrobust` bandwidth that minimizes mean squared error (Calonico, Cattaneo and Titiunik), with robust bias-corrected inference | Report the chosen bandwidth. Alternatives, such as half and double, are sensitivity checks: missing ones are P1, not P0, when bias-corrected intervals are reported |
@@ -287,7 +287,7 @@ stopifnot("MatchIt >= 4.0.0 required (v3 -> v4 has breaking API changes)" =
 m_out <- matchit(treat ~ x1 + x2 + x3, data = df, method = "nearest",
                   distance = "logit", ratio = 1)
 summary(m_out, standardize = TRUE)   # balance table
-cobalt::love.plot(m_out, thresholds = c(m = 0.1))     # Love plot
+cobalt::love.plot(m_out, thresholds = c(m = <balance_threshold>))     # Love plot
 
 # Matched-sample N validation
 matched_n <- nrow(match.data(m_out))

@@ -269,9 +269,9 @@ bxp(list(stats = matrix(c(whiskers[1], wq, whiskers[2])), n = length(x),
 
 **For panel data**:
 ```r
-# Check for impossible values (wages < 0, age < 15, etc.)
+# Check for impossible values (negative wages where disallowed by the data rules)
 df[log_wage < log(min_wage_threshold)]  # below minimum wage
-df[age < 16 & employed == 1]            # impossible age-employment combination
+df[age < <minimum_employment_age> & employed == 1]  # check against the study’s age rule
 ```
 
 > **PPP vintage consistency**: When welfare or income variables involve cross-country
@@ -351,7 +351,7 @@ or explicit caveat.
 
 | Anti-Pattern | Why It's Wrong | Fix |
 |-------------|----------------|-----|
-| Unweighted statistics for survey data | Not representative of population | Always use `fmean(x, w = weight)` etc. |
+| Unweighted statistics for a survey population estimate | May misrepresent the target population | Use the weights for that population, for example `fmean(x, w = weight)` |
 | EDA without research question | Fishing expedition | State question before each plot |
 | Dropping outliers without documentation | Silent data manipulation | Document + sensitivity check |
 | Missing data treated as missing at random without test | MNAR → biased estimates | Test with `lm(is.na(y) ~ X)` |

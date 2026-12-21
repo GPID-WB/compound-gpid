@@ -171,11 +171,11 @@ asdoc correlate price mpg weight, replace
 asdoc pwcorr price mpg weight foreign, star(all) replace
 
 * With p-values and observation counts
-asdoc pwcorr price mpg weight, star(0.05) obs replace
+asdoc pwcorr price mpg weight, star(<significance_level>) obs replace
 
 * Custom title and formatting
 asdoc pwcorr price mpg weight foreign, ///
-    star(0.05) title(Correlation Matrix) dec(3) replace
+    star(<significance_level>) title(Correlation Matrix) dec(3) replace
 ```
 
 ---

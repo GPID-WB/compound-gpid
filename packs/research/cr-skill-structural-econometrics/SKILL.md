@@ -83,7 +83,7 @@ choices affect future states (job search, investment, health behavior, retiremen
 
 # R — use nloptr or optim as outer loop; solve Bellman as inner loop
 # u: states x choices flow utilities; transitions: one states x states matrix per choice
-bellman_iter <- function(V, params, transitions, beta = 0.9, tol = 1e-8, max_iter = 10000) {
+bellman_iter <- function(V, params, transitions, beta, tol = 1e-8, max_iter = 10000) {
   stopifnot("beta must satisfy 0 < beta < 1" = beta > 0 && beta < 1)
   u <- utility_matrix(params)
   for (i in seq_len(max_iter)) {

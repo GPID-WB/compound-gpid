@@ -382,8 +382,8 @@ reghdfe outcome lead10-lead2 lag0-lag10, ///
 
 // Joint F-test of all pre-treatment coefficients
 test lead10 lead9 lead8 lead7 lead6 lead5 lead4 lead3 lead2
-// p > 0.10: Cannot reject zero pre-trends (good)
-// p < 0.05: Evidence of pre-trends (concern)
+// p > <significance_level>: Cannot reject zero pre-trends (good)
+// p < <significance_level>: Evidence of pre-trends (concern)
 
 // Individual t-tests
 foreach k of numlist 10(-1)2 {
@@ -636,7 +636,7 @@ acreg outcome lead5-lead2 lag0-lag10, ///
 
 esttab main_spec using "event_study_results.tex", ///
     keep(lead5 lead4 lead3 lead2 lag0 lag1 lag2 lag3 lag4 lag5) ///
-    se star(* 0.10 ** 0.05 *** 0.01) ///
+    se star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label replace booktabs ///
     title("Event Study Results") ///
     addnote("Standard errors clustered at state level in parentheses.")
@@ -701,7 +701,7 @@ did_multiplegt_dyn outcome unit_id year treated_binary, ///
 
 // Reported when two or more placebos are asked for
 display "Joint placebo test p-value: " e(p_jointplacebo)
-// p > 0.10: Cannot reject parallel trends
+// p > <significance_level>: Cannot reject parallel trends
 ```
 
 ---
@@ -971,7 +971,7 @@ reghdfe adult_employment lead8-lead2 lag0-lag8 ///
 esttab twfe cs_event sa using "minwage_results.tex", ///
     rename(Tp0 lag0 Tp1 lag1 Tp2 lag2 Tp3 lag3 Tp4 lag4 Tp5 lag5) ///
     keep(lag0 lag1 lag2 lag3 lag4 lag5) ///
-    se star(* 0.10 ** 0.05 *** 0.01) ///
+    se star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label replace booktabs ///
     mtitles("TWFE" "CS" "Sun-Abraham")
 ```

@@ -149,8 +149,8 @@ spearman varlist [if] [in] [, options]
 ```stata
 sysuse auto, clear
 spearman price mpg                           // Bivariate
-spearman price mpg weight length, star(0.05) matrix  // Matrix with stars
-spearman price mpg weight length, pw star(0.05)      // Pairwise
+spearman price mpg weight length, star(<significance_level>) matrix  // Matrix with stars
+spearman price mpg weight length, pw star(<significance_level>)      // Pairwise
 ```
 
 ### Kendall's Tau

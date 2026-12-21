@@ -82,7 +82,7 @@ estimates table model1 model2, se stats(N r2 r2_a)
 
 ```stata
 // esttab equivalent with title and more (requires: ssc install estout)
-esttab model1 model2, se stats(N r2 r2_a) title("Price Models") star(* 0.05 ** 0.01 *** 0.001)
+esttab model1 model2, se stats(N r2 r2_a) title("Price Models") star(* <one_star_p> ** <two_star_p> *** <three_star_p>)
 ```
 See `packages/estout.md` for full `esttab`/`estout` reference.
 

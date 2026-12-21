@@ -145,8 +145,8 @@ estat overid
 display "J = " e(J) ", p = " e(J_p)
 ```
 
-- p > 0.05: Cannot reject; instruments appear valid
-- p < 0.05: Reject; model misspecified or instruments invalid
+- p > <significance_level>: Cannot reject; instruments appear valid
+- p < <significance_level>: Reject; model misspecified or instruments invalid
 - Just-identified models: J = 0 (untestable)
 
 ### Difference-in-Hansen Test
@@ -222,7 +222,7 @@ xtabond2 n L.n w k, gmm(L.n, lag(2 3)) ///
 Reported automatically in `xtabond2` output:
 
 - **AR(1)**: Expected to reject (first differences induce serial correlation)
-- **AR(2)**: Should NOT reject (p > 0.05 required; otherwise instruments invalid)
+- **AR(2)**: Should NOT reject (p > <significance_level> required; otherwise instruments invalid)
 - **Hansen J**: p between 0.1-0.25 is ideal; very high p (> 0.9) suggests instrument proliferation
 
 ### Instrument Proliferation

@@ -159,7 +159,7 @@ stcox drug age
 estat phtest              // Global test
 estat phtest, detail      // Per-variable test
 
-// p > 0.05 → PH assumption reasonable
+// p > <significance_level> → PH assumption reasonable
 // rho = correlation between residuals and time
 
 // Plot residuals against time

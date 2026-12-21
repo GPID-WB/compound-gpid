@@ -183,7 +183,7 @@ esttab control treatment diff using "balance.tex", ///
     cells("mean(pattern(1 1 0) fmt(2)) sd(pattern(1 1 0) fmt(2) par) b(pattern(0 0 1) fmt(2) star)") ///
     mtitle("Control" "Treatment" "Difference") ///
     label booktabs ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     note("Standard deviations in parentheses. Stars indicate significance.") ///
     replace
 ```
@@ -204,7 +204,7 @@ estimates store model3
 
 esttab model1 model2 model3 using "regression.tex", ///
     b(%9.2f) se(%9.2f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs ///
     replace
 ```
@@ -220,7 +220,7 @@ eststo: quietly regress price mpg weight foreign length, robust
 
 esttab using "regression_advanced.tex", ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     r2 ar2 ///
     scalars("N Observations" "r2_a Adjusted R-squared" "F F-statistic") ///
     label booktabs ///
@@ -240,7 +240,7 @@ eststo cluster: quietly regress price mpg weight foreign, vce(cluster rep78)
 
 esttab ols robust cluster using "model_comparison.tex", ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     mtitle("OLS" "Robust SE" "Clustered SE") ///
     stats(N r2 r2_a, fmt(%9.0f %9.3f %9.3f) ///
         labels("Observations" "R-squared" "Adjusted R-squared")) ///
@@ -259,7 +259,7 @@ eststo re: quietly xtreg ln_wage grade age ttl_exp tenure, re robust
 
 esttab pooled fe re using "panel_regression.tex", ///
     b(%9.4f) se(%9.4f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     mtitle("Pooled OLS" "Fixed Effects" "Random Effects") ///
     stats(N N_g r2 r2_a, fmt(%9.0f %9.0f %9.3f %9.3f) ///
         labels("Observations" "Individuals" "R-squared" "Adjusted R-squared")) ///
@@ -277,7 +277,7 @@ estimates store margins1
 
 esttab margins1 using "margins.tex", ///
     b(%9.4f) se(%9.4f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs ///
     title("Table 3: Average Marginal Effects") ///
     replace
@@ -593,12 +593,12 @@ eststo: quietly regress price mpg weight foreign length
 
 esttab using "regression.tex", ///
     b(3) se(3) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs ///
     title("Determinants of Automobile Prices\label{tab:regression}") ///
     mtitle("(1)" "(2)" "(3)" "(4)") ///
     stats(N r2 r2_a, fmt(0 3 3) labels("Observations" "R-squared" "Adjusted R-squared")) ///
-    addnote("Standard errors in parentheses." "* \(p<0.10\), ** \(p<0.05\), *** \(p<0.01\)") ///
+    addnote("Standard errors in parentheses." "* \(p<<one_star_p>\), ** \(p<<two_star_p>\), *** \(p<<three_star_p>\)") ///
     replace
 ```
 
@@ -607,7 +607,7 @@ esttab using "regression.tex", ///
 ```stata
 esttab using "panel_table.tex", ///
     b(3) se(3) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs ///
     mtitle("All" "Domestic" "Foreign") ///
     mgroups("Panel A: Full Sample" "Panel B: Domestic" "Panel C: Foreign", ///
@@ -716,7 +716,7 @@ estout using "advanced.tex", ///
     varlabels(_cons Constant) ///
     collabels(none) ///
     mlabels("Model 1" "Model 2") ///
-    starlevels(* 0.10 ** 0.05 *** 0.01) ///
+    starlevels(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     style(tex) ///
     replace
 
@@ -854,7 +854,7 @@ eststo m3: quietly regress price mpg weight foreign
 eststo m4: quietly regress price mpg weight foreign length, robust
 
 esttab m1 m2 m3 m4 using "$output/regression.tex", ///
-    b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) ///
+    b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs ///
     title("Regression Analysis: Determinants of Price") ///
     stats(N r2 r2_a, fmt(0 3 3) ///
@@ -898,7 +898,7 @@ putpdf save "$output/summary.pdf", replace
 * Consistent decimals, labels, stars, model stats
 esttab using "table.tex", ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     label booktabs ///
     stats(N r2 r2_a, fmt(0 3 3) ///
         labels("Observations" "R-squared" "Adjusted R-squared")) ///
@@ -930,7 +930,7 @@ esttab using "aer_table.tex", ///
     mgroups("Dependent Variable: Log(Income)", pattern(1 0 0) ///
         prefix(\multicolumn{@span}{c}{) suffix(}) ///
         span erepeat(\cmidrule(lr){@span})) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     stats(N r2, fmt(%9.0fc %9.3f) labels("Observations" "R-squared")) ///
     addnote("Notes: Robust standard errors in parentheses.") ///
     replace

@@ -209,7 +209,7 @@ xtabond2 n L.n w k, ///
     iv(yr1980-yr1984) robust twostep
 ```
 
-**Use collapse when**: instruments approach/exceed groups, Hansen p > 0.90.
+**Use collapse when**: instruments approach/exceed groups, Hansen p > <hansen_high_p>.
 
 **Optimal strategy**: Always use collapse for system GMM, limit lags to 2-3, check j < N_g.
 
@@ -275,8 +275,8 @@ Typical pattern: coefficients similar across one-step/two-step; uncorrected two-
 
 Tests serial correlation in **differenced** residuals.
 
-- **AR(1)**: Should be significant (p < 0.05) -- differencing induces MA(1) by construction
-- **AR(2)**: Should NOT be significant (p > 0.05) -- validates no serial correlation in level errors
+- **AR(1)**: Should be significant (p < <ar_significance_level>) -- differencing induces MA(1) by construction
+- **AR(2)**: Should NOT be significant (p > <ar_significance_level>) -- validates no serial correlation in level errors
 
 ```
 Arellano-Bond test for AR(1) in first differences: z = -2.49  Pr > z = 0.013  (expected)
@@ -293,11 +293,11 @@ xtabond2 y L(1/2).y x, gmm(L.y, lag(3 .)) iv(x) robust
 
 Tests instrument validity. H0: instruments are exogenous.
 
-- **p > 0.10**: Cannot reject -- instruments appear valid
-- **p < 0.10**: Instruments may be invalid
-- **p > 0.90**: Test weakened by too many instruments -- reduce them
+- **p > <hansen_significance_level>**: Cannot reject -- instruments appear valid
+- **p < <hansen_significance_level>**: Instruments may be invalid
+- **p > <hansen_high_p>**: Test weakened by too many instruments -- reduce them
 
-**Ideal range: 0.10 < p < 0.25**
+Specify the diagnostic thresholds for the study.
 
 **Hansen vs Sargan**: Sargan is not robust to heteroskedasticity but not weakened by many instruments. Hansen is robust but weakened. Focus on Hansen when using `robust`.
 
@@ -335,8 +335,8 @@ assert beta_fe < _b[L.n] & _b[L.n] < beta_ols
 ```stata
 xtabond2 n L.n w k, gmm(L.n, lag(2 3) collapse) iv(w k) robust twostep small
 
-display "AR(2) p > 0.05:     " cond(e(ar2p) > 0.05, "PASS", "FAIL")
-display "Hansen p 0.10-0.90: " cond(e(hansenp) > 0.10 & e(hansenp) < 0.90, "PASS", "FAIL")
+display "AR(2) p > <ar_significance_level>:     " cond(e(ar2p) > <ar_significance_level>, "PASS", "FAIL")
+display "Hansen p in chosen range: " cond(e(hansenp) > <hansen_significance_level> & e(hansenp) < <hansen_high_p>, "PASS", "FAIL")
 display "Instruments < Groups: " cond(e(j) < e(N_g), "PASS", "FAIL")
 ```
 
@@ -408,7 +408,7 @@ nlcom (lr_wage: _b[w] / (1 - _b[L.n])) ///
 
 * Export results
 esttab ols fe diff_gmm sys_gmm using "results.tex", replace ///
-    b(%9.4f) se(%9.4f) star(* 0.10 ** 0.05 *** 0.01) ///
+    b(%9.4f) se(%9.4f) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     stats(N N_g ar2p hansenp j, ///
         labels("Observations" "Firms" "AR(2) p-value" "Hansen p-value" "Instruments")) ///
     mtitles("OLS" "FE" "Diff-GMM" "Sys-GMM")
@@ -437,7 +437,7 @@ Why: System GMM (efficient), limited lags with collapse (avoids proliferation), 
 
 ### Common Mistakes
 
-**DON'T**: Use `lag(2 .)` without collapse; ignore AR(2) test; omit `robust`; use two-step without `robust` (no Windmeijer correction); trust Hansen p > 0.90.
+**DON'T**: Use `lag(2 .)` without collapse; ignore AR(2) test; omit `robust`; use two-step without `robust` (no Windmeijer correction); trust Hansen p > <hansen_high_p>.
 
 **DO**: Always `robust twostep small`; keep instruments < groups; use `collapse`; limit lag depth; report all diagnostics.
 
@@ -468,7 +468,7 @@ Report: coefficients with robust SEs, N and groups, AR(1)/AR(2) p-values, Hansen
 xtabond2 y L(1/2).y x, gmm(L.y, lag(3 4)) iv(x) robust
 ```
 
-### Hansen Test Rejects (p < 0.10)
+### Hansen Test Rejects (p < <hansen_significance_level>)
 
 ```stata
 * Reduce instruments; move suspect exogenous vars to gmm()
@@ -476,7 +476,7 @@ xtabond2 y L.y x, gmm(L.y, lag(2 3) collapse) iv(x) robust
 xtabond2 y L.y x z, gmm(L.(y x)) iv(z) robust   // Treat x as endogenous
 ```
 
-### Hansen Test Too High (p > 0.90)
+### Hansen Test Too High (p > <hansen_high_p>)
 
 ```stata
 * Reduce instruments dramatically

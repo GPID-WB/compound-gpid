@@ -122,7 +122,7 @@ esttab, label                                        // Use variable labels
 esttab, mtitles("Model 1" "Model 2" "Model 3")     // Column titles
 esttab, nomtitles                                    // No column titles
 esttab, title("Table 1: Price Regressions")         // Table title
-esttab, star(* 0.10 ** 0.05 *** 0.01)              // Significance stars
+esttab, star(* <one_star_p> ** <two_star_p> *** <three_star_p>)              // Significance stars
 esttab, nostar                                       // No stars
 
 * Model groups (for panel headers over columns)
@@ -139,7 +139,7 @@ esttab, stats(N r2 r2_a F, ///
 
 * Notes
 esttab, addnote("Standard errors in parentheses." ///
-                "* p<0.10, ** p<0.05, *** p<0.01")
+                "* p<<one_star_p>, ** p<<two_star_p>, *** p<<three_star_p>")
 
 * Replace default note
 esttab, nonotes addnote("Custom note here")
@@ -262,12 +262,12 @@ estout, cells(b(star fmt(3)) beta(fmt(3)))
 esttab using table.tex, replace ///
     booktabs label ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     mtitles("Basic" "Full Model") ///
     stats(N r2 r2_a, labels("Observations" "R-squared" "Adj. R-squared")) ///
     title("Determinants of Price\label{tab:price}") ///
     addnote("Standard errors in parentheses." ///
-            "* \(p<0.10\), ** \(p<0.05\), *** \(p<0.01\)")
+            "* \(p<<one_star_p>\), ** \(p<<two_star_p>\), *** \(p<<three_star_p>\)")
 
 * Longtable (multi-page)
 esttab using table.tex, replace booktabs longtable label
@@ -291,7 +291,7 @@ esttab using table.tex, replace ///
 ```stata
 esttab using table.html, replace html label ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     mtitles("Model 1" "Model 2") ///
     title("Table 1: Regression Results")
 ```
@@ -301,7 +301,7 @@ esttab using table.html, replace html label ///
 ```stata
 esttab using table.rtf, replace label ///
     b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     mtitles("Model 1" "Model 2") ///
     note("Standard errors in parentheses.")
 ```
@@ -310,7 +310,7 @@ esttab using table.rtf, replace label ///
 
 ```stata
 esttab using table.csv, replace csv label ///
-    b(3) se(3) star(* 0.10 ** 0.05 *** 0.01)
+    b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>)
 
 * Plain CSV for Excel
 esttab using table.csv, replace csv plain label b(3) se(3)
@@ -331,7 +331,7 @@ eststo m3: regress price mpg weight foreign
 eststo m4: regress price mpg weight foreign length headroom
 
 esttab m1 m2 m3 m4, ///
-    b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) label ///
+    b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label ///
     mtitles("(1)" "(2)" "(3)" "(4)") ///
     stats(N r2 r2_a, labels("Observations" "R-squared" "Adj. R-squared"))
 ```
@@ -523,7 +523,7 @@ eststo: regress price mpg weight foreign length
 
 esttab using "table_aer.tex", replace ///
     booktabs b(%9.3f) se(%9.3f) ///
-    star(* 0.10 ** 0.05 *** 0.01) label nomtitles ///
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label nomtitles ///
     mgroups("Dependent Variable: Price", pattern(1 0 0) ///
             prefix(\multicolumn{@span}{c}{) suffix(}) ///
             span erepeat(\cmidrule(lr){@span})) ///
@@ -536,7 +536,7 @@ esttab using "table_aer.tex", replace ///
     posthead("\midrule") ///
     prefoot("\midrule") ///
     postfoot("\bottomrule" ///
-             "\multicolumn{4}{p{0.9\textwidth}}{\footnotesize \textit{Notes:} Standard errors in parentheses. * \(p<0.10\), ** \(p<0.05\), *** \(p<0.01\).}" ///
+             "\multicolumn{4}{p{0.9\textwidth}}{\footnotesize \textit{Notes:} Standard errors in parentheses. * \(p<<one_star_p>\), ** \(p<<two_star_p>\), *** \(p<<three_star_p>\).}" ///
              "\\" ///
              "\end{tabular}" ///
              "\end{table}")
@@ -552,7 +552,7 @@ eststo pb1: regress price mpg weight, robust
 eststo pb2: regress price mpg weight foreign, robust
 
 esttab pa1 pa2 pb1 pb2 using "table_panels.tex", replace ///
-    booktabs b(3) se(3) star(* 0.10 ** 0.05 *** 0.01) label ///
+    booktabs b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label ///
     mgroups("Panel A: Standard SE" "Panel B: Robust SE", ///
             pattern(1 0 1 0) ///
             prefix(\multicolumn{@span}{c}{) suffix(}) ///
@@ -653,7 +653,7 @@ esttab, label se r2
 
 * Export to LaTeX
 esttab using "table.tex", replace booktabs label b(3) se(3) ///
-    star(* 0.10 ** 0.05 *** 0.01) stats(N r2)
+    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) stats(N r2)
 
 * Export to Word
 esttab using "table.rtf", replace label b(3) se(3)

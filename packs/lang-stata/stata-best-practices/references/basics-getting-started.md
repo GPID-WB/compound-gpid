@@ -141,7 +141,7 @@ compress                     // Optimize storage types
 ### Analysis Commands
 ```stata
 correlate age income education
-pwcorr age income education, star(0.05)
+pwcorr age income education, star(<significance_level>)
 regress income age education experience
 ttest income, by(gender)
 ```

@@ -29,7 +29,7 @@ models <- list(
 
 modelsummary(
   models,
-  stars    = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
+  stars    = c("*" = <one_star_p>, "**" = <two_star_p>, "***" = <three_star_p>),
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
   coef_map = c("education" = "Years of education",
                "experience" = "Work experience (years)"),
@@ -65,7 +65,7 @@ etable(
   tex      = TRUE,
   file     = "output/tables/table-3-fe-regressions.tex",
   digits   = 3,
-  signif.code = c("***" = 0.01, "**" = 0.05, "*" = 0.10),
+  signif.code = c("***" = <three_star_p>, "**" = <two_star_p>, "*" = <one_star_p>),
   headers  = c("Baseline", "+ Controls", "Industry Cluster"),
   notes    = "Dependent variable: log hourly wage. All specifications include
               worker fixed effects. Standard errors (clustered) in parentheses."
@@ -147,7 +147,7 @@ kbl(
   pack_rows("Labor market", 5, 8) |>
   add_footnote(
     "Difference column reports OLS coefficient on treatment indicator.
-     Robust standard errors. *p<0.10, **p<0.05, ***p<0.01.",
+     Robust standard errors. * p < <one_star_p>, ** p < <two_star_p>, *** p < <three_star_p>.",
     notation = "none"
   ) |>
   save_kable("output/tables/appendix-balance-table.tex")
@@ -212,7 +212,7 @@ coef_df |>  # data frame with columns: term, estimate, conf.low, conf.high
   geom_point(size = 2.5) +
   coord_flip() +
   theme_wb() +
-  labs(x = NULL, y = "Coefficient estimate (95% CI)")
+  labs(x = NULL, y = "Coefficient estimate (<confidence_level>% CI)")
 ```
 
 **Distribution overlay**:
@@ -315,7 +315,7 @@ must understand it without reading the body text.
 
 > **Table note checks in the academic writing lens**
 > - Missing SE type sentence → flag
-> - Missing significance level key (`* p < 0.10...`) → flag
+> - Missing significance level key (such as `* p < <one_star_p>`) → flag
 > - Variable not defined in notes → flag
 > - Sample definition absent from notes → flag
 > - Fixed effects not disclosed in notes (if applicable) → flag
@@ -327,7 +327,7 @@ Every regression table must include notes that define:
 2. **Sample**: how observations were selected
 3. **SE type**: "Robust standard errors in parentheses" / "Standard errors
    clustered by [unit] in parentheses"
-4. **Significance levels**: "* p < 0.10, ** p < 0.05, *** p < 0.01"
+4. **Significance levels**: "* p < <one_star_p>, ** p < <two_star_p>, *** p < <three_star_p>"
 5. **Fixed effects** (if any): "All specifications include worker × year FE"
 
 ### Formatting Notes in LaTeX

@@ -424,11 +424,11 @@ regress income age education ///
 * Use log income because distribution is highly skewed
 generate log_income = log(income)
 
-* Winsorize at 1%/99% to reduce influence of outliers
-winsor2 income, replace cuts(1 99)
+* Cap income at the chosen percentiles to assess the influence of outliers
+winsor2 income, replace cuts(<lower_percentile> <upper_percentile>)
 
 * Include only working-age population for labor market analysis
-keep if age >= 18 & age <= 65
+keep if age >= <working_age_min> & age <= <working_age_max>
 
 * BAD: Just restates the code
 * Generate log of income
@@ -656,7 +656,7 @@ quietly sktest resid
 
 * Heteroskedasticity
 quietly estat hettest
-* If p < 0.05, use robust SE
+* Compare the p-value with the study's significance level
 
 * Influential outliers
 predict cooksd, cooksd
@@ -709,7 +709,7 @@ estimates store alt_robust
 
 esttab baseline alt_quadratic alt_sample alt_robust ///
     using "$tables/sensitivity.rtf", ///
-    label star(* 0.10 ** 0.05 *** 0.01) ///
+    label star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
     stats(N r2, labels("Observations" "R-squared")) ///
     title("Sensitivity Analysis") replace
 ```

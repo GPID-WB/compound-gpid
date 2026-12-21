@@ -148,7 +148,7 @@ Tests for sorting/bunching at the cutoff. H0: density is continuous at cutoff.
 
 ```stata
 rddensity score_centered
-// p > 0.05 → no evidence of manipulation (good)
+// p > <significance_level> → no evidence of manipulation (good)
 
 // With density plot
 rddensity score_centered, plot ///
@@ -208,7 +208,7 @@ preserve
     suest age_eq female_eq income_eq
     test [age_eq]treatment [female_eq]treatment [income_eq]treatment
 restore
-// Want to fail to reject (p > 0.05)
+// Want to fail to reject (p > <significance_level>)
 ```
 
 ## Bandwidth Sensitivity Analysis

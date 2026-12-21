@@ -276,7 +276,7 @@ estimates stats model1 model2
 
 ```stata
 estat mindices                  // All modification indices
-estat mindices, minchi(3.84)    // Only significant (alpha = .05)
+estat mindices, minchi(<chi_squared_cutoff>)    // Use the study's chosen cutoff
 estat mindices, minchi(10)      // Only large MIs
 
 // If MI suggests error covariance, add only if theoretically justified:

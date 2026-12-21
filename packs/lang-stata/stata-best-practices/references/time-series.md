@@ -159,7 +159,7 @@ svar inv inc cons, lags(1/2) aeq(A) beq(B)
 
 ### Augmented Dickey-Fuller (dfuller)
 
-H0: unit root (non-stationary). Reject if p < 0.05.
+H0: unit root (non-stationary). Reject if p < <significance_level>.
 
 ```stata
 dfuller inv                         // Basic
