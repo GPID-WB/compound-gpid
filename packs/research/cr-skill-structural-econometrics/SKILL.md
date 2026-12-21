@@ -82,10 +82,15 @@ choices affect future states (job search, investment, health behavior, retiremen
 # NFXP: solve fixed-point V = T(V) for each parameter guess θ
 
 # R — use nloptr or optim as outer loop; solve Bellman as inner loop
-bellman_iter <- function(V, params, beta = 0.9, tol = 1e-8, max_iter = 10000) {
+# u: states x choices flow utilities; transitions: one states x states matrix per choice
+bellman_iter <- function(V, params, transitions, beta = 0.9, tol = 1e-8, max_iter = 10000) {
   stopifnot("beta must satisfy 0 < beta < 1" = beta > 0 && beta < 1)
+  u <- utility_matrix(params)
   for (i in seq_len(max_iter)) {
-    V_new <- apply(utility_matrix(params) + beta * transition %*% V, 1, max)
+    Q <- sapply(seq_along(transitions), function(a) u[, a] + beta * transitions[[a]] %*% V)
+    # max for a model without shocks; with extreme-value shocks, as in Rust (1987),
+    # take the log-sum-exp of each row instead
+    V_new <- apply(Q, 1, max)
     if (max(abs(V_new - V)) < tol) return(V_new)
     V <- V_new
   }

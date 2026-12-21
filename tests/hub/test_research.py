@@ -235,3 +235,23 @@ def test_attribution_and_relative_references_survive_installation(env):
                 if "://" not in url:
                     target = (page.parent / url).resolve()
                     assert folder.resolve() in target.parents and target.is_file(), (page, url)
+
+
+def test_examples_of_the_last_review_say_their_errors_and_route_setup():
+    """Re-check 5 of #240 (D501), V1 to V5: tables say the standard errors they show; sunab() gets no unit treated
+    before the panel as a control; the Bellman step and the weighted box run as written; `/cg setup` has a route."""
+    text = {name: (PACK / name / "SKILL.md").read_text(encoding="utf-8") for name in (
+        "cr-skill-publication-output", "cr-skill-identification-strategies", "cr-skill-structural-econometrics",
+        "cr-skill-research-eda")}
+    assert 'vcov     = list("HC1", "HC1", ~worker_id)' in text["cr-skill-publication-output"]
+    assert "OLS: robust SE" not in text["cr-skill-publication-output"]
+    assert "first_treated == 0 | first_treated >= min(period)" in text["cr-skill-identification-strategies"]
+    assert "data = df_sa, cluster = ~id" in text["cr-skill-identification-strategies"]
+    assert "transitions[[a]] %*% V" in text["cr-skill-structural-econometrics"]
+    assert "transition %*% V" not in text["cr-skill-structural-econometrics"]
+    assert "fquantile(df$log_wage, probs = c(0.25, 0.50, 0.75)" in text["cr-skill-research-eda"]
+    assert "outline = !" not in text["cr-skill-research-eda"] and "bxp(list(stats" in text["cr-skill-research-eda"]
+    guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
+    assert "| The human, with `setup` after `/cg`" in guide and "`--playbook setup` added" in guide
+    assert "with `/cg setup`, when the project takes on research" in (HUB / "packs/core/cg/playbooks/setup.md").read_text(
+        encoding="utf-8")

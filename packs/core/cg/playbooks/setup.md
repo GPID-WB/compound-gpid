@@ -24,7 +24,7 @@ Read, and write nothing. Look things up instead of asking (P2).
    | `.py`, `.ipynb`, `pyproject.toml` | `lang-python` |
    | A `c-research/` folder at the project root, or the human says the project is research work | `research` |
 
-   Run setup again when the project takes on research work so its expected packs include `research`.
+   Run setup again, with `/cg setup`, when the project takes on research work so its expected packs include `research`.
 
 4. **How outputs are made.** Look for the one command that produces the outputs from the inputs, and for the checks the project already has: `_targets.R`, a `Makefile`, a main script or do-file, `tests/`, `DESCRIPTION`, a lockfile. Read them. Do not run them.
 5. **Pack settings.** For each pack on the list that is installed, read its lead skill for the settings it reads and their defaults. Find the value the project's code already shows: for a dialect, which packages the scripts load.

@@ -33,8 +33,9 @@ modelsummary(
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
   coef_map = c("education" = "Years of education",
                "experience" = "Work experience (years)"),
-  notes    = "Standard errors in parentheses. OLS: robust SE. IV: 2SLS.
-              FE: clustered by worker.",
+  vcov     = list("HC1", "HC1", ~worker_id),  # one per model; the default is not robust
+  notes    = "Standard errors in parentheses. OLS and IV: heteroskedasticity-robust
+              (HC1). FE: clustered by worker.",
   output   = "output/tables/table-2-wage-regressions.tex"
 )
 ```
@@ -44,7 +45,9 @@ modelsummary(
 - `gof_map` — control which goodness-of-fit statistics appear
 - `stars` — use consistent significance levels across the paper
 - `fmt` — control decimal places: `fmt = "%.3f"` for three decimals
-- `vcov` — pass custom variance-covariance matrices: `vcov = list(~cluster_var)`
+- `vcov` — set the standard errors of each model, one entry per model, such as
+  `vcov = list("HC1", ~cluster_var)`, and say the same in `notes`. Without it each
+  model keeps its own default, which for `lm` and `ivreg` is not robust
 
 ### `fixest::etable` — Preferred for `feols` Output
 

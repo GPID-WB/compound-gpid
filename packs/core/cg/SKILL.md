@@ -52,6 +52,7 @@ It stays so when you have also loaded this skill with a tool call of your own: s
 | The human, with `review` after `/cg`, or asking to review the work or to decide on its findings | Run the status line again with `--playbook review` added. Then follow section 3, and hand what they wrote to the playbook. |
 | The human, with `compound` after `/cg`, or asking to keep what a piece of work taught | Run the status line again with `--playbook compound` added. Then follow section 3, and hand what they wrote to the playbook. |
 | The human, with `understand` after `/cg`, or a question that asks for no change, such as what a function returns or why a choice was made, or saying that your last reply did not land | Run the status line again with `--playbook understand` added. Then follow section 3, and hand the question to the playbook: a stop does not keep you from explaining, but say it first. It opens before setup too. |
+| The human, with `setup` after `/cg`, or asking to set the project up again | Run the status line again with `--playbook setup` added. Then follow section 3. |
 | The human, with `help` after `/cg`, or a question about what the guide does or which line to type | Follow "Help" below. |
 | You started yourself | Report the state in two lines and say that typing `/cg` starts the guide. Then return to what the human asked. Open no playbook and write no file. |
 
