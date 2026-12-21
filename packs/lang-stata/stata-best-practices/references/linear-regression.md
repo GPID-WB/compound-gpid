@@ -11,7 +11,7 @@ sysuse auto, clear
 regress price mpg weight foreign
 regress price mpg weight, beta           // Standardized coefficients
 regress price mpg weight, noconstant     // Suppress constant
-regress price mpg weight, level(90)      // 90% confidence level
+regress price mpg weight, level(<confidence_level>)      // Confidence level as a percentage
 ```
 
 ### Understanding Output

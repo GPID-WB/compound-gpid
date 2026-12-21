@@ -54,17 +54,17 @@ Use the `test` command and inspect `r(p)` for p-values:
 ```stata
 regress outcome treatment controls
 
-* Assert treatment effect is statistically significant at 5%
+* Assert treatment effect is statistically significant at the chosen level
 test treatment = 0
-assert r(p) < 0.05
+assert r(p) < <significance_level>
 
 * Assert pre-treatment period is NOT significant (parallel trends)
 test 1.treated#1.pre_period = 0
-assert r(p) > 0.05
+assert r(p) > <significance_level>
 
 * Joint significance of controls
 test controls_var1 controls_var2 controls_var3
-assert r(p) < 0.10
+assert r(p) < <significance_level>
 ```
 
 For Wald tests on nonlinear combinations, use `lincom` and inspect `r(se)` and `r(estimate)`.
@@ -78,14 +78,14 @@ regress outcome treatment controls [aw=weight]
 assert e(N) >= 1000
 * Note: exact equality (e(N) == _N) fires for any missing covariate via listwise deletion — a
 * normal Stata behavior, not a bug. Assert a minimum retention rate instead:
-assert e(N) >= _N * 0.90    // at least 90% of observations retained after listwise deletion
+assert e(N) >= _N * <minimum_retention_share>    // Minimum share retained after listwise deletion
 
 * Assert R-squared is plausible (not suspiciously perfect)
-assert e(r2) > 0.01
-assert e(r2) < 0.99
+assert e(r2) > <minimum_r2>
+assert e(r2) < <maximum_r2>
 
-* Assert F-statistic is significant (model has explanatory power)
-assert e(F) > 1.0
+* Check the model test at the chosen significance level
+assert Ftail(e(df_m), e(df_r), e(F)) < <significance_level>
 
 * Assert model converged (for ML estimators)
 assert e(converged) == 1    // logit, probit, etc.
@@ -108,11 +108,9 @@ local b2 = _b[treatment]
 regress outcome treatment controls, vce(cluster district)
 local b3 = _b[treatment]
 
-* Assert stable across specs — calibrate tolerance to domain:
-* < 0.05 for welfare/poverty estimates (5% rel. difference ≈ ±2pp on a 0.45 headcount)
-* Looser tolerances (< 0.20) risk masking large covariate sensitivity — document if used.
-assert reldif(`b1', `b2') < 0.05    // welfare statistics: 5% max relative difference
-assert reldif(`b2', `b3') < 0.01    // same point estimate, only SE changes
+* Set and document the acceptance tolerance for this estimate.
+assert reldif(`b1', `b2') < <tolerance>
+assert reldif(`b2', `b3') < 1e-8    // Same point estimate, allowing for rounding
 ```
 
 ## FGT Poverty Index Checks

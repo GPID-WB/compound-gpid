@@ -74,7 +74,7 @@ kdrobust price, eval(price_grid) genvars
 twoway (line kdrobust_f_bc kdrobust_eval, lcolor(navy)) ///
        (rarea kdrobust_CI_l_rb kdrobust_CI_r_rb kdrobust_eval, ///
         fcolor(navy%20) lcolor(none)), ///
-       legend(order(1 "Density" 2 "95% CI"))
+       legend(order(1 "Density" 2 "Confidence interval"))
 
 // Compare weighting functions
 kdrobust price, kernel(epanechnikov) genvars
@@ -203,7 +203,7 @@ twoway (scatter mpg weight, mcolor(gs12) msize(vsmall)) ///
        (line lprobust_tau_bc lprobust_eval, lcolor(navy) lwidth(medium)) ///
        (rarea lprobust_CI_l_rb lprobust_CI_r_rb lprobust_eval, ///
         fcolor(navy%15) lwidth(none)), ///
-       legend(order(1 "Data" 2 "Fit" 3 "95% CI"))
+       legend(order(1 "Data" 2 "Fit" 3 "Confidence interval"))
 ```
 
 ### Comparing Subgroup Fits
@@ -352,13 +352,13 @@ rename kdrobust_se_rb se_foreign
 
 gen density_diff = density_foreign - density_domestic
 gen se_diff = sqrt(se_domestic^2 + se_foreign^2)
-gen ci_lower = density_diff - 1.96*se_diff
-gen ci_upper = density_diff + 1.96*se_diff
+gen ci_lower = density_diff - <critical_value>*se_diff
+gen ci_upper = density_diff + <critical_value>*se_diff
 
 twoway (rarea ci_lower ci_upper kdrobust_eval, fcolor(gs14) lwidth(none)) ///
        (line density_diff kdrobust_eval, lcolor(navy)) ///
        (function y = 0, range(kdrobust_eval) lpattern(dash)), ///
-       legend(order(2 "Difference" 1 "95% CI"))
+       legend(order(2 "Difference" 1 "Confidence interval"))
 ```
 
 ### Covariate-Adjusted (Partial Linear Model)

@@ -229,8 +229,8 @@ predict inv_forecast, dynamic(tq(1999q1))
 predict inv_se, mse                         // Forecast standard errors
 
 // Confidence intervals
-generate inv_upper = inv_forecast + 1.96*sqrt(inv_se)
-generate inv_lower = inv_forecast - 1.96*sqrt(inv_se)
+generate inv_upper = inv_forecast + <critical_value>*sqrt(inv_se)
+generate inv_lower = inv_forecast - <critical_value>*sqrt(inv_se)
 
 // Plot with CI bands
 twoway (tsline inv) ///

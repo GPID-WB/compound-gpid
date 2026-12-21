@@ -187,13 +187,13 @@ rdplot depvar runvar [if] [in] [, options]
 
 ```stata
 * Basic RD plot with CI
-rdplot outcome running_var, ci(95) shade
+rdplot outcome running_var, ci(<confidence_level>) shade
 
 * Custom bins and polynomial
 rdplot outcome running_var, nbins(15 25) binselect(qsmv) p(2)
 
 * Publication-quality
-rdplot outcome running_var, ci(95) shade nbins(20) p(4) ///
+rdplot outcome running_var, ci(<confidence_level>) shade nbins(20) p(4) ///
     graph_options( ///
         title("Regression Discontinuity Plot") ///
         xtitle("Running Variable") ytitle("Outcome") ///
@@ -236,7 +236,7 @@ rddensity runvar [if] [in] [, options]
 
 ```stata
 rddensity running_var
-* p-value < 0.05 => evidence of manipulation
+* p-value < <significance_level> => evidence of manipulation
 
 * Store results
 local T_stat = r(T)
@@ -301,7 +301,7 @@ rdmc outcome running_var, c(0 50 100) covs(x1 x2 x3)
 rdmc outcome running_var, c(0 50 100) pooled_opt(p(1) kernel(triangular))
 
 * Plot
-rdmcplot outcome running_var, c(0 50 100) ci(95) shade
+rdmcplot outcome running_var, c(0 50 100) ci(<confidence_level>) shade
 ```
 
 ### Multi-Score RD
@@ -330,7 +330,7 @@ bysort treatment: summarize outcome running_var
 ### Step 2: Visual Inspection
 
 ```stata
-rdplot outcome running_var, c(0) ci(95) shade nbins(20) p(4) ///
+rdplot outcome running_var, c(0) ci(<confidence_level>) shade nbins(20) p(4) ///
     graph_options(title("RD Plot") graphregion(color(white)) legend(off))
 ```
 
@@ -352,7 +352,7 @@ foreach var of local covariates {
     quietly rdrobust `var' running_var, c(0)
     display "`var'" _col(20) %8.4f e(tau_bc) _col(35) %8.4f e(se_tau_rb) _col(50) %6.4f e(pv_rb)
 }
-* p-values should be > 0.05 for balanced covariates
+* p-values should be > <significance_level> for balanced covariates
 ```
 
 ### Step 5: Bandwidth Selection
@@ -474,7 +474,7 @@ rdrobust outcome running_var, h(10)                   // Manual bandwidth
 rdrobust outcome running_var, covs(x1 x2 x3)         // With covariates
 rdrobust outcome running_var, fuzzy(treatment_var)    // Fuzzy RD
 rdbwselect outcome running_var                        // Select bandwidth
-rdplot outcome running_var, ci(95) shade              // RD plot
+rdplot outcome running_var, ci(<confidence_level>) shade              // RD plot
 rddensity running_var                                 // Manipulation test
 rdlocrand outcome running_var, wl(5) wr(5)            // Randomization inference
 rdmc outcome running_var, c(0 50 100)                 // Multi-cutoff

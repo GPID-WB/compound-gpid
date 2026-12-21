@@ -343,7 +343,7 @@ correlate resid instrument1 instrument2 // Should be near zero
 4. For time series: HAC standard errors
 5. For panel data: cluster by panel unit
 6. For dynamic panels: check AR(2), avoid instrument proliferation, use `collapse`
-7. Hansen p-value of 0.1-0.25 is ideal (too high suggests overfitting)
+7. Report the Hansen test p-value and interpret it in light of the instrument count and the chosen significance level
 
 ## Quick Reference
 

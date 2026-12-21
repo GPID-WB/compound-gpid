@@ -139,8 +139,8 @@ survey_mean_se <- function(x, w, psu, stratum) {
 
   se <- sqrt(V)
   c(estimate = theta, se = se,
-    ci_lower = theta - 1.96 * se,
-    ci_upper = theta + 1.96 * se)
+    ci_lower = theta - <critical_value> * se,
+    ci_upper = theta + <critical_value> * se)
 }
 ```
 

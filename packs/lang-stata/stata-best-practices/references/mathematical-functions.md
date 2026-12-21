@@ -143,8 +143,8 @@ betaden(a, b, x)       // PDF
 // Two-tailed p-value for t-test
 gen p_value = 2 * ttail(df, abs(t_statistic))
 
-// 95% confidence interval
-gen z_crit = invnormal(0.975)
+// Normal confidence interval with confidence_level entered as a fraction
+gen z_crit = invnormal((1 + <confidence_level>) / 2)
 gen lower = mean - z_crit * se
 gen upper = mean + z_crit * se
 

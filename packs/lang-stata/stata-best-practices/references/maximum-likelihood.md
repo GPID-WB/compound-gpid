@@ -390,7 +390,7 @@ estimates stats model1 model2 model3
 
 ```stata
 ml display                 // Standard display
-ml display, level(99)     // 99% confidence intervals
+ml display, level(<confidence_level>)     // Confidence level as a percentage
 ml display, eform         // Exponentiated coefficients
 ```
 

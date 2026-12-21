@@ -87,6 +87,7 @@ summarize b1 se1
 ```stata
 version 19
 set seed 20261204
+local significance_level = <significance_level>   // Set the nominal level for your study
 postfile buffer beta se reject using simresults, replace
 
 forvalues i = 1/2000 {
@@ -97,14 +98,14 @@ forvalues i = 1/2000 {
         generate y = 2 + 3*x + rnormal(0, 1.5)
         regress y x
         test x = 3
-        post buffer (_b[x]) (_se[x]) ((r(p) < 0.05))
+        post buffer (_b[x]) (_se[x]) ((r(p) < `significance_level'))
     }
 }
 
 postclose buffer
 use simresults, clear
 summarize
-mean reject                     // Should be ~0.05 under true null
+mean reject                     // Compare with the chosen nominal level under the true null
 ```
 
 ---
@@ -139,7 +140,7 @@ version 19
 set seed 54321
 
 program define sim_hetero, rclass
-    syntax, n(integer) [beta1(real 3)]
+    syntax, n(integer) significance_level(real) [beta1(real 3)]
     drop _all
     set obs `n'
     generate x = runiform(0, 10)
@@ -148,18 +149,20 @@ program define sim_hetero, rclass
     return scalar b1 = _b[x]
     return scalar se1 = _se[x]
     quietly test x = `beta1'
-    return scalar reject = (r(p) < 0.05)
-    local ci_lower = _b[x] - 1.96*_se[x]
-    local ci_upper = _b[x] + 1.96*_se[x]
+    return scalar reject = (r(p) < `significance_level')
+    local critical_value = invnormal(1 - `significance_level'/2)
+    local ci_lower = _b[x] - `critical_value'*_se[x]
+    local ci_upper = _b[x] + `critical_value'*_se[x]
     return scalar cover = (`ci_lower' <= `beta1' & `beta1' <= `ci_upper')
 end
 
+* Set the nominal significance level for your study
 simulate b1=r(b1) se1=r(se1) reject=r(reject) cover=r(cover), ///
-    reps(2000): sim_hetero, n(100)
+    reps(2000): sim_hetero, n(100) significance_level(<significance_level>)
 
 summarize
-mean reject                     // Rejection rate under true null (~5%?)
-mean cover                      // Coverage rate (~95%?)
+mean reject                     // Compare rejection rate with the chosen nominal level
+mean cover                      // Compare coverage with one minus that level
 egen sd_b1 = sd(b1)
 egen mean_se1 = mean(se1)
 display "SD of b1: " sd_b1[1] "   mean SE: " mean_se1[1]   // Compare actual SD to mean SE
@@ -172,19 +175,20 @@ version 19
 set seed 999
 
 program define sim_power, rclass
-    syntax, n(integer) delta(real)
+    syntax, n(integer) delta(real) significance_level(real)
     drop _all
     set obs `n'
     generate group = (_n > `n'/2)
     generate y = group*`delta' + rnormal(0, 1)
     quietly ttest y, by(group)
-    return scalar reject = (r(p) < 0.05)
+    return scalar reject = (r(p) < `significance_level')
 end
 
+local significance_level = <significance_level>   // Set the nominal level for your study
 postfile power delta power using powerresults, replace
 foreach d of numlist 0(0.2)1.0 {
     quietly simulate reject=r(reject), reps(1000): ///
-        sim_power, n(100) delta(`d')
+        sim_power, n(100) delta(`d') significance_level(`significance_level')
     quietly mean reject
     matrix b = e(b)
     post power (`d') (b[1,1])
@@ -192,7 +196,7 @@ foreach d of numlist 0(0.2)1.0 {
 postclose power
 
 use powerresults, clear
-twoway line power delta, yline(0.8, lpattern(dash)) ///
+twoway line power delta, yline(<target_power>, lpattern(dash)) ///
     title("Power vs Effect Size") ytitle("Power")
 ```
 

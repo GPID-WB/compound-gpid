@@ -220,7 +220,7 @@ local row = 0
 
 forvalues h = 0.2(0.1)2.0 {
     local ++row
-    quietly rdrobust y x, h(`h')
+    quietly rdrobust y x, h(`h') level(<confidence_level>)
     matrix results[`row', 1] = `h'
     matrix results[`row', 2] = e(tau_bc)
     matrix results[`row', 3] = e(ci_l_rb)
@@ -237,7 +237,7 @@ preserve
            (line estimate bandwidth, lcolor(navy) lwidth(medium)), ///
         title("RD Estimate Sensitivity to Bandwidth") ///
         xtitle("Bandwidth") ytitle("Treatment Effect") ///
-        legend(order(2 "Point Estimate" 1 "95% CI")) ///
+        legend(order(2 "Point Estimate" 1 "<confidence_level>% CI")) ///
         yline(0, lpattern(dash) lcolor(red))
 restore
 ```

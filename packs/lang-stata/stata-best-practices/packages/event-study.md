@@ -681,8 +681,8 @@ forvalues k = 1/11 {
     replace estimate = e(Effect_`k') in `=5 + `k''
     replace se = e(se_effect_`k') in `=5 + `k''
 }
-gen ci_lower = estimate - 1.96 * se
-gen ci_upper = estimate + 1.96 * se
+gen ci_lower = estimate - <critical_value> * se
+gen ci_upper = estimate + <critical_value> * se
 
 twoway (scatter estimate period, mcolor(navy)) ///
        (rcap ci_lower ci_upper period, lcolor(navy)), ///

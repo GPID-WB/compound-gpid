@@ -84,7 +84,7 @@ etable(m_csw)
 ```r
 msummary(
   list("OLS" = m1, "Region FE" = m2, "Full" = m3),
-  stars     = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
+  stars     = c("*" = <one_star_p>, "**" = <two_star_p>, "***" = <three_star_p>),
   coef_map  = c(education = "Education (years)", age = "Age (years)",
                 hhsize = "Household size"),
   gof_map   = c("nobs", "r.squared", "FE: region", "FE: year"),
@@ -117,6 +117,6 @@ m3 <- feols(log_welfare ~ education + age + hhsize | region + year, vcov = ~psu,
 
 # 3. Output with modelsummary
 msummary(list("OLS" = m1, "Region FE" = m2, "Region+Year FE" = m3),
-         stars = c("*" = 0.1, "**" = 0.05, "***" = 0.01),
+         stars = c("*" = <one_star_p>, "**" = <two_star_p>, "***" = <three_star_p>),
          output = "output/tables/table1.docx")
 ```

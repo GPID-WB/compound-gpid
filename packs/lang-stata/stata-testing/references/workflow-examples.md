@@ -103,7 +103,7 @@ else {
 }
 
 * Headcount is plausible for this context (not 0% or 100%)
-capture assert `fgt0' > 0.01
+capture assert `fgt0' > <minimum_expected_share>
 if _rc {
     local ++tests_failed
     display as error "FAIL: FGT0 suspiciously low (`fgt0')"
@@ -374,7 +374,7 @@ regress outcome i.treated##i.year controls, ///
 testparm i.treated#i.year
 local p_pretrend = r(p)
 
-capture assert `p_pretrend' > 0.05
+capture assert `p_pretrend' > <significance_level>
 if _rc {
     local ++tests_failed
     display as error "FAIL: pre-trends p = `p_pretrend' (parallel trends violated)"
@@ -406,16 +406,16 @@ else {
     display as text  "PASS: treatment effect positive"
 }
 
-* Treatment effect is statistically significant at 10%
+* Treatment effect is statistically significant at the chosen level
 test 1.treated#1.post_period = 0
-capture assert r(p) < 0.10
+capture assert r(p) < <significance_level>
 if _rc {
     local ++tests_failed
     display as error "FAIL: treatment effect not significant (p = `r(p)')"
 }
 else {
     local ++tests_passed
-    display as text  "PASS: treatment significant at 10%"
+    display as text  "PASS: treatment significant at the chosen level"
 }
 
 * Magnitude is plausible (< 50 pp for a binary outcome)

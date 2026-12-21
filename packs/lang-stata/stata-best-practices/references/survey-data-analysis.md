@@ -143,7 +143,7 @@ The default is `singleunit(missing)`, which leaves the standard errors missing. 
 
 ## Finite Population Corrections
 
-Use FPC when sampling fraction > 5% (n/N > 0.05).
+Use the survey design to decide whether a finite population correction (FPC) is needed.
 
 ### FPC with Population Totals
 
@@ -181,7 +181,7 @@ The `svy:` prefix adapts standard commands for survey data.
 ```stata
 svy: mean income                        // Overall mean
 svy: mean income, over(region)          // Means by group
-svy, level(90): mean income             // 90% CI
+svy, level(<confidence_level>): mean income             // Confidence level as a percentage
 
 svy: proportion race                    // Proportions
 svy: proportion race, over(region)

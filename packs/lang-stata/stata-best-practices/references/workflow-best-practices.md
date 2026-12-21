@@ -656,7 +656,7 @@ quietly sktest resid
 
 * Heteroskedasticity
 quietly estat hettest
-* Compare the p-value with the study's significance level
+* If p < `<significance_level>`, use robust SE.
 
 * Influential outliers
 predict cooksd, cooksd

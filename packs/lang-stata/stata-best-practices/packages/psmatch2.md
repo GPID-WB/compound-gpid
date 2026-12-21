@@ -215,18 +215,18 @@ psmatch2 treatment age education income, ///
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
     mahal(age education) neighbor(1)
 
-// With caliper: restrict to pscore distance < 0.05,
+// With caliper: restrict to pscore distance below <caliper>,
 // then among valid matches choose nearest by Mahalanobis on age
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
-    mahal(age) neighbor(1) caliper(0.05) common
+    mahal(age) neighbor(1) caliper(<caliper>) common
 ```
 
 ### Caliper Matching
 
 ```stata
-// Common rule of thumb: caliper = 0.25 * SD(propensity score)
+// Set the caliper as a multiple of the propensity score SD
 quietly summarize pscore
-local caliper = 0.25 * r(sd)
+local caliper = <caliper_sd_multiplier> * r(sd)
 
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
     neighbor(1) caliper(`caliper') common
@@ -241,7 +241,7 @@ count if _support==0 & treatment==1
 ```stata
 // Match each treated to ALL controls within specified distance
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
-    radius caliper(0.05) common
+    radius caliper(<caliper>) common
 ```
 
 ### Weighted-Average Matching
@@ -372,13 +372,10 @@ pstest age education income married children, both graph
 // %bias        : Standardized bias before and after matching
 // %reduct      : Percent reduction in bias
 // t-test p-val : After-matching p-value for difference in means
-// V(T)/V(C)    : Variance ratio (target: between 0.5 and 2.0)
+// V(T)/V(C)    : Variance ratio (compare with your study's chosen range)
 ```
 
-**Balance rules of thumb:**
-- |standardized bias| < 5%: Good
-- |standardized bias| 5-10%: Acceptable
-- |standardized bias| > 10%: Poor -- re-specify
+Choose and report a maximum absolute standardized bias for your study. Revisit the matching specification if the bias exceeds it.
 
 **Pseudo R-squared check:**
 
@@ -422,12 +419,12 @@ hotelling age education income if _support==1, by(treatment)
 // psmatch2
 logit treatment age education income married
 predict pscore, pr
-psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) caliper(0.05) common
+psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) caliper(<caliper>) common
 pstest age education income married, both
 
 // teffects psmatch
 teffects psmatch (earnings) (treatment age education income married), ///
-    att nn(1) caliper(0.05)
+    att nn(1) caliper(<caliper>)
 tebalance summarize
 teffects overlap
 ```
@@ -495,11 +492,11 @@ foreach var of varlist `covariates' {
 logit `treatment' `covariates' c.age#c.age c.income#c.income
 predict pscore, pr
 summarize pscore, detail
-count if pscore < 0.01 | pscore > 0.99
+count if pscore < <lower_score_bound> | pscore > <upper_score_bound>
 
 // 3. CALIPER
 quietly summarize pscore
-local caliper = 0.25 * r(sd)
+local caliper = <caliper_sd_multiplier> * r(sd)
 
 // 4. MATCHING (try multiple methods), with the rows in a random order:
 // psmatch2 breaks ties by row order, and the seed above decides this order
@@ -547,7 +544,7 @@ teffects psmatch (`outcome') (`treatment' `covariates' c.age#c.age c.income#c.in
     atet nn(1) caliper(`caliper')
 
 // 8. SENSITIVITY ANALYSIS
-foreach c of numlist 0.01 0.025 0.05 0.075 0.1 {
+foreach c of numlist <candidate_calipers> {
     quietly psmatch2 `treatment', outcome(`outcome') pscore(pscore) ///
         neighbor(1) caliper(`c') common
     display "Caliper " %5.3f `c' ": ATT=" %7.2f r(att) " SE=" %5.2f r(seatt)

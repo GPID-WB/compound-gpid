@@ -79,7 +79,7 @@ drop if pscore < 0.1 | pscore > 0.9
 ```stata
 * Using teffects
 teffects psmatch (outcome) (treatment age education income), ///
-    nn(1) ate caliper(0.05)
+    nn(1) ate caliper(<caliper>)
 
 * Using psmatch2 (user-written)
 * Installed once, interactively, into repado (see stata-shared): psmatch2
@@ -106,7 +106,7 @@ psmatch2 treatment, outcome(earnings) pscore(pscore) ///
 ### K-Nearest Neighbor Matching
 
 ```stata
-teffects psmatch (earnings) (treatment age education income), nn(3) att caliper(0.05)
+teffects psmatch (earnings) (treatment age education income), nn(3) att caliper(<caliper>)
 teffects psmatch (earnings) (treatment age education income), nn(5) att
 tebalance summarize
 ```
@@ -127,11 +127,11 @@ psmatch2 treatment, pscore(pscore) outcome(earnings) ///
 
 ## Caliper Matching
 
-### Rule of Thumb: 0.25 * SD of Propensity Score
+### Choosing a Caliper in Standard Deviations
 
 ```stata
 quietly summarize pscore
-local caliper = 0.25 * r(sd)
+local caliper = <caliper_sd_multiplier> * r(sd)
 display "Caliper: `caliper'"
 
 teffects psmatch (earnings) (treatment age education income), ///
@@ -141,7 +141,7 @@ teffects psmatch (earnings) (treatment age education income), ///
 ### Sensitivity to Caliper Width
 
 ```stata
-foreach c of numlist 0.01 0.025 0.05 0.1 {
+foreach c of numlist <candidate_calipers> {
     quietly teffects psmatch (earnings) (treatment age education income), ///
         nn(1) att caliper(`c')
     matrix results = r(table)
@@ -218,7 +218,7 @@ webuse cattaneo2, clear
 * ATT with nearest neighbor
 teffects psmatch (bweight) ///
     (mbsmoke mmarried c.mage##c.mage fbaby medu), ///
-    att nn(1) caliper(0.1)
+    att nn(1) caliper(<caliper>)
 
 * Post-estimation
 teffects overlap          // Overlap plot
@@ -286,7 +286,7 @@ psgraph
 psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1)
 
 * Radius matching
-psmatch2 treatment, outcome(earnings) pscore(pscore) radius caliper(0.05)
+psmatch2 treatment, outcome(earnings) pscore(pscore) radius caliper(<caliper>)
 
 * Kernel matching
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
@@ -331,7 +331,7 @@ return list
 
 ### Standardized Bias
 
-Rule of thumb: |standardized bias| < 5% is acceptable after matching.
+Choose and report the maximum absolute standardized bias you consider acceptable after matching.
 
 ### pstest (after psmatch2)
 
@@ -395,7 +395,7 @@ local upper = min(`max_t', `max_c')
 gen common_support = (pscore >= `lower' & pscore <= `upper')
 
 * Strategy 2: Percentile trimming
-_pctile pscore, p(5 95)
+_pctile pscore, p(<lower_percentile> <upper_percentile>)
 keep if pscore >= r(r1) & pscore <= r(r2)
 
 * Strategy 3: psmatch2 common option (automatic)
@@ -415,7 +415,7 @@ tab _support treatment, row
 
 * Propensity score distances
 summarize _pdif if _support==1, detail
-gen poor_match = (_pdif > 0.05) if _support==1
+gen poor_match = (_pdif > <caliper>) if _support==1
 tab poor_match
 ```
 
@@ -441,13 +441,13 @@ display "Reduction: " (`r2_before' - `r2_after')/`r2_before'
 * Vary number of neighbors
 forvalues k = 1/5 {
     quietly teffects psmatch (earnings) (treatment age education income), ///
-        att nn(`k') caliper(0.05)
+        att nn(`k') caliper(<caliper>)
     estimates store nn`k'
 }
 estimates table nn1 nn2 nn3 nn4 nn5, stats(N) b se
 
 * Vary caliper width
-foreach c of numlist 0.01 0.025 0.05 0.1 {
+foreach c of numlist <candidate_calipers> {
     quietly teffects psmatch (earnings) (treatment age education income), ///
         att nn(1) caliper(`c')
     estimates store cal`c'
@@ -571,7 +571,7 @@ set seed 12345
 generate double sortkey = runiform()
 sort sortkey
 psmatch2 treatment, pscore(pscore) outcome(earnings) ///
-    neighbor(1) caliper(0.05) common
+    neighbor(1) caliper(<caliper>) common
 local att_nn1 = r(att)
 * Each psmatch2 call drops and remakes _weight and _support: keep those of NN(1) for step 7
 generate double weight_nn1 = _weight
@@ -587,7 +587,7 @@ tab _support treatment, row
 
 * STEP 6: Sensitivity - multiple algorithms
 * psmatch2 returns its results in r(), not e(): keep r(att), since estimates store would not hold them
-psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(3) caliper(0.05) common
+psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(3) caliper(<caliper>) common
 local att_nn3 = r(att)
 psmatch2 treatment, pscore(pscore) outcome(earnings) ///
     kernel kerneltype(epan) bwidth(0.06) common
@@ -617,7 +617,7 @@ predict pscore, pr
 
 * Overall ATT
 teffects psmatch (earnings) (treatment age education income married urban), ///
-    att nn(1) caliper(0.05)
+    att nn(1) caliper(<caliper>)
 estimates store att_overall
 
 * Subgroup by education
@@ -626,13 +626,13 @@ foreach level in "low" "high" {
     if "`level'" == "low" keep if education < 12
     if "`level'" == "high" keep if education >= 12
     teffects psmatch (earnings) (treatment age income married urban), ///
-        att nn(1) caliper(0.05)
+        att nn(1) caliper(<caliper>)
     estimates store att_`level'_ed
     restore
 }
 
 * Quantile treatment effects on matched sample
-psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(1) caliper(0.05) common
+psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(1) caliper(<caliper>) common
 foreach q of numlist 0.25 0.50 0.75 {
     qreg earnings treatment age education income ///
         if _support==1 [aweight=_weight], quantile(`q')
@@ -650,15 +650,15 @@ predict pscore, pr
 
 * Match once with psmatch2
 psmatch2 treatment, pscore(pscore) ///
-    outcome(earnings employment wage) neighbor(1) caliper(0.05) common
+    outcome(earnings employment wage) neighbor(1) caliper(<caliper>) common
 
 * Or outcome-specific with teffects
-teffects psmatch (earnings) (treatment age education income married), att nn(1) caliper(0.05)
+teffects psmatch (earnings) (treatment age education income married), att nn(1) caliper(<caliper>)
 estimates store earnings_te
-teffects psmatch (employment) (treatment age education income married), att nn(1) caliper(0.05)
+teffects psmatch (employment) (treatment age education income married), att nn(1) caliper(<caliper>)
 estimates store employment_te
 teffects psmatch (wage) (treatment age education income married) ///
-    if employment==1, att nn(1) caliper(0.05)
+    if employment==1, att nn(1) caliper(<caliper>)
 estimates store wage_te
 
 estimates table earnings_te employment_te wage_te, stats(N) b(%9.2f) se(%9.2f) star
@@ -716,7 +716,7 @@ lasso logit treatment age education income married children ///
     urban i.region i.industry, selection(cv)
 predict pscore_lasso, pr
 psmatch2 treatment, pscore(pscore_lasso) outcome(earnings) ///
-    neighbor(1) caliper(0.05) common
+    neighbor(1) caliper(<caliper>) common
 ```
 
 ### Rosenbaum Bounds (Sensitivity to Unobservables)

@@ -147,7 +147,7 @@ restore
 ❌ **Wrong** — no comment explaining what is being tested or why:
 ```stata
 assert _b[treatment] > 0
-assert r(p) < 0.05
+assert r(p) < <significance_level>
 assert e(N) > 500
 ```
 
@@ -156,8 +156,8 @@ assert e(N) > 500
 * Treatment effect must be positive (program designed to increase income)
 assert _b[treatment] > 0
 
-* Effect must be statistically significant at 5% (pre-registered hypothesis)
-assert r(p) < 0.05
+* Effect must be statistically significant at the chosen level (pre-registered hypothesis)
+assert r(p) < <significance_level>
 
 * Minimum sample for reliable standard errors (power calculation: n > 500)
 assert e(N) > 500

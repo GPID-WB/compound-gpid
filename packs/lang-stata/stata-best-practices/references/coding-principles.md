@@ -437,7 +437,7 @@ twoway (histogram pscore if treated == 1, color(blue%30)) ///
     title("Propensity Score Overlap Check")
 
 // Impose common support
-psmatch2 treated x1 x2 x3, outcome(y) common caliper(0.05)
+psmatch2 treated x1 x2 x3, outcome(y) common caliper(<caliper>)
 
 // Balance check — always verify after matching
 pstest x1 x2 x3, both
@@ -449,7 +449,7 @@ Running many specifications and reporting only the one with a significant result
 is not robustness — it inflates false positive rates and invalidates inference.
 
 ```stata
-* WRONG — trying specifications until p < 0.05
+* WRONG — trying specifications until p < <significance_level>
 regress y treat x1 x2              // p = 0.12, not reported
 regress y treat x1 x3              // p = 0.08, not reported
 regress y treat x1 x2 x3           // p = 0.04 ← "use this one"

@@ -32,8 +32,8 @@ regress price mpg weight foreign length
 coefplot
 
 // Specify confidence levels
-coefplot, levels(90)
-coefplot, levels(90 95 99)
+coefplot, levels(<confidence_level>)
+coefplot, levels(<confidence_level_1> <confidence_level_2> <confidence_level_3>)
 
 // From stored estimates
 regress price mpg weight foreign
@@ -86,13 +86,13 @@ coefplot m1 m2, drop(_cons) ///
     msymbol(O D) mcolor(navy maroon)
 
 // CI appearance
-coefplot, ciopts(lwidth(2) lcolor(navy)) levels(95)
+coefplot, ciopts(lwidth(2) lcolor(navy)) levels(<confidence_level>)
 
 // Capped intervals
 coefplot, ciopts(recast(rcap) lwidth(medium))
 
 // Multiple CI levels with different styles
-coefplot, levels(90 95) ///
+coefplot, levels(<confidence_level_1> <confidence_level_2>) ///
     ciopts1(lwidth(thin) lcolor(gs10)) ///
     ciopts2(lwidth(thick) lcolor(navy))
 ```
@@ -245,7 +245,7 @@ coefplot, ///
     xline(0, lcolor(black) lpattern(dash)) ///
     msymbol(D) msize(medium) mcolor(black) ///
     ciopts(lwidth(medthick) lcolor(black)) ///
-    levels(95) ///
+    levels(<confidence_level>) ///
     title("Figure 1. Determinants of Automobile Prices", ///
           size(medium) position(11) justification(left)) ///
     xtitle("Coefficient Estimate (USD)", size(small)) ///
@@ -253,7 +253,7 @@ coefplot, ///
     ylabel(, labsize(small) angle(0)) ///
     graphregion(color(white)) ///
     plotregion(margin(medium) lcolor(black) lwidth(thin)) ///
-    note("Note: 95% confidence intervals shown. Robust standard errors.", ///
+    note("Note: <confidence_level>% confidence intervals shown. Robust standard errors.", ///
          size(vsmall) span)
 
 graph export "figure1_coefficients.pdf", replace
@@ -290,12 +290,12 @@ regress price mpg weight foreign, robust
 coefplot, ///
     drop(_cons) vertical ///
     yline(0, lcolor(black) lpattern(dash)) ///
-    levels(90 95 99) ///
+    levels(<confidence_level_1> <confidence_level_2> <confidence_level_3>) ///
     msymbol(D) msize(medium) mcolor(black) ///
     ciopts1(lwidth(thin) lcolor(gs12)) ///
     ciopts2(lwidth(medium) lcolor(gs6)) ///
     ciopts3(lwidth(thick) lcolor(black)) ///
-    legend(order(2 "90% CI" 4 "95% CI" 6 "99% CI") ///
+    legend(order(2 "<confidence_level_1>% CI" 4 "<confidence_level_2>% CI" 6 "<confidence_level_3>% CI") ///
            rows(1) position(12) size(vsmall))
 ```
 

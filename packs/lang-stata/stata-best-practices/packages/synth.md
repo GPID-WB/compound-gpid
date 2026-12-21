@@ -641,7 +641,9 @@ generate std_effect = effect / pre_rmspe
 * Percentiles from placebo distribution
 preserve
 keep if state != 3
-collapse (p2.5) ci_lower=std_effect (p97.5) ci_upper=std_effect, by(year)
+bysort year: egen ci_lower = pctile(std_effect), p(<lower_percentile>)
+by year: egen ci_upper = pctile(std_effect), p(<upper_percentile>)
+by year: keep if _n == 1
 save ci_bounds.dta, replace
 restore
 
@@ -652,7 +654,7 @@ twoway (rarea ci_lower ci_upper year, color(gs14)) ///
        (line std_effect year, lcolor(red) lwidth(thick)) ///
        (function y=0, range(year) lpattern(dash)), ///
        xline(1989, lpattern(dash)) ///
-       legend(label(1 "95% CI from placebos") label(2 "California")) ///
+       legend(label(1 "Interval from placebo percentiles") label(2 "California")) ///
        title("Standardized Treatment Effect with Placebo-Based CI")
 ```
 

@@ -285,7 +285,7 @@ binstest wage education experience age, testmodelpoly(1)
 local pval_linear = r(p_val)
 
 * Step 3: If rejected, test quadratic
-if `pval_linear' < 0.05 {
+if `pval_linear' < <significance_level> {
     binstest wage education experience age, testmodelpoly(2)
 }
 
@@ -318,11 +318,11 @@ twoway (scatter bins_fit bins_x) ///
 ```stata
 binsreg wage education experience age, ///
     nbins(20) dots(0,0) line(<degree>,<smoothness>) ///
-    ci(<degree>,<smoothness>) cb(<degree>,<smoothness>) polyreg(2) ///
+    ci(<degree>,<smoothness>) cb(<degree>,<smoothness>) polyreg(2) level(<confidence_level>) ///
     title("Returns to Education", size(medium)) ///
     xtitle("Years of Education", size(small)) ///
     ytitle("Hourly Wage ($)", size(small)) ///
-    note("95% CI and CB shown. Quadratic overlay.", size(vsmall)) ///
+    note("<confidence_level>% CI and CB shown. Quadratic overlay.", size(vsmall)) ///
     graphregion(color(white)) scheme(s1color) ///
     saveplot("figure1_wage_education.pdf") replace
 ```

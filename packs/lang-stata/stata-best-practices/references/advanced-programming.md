@@ -53,7 +53,7 @@ if "`replace'" != "" { ... }
 syntax [, SAVing(string) Level(cilevel) GENerate(name) BY(varlist)]
 
 // Integer/real with defaults and validation
-syntax [, Reps(integer 1000) Alpha(real 0.05)]
+syntax [, Reps(integer 1000) Alpha(real <significance_level>)]
 if `reps' < 100 {
     display as error "reps() must be at least 100"
     exit 198

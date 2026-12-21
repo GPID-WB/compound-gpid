@@ -270,7 +270,7 @@ local pvalue_rho = r(p)
 estimates table ols_model heckman_model, b(%9.4f) se(%9.4f) stats(N r2)
 
 display "Test of rho = 0: p-value = " %6.4f `pvalue_rho'
-if `pvalue_rho' < 0.05 {
+if `pvalue_rho' < <significance_level> {
     display "Selection bias detected. Use Heckman."
 }
 else {

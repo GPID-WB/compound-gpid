@@ -245,13 +245,15 @@ estat bootstrap, percentile
 
 ### Understanding Fit Indices
 
-| Index | Good Fit | Acceptable | Description |
-|-------|----------|------------|-------------|
-| **RMSEA** | < 0.05 | < 0.08 | Root Mean Square Error of Approximation |
-| **CFI** | > 0.95 | > 0.90 | Comparative Fit Index |
-| **TLI** | > 0.95 | > 0.90 | Tucker-Lewis Index |
-| **SRMR** | < 0.05 | < 0.08 | Standardized Root Mean Square Residual |
-| **CD** | > 0.95 | > 0.90 | Coefficient of Determination |
+Choose and justify cutoffs for the fit indices you report.
+
+| Index | Description |
+|-------|-------------|
+| **RMSEA** | Root Mean Square Error of Approximation |
+| **CFI** | Comparative Fit Index |
+| **TLI** | Tucker-Lewis Index |
+| **SRMR** | Standardized Root Mean Square Residual |
+| **CD** | Coefficient of Determination |
 
 ```stata
 estat gof, stats(all)               // All fit statistics

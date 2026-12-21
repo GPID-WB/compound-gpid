@@ -205,8 +205,8 @@ forvalues k = 1/`n_effects' {
     replace se = e(se_effect_`k') in `row'
 }
 
-generate ci_lower = estimate - 1.96 * se
-generate ci_upper = estimate + 1.96 * se
+generate ci_lower = estimate - <critical_value> * se
+generate ci_upper = estimate + <critical_value> * se
 
 twoway (scatter estimate period) (rcap ci_lower ci_upper period), ///
     xline(-0.5, lcolor(red) lpattern(dash)) yline(0) ///

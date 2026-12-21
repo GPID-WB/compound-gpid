@@ -162,10 +162,10 @@ teffects psmatch (wage) (training age education experience), ate
 teffects psmatch (wage) (training age education), ate nn(3)
 
 * Caliper (maximum distance)
-teffects psmatch (wage) (training age education), ate caliper(0.1)
+teffects psmatch (wage) (training age education), ate caliper(<caliper>)
 
 * Combined
-teffects psmatch (wage) (training age education), ate nn(3) caliper(0.05)
+teffects psmatch (wage) (training age education), ate nn(3) caliper(<caliper>)
 
 * Specify logit or probit for propensity score
 teffects psmatch (wage) (training age education, logit), ate
@@ -187,7 +187,7 @@ teffects psmatch (bweight) ///
 * With caliper to ensure close matches
 teffects psmatch (bweight) ///
     (mbsmoke mmarried mage fbaby medu prenatal1), ///
-    ate caliper(0.1)
+    ate caliper(<caliper>)
 ```
 
 ### Visualizing Propensity Scores

@@ -106,7 +106,7 @@ outreg2 using table.csv, replace           // CSV
 ### Custom Significance Levels
 
 ```stata
-* Default: * p<0.05, ** p<0.01, *** p<0.001
+* Default (change with alpha()): * p<0.05, ** p<0.01, *** p<0.001
 * Custom levels:
 outreg2 using t.doc, replace pvalue alpha(<three_star_p>, <two_star_p>, <one_star_p>)
 ```
@@ -148,7 +148,7 @@ outreg2 using t.doc, replace ///
 ```stata
 outreg2 using t.doc, replace ///
     addnote(Source: 1978 Automobile Data, ///
-            * p<0.05 ** p<0.01 *** p<0.001)
+            Significance stars use outreg2 defaults.)
 ```
 
 ---
@@ -182,7 +182,7 @@ regress price mpg weight foreign length
 outreg2 using paper_table1.doc, append ///
     label ctitle(Model 4) addtext(Controls, Yes) dec(2) ///
     addnote(Standard errors in parentheses., ///
-            * p<0.05 ** p<0.01 *** p<0.001)
+            Significance stars use outreg2 defaults.)
 ```
 
 ### Panel Data with Fixed Effects
@@ -312,7 +312,7 @@ outreg2 using pub.tex, append tex label dec(3) ctitle((2)) ///
     addtext(Controls, Yes, SE, Robust) ///
     addstat(Mean of Dep. Var., `mean_price') ///
     addnote(Standard errors in parentheses., ///
-            * p<0.05; ** p<0.01; *** p<0.001)
+            Significance stars use outreg2 defaults.)
 ```
 
 LaTeX preamble needs: `\usepackage{booktabs}`. Include with `\input{pub.tex}`.
@@ -409,7 +409,7 @@ outreg2 using ecma.tex, replace tex label dec(3) tstat ///
 * Clean academic table
 outreg2 using paper.tex, replace tex label dec(3) ///
     addnote(Standard errors in parentheses., ///
-            * p<0.05 ** p<0.01 *** p<0.001)
+            Significance stars use outreg2 defaults.)
 
 * Quick presentation
 outreg2 using slides.doc, replace label dec(2) title(Main Results)
