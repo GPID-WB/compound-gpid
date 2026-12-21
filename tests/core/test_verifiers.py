@@ -492,9 +492,9 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_a
     assert "one round of every verifier" in approve and "given on an earlier text" in approve  # W8, W11
     for words in ("Only if the second round leaves findings", "carried to S<n>, <why that slice answers it>",
                   "dropped, <reason>", "for the human, <why no slice answers it>", "Never propose dropping a P0 or P1",
-                  "run the listing again", "rewrite that section and never add a second"):
+                  "run the listing again", "or remove it when that round leaves none, and never add a second"):
         assert words in check, words
-    assert "The human decides on each finding left" in approve and "only change since the last round" in approve
+    assert "The human decides on each finding left" in approve and "If you added or rewrote the section" in approve and "only change since the last round" in approve
     assert "only when no P0 or P1 is left for the human; otherwise recommend the correction that fixes it" in approve
     assert "Run no third round unless the human asks for one or corrects the plan" in approve
     assert "## Findings after the second round" in plan[plan.index("**Reply:**"):]
@@ -503,10 +503,10 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_a
                   "record the choice under `## Decisions`",
                   "A carried P0 or P1 is answered only by a change that the slice's checks cover",
                   "with the answer to each finding carried to it;",
-                  "the table marks the plan's verdicts as given on an earlier text",
+                  "the table marks the plan's verdicts as given on an earlier text", "each plan finding left for the human;",
                   "If the answer needs a change to the plan, propose an amendment"):
         assert words in work, words
-    assert "first proposes carrying" in text and "or dropping it, with a reason either way" in text
+    assert "first proposes carrying" in text and "or leaving it for the human, with a reason each time" in text
     assert "each finding with its pointer" in plan[plan.index("**Reply:**"):]  # W9
     close = work[work.index("## 6."):]
     review = (CG / "playbooks" / "review.md").read_text(encoding="utf-8")  # since #232 the review dispatches
