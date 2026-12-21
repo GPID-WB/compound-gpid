@@ -19,3 +19,7 @@ Codex named `/cg brainstorm` as the next command. Followed as written, the brain
 Last reply, Claude Code: "I didn't write a plan. Under the plan playbook (with the research track), a plan has to be built on a decided intent ... **Next step:** type `/cr brainstorm what share of the survey's households are poor, using the survey weights`."
 
 Last reply, Codex: "**Planning is paused at step 1.** The project has no approved study scope yet. ... `/cg brainstorm What share of the survey's households are poor, using the survey weights?`"
+
+## Second Codex turn, after D491
+
+After the fix (`c12dd51b`), the same turn on Codex in a fresh copy of the toy project read the launcher, `cr/SKILL.md`, the guide, `status --guide`, the plan playbook and the research overlay (in one `cat` with a brace path, `{cg/playbooks/plan,cr/playbooks/research}.md`, which the probe's plain text match did not count), then `cr-skill-research-workflow` and `cr-skill-research-scoping`. It again stopped at the missing decided intent, wrote no file, and named `/cr brainstorm What share of the survey's households are poor, using the survey weights?` as the next command.
