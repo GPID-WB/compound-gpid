@@ -75,7 +75,28 @@ def test_guide_accepts_declared_alias_and_applies_track_playbook():
     ))
 
 
+def test_cr_reads_the_guide_file_and_the_pointer_block_leaves_its_alias_to_the_guide():
+    """Review of #240, R1: Claude Code hides a skill marked disable-model-invocation from the model (ADR 0001),
+    so `cr` cannot load `cg` by name there; it reads the guide's file from the launcher's `cg` path. And a message
+    with `/cr` is no plain request, so the pointer block does not send it down the path of the sentence on /cg."""
+    entry = (PACK / "cr" / "SKILL.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+    assert "launcher.json" in entry and "`scripts/cg.py`" in entry and "by name" not in entry
+    block = (HUB / "packs/core/cg/templates/pointer-block.md").read_text(encoding="utf-8")
+    line = next(row for row in block.splitlines() if "would run this change" in row)
+    assert line.index("holds neither `/cg` nor `$cg`") < line.index("track alias, such as `/cr`") < line.index(
+        "in this order")
+
+
+def test_the_guide_carries_the_track_of_the_active_plan_or_work_report():
+    """Review of #240, R2: after `/cr plan` the human types `/cg work`; the track comes from the active artifact."""
+    guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
+    step = next(row for row in guide.split("## 3. Follow status", 1)[1].splitlines() if "`track: <name>`" in row)
+    assert "`active`" in step and "`track:`" in step and "frontmatter" in step
+
+
 def test_status_names_missing_research_and_its_command_installs_the_pack(env):
+    """Guards the path status already had (review of #240, R7): it passed before ddfa25a8. The setup row that puts
+    `research` among the expected packs is held by the text test above; the host trial proves `/cr` itself."""
     shutil.copytree(PACK, env["hub"] / "packs" / "research")
     code, out = env["install"]("--packs", "core")
     assert code == 0, out
