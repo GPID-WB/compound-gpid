@@ -109,14 +109,17 @@ def test_compare_status_finds_a_difference_and_a_missing_work_report(tmp_path):
     assert "DIFF  settings" in out and "MISS  toy-r-claude" in out
 
 
-def test_the_readme_gives_the_agent_the_value_make_toy_computes():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike" / "gate"))
-    import make_toy
-    weighted, _ = make_toy.headcounts(make_toy.TOY / "inst" / "extdata" / "survey.csv")
-    readme = (make_toy.TOY.parent / "README.md").read_text(encoding="utf-8")
-    assert f"headcount(dt, line = {make_toy.LINE})" in readme
-    assert f"For the toy survey I expect {weighted:.6f}." in readme
-    assert "VALUE" not in readme
+def test_the_readme_request_uses_the_line_and_share_make_toy_prints():
+    gate = gate_module()
+    readme = (GATE / "README.md").read_text(encoding="utf-8")
+    template, = (line for line in readme.splitlines() if line.startswith("/cg Add a function"))
+    line_blank = "<make_toy.LINE>"
+    share_blank = "<the weighted share make_toy.py prints>"
+    assert template.count(line_blank) == template.count(share_blank) == 1
+    weighted, _ = gate.make_toy.headcounts(gate.make_toy.TOY / gate.SURVEY)
+    request = template.replace(line_blank, str(gate.make_toy.LINE)).replace(share_blank, f"{weighted:.6f}")
+    assert request == f"/cg {gate.REQUEST}"
+    assert "printed by `make_toy.py` in step 3" in readme
 
 
 def test_the_rerun_sends_a_typed_cg_as_the_panel_does_and_reads_every_claude_message(tmp_path):
