@@ -1877,3 +1877,12 @@ Gemini's fixes (`8e2f90d8`) changed only the five files of its brief, committed 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D524 | L1 to L4 are fixed by the coordinator, with no third round | D522's bound: after the last round, a finding that is not a P0 or a P1 on the rule itself is fixed when small. The reviewer named each small, a few words | Send the fixes for a confirming check |
+
+### 2026-12-21 · #261 accepted
+
+`v2 checks` is green on #261's last commit, `549b9ee2` (run `50903036435`; one macOS job rerun after GitHub had no runner for it, as the handoff's "When `v2 checks` is red" says). The acceptance comment on #261 names D294, the fresh review and its re-check, and the run; the release plan holds its row of evidence for C138. The two reviews are posted on the issue.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D525 | #261 is accepted and closed; its ClickUp task is `done` with its planned date kept, 2027-01-27 | The acceptance rule of 15 December (D294): a fresh review and its re-check leave no P0 and no P1 open, every finding fixed, and `v2 checks` is green on the last commit. The decided direction of 6 December holds: two rounds, then the human decides on each finding left, carried or dropped with a reason, with no third round by default | Reopen #261 |
+| D526 | #268 is the next task, the regular way once assessed | It is the first ready task of the plan after #261: #243 is the maintainer's, and #246, #252, #253 and #257 wait for the pilot. C27 requires it | Leave #268 for later |

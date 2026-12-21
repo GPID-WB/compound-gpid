@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**21 December 2026 · item 98.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240 and #266 are accepted; #261 is the next task, then #268. The pilot is still pending. Item 98 says where the work stands.
+**21 December 2026 · item 99.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266 and #261 are accepted; #268 is the next task. The pilot is still pending. Item 99 says where the work stands.
 
 ## Pending ClickUp updates
 
@@ -353,6 +353,13 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Next.** #261, then #268, the regular way once assessed (D518). The roadmap tool (#246) gets its method-value check when it is built. The pilot (#243) waits for the maintainer and the dated privacy clearance.
     - **Open, found on the way.** `check_pilot_order.py --acceptances` (C138) fails on #238 and #240: their acceptance comments name neither D294 nor their final run. Left for the release checks; proof cannot be added after a close (D516). No automated check holds the method classes of D514; R46 rests on review, as the plan says.
     - **Waiting on the maintainer.** R1 and D452, as in item 94. ★ for a second look: those of item 97, and D510, D513, D514 and D516.
+
+99. **2026-12-21 · #261 accepted, coordinated by a Claude Code session (Opus 5.5) from the same clean copy as item 96.**
+
+    - **Done.** #261, a plan's findings after the second verifier round, built the regular way (D519, D520): a Codex `gpt-6.3-astra` build at medium (`1a07cd2e`, `5edd57fb`); a fresh Opus 5.5 review at high (K1 to K6, no P0 or P1), fixed by GitHub Copilot `gemini-4-neon` at medium (`8e2f90d8`), the models the maintainer chose to try (D521); a fresh Opus 5.5 re-check, the last round agreed up front (D522), which answered "accept" (L1 to L4, fixed by the coordinator in `7df2933e`, D524). `plan.md` steps 6 and 7, `work.md` sections 1, 2 and 7 and `verifier.md` now carry each finding left after round 2 to a slice, drop it with a reason, or leave it for the human, in the plan the human approves; no third round unless the human asks. 956 tests pass, 1 skipped; `v2 checks` green on `549b9ee2` (run `50903036435`, one macOS job rerun for want of a runner). Issue closed with the acceptance comment C138 reads; the plan holds its evidence row.
+    - **Models tried (D521).** Astra built to the brief and stopped correctly at a file the brief had not listed; Gemini 4 Neon, on its first use here, edited, ran every check and committed by path as asked. Neither service reported tokens or time. The coordinator's log is `.dispatch/log.tsv` in the clean copy, excluded from git.
+    - **Next.** #268, the regular way once assessed (D526). The pilot (#243) waits for the maintainer and the dated privacy clearance.
+    - **Waiting on the maintainer.** R1 and D452, as in item 94. ★ for a second look: those of item 98, and D520, D522 and D523.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
