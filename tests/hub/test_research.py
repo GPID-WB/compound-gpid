@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -55,6 +56,47 @@ def write_report(project, track):
         + "---\n\n# Estimate\n",
         encoding="utf-8",
     )
+
+
+def test_setup_proposes_research_pack_from_workspace_or_human_confirmation():
+    setup = (HUB / "packs/core/cg/playbooks/setup.md").read_text(encoding="utf-8")
+    explore = setup.split("## 1. Explore", 1)[1].split("## 2. Propose", 1)[0]
+    assert re.search(r"\|.*`c-research/`.*human.*research work.*\| `research` \|", explore)
+
+
+def test_guide_accepts_declared_alias_and_applies_track_playbook():
+    guide = (HUB / "packs/core/cg/SKILL.md").read_text(encoding="utf-8")
+    decide = guide.split("## 2. Decide", 1)[1].split("## 3. Follow status", 1)[0]
+    follow = guide.split("## 3. Follow status", 1)[1].split("## Help", 1)[0]
+    human = decide.split("**The human started you**", 1)[1].split("**You started yourself**", 1)[0]
+    assert all(marker in human for marker in ("`alias`", "`tracks`", "`/`", "`$`", "`track: <name>`"))
+    assert all(marker in follow for marker in (
+        "`track: <name>`", "`pack.json`", "track's playbook", "plans and work reports",
+    ))
+
+
+def test_status_names_missing_research_and_its_command_installs_the_pack(env):
+    shutil.copytree(PACK, env["hub"] / "packs" / "research")
+    code, out = env["install"]("--packs", "core")
+    assert code == 0, out
+    project = toy_project(env)
+    (project / ".cg-docs").mkdir()
+    (project / ".cg-docs/config.json").write_text('{"packs": ["core", "research"]}', encoding="utf-8")
+
+    status = cg(env, project, "status").splitlines()
+    assert "packs-missing: research" in status
+    command = next(line.removeprefix("add-command: ") for line in status if line.startswith("add-command: "))
+    assert command.endswith(" --add research")
+    done = subprocess.run(
+        shlex.split(command.removeprefix("& ")), capture_output=True, text=True,
+        env=dict(os.environ, HOME=str(env["home"]), USERPROFILE=str(env["home"])),
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (agents(env, "cr") / "SKILL.md").is_file()
+    installed = json.loads(cg(env, None, "packs", "--json"))["packs"]
+    research = next(pack for pack in installed if pack["name"] == "research")
+    assert "cr" in research["skills"] and research["tracks"] == ["research"]
+    assert "packs-missing: none" in cg(env, project, "status").splitlines()
 
 
 def test_research_installs_unchanged_and_declares_its_track(env):

@@ -7,6 +7,6 @@ metadata:
 ---
 
 When the human invokes this skill, load the installed `cg` guide by name.
-Enter it as a human invocation of `/cg`, with the same request and `track: research`.
-Follow its status and stops. Apply the [research overlay](playbooks/research.md) alongside the selected playbook.
+Pass the human's invocation and request with `track: research`.
+The guide follows its status and stops, then applies the [research overlay](playbooks/research.md).
 If you loaded this skill yourself, tell the human that `/cr` selects research and open no playbook.

@@ -15,13 +15,16 @@ Read, and write nothing. Look things up instead of asking (P2).
 
 1. **State.** Keep the status output the guide already has: the project root, `core`, `git`. Run `"<python>" "<cg>" packs --json` to see the packs installed on this machine, and the folder of each pack's lead skill (`path`).
 2. **Files.** List the project's files: `git ls-files --cached --others --exclude-standard` in a repository (tracked and new files, without ignored ones), otherwise a listing of the folder without hidden and vendored folders. Count the files by extension.
-3. **Packs the files call for.** `core` is always on the list. Add a pack only for files you found.
+3. **Packs the files call for.** `core` is always on the list. Add packs using the evidence below.
 
-   | Files found | Pack |
+   | What the project has or the human said | Pack |
    |---|---|
    | `.R`, `.r`, `.Rmd`, `.qmd`, `DESCRIPTION`, `renv.lock` | `lang-r` |
    | `.do`, `.ado` | `lang-stata` |
    | `.py`, `.ipynb`, `pyproject.toml` | `lang-python` |
+   | A `c-research/` folder at the project root, or the human says the project is research work | `research` |
+
+   Run setup again when the project takes on research work so its expected packs include `research`.
 
 4. **How outputs are made.** Look for the one command that produces the outputs from the inputs, and for the checks the project already has: `_targets.R`, a `Makefile`, a main script or do-file, `tests/`, `DESCRIPTION`, a lockfile. Read them. Do not run them.
 5. **Pack settings.** For each pack on the list that is installed, read its lead skill for the settings it reads and their defaults. Find the value the project's code already shows: for a dialect, which packages the scripts load.
@@ -84,4 +87,4 @@ Commit nothing unless the human asks.
 
 Run status again, as section 1 of the guide says. It must print `phase: ready` and `stops: none`, and its `data` line must show each data rule the human gave. If it does not, show the output and fix the file it names before you reply.
 
-**Reply:** what you found (files by language, how outputs are made, data files by count), what the human confirmed, each file written or changed, the status lines that show `phase: ready`, the `settings` line of status, any pack still to add with its add command, and what stays open (a draft verification profile, data rules not yet stated). If the human gave a request together with `/cg`, say that setup is done and continue with section 3 of the guide.
+**Reply:** what you found (files by language, how outputs are made, data files by count), what the human confirmed, each file written or changed, the status lines that show `phase: ready`, the `settings` line of status, any pack still to add with its add command, and what stays open (a draft verification profile, data rules not yet stated). If the human gave a request together with `/cg` or a track alias, say that setup is done and continue with section 3 of the guide.

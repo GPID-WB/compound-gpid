@@ -1,6 +1,6 @@
 ---
 name: cg
-description: "The Compound GPID guide. Use only when the human types /cg or $cg, or asks for Compound GPID or its guide by name. It reads where the project's work stands and opens the playbook for the next step. Not for an ordinary request to write, fix, analyze or explain something."
+description: "The Compound GPID guide. Use only when the human types /cg, $cg or an installed track alias, or asks for Compound GPID or its guide by name. It reads where the project's work stands and opens the playbook for the next step. Not for an ordinary request to write, fix, analyze or explain something."
 disable-model-invocation: true
 metadata:
   derived-from: "addyosmani/agent-skills@e997ac5:skills/using-agent-skills/SKILL.md; addyosmani/agent-skills@e997ac5:skills/context-engineering/SKILL.md; cursor/plugins@ca782ed:pstack/skills/poteto-mode/SKILL.md; mattpocock/skills@d653911:.agents/invocation.md; cursor/plugins@ca782ed:pstack/skills/poteto-help/SKILL.md; mattpocock/skills@d653911:skills/engineering/ask-matt/SKILL.md"
@@ -32,14 +32,15 @@ If status ends with an error and prints no `stops` line, show the human what it 
 
 First find out who started you. Look at the human's message, not at how you came to read this file.
 
-**The human started you** when either is true:
+**The human started you** when any is true:
 
 - the human's message holds `/cg` or `$cg`;
-- the human's message holds the text of this file. Some coding agents send a typed `/cg` that way, without the command itself. What follows this file's text in that message is what the human typed after `/cg`.
+- the human's message holds the text of this file. Some coding agents send a typed `/cg` that way, without the command itself. What follows this file's text in that message is what the human typed after `/cg`;
+- the human invoked an installed track's `alias` with `/` or `$`, or the host supplied its alias skill text as the human's message. To check, run `"<python>" "<cg>" packs --json` and read `tracks` in `pack.json` under the lead skill's listed `path`. Carry `track: <name>` from that entry and route the rest of the request as in the table below.
 
 It stays so when you have also loaded this skill with a tool call of your own: some coding agents do both.
 
-**You started yourself** only when the human's message holds neither: you loaded this skill with your own tool call, or another instruction sent you here.
+**You started yourself** only when none of these applies: you loaded this skill with your own tool call, or another instruction sent you here.
 
 | Who started you, and what came with it | What you do after step 1 |
 |---|---|
@@ -54,7 +55,7 @@ It stays so when you have also loaded this skill with a tool call of your own: s
 | The human, with `help` after `/cg`, or a question about what the guide does or which line to type | Follow "Help" below. |
 | You started yourself | Report the state in two lines and say that typing `/cg` starts the guide. Then return to what the human asked. Open no playbook and write no file. |
 
-The last row keeps the guide safe in a coding agent that lets the model load any skill. The guide never starts work the human did not ask it for. Do not take the human's `/cg` for the last row: an agent that sends this file as the human's message is passing on the human's command.
+The last row keeps the guide safe in a coding agent that lets the model load any skill. The guide never starts work the human did not ask it for. A host that sends the invoked skill's text as the human's message is passing on the human's command.
 
 When the human started you, leave out the sentence on `/cg` that the project's pointer block asks for. That sentence is for work the guide does not run.
 
@@ -65,9 +66,9 @@ Take these lines of the status output in this order.
 1. `stops`. When it is not `none`: tell the human each stop in plain words, with the command that fixes it when status gives one, and end your turn.
 2. `waiting-on-human`. When it is not `none`: list each item before anything else. Those decisions are the human's, except the findings of a review, which the coordinator decides through `/cg review`. Then continue: an item that waits holds back its own work, and not another request.
 3. `packs-missing`. When it is not `none`: show the line from `add-command` and say what the missing pack would add. Then continue. A missing pack does not stop the work.
-4. `playbook`. Read that file in full and follow it. Status chooses the playbook. You do not choose one from memory, and you do not skip it because the request looks simple.
-
-If the file that `playbook` names does not exist, the install is incomplete. Say so, give the update line from the install text, and end your turn.
+4. `playbook`. Read that file in full. Status chooses the playbook. You do not choose one from memory, and you do not skip it because the request looks simple. If the file is missing, report the incomplete install, give the update line from the install text, and end your turn.
+5. When the request carries `track: <name>`, find that entry in the installed packs' `pack.json` files, using the lead skill paths from `"<python>" "<cg>" packs --json`. Read the track's playbook from that lead skill and apply it alongside the playbook status chose. Record the track in new plans and work reports as the track's playbook directs.
+6. Follow the selected playbook.
 
 ## Help
 
