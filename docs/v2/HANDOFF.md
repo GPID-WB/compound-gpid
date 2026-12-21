@@ -8,7 +8,7 @@
 
 **Compared locally** through `e4c3160a` and GitHub activity through 21 December 2026 at 01:41 New York time.
 
-- None pending. The next entries come from #266: its start, build, review and acceptance.
+- **#266** `1gar0bkp3q6`: started on 21 December (D508 to D510): status `in progress`, planned window 2027-01-20 to 2027-01-21 kept, as D480 did for #240; next action "Codex build of S23, then a fresh Opus review". To be combined with its acceptance in one round if it comes the same day. Also check M3 `1gar0bknzgj` and the project task `868hrz0p4` summaries then.
 
 **Verification record.** 21 December 2026, 01:41 to 01:45 New York time (ClickUp account clock), by the dispatching Claude Code session, for #240's acceptance, one of the prompt exceptions to the daily round. *Compared first:* the commits `a3eab0f2..e4c3160a` (22, all on #240) and GitHub issue activity since 20 December 23:30 New York time (only #240, closed at 06:41 UTC); nothing fell outside the four entries. *Outside edits:* one listing of the ClickUp list by update time; the newest edits were the 20 December round's own, at 23:33. *Verified by reading back the fields and the comments:* #240 `1gar0bknzhm` set `done`, its planned window kept (D506); M3 `1gar0bknzgj`, its summary updated, status and dates kept, #240 shown `done` among its subtasks; the project task `868hrz0p4`, its summary updated (#240 off the remaining work, #266 next); #266 `1gar0bkp3q6`, its next action updated, status `to do` and dates kept (D507). The order field holds no value on any of the four. 22 ClickUp calls, no refusal. Comment keys `[host-op:cgpid-round-dec21-<task id>]`.
 
