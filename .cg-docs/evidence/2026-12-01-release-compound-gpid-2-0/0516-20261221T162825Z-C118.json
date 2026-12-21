@@ -1,0 +1,22 @@
+{
+  "report": ".cg-docs/work-reports/2026-12-01-release-compound-gpid-2-0.md",
+  "kind": "check",
+  "check": "C118",
+  "label": "declared",
+  "plan": ".cg-docs/plans/2026-11-30-release-compound-gpid-2-0.md",
+  "plan-hash": "sha256:cafbc640680734e972f15b5365b9ff83f28c28904af212c84b0d27f5e120509d",
+  "command": "uvx --offline pytest -q tests/spike/test_gate.py -k weighted_differs_from_unweighted",
+  "command-digest": "sha256:2df7f5def27b57c12bc6480fa542be81e1550247834cc479e24f62c138e84da3",
+  "exit": 0,
+  "verdict": "verified",
+  "output": {
+    "digest": "sha256:240a9da2d6d38d8ebac77af47e0e5d12d1b444fb84d3422768ee91ec2054b470",
+    "lines": 2,
+    "bytes": 114
+  },
+  "wrote": [],
+  "outputs": {},
+  "commit": "21e50b59",
+  "state": "sha256:ac1e6f5447b3b1a8616709770434c177f6eb371c13a62e98fd5546cfdad19ab2",
+  "time": "2026-12-21T16:28:25Z"
+}
