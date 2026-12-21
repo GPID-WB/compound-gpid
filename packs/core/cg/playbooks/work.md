@@ -28,7 +28,7 @@ Then tell the human in two lines which slices are left, and that the run goes on
 
 ## 2. Start a slice
 
-Take the next slice in the plan's order that is not blocked. Finish it, with its checks verified, before a slice that needs it starts (P4). Say which slice it is, what it delivers and which files it may touch. Then have code record the start of the slice and compute what is risky in it. Answer the six facts for this slice alone, as step 2 of `playbooks/quick.md` defines them:
+Take the next slice in the plan's order that is not blocked. Finish it, with its checks verified, before a slice that needs it starts (P4). Answer each finding carried to this slice in the slice itself and record the choice under `## Decisions` (section 5, rule 2). If the answer needs a change to the plan, propose an amendment. Say which slice it is, what it delivers and which files it may touch. Then have code record the start of the slice and compute what is risky in it. Answer the six facts for this slice alone, as step 2 of `playbooks/quick.md` defines them:
 
 `"<python>" "<cg>" tier --fact number=<yes or no> --fact personal=<yes or no> --fact irreversible=<yes or no> --fact interface=<yes or no> --fact choice=<yes or no> --fact no-check=<yes or no> --slice "<slice ID>" --reads "<data file>" --agent "<this coding agent>" --report "<the work report>" --project "<project root>"`
 

@@ -490,6 +490,15 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_a
     check, approve = plan[plan.index("## 6."):plan.index("## 7.")], plan[plan.index("## 7."):plan.index("## 8.")]
     assert "each one you can fix" in check and "say at the hard stop why" in check  # W8
     assert "one round of every verifier" in approve and "given on an earlier text" in approve  # W8, W11
+    for words in ("Only if the second round leaves findings", "carried to S<n>, <why that slice answers it>",
+                  "dropped, <reason>", "Never propose dropping a P0 or P1", "run the listing again"):
+        assert words in check, words
+    assert "The human decides on each finding left" in approve and "only change since the second round" in approve
+    assert "Run no third round unless the human asks for one or corrects the plan" in approve
+    assert "## Findings after the second round" in plan[plan.index("**Reply:**"):]
+    assert "Answer each finding carried to this slice" in work and "record the choice under `## Decisions`" in work
+    assert "If the answer needs a change to the plan, propose an amendment" in work
+    assert "first proposes carrying" in text and "or dropping it, with a reason either way" in text
     assert "each finding with its pointer" in plan[plan.index("**Reply:**"):]  # W9
     close = work[work.index("## 6."):]
     review = (CG / "playbooks" / "review.md").read_text(encoding="utf-8")  # since #232 the review dispatches

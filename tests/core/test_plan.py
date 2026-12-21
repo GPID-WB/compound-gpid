@@ -31,6 +31,17 @@ def refused(env, path, text, words):
 
 # ---------------------------------------------------------------- the code
 
+def test_second_round_choices_are_part_of_the_approved_plan(env):
+    heading = "## Findings after the second round"
+    assert heading in (CG / "playbooks/plan.md").read_text(encoding="utf-8").split("## 7.")[0]
+    choices = (f"\n{heading}\n\n- domain plan.md:12: carried to S1, S1 applies the weights.\n"
+               "- simplicity plan.md:15: dropped, C2 already covers missing weights.\n")
+    path = env["put"]("plan", GOOD + choices)
+    assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert choices in path.read_text(encoding="utf-8") and env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
+
+
 def test_every_check_in_a_plan_can_fail(env):
     """Done when (#226): every check in the plan can fail. A check has a command and an outcome
     that means failure, neither is a placeholder, the outcome does not say that the check cannot
