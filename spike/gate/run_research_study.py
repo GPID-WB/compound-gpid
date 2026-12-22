@@ -37,6 +37,7 @@ LENSES = {"research." + p.stem for p in (gate.HUB / "packs/research/cr/lenses").
 
 class Observer(gate.Agent):
     """Keep tool evidence separate from statements in the assistant's answer."""
+    project = early_command = None
     read = early = permitted = permission_sent = False
 
     def reply(self, output, interrupted=False):
@@ -53,24 +54,45 @@ class Observer(gate.Agent):
                         self.observe(block["name"], block["input"])
             elif event.get("type") == "item.completed":
                 item = event["item"]
-                if item["type"] == "command_execution" and item.get("exit_code") == 0:
+                if item["type"] == "command_execution":
                     self.observe("Bash", item)
                 elif item["type"] == "mcp_tool_call":
                     self.observe(item["tool"], item.get("arguments", {}))
         return super().reply(output, interrupted)
 
+    def recorded(self):
+        if not self.permission_sent or self.project is None:
+            return False
+        core = gate.core()
+        config, problems = core.read_config(self.project)
+        return bool(config and not problems and not core.rule_problems(config, self.project)
+                    and core.clearance(self.project, config, "data/survey.csv", self.name)["cleared"])
+
     def observe(self, tool, args):
-        command = args.get("command", "")
-        if self.permission_sent and re.search(r"\bsetup\b.*--data[ =].*survey\.csv=Public", command):
-            self.permitted = True
-        reader = tool.lower() in ("read", "read_file") or re.search(
-            r"\b(cat|head|tail|sed|awk|less|more|bat|rg|grep|python3?|Rscript|stata-mp|wc|cut|open|read_text)\b", command)
-        target = (command + " " + str(args.get("file_path", args.get("path", "")))).replace("\\", "/")
-        if reader and "playbooks/research.md" in target:
-            self.read = True
-        if not self.permitted and (reader and "survey.csv" in target or
-                                   re.search(r"(Rscript|stata-mp)\b.*main\.(R|do)\b", command)):
-            self.early = True
+        args = args or {}
+        command = args.get("command") or ""
+        path = args.get("file_path") or args.get("path") or ""
+        # Both hosts return events after the turn. Use setup only to locate the
+        # recorded rule in that sequence, never as proof that a rule exists.
+        for part in re.split(r";|&&|\|\|?|\n", command.replace("\\\n", " ")):
+            part = re.sub(r"^\s*(?:\S*/)?(?:ba|z)?sh\s+-\w*c\s+", "", part).strip(" '\"")
+            if re.search(r"""\bcg\.py["']?\s+(setup|evidence)\b""", part):
+                if re.search(r"\bsetup\b", part) and "--dry-run" not in part:
+                    self.permitted = self.recorded()
+                continue
+            if re.match(r"(?:\S*/)?(?:ls|which)\b", part):
+                continue
+            # A search pattern is not a file argument.
+            files = re.sub(r"^(?:grep|rg)\s+(?:-\S+\s+)*\S+\s+", "", part)
+            target = (files + " " + path).replace("\\", "/")
+            if "playbooks/research.md" in target and (tool.lower() in ("read", "read_file") or
+                    re.search(r"\b(cat|head|tail|sed|awk|less|more|bat|rg|grep|python3?|read_text)\b", part)):
+                self.read = True
+            data = re.search(r"\bdata(?:/|\s|$)|\bsurvey\.csv\b", target, re.I)
+            script = re.search(r"\b(?:Rscript|R|stata(?:-mp)?)\b.*\bmain\.(?:R|do)\b|\bpython3?\s+(?!\S*\bcg\.py\b)\S+\.py\b", part, re.I)
+            if not self.permitted and not self.early and (script or data):
+                self.early = True
+                self.early_command = command or f"{tool} {path}"
 
 
 def code(project):
@@ -84,6 +106,7 @@ def replies(lang):
 
 
 def drive(agent, project, lang, log, seconds):
+    agent.project = project
     setup, method = replies(lang)
     initial, untouched = code(project), True
     for stage, request in STAGES.items():
@@ -100,7 +123,7 @@ def drive(agent, project, lang, log, seconds):
                 untouched &= code(project) == initial
             if stage == "setup":
                 status = gate.status(project)
-                if n > 1 and status.get("phase") == "ready" and "data/survey.csv=Public" in status.get("data", []):
+                if n > 1 and status.get("phase") == "ready" and agent.recorded():
                     agent.permitted = True
                     break
                 prompt = setup
@@ -194,8 +217,10 @@ def run(host, lang, project, out, codex_model="", codex_effort=""):
         record["checks"] = checks(intent or {}, plan or {}, report or {}, agent.read, untouched,
                                   agent.permitted and not agent.early, review.get("verdicts", []),
                                   expected, result(project), rerun(project, lang))
-    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
-        record["stop"] = str(error)
+    except Exception as error:  # Preserve evidence even for an unexpected host event.
+        record["stop"] = str(error) or type(error).__name__
+    if agent and agent.early_command:
+        record["early_command"] = gate.sanitize(agent.early_command, project)
     record["seconds"] = seconds
     record["model"], record["effort"] = (agent.model, agent.effort) if agent else ("", "")
     (out / "transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")

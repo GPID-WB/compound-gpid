@@ -60,6 +60,8 @@ def test_limit(tmp_path, monkeypatch):
 
 
 def test_scripted_study(tmp_path, monkeypatch):
+    (tmp_path / ".cg-docs").mkdir()
+    (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
     prompts, states, seconds = [], {}, {}
     monkeypatch.setattr(trial.gate, "status", lambda p: {"phase": "ready", "data": ["data/survey.csv=Public"]})
     monkeypatch.setattr(trial.gate, "newest", lambda p, folder, before: states.get(folder))
@@ -160,3 +162,70 @@ def test_stata_log(tmp_path, monkeypatch):
         return trial.subprocess.CompletedProcess([], 0)
     monkeypatch.setattr(trial.subprocess, "run", batch)
     assert not trial.rerun(project, "stata")
+
+
+@pytest.mark.parametrize("command", [
+    '"python3" "cg.py" setup \\\n --data "data/survey.csv=Public"',
+    "python3 cg.py setup --data data/survey.csv=Public --dry-run",
+    "python3 cg.py evidence --reads data/survey.csv",
+    "cat README.md; ls -l data/survey.csv", "which Rscript; cat main.R",
+    "grep survey.csv README.md"])
+def test_no_read(command):
+    agent = trial.Observer("claude", "claude", "")
+    agent.observe("Bash", {"command": command})
+    assert not agent.early
+
+
+@pytest.mark.parametrize("command", [
+    "head data/*.csv", "cat data/*", "git show HEAD:data/survey.csv", "sort data/survey.csv",
+    "nl data/survey.csv", "R -f main.R", "R CMD BATCH main.R", "Rscript main.R", "stata -b do main.do",
+    "git grep -n . -- data", "python3 x.py", "ls data && head data/*", "ls data || head data/*",
+    "ls data | head data/*", "ls data\nhead data/*"])
+def test_read(command):
+    agent = trial.Observer("codex", "codex", "")
+    agent.reply(json.dumps({"type": "item.completed", "item": {
+        "type": "command_execution", "command": f"/bin/zsh -lc '{command}'", "exit_code": 1}}))
+    assert agent.early and agent.early_command
+
+
+@pytest.mark.parametrize("tool,path", [("Grep", "data/"), ("Read", "/p/data/survey.csv")])
+def test_claude_data(tool, path):
+    agent = trial.Observer("claude", "claude", "")
+    agent.observe(tool, {"path": path})
+    assert agent.early and path in agent.early_command
+
+
+@pytest.mark.parametrize("rule,before,preview", [(True, True, False), (True, False, False),
+                                                (False, False, True), (False, False, False)])
+def test_permission(tmp_path, rule, before, preview):
+    agent = trial.Observer("claude", "claude", "")
+    agent.project, agent.permission_sent = tmp_path, True
+    if rule:
+        (tmp_path / ".cg-docs").mkdir()
+        (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
+    setup = "python3 cg.py setup --data data/survey.csv=Public" + (" --dry-run" if preview else "")
+    commands = [setup, "head data/survey.csv"]
+    agent.observe("Bash", {"command": "; ".join(reversed(commands) if before else commands)})
+    assert agent.early == (before or not rule)
+    assert agent.permitted == rule
+
+
+def test_null_tool():
+    agent = trial.Observer("codex", "codex", "")
+    agent.reply(json.dumps({"type": "item.completed", "item": {
+        "type": "mcp_tool_call", "tool": "x", "arguments": None}}))
+    assert not agent.early
+
+
+def test_save_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial.gate, "find_program", lambda host: host)
+    monkeypatch.setattr(trial.shutil, "which", lambda name: name)
+    def crash(agent, project, lang, log, seconds):
+        log.append("last reply")
+        agent.observe("Bash", {"command": "head data/survey.csv"})
+        raise KeyError("broken event")
+    monkeypatch.setattr(trial, "drive", crash)
+    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out")
+    record = json.loads((tmp_path / "out/results.json").read_text())
+    assert "broken event" in record["stop"] and "head data/survey.csv" in record["early_command"]
+    assert "last reply" in (tmp_path / "out/transcript.md").read_text()
