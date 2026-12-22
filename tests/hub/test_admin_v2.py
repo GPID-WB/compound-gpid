@@ -160,7 +160,7 @@ PILOT_TABLE = TABLE.replace("| S6 |", "| S17 | #99 | 2026-12-09 | 2026-12-09 |\n
 def test_issues_from_plan_table_give_the_pilots_prerequisites():
     po = load("check_pilot_order")
     closed, opened = po.prerequisites(PILOT_TABLE)
-    assert sorted(closed, key=str) == sorted([10, 11, 12, 13, 15, 20], key=str)
+    assert sorted(closed, key=str) == sorted([10, 11, 12, 13, 15, 20, 238, 294], key=str)
     assert opened == [] and po.plan_dates.__module__ == "label_v2_issues"
 
 
@@ -424,7 +424,7 @@ def test_current_pilot_dependencies_keep_every_earlier_requirement_except_name()
     po = load("check_pilot_order")
     plan = PLAN.read_text(encoding="utf-8")
     closed, opened = po.prerequisites(plan)
-    assert set(closed) == {230, 232, 233, 234, 236, 237, 239, 259, 260, 262, 263, 264, 267}
+    assert set(closed) == {230, 232, 233, 234, 236, 237, 238, 239, 259, 260, 262, 263, 264, 267, 294}
     assert set(opened) == {262, 263, 264, 265, 266}
     required = "**Depends on:** #233, #234, #236, #237, #239, #262, #263, #264, #267."
     assert po.dependency_problems(required, plan) == []
@@ -583,6 +583,23 @@ def test_ready_checks_conditions_before_first_comment_and_start_check_keeps_earl
                     for at in (late, early))
     assert po.main([]) == 1
     assert "must be closed before" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("missing", [238, 294])
+def test_ready_requires_both_trials_to_close(monkeypatch, capsys, missing):
+    po = load("check_pilot_order")
+    body = "**Depends on:** #233, #234, #236, #237, #239, #262, #263, #264, #267."
+    def issue(*args):
+        if args[-1] == "body":
+            return {"body": body}
+        return {"state": "OPEN" if int(args[-3]) == missing else "CLOSED",
+                "closedAt": "2026-12-20T13:00:00Z", "createdAt": "2026-12-01T00:00:00Z"}
+
+    monkeypatch.setattr(po, "gh", issue)
+    monkeypatch.setattr(po, "comments", lambda _: [])
+    monkeypatch.setattr(po, "trial_problems", lambda *_: [])
+    assert po.main(["--ready"]) == 1
+    assert f"#{missing}: must be closed before" in capsys.readouterr().out
 
 
 def test_pilot_checks_actual_trial_cases_instead_of_trusting_summary():

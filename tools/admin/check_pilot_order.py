@@ -26,6 +26,7 @@ import run_cli_gate as gate
 
 PILOT = 243
 TRIAL = 238
+RESEARCH_TRIAL = 294
 PILOT_SLICES = {f"S{n}" for n in (*range(2, 17), *range(28, 37))} - {"S6"}
 BODY_SLICES = PILOT_SLICES - {"S2", "S3", "S4", "S5"}
 S1_CREATED_SLICES = {"S14", "S15", "S16", "S19", "S23"}
@@ -72,7 +73,7 @@ def first_start(comments):
 
 def prerequisites(text):
     """Earlier issues to close, and the issues S1 opened whose creation must precede the pilot."""
-    closed = list(plan_dates(text, PILOT_SLICES))
+    closed = [*plan_dates(text, PILOT_SLICES), TRIAL, RESEARCH_TRIAL]
     opened = list(plan_dates(text, S1_CREATED_SLICES))
     return closed, opened
 
