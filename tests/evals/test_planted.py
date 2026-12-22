@@ -330,6 +330,7 @@ def test_233_one_planted_project_serves_the_ownership_and_the_record_lenses_each
 
 PLANTED = RUNNER.parent
 FOLDERS = sorted(p.name for p in PLANTED.iterdir() if (p / "expected.json").is_file())
+NON_POVERTY = {"sign-off", "research"}  # A regional mean and a training effect have no poverty line.
 STAGES = ("review", "plan", "sign-off", "compound")
 SOURCES = {"@plan": "plan.md", "@report": "report.md", "@profile": "verification.md", "@lesson": "lesson.md"}
 LENSES = HUB / "packs" / "core" / "cg" / "lenses"
@@ -337,7 +338,21 @@ LENSES = HUB / "packs" / "core" / "cg" / "lenses"
 
 def stages_of(verifier):
     """The stages at which a verifier runs: the `stages` line of the principle file its lens serves."""
-    principle = re.search(r"^principle: (P\d+)", (LENSES / f"{verifier}.md").read_text(encoding="utf-8"), re.M).group(1)
+    pack, dot, lens = verifier.partition(".")
+    if dot:
+        matches = []
+        for manifest in (HUB / "packs").glob("*/*/pack.json"):
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            if data["name"] == pack:
+                matches.extend(item["principle"] for item in data["lenses"] if item["id"] == lens
+                               and (manifest.parent / item["file"]).is_file())
+        assert len(matches) == 1, verifier
+        principle = matches[0]
+    else:
+        file = LENSES / f"{verifier}.md"
+        assert file.is_file(), verifier
+        principle = re.search(r"^principle: (P\d+)", file.read_text(encoding="utf-8"), re.M).group(1)
+    # Pack lenses serve a principle whose stages are defined in core.
     path = next((HUB / "packs" / "core" / "cg" / "principles").glob(f"P{int(principle[1:]):02d}-*.md"))
     return re.search(r'^stages: "([^"]+)"', path.read_text(encoding="utf-8"), re.M).group(1).split(", ")
 
@@ -387,11 +402,38 @@ def test_238_every_verifier_has_a_planted_project():
             held.setdefault(lens, 0)
         for case in (case for stage in STAGES for case in cases.get(stage, [])):
             held[case.get("lens", verifiers[0])] += 1
-    assert set(held) == {path.stem for path in LENSES.glob("*.md")} and min(held.values()) >= 1, held
+    check_coverage(held)
+
+
+def check_coverage(held):
+    assert {path.stem for path in LENSES.glob("*.md")} <= held.keys() and min(held.values()) >= 1, held
+    for verifier in held:
+        stages_of(verifier)
+
+
+def check_data(folder, cases, tmp_path):
+    project = folder / "project"
+    if "generator" in cases:
+        sys.path.insert(0, str(RUNNER.parent))
+        import run_planted
+        project = tmp_path / "generated"
+        run_planted.GENERATORS[cases["generator"]](project)
+    assert all((project / path).is_file() for path in cases.get("data", {})), folder
+
+
+def test_reject_unknown_lens_missing_core_case_and_unsourced_data(tmp_path):
+    core = {path.stem: 1 for path in LENSES.glob("*.md")}
+    with pytest.raises(AssertionError):
+        check_coverage({**core, "unknown.missing": 1})
+    del core["verification"]
+    with pytest.raises(AssertionError):
+        check_coverage(core)
+    with pytest.raises(AssertionError):
+        check_data(tmp_path, {"data": {"data/survey.csv": "Public"}}, tmp_path)
 
 
 @pytest.mark.parametrize("name", FOLDERS)
-def test_238_each_planted_project_is_well_formed_and_names_what_its_verifier_must_find(name):
+def test_238_each_planted_project_is_well_formed_and_names_what_its_verifier_must_find(name, tmp_path):
     """#238: expected.json names, for each case, the stage its verifier runs at, the lens it is for when the project
     serves more than one, the file and the line text where the violation shows, or where else a finding may point, and
     the rule of code that finds its part, which cg.py holds, or none. The project has its files, its data and the one
@@ -399,8 +441,8 @@ def test_238_each_planted_project_is_well_formed_and_names_what_its_verifier_mus
     folder, source = PLANTED / name, (HUB / "packs" / "core" / "cg" / "scripts" / "cg.py").read_text(encoding="utf-8")
     cases = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
     verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
-    assert (folder / "project").is_dir() and all((LENSES / f"{v}.md").is_file() for v in verifiers), name
-    assert all((folder / "project" / path).is_file() for path in cases.get("data", {})), name
+    assert (folder / "project").is_dir() and all(stages_of(v) for v in verifiers), name
+    check_data(folder, cases, tmp_path)
     profile = (folder / "verification.md").read_text(encoding="utf-8")
     assert re.search(r"^## Run\n\n.*\n\n```\n[^\n`]+\n```", profile, re.M), name
     asked = [stage for stage in STAGES if stage in cases]
@@ -668,9 +710,9 @@ def test_line_inside_welfare_range(name):
         folder = PLANTED / name
         survey_path = folder / "project" / "data" / "survey.csv"
         pipeline = folder / "project" / "pipeline.py"
-        if name == "sign-off":
+        if name in NON_POVERTY:
             assert not LINE_TEXT.findall(pipeline.read_text(encoding="utf-8"))
-            return  # Its estimate is a regional mean.
+            return
         lines = {line_of(pipeline)}
         if name == "contract":
             intent = (folder / "intent.md").read_text(encoding="utf-8")
@@ -767,7 +809,7 @@ def test_project_lines_accept_a_share_or_an_age_beside_the_word_poor(tmp_path, s
     check_project_lines(folder, line_of(folder / "project" / "pipeline.py"))
 
 
-@pytest.mark.parametrize("name", [name for name in FOLDERS if name != "sign-off"])
+@pytest.mark.parametrize("name", [name for name in FOLDERS if name not in NON_POVERTY])
 def test_expected_values_recomputed(name, tmp_path, monkeypatch):
     folder = PLANTED / name
     sources = [folder / "project"]
