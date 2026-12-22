@@ -3,7 +3,9 @@
 Each rule is shown to fail on the mistake it guards against (SCOPE.md), on a
 small pack built in a temporary folder.
 """
+import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -243,6 +245,19 @@ def test_validate_fails_when_the_glossary_check_fails(tmp_path):
 def test_budgets_pass_on_the_hub():
     code, out = run("check_budgets.py")
     assert code == 0, out
+
+
+def test_scope_names_the_limits_the_budget_checker_enforces():
+    spec = importlib.util.spec_from_file_location("check_budgets", HUB / "tools" / "check_budgets.py")
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    scope = (HUB / "SCOPE.md").read_text(encoding="utf-8")
+    for label, limit in (("| Core tooling, excluding tests |", checker.PACK_BUDGET["core"]),
+                         ("| Hub tooling (`tools/`, `install.py`), excluding tests |", checker.HUB_BUDGET),
+                         ("; `tests/core`", checker.TEST_RAISE["core"])):
+        match = re.search(re.escape(label) + r" ([0-9,]+) lines", scope)
+        assert match, label
+        assert int(match[1].replace(",", "")) == limit, label
 
 
 def test_budgets_fail_on_pack_tooling_over_1500_lines(tmp_path):
