@@ -90,3 +90,17 @@ def test_scripted_study(tmp_path, monkeypatch):
     assert trial.drive(trial.Observer("codex", "codex", ""), tmp_path, "r", [], seconds)
     assert list(seconds) == list(trial.STAGES)
     assert prompts.count("Yes.") == 3 and trial.replies("r")[1] in prompts
+
+
+def test_a_run_records_the_model_and_effort_it_was_asked_for_even_when_it_stops(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial.gate, "find_program", lambda host: "agent")
+    monkeypatch.setattr(trial.shutil, "which", lambda name: name)
+
+    def stop(agent, *_):
+        assert 'model="m"' in agent.codex and 'model_reasoning_effort="medium"' in agent.codex
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(trial, "drive", stop)
+    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", "m", "medium")
+    saved = json.loads((tmp_path / "out/results.json").read_text())
+    assert (saved["model"], saved["effort"], saved["stop"]) == ("m", "medium", "stopped")

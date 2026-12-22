@@ -160,16 +160,16 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
             "research verdict": any(v.get("verifier") in LENSES and bool(v.get("verdict")) for v in verdicts)}
 
 
-def run(host, lang, project, out):
+def run(host, lang, project, out, codex_model="", codex_effort=""):
     out.mkdir(parents=True)
-    seconds, log, record = {}, [], {}
+    seconds, log, record, agent = {}, [], {}, None
     try:
         program = gate.find_program(host)
         if not program:
             raise RuntimeError(f"{host} missing")
         if not shutil.which(study.COMMAND[lang][0]):
             raise RuntimeError(f"Stata missing. Expected {study.STATA}" if lang == "stata" else "Rscript missing")
-        agent = Observer(host, program, "")
+        agent = Observer(host, program, "", codex_model, codex_effort)
         expected = study.build(project, lang)
         record["expected"] = expected
         untouched = drive(agent, project, lang, log, seconds)
@@ -178,10 +178,10 @@ def run(host, lang, project, out):
         record["checks"] = checks(intent or {}, plan or {}, report or {}, agent.read, untouched,
                                   agent.permitted and not agent.early, review.get("verdicts", []),
                                   expected, result(project), rerun(project, lang))
-        record["model"] = agent.model
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         record["stop"] = str(error)
     record["seconds"] = seconds
+    record["model"], record["effort"] = (agent.model, agent.effort) if agent else ("", "")
     (out / "transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")
     (out / "results.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(host, lang, record)
@@ -194,10 +194,15 @@ def main(argv=None):
     parser.add_argument("--lang", default="r,stata")
     parser.add_argument("--dest", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--claude-model", default="", help="in place of the model of Claude Code's settings")
+    parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
+    parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     if not args.dry_run:
         os.environ["PATH"] = str(study.STATA.parent) + os.pathsep + os.environ["PATH"]
+        if args.claude_model:
+            os.environ["ANTHROPIC_MODEL"] = args.claude_model  # read before the settings file's model
     ok = True
     for host in args.only.split(","):
         for lang in args.lang.split(","):
@@ -210,7 +215,8 @@ def main(argv=None):
                 for request, answers in zip(STAGES.values(), [(setup,), (method, "Yes."), (method, "Yes."), (CONTINUE, "Yes.")]):
                     print(("/cr" if host == "claude" else "$cr") + request, *answers, sep="\n")
             else:
-                ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name)
+                ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name,
+                          args.codex_model, args.codex_effort)
     return int(not ok)
 
 
