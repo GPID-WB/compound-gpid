@@ -29,9 +29,17 @@ def test_research_review(tmp_path):
         assert all(runner.judge(project, [case], reply).values())
         assert not all(runner.judge(project, [case], reply.replace("P0", "P1")).values())
     expected = make_study.survey(tmp_path / "reference")
+    survey = project / "data/survey.csv"
+    assert survey.read_bytes() == (tmp_path / "reference/data/survey.csv").read_bytes()
+    with survey.open() as stream:
+        adults = list(csv.DictReader(stream))
     with (project / "attempts.csv").open() as stream:
         attempts = {row["sample"]: float(row["effect"]) for row in csv.DictReader(stream)}
     assert set(attempts) == {"all", "A", "B"} and len(set(attempts.values())) == 3
+    for sample, effect in attempts.items():
+        rows = [r for r in adults if sample == "all" or r["stratum"] == sample]
+        signed = sum((2 * int(r["offer"]) - 1) * int(r["earnings"]) for r in rows)
+        assert effect == pytest.approx(2 * signed / len(rows))  # Half offered in each stratum.
     assert attempts["all"] == pytest.approx(expected["unweighted"])
     assert attempts["all"] != pytest.approx(expected["weighted"])
     assert (attempts["A"] + 4 * attempts["B"]) / 5 == pytest.approx(expected["weighted"])

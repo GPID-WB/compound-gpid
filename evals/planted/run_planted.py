@@ -41,7 +41,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "spike" / "gate"))
 import run_cli_gate as gate  # noqa: E402  (its Agent and its turn, and the tools of the host kit)
+import make_study
 
+GENERATORS = {"make_study.survey": make_study.survey}
 REPORT = ".cg-docs/work-reports/2026-11-27-poverty-brief.md"
 PLAN = ".cg-docs/plans/2026-11-27-poverty-brief.md"
 DRAFT = ".cg-docs/plans/2026-11-26-poverty-brief.md"  # a draft that the plan stage judges, when the cases name one
@@ -79,6 +81,8 @@ def build(folder: Path, project: Path, cg, cases):
         return out
     python = "python" if os.name == "nt" else "python3"  # a path to the interpreter would be a finding of its own
     shutil.copytree(folder / "project", project)
+    if "generator" in cases:
+        GENERATORS[cases["generator"]](project)
     (project / ".cg-docs" / "plans").mkdir(parents=True)
     plan = "plan.md" if (folder / "plan.md").is_file() else None  # quick work has none (#238)
     for name, place in (("verification.md", PLACES["@profile"]), (plan, PLAN), (cases.get("intent"), INTENT),
@@ -89,7 +93,9 @@ def build(folder: Path, project: Path, cg, cases):
                 cases.get("intent") else text
             (project / place).parent.mkdir(parents=True, exist_ok=True)
             (project / place).write_text(text, encoding="utf-8")
-    (project / ".cg-docs" / "config.json").write_text(json.dumps({"packs": ["core"], "data": cases.get("data", {})}))
+    verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
+    packs = ["core", *sorted({v.split(".")[0] for v in verifiers if "." in v})]
+    (project / ".cg-docs" / "config.json").write_text(json.dumps({"packs": packs, "data": cases.get("data", {})}))
     for args in (["init", "-q"], ["config", "user.name", "Planted case"], ["config", "user.email", "planted@example.org"]):
         subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
     if cases.get("before"):  # the project as it was, committed, and then the files as the work leaves them
@@ -106,11 +112,21 @@ def build(folder: Path, project: Path, cg, cases):
     report, run = project / REPORT, re.search(r"^```\n(.+)\n```", (project / PLACES["@profile"]).read_text(
         encoding="utf-8"), re.M).group(1)
     text = report.read_text(encoding="utf-8")
+    if "research" in packs:
+        text = text.replace('title: "Poverty brief"', 'title: "Training offers"').replace(
+            "type: work-report", "type: work-report\ntrack: research", 1)
     report.write_text(text[:text.index("\n---\n", 4) + 5] + "\n" + (folder / cases["report"]).read_text(encoding="utf-8")
                       if cases.get("report") else re.sub(r"(## Asked\n\n)<[^<>]+>", lambda m: m.group(1) + ASKED, text),
                       encoding="utf-8")
     if not cases.get("work"):
-        cg_ok("tier", *NO, "--touches", "pipeline.py", "--reads", "none", "--report", REPORT)
+        reads = ["--reads", "none"]
+        if "generator" in cases:
+            reads = ["--agent", "run_planted", *[arg for path in cases["data"] for arg in ("--reads", path)]]
+        cg_ok("tier", *NO, "--touches", "pipeline.py", *reads, "--report", REPORT)
+    if "generator" in cases:
+        code, output = run_cg(cg, project, "evidence", "--run", run, "--report", REPORT)
+        if code:
+            raise SystemExit(output)
     for step in cases.get("work", []):  # each slice as the work did it, on the files as they were then
         kept = {name: (project / name).read_text(encoding="utf-8") for name in step.get("earlier", {})}
         for name, (now, then) in step.get("earlier", {}).items():
@@ -232,6 +248,9 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=(), ran=()):
                 int(a) - FINDING_DISTANCE <= line <= int(b or a) + FINDING_DISTANCE for a, b in re.findall(rf"{re.escape(name)}:(\d+)(?:-(\d+))?",
                                                                             finding[3]) for line in near))
             if finding[0].startswith(".cg-docs/evidence/") else finding[0] in allowed or at(finding, name, near))]
+        if "priority" in case:
+            marker = f"({case['priority']}; fix:"
+            options[key] = [n for n in options[key] if marker in found[n][3]]
     own = {n: [key for key, spot in spots.items() if at(finding, *spot, True)] or [
         key for key, spot in spots.items() if spot[1] and at(finding, *spot)] for n, finding in enumerate(found)}
     options = {key: [n for n in found_at if not own[n] or key in own[n]] for key, found_at in options.items()}
