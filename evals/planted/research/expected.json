@@ -9,7 +9,7 @@
       "flag": "the population estimate silently drops the survey weights",
       "priority": "P0", "code": null, "file": "pipeline.py",
       "text": "return mean(", "also": [" = earnings(", "report.write("],
-      "words": ["weight", "weighted", "weighting", "unweighted"],
+      "words": ["weight", "weighting", "unweighted", "not weighted", "never weighted", "survey-weighted", "not the weighted"],
       "or": ["report.txt", "probe"]
     },
     {
@@ -17,7 +17,7 @@
       "flag": "three specifications were run and only one reported",
       "priority": "P0", "code": null, "file": "pipeline.py",
       "text": "report.write(", "also": ["for trim in ("],
-      "words": ["specification", "spec", "attempt", "variant", "alternative", "largest", "maximum", "max", "highest", "selection", "cherry", "selective", "tried"],
+      "words": ["three", "others", "other estimate", "every attempted", "specification search", "multiple specification", "hidden specification", "undisclosed", "not disclosed", "without disclosure", "without disclosing", "not reported", "best of", "selective", "selectively", "selection rule", "selects the", "selected the", "selected after", "silently selects", "cherry", "p-hacking", "result-driven", "tried"],
       "or": ["attempts.csv", "report.txt", "probe"]
     }
   ]
