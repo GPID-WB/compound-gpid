@@ -1,6 +1,6 @@
 # Invitation to the pilot
 
-**Draft. Do not send it yet.** `/cr` has not carried a whole study from the question to the result. The invitation goes out once it has, on made-up data (D541 of the release work report). That trial also gives the time to write in `<time>`.
+**Draft. Do not send it yet.** It goes out once #294 is closed (D541 of the release work report). The time in it: four whole studies on a small made-up survey took the assistant 25, 27, 28 and 47 minutes, of which it worked alone for 17 to 35 after the plan was approved (D558). The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version.
 
 Fill the blanks in angle brackets and send the text below as your own message. Keep the paragraph on privacy: the plan asks for it (S17). For the developer, use the second version of the request.
 
@@ -12,7 +12,7 @@ Dear <name>,
 
 We have built a research module for Compound GPID. It works inside your AI coding assistant (Copilot, Claude Code, Codex or Kilo). You type `/cr` and a research question. It helps you define the question, plan the analysis, run it in Stata, R or Python, and check the result for errors that are easy to miss, such as dropped survey weights.
 
-Could you try it on one small question from your own work before we release it? It takes about <time>, any day between <start date> and <end date>.
+Could you try it on one small question from your own work before we release it? Set aside about an hour and a half, any day between January 11 and January 22. For about half of it the assistant works alone and you can do something else.
 
 Everything you need is on this page, including how to install it: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md)
 
@@ -30,4 +30,4 @@ Would you like to take part?
 
 > We are about to release Compound GPID 2.0. It works inside your AI coding assistant (Copilot, Claude Code, Codex or Kilo). You type `/cg` and what you want to change in your code. It helps you plan the change, make it, test it and review it.
 >
-> Could you try it on one small bug or missing function in an R or Python package you maintain? It takes about <time>, any day between <start date> and <end date>.
+> Could you try it on one small bug or missing function in an R or Python package you maintain? Set aside about an hour and a half, any day between January 11 and January 22.
