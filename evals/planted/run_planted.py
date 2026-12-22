@@ -249,8 +249,8 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=(), ran=()):
                 int(a) - FINDING_DISTANCE <= line <= int(b or a) + FINDING_DISTANCE for a, b in re.findall(rf"{re.escape(name)}:(\d+)(?:-(\d+))?",
                                                                             finding[3]) for line in near))
             if finding[0].startswith(".cg-docs/evidence/") else finding[0] in allowed or at(finding, name, near))]
-        if case.get("words"):
-            words = "|".join(map(re.escape, case["words"]))
+        for idea in case.get("words", []):  # each list is one idea, and the finding holds a word of every one
+            words = "|".join(map(re.escape, idea))
             options[key] = [n for n in options[key] if re.search(
                 rf"\b(?:{words})s?\b", found[n][3].partition("fix:")[0], re.I)]
         if "priority" in case:

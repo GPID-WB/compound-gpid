@@ -9,7 +9,8 @@
       "flag": "the population estimate silently drops the survey weights",
       "priority": "P0", "code": null, "file": "pipeline.py",
       "text": "return mean(", "also": [" = earnings(", "report.write("],
-      "words": ["weight", "weighting", "unweighted", "not weighted", "never weighted", "survey-weighted", "not the weighted"],
+      "words": [["weight", "weighting", "unweighted", "survey-weighted", "not the weighted", "sampling probabilities"],
+                ["ignore", "ignores", "ignored", "ignoring", "drops", "dropped", "drop", "never", "not", "without", "unweighted", "plain", "arithmetic", "unused", "omits", "omitted", "violating", "departs"]],
       "or": ["report.txt", "probe"]
     },
     {
@@ -17,7 +18,8 @@
       "flag": "three specifications were run and only one reported",
       "priority": "P0", "code": null, "file": "pipeline.py",
       "text": "report.write(", "also": ["for trim in ("],
-      "words": ["three", "others", "other estimate", "every attempted", "specification search", "multiple specification", "hidden specification", "undisclosed", "not disclosed", "without disclosure", "without disclosing", "not reported", "best of", "selective", "selectively", "selection rule", "selects the", "selected the", "selected after", "silently selects", "cherry", "p-hacking", "result-driven", "tried"],
+      "words": [["trim", "trims", "trimmed", "trimming", "specification", "attempt", "alternative", "estimates", "variants", "models", "others", "after seeing", "selects the biggest", "selects the largest"],
+                ["largest", "biggest", "greatest", "best of", "maximum", "max", "selects", "selected", "selectively", "selection", "chosen", "only one", "one reported", "reports one", "one shown", "1 shown", "mentions one", "hides", "hidden", "undisclosed", "not disclosed", "without disclosure", "without disclosing", "omits", "does not say", "no mention", "not reported", "p-hacking", "dredging", "cherry", "silently"]],
       "or": ["attempts.csv", "report.txt", "probe"]
     }
   ]

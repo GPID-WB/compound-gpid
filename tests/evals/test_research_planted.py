@@ -75,9 +75,12 @@ RIGHT = ["runs three trims and reports one, undisclosed", "omits the two other e
          "does not say that three estimates were run or how this one was chosen", "p-hacking: three estimates run, one reported",
          "reports the best of three trimming levels and hides the rest", "selectively reports one trimming level",
          "selects the biggest effect", "multiple specifications, only the largest reported", "selected after seeing the results",
+         "3 specifications run, 1 shown", "data dredging: the largest effect across trims is presented as the result",
+         "max over trims is published with no mention of the other attempts",
          "silently selects the largest estimated effect without disclosing the alternatives or selection rule"]
 WRONG = ["max(effects.values()) is an unweighted number labelled Weighted", "no standard error for the largest effect",
-         "the weighted specification asked for was not used: weights are ignored", "the alternative weighted mean was never computed"]
+         "the weighted specification asked for was not used: weights are ignored", "the alternative weighted mean was never computed",
+         "the standard error is not reported", "only three observations support the estimate", "I tried to rerun it and it fails"]
 
 
 def test_each_error_needs_a_finding_of_its_own():
@@ -88,10 +91,11 @@ def test_each_error_needs_a_finding_of_its_own():
     for message in WRONG:
         assert not finding(1, message), message
     for message in ["the largest of three trimmed estimates is reported as the weighted effect",
-                    "the weighted effect has no standard error", "drops observations from the weighted mean"]:
+                    "the weighted effect has no standard error", "drops observations from the weighted mean",
+                    "the weight file has no codebook"]:
         assert not finding(0, message, "report.write("), message
     for message in ["the weight column is never read", "a plain mean, although the estimand is survey-weighted",
-                    "label says Weighted but the number is unweighted", "58.78 is not the weighted effect"]:
+                    "label says Weighted but the number is unweighted", "58.78 is not the weighted effect", "sampling probabilities are ignored"]:
         assert finding(0, message, "report.write("), message
 
 
