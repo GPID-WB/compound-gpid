@@ -55,7 +55,7 @@ What the human expects of each number this work reports that would surprise them
 
 | Dataset | Classification | Source | Version | Owner | Permitted use |
 |---|---|---|---|---|---|
-| <path of a dataset the work reads or produces, or "none"> | <its classification, as recorded: the level on the `data` line of status> | <where it comes from> | <its version or date> | <who owns it> | <what the work may do with it> |
+| <path of a dataset the work reads or produces, or "none"> | <its classification, as recorded: the level on the `data` line of status> | <where it comes from; for a proposal, see plan step 5> | <its version or date> | <who owns it, or not stated> | <what the work may do with it> |
 
 Shape of the data: <for each dataset, the unit of observation, the key and the columns that matter; for each estimate, the unit of observation, the weights and the population it covers; or "no dataset">
 

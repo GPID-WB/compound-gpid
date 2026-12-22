@@ -27,14 +27,14 @@ def prepare_pack(env):
     assert code == 0, out
 
 
-def cg(env, project, *args):
+def cg(env, project, *args, expected=0):
     project_args = ["--project", str(project)] if project else []
     done = subprocess.run(
         [sys.executable, str(agents(env) / "scripts" / "cg.py"), *args, *project_args],
         capture_output=True, text=True,
         env=dict(os.environ, HOME=str(env["home"]), USERPROFILE=str(env["home"])),
     )
-    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.returncode == expected, done.stdout + done.stderr
     return done.stdout
 
 
@@ -56,6 +56,17 @@ def write_report(project, track):
         + "---\n\n# Estimate\n",
         encoding="utf-8",
     )
+
+
+def test_doctor_distinguishes_installed_research_skills_from_version_one(env):
+    prepare_pack(env)
+    assert "named like version 1" not in cg(env, None, "doctor")
+    project = toy_project(env)
+    (project / ".claude/skills/cr-review").mkdir(parents=True)
+    assert "folders named like version 1 skills (cr-review)" in cg(env, project, "doctor")
+    (project / ".claude/skills/cr-skill-research-workflow").mkdir()
+    out = cg(env, project, "doctor", expected=1)
+    assert "(cr-review, cr-skill-research-workflow)" in out
 
 
 def test_research_getting_started_uses_the_pilot_install_and_four_commands():

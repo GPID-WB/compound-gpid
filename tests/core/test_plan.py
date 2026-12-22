@@ -167,6 +167,36 @@ def test_the_data_register_is_held_to_the_recorded_classifications(env):
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
 
 
+def test_only_outputs_from_recorded_lowest_level_inputs_can_be_proposed(env):
+    survey, other = "inst/extdata/survey.csv", "inst/extdata/other.csv"
+    row = f"| {other} | Public | survey | 1 | the team | any |"
+    output = f"| effect.csv | Public | proposed: made only from {survey}, {other} | draft | not stated | study |"
+    path = env["put"]("plan", GOOD.replace("| the team | any |\n", f"| the team | any |\n{row}\n{output}\n", 1))
+    good = path.read_text()
+    options = {"classification-levels": ["Public", "Internal"]}
+    for rules, scheme, change in (
+        ({survey: "Public", other: "Internal"}, options, good.replace(row, row.replace("Public", "Internal"))),
+        ({survey: "Public"}, options, good),
+        ({survey: "Public", other: "Public"}, {}, good),
+        ({survey: "Public", other: "Public", "effect.csv": "Internal"}, options, good),
+        ({survey: "Public", other: "Public"}, options, good.replace(f", {other} | draft", ", unseen.csv | draft")),
+        ({survey: "Public", other: "Public", "inst/extdata": "Public", "inst/extdata/secret.csv": "Internal"}, options,
+         good.replace(survey, "inst/extdata")),
+    ):
+        env["config"](data=rules, **scheme)
+        path.write_text(change)
+        assert env["cg"]("validate", "--strict", PLAN)[0] == 1
+        code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
+        assert code == 1 and "setup --data" in out, out
+    rules = {survey: "PUBLIC", other: "Public"}
+    env["config"](data=rules, **options)
+    path.write_text(good)
+    assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
+    assert json.loads((env["project"] / ".cg-docs/config.json").read_text())["data"] == rules
+
+
 def test_an_unfinished_plan_is_never_overwritten(env):
     """Done when (#226). `new` never writes over a file, and it makes no second plan while one
     is unfinished unless the human said that the new one is other work."""

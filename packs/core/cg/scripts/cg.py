@@ -1171,11 +1171,12 @@ def plan_intents(plan: dict) -> list[str]:
     return list(dict.fromkeys([named] if isinstance(named, str) else named))
 
 
+PROPOSED_DATA_SOURCE = "proposed: made only from "
+
+
 def plan_inputs(project: Path, a: dict):
-    """What a plan rests on that code can check before the human's yes: a decided intent (P1), for
-    each dataset in its register the classification the human had recorded (P12), and their answer
-    to each open question (P2). A level typed into the plan is a description; only a recorded rule
-    is a classification."""
+    """What a plan rests on that code can check before the human's yes: a decided intent (P1),
+    the classifications recorded or proposed under P12, and answers to open questions (P2)."""
     named = plan_intents(a)
     problems = [] if named else ["it names no intent; a plan is built on a decided intent, linked under 'intent'"]
     problems += [f"the intent {target} is not decided as it now reads; the human confirms it first, in a brainstorm"
@@ -1186,7 +1187,15 @@ def plan_inputs(project: Path, a: dict):
     rows = [[cell.strip("`\"'*~<> ") for cell in row] for row in rows_of(a["body"], "## Data register", 6, problems)
             if not unfilled("plan", "| " + " | ".join(row) + " |")]
     rules, listed = rule_paths(project, config), {data_path(project, row[0]) for row in rows}
-    for name, level, *cells in rows:
+    scheme = [level.strip().casefold() for level in config.get("classification-levels", [])]
+    lowest = scheme[0] if scheme and all(scheme) and len(scheme) == len(set(scheme)) and "public" not in scheme[1:] else None
+    inputs = {fold(data_path(project, name)) for name, _, source, *_ in rows
+              if name.lower() != "none" and not source.startswith(PROPOSED_DATA_SOURCE)}
+    all_lowest = bool(lowest and inputs and all(
+        same_level(clearance(project, config, place, "")["level"], lowest) for place in inputs)
+        and all(same_level(level, lowest) for key, level in rules.items()
+                if any(within(fold(key), place) for place in inputs)))
+    for name, level, source, *cells in rows:
         if name.lower() == "none":  # no dataset
             continue
         place = data_path(project, name)
@@ -1194,17 +1203,26 @@ def plan_inputs(project: Path, a: dict):
         # A folder is read with every file in it, as tier reads it (#224, #277): a file at another level needs a row.
         hidden = [f"{key} in it is recorded as {rules[key]}" for key in sorted(rules) if key != place and within(
             fold(key), fold(place)) and key not in listed and not same_level(rules[key], level)]
-        if any(nothing(cell) for cell in [name, level, *cells]):
+        proposed = source.startswith(PROPOSED_DATA_SOURCE)
+        if any(nothing(cell) for cell in [name, level, source, *cells]):
             problems.append(f"the data register leaves a cell of {name or 'a row'} unfilled")
-        elif recorded is None:
+        elif recorded is None and not proposed:
             problems.append(f"no classification is recorded for {name}, which the data register lists; ask the "
                             f"human for its level, and record it with setup --data")
-        elif not same_level(recorded, level):
+        elif recorded is not None and not same_level(recorded, level):
             problems.append(f"the data register gives {name} as {level}, and the recorded classification is "
                             f"{recorded}; write the recorded one, or record the human's with setup --data")
         elif hidden:
             problems.append(f"the data register gives {name} as {level}, and {'; '.join(hidden)}; give it a row "
                             f"of its own")
+        elif proposed:
+            parts = (part.strip("`'\" ") for part in source[len(PROPOSED_DATA_SOURCE):].split(","))
+            sources = {fold(data_path(project, part)) for part in parts if part}
+            if not (all_lowest and same_level(level, lowest) and place and within(place, "")
+                    and sources and sources <= inputs and fold(place) not in sources):
+                problems.append(f"{name} can have a proposed level only when every input is recorded at the scheme's "
+                                f"lowest level and the proposal names its inputs; otherwise ask the human for its "
+                                f"level, and record it with setup --data")
     asked = rows_of(a["body"], "## Open questions", 5, problems)
     problems += [] if asked else ['the Open questions table needs a row: a question, or "none" in each cell']
     return problems + asked_problems([q for q in asked if any(bare(c).strip(".") != "none" for c in q)], "question")
@@ -1605,7 +1623,7 @@ def json_object(text: str) -> dict:
 
 
 def record_at(path: Path) -> dict:
-    """A record under .cg-docs/approvals/, or {} when the file is no record."""
+    """A JSON record, or {} when the file is no record."""
     try:
         return json_object(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):  # a file that is no UTF-8 is no record
@@ -3772,6 +3790,8 @@ def check_copies(project: Path, packs):
     roots = [(label, folder) for label, folder in skill_roots(project) if folder.is_dir()]
     agents_root = home() / ".agents" / "skills"
     claude_root = home() / ".claude" / "skills"
+    installed = record_at(home() / ".cg" / "installed.json").get("skills")
+    owned = set()
     for pack in packs:
         for skill in pack["skills"]:
             places = [(label, folder / skill) for label, folder in roots if (folder / skill).exists()]
@@ -3790,8 +3810,17 @@ def check_copies(project: Path, packs):
                                       f"a host may list it twice, remove that copy"))
             if not extra and places:
                 lines.append(("ok", f"{skill}: {', '.join(label for label, _ in places)}"))
+            entry = installed.get(skill) if isinstance(installed, dict) else None
+            if is_v1_name(skill) and isinstance(entry, dict) and entry.get("pack") == pack["name"]:
+                canonical, mirror = agents_root / skill, claude_root / skill
+                if canonical.is_dir() and not canonical.is_symlink() and tree_digest(canonical) == entry.get("digest"):
+                    owned.add(canonical)
+                    if (mirror.is_symlink() and mirror.resolve() == canonical.resolve()) or (
+                            entry.get("claude") == "copy" and both and not mirror.is_symlink()
+                            and tree_digest(mirror) == entry["digest"]):
+                        owned.add(mirror)
     for label, folder in roots:
-        leftovers = sorted(p.name for p in folder.iterdir() if is_v1_name(p.name))
+        leftovers = sorted(p.name for p in folder.iterdir() if is_v1_name(p.name) and p not in owned)
         if leftovers:
             # A name alone does not prove version 1 made a folder, so this is a warning, and
             # install.py --remove-v1 removes only what version 1 provably owns (#218).

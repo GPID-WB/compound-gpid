@@ -34,7 +34,7 @@ Terms used here are defined in the plugin glossary (`../GLOSSARY.md`): classific
 - Treat a dataset with no known classification as restricted data. Stop and ask the human, who asks the data owner if they do not know.
 - Compare the highest classification in the register with what the current tool is approved for. If the tool is not approved, say so before reading anything, and plan the work so the agent sees no restricted data: it writes and reviews code, and works from the schema, from public data or from a synthetic sample.
 - The human may decide that the agent reads the data all the same. Warn them before they decide: reading a file sends its contents to the company that runs the model, their organization's rules bind them, and the decision is recorded under their name. Record it with `cg.py approve --reads` before the file is opened: their reply word for word, their name, the time, the file and its classification. The decision holds for that coding agent, for the file or folder the human named, and for that classification. Another coding agent, another place or a new classification asks for a new decision.
-- Give every output a classification. An output made from restricted data is restricted until the data owner says otherwise.
+- Give every output a classification. If every input is recorded at the scheme's lowest level, propose that level for outputs made only from them. In the Source cell write `proposed: made only from <inputs>`, with paths separated by commas. Code checks the level and the plan's yes confirms it. Name the proposed outputs at approval because a result can be under embargo. This does not change the project's data rules. An output made from restricted data is restricted until the data owner says otherwise. Use the project owner for outputs unless the human says otherwise. When the files name no owner, write "not stated" and go on.
 - If the work builds a new system that processes personal data, tell the human to ask the privacy office whether an assessment is needed before it is deployed.
 
 ### Work
@@ -69,7 +69,7 @@ The agent does not settle a question of policy, such as whether a tool is approv
 
 Flag when:
 
-- a dataset is used and is not in the register, or has no classification, source or version;
+- a dataset is used and is not in the register, or has no classification, source or version; flag a proposed level that fails the plan rule above;
 - the register holds data above what the current tool is declared approved for, and the plan lets the agent read it with no recorded decision of the human;
 - rows or values from restricted data appear in a commit, an artifact, an evidence entry or a prompt file;
 - personal data is hardcoded, logged or committed, or more of it is used than the stated purpose needs;
@@ -87,7 +87,7 @@ A flag for exposed restricted data, exposed personal data or an exposed credenti
 ## Deterministic checks
 
 - Every dataset path the code reads appears in the data register with a classification.
-- `cg.py approve` refuses a plan whose data register lists a dataset with no recorded classification, or with another one than the recorded one.
+- `cg.py approve` refuses a plan whose data register lists a dataset with no recorded classification, unless it is an output that qualifies for the proposal above. It refuses a level that differs from a recorded one.
 - `cg.py tier` raises the tier when a data file the work reads is not cleared for the current tool and no decision of the human to read it is recorded. A file is cleared when its recorded classification is Public, or is the one the tool is declared approved for or a less restricted one in the organization's scheme. A folder that the work reads is held to every rule recorded below it. Once a decision is recorded, `tier` names it on every run.
 - A search of changed files for data files, credential patterns and row-level content.
 - `cg.py evidence` stores a digest and two counts of what a check printed, and never what it printed.
