@@ -154,19 +154,6 @@ def test_pilot_order_fails_while_a_prerequisite_closes_after_the_start():
     assert po.problems(None, issues, closed, opened)  # no comment starts the pilot
 
 
-def test_pilot_order_needs_the_privacy_offices_answer_dated_before_the_start(tmp_path):
-    po = load("check_pilot_order")
-    reports = tmp_path / ".cg-docs" / "work-reports"
-    reports.mkdir(parents=True)
-    (reports / "a.md").write_text("## Decisions\n\n- Date: 2026-12-01\n", encoding="utf-8")  # not under the heading
-    assert po.privacy_problems("2026-12-16T12:00:00Z", tmp_path)
-    (reports / "b.md").write_text("## Privacy office\n\n- Office: <the office>\n- Date: 2026-12-18\n\n## Changed\n",
-                                  encoding="utf-8")
-    assert po.privacy_problems("2026-12-16T12:00:00Z", tmp_path)  # answered after the start
-    assert po.privacy_problems("2026-12-19T12:00:00Z", tmp_path)  # a date alone does not prove a response
-    assert po.privacy_problems(None, tmp_path / "none") == []  # problems() already names a pilot not started
-
-
 PILOT_TABLE = TABLE.replace("| S6 |", "| S17 | #99 | 2026-12-09 | 2026-12-09 |\n| S28 | #20 | 2026-12-01 | 2026-12-01 |\n| S6 |")
 
 
@@ -456,30 +443,6 @@ def test_first_pilot_start_is_used_even_if_a_later_start_would_pass():
     assert po.problems(first, {10: {"createdAt": first}}, [], [10])
 
 
-def test_pilot_privacy_conditions_require_completed_evidence_before_start(tmp_path, monkeypatch):
-    po = load("check_pilot_order")
-    reports = tmp_path / ".cg-docs" / "work-reports"
-    reports.mkdir(parents=True)
-    report = reports / "r.md"
-    start = "2026-12-20T12:00:00Z"
-    header = "## Privacy office\n\n- Office: Privacy office\n- Date: 2026-12-18\n"
-    report.write_text(header + "- Answer: The pilot may go ahead.\n- Conditions: none\n")
-    assert po.privacy_problems(start, tmp_path) == []
-    report.write_text(header + "- Answer: Do not proceed.\n- Conditions: none\n")
-    assert po.privacy_problems(start, tmp_path)
-    conditional = header + "- Answer: The pilot may go ahead after assessment.\n- Conditions: Finish the assessment\n"
-    report.write_text(conditional)
-    assert po.privacy_problems(start, tmp_path)
-    url = f"https://github.com/{po.REPO}/blob/{'a' * 40}/.cg-docs/work-reports/proof.md#L1"
-    report.write_text(conditional + f"- Conditions met on: 2026-12-19\n- Evidence: {url}\n")
-    monkeypatch.setattr(po, "pinned_text", lambda *_: "## Privacy condition clearance\n"
-                        "- Conditions: Finish the assessment\n- Conditions met on: 2026-12-19\n"
-                        "- Outcome: The assessment cleared the trial.\n")
-    assert po.privacy_problems(start, tmp_path) == []
-    monkeypatch.setattr(po, "pinned_text", lambda *_: "Assessment pending")
-    assert po.privacy_problems(start, tmp_path)
-
-
 def test_pilot_trial_requires_both_passing_result_records():
     po = load("check_pilot_order")
     def result(host, failures=1):
@@ -497,6 +460,14 @@ def test_pilot_trial_requires_both_passing_result_records():
     failed["agents"]["claude"]["checks"][po.gate.OWN] = False
     assert not po.passed_trial(failed, "claude")
     assert not po.passed_trial({"agents": {"claude": {"required_failed": [], "optional_failed": {"of": 0}}}}, "claude")
+
+
+@pytest.mark.parametrize("folder", ["m2-round4", "m2-round11/codex"])
+def test_pilot_trial_reads_a_result_saved_per_run_or_per_assistant(folder, monkeypatch):
+    po = load("check_pilot_order")
+    monkeypatch.setattr(po, "git_file", lambda sha, path: path)
+    path = f".cg-docs/gate-m1/{folder}/results.json"
+    assert po.pinned_text(f"{po.GITHUB}/blob/{'a' * 40}/{path}", po.TRIAL_RESULT) == path
 
 
 def test_acceptance_period_cannot_use_an_old_style_approval_after_d294():
@@ -605,7 +576,6 @@ def test_ready_checks_conditions_before_first_comment_and_start_check_keeps_earl
     monkeypatch.setattr(po, "gh", issue)
     monkeypatch.setattr(po, "comments", lambda n: activity if n == po.PILOT else [])
     monkeypatch.setattr(po, "trial_problems", lambda *_: [])
-    monkeypatch.setattr(po, "privacy_problems", lambda *_: [])
     assert po.main(["--ready"]) == 0
     assert po.main([]) == 1
     assert "no dated comment" in capsys.readouterr().out
@@ -631,11 +601,3 @@ def test_pilot_checks_actual_trial_cases_instead_of_trusting_summary():
     agent["optional_failed"]["names"].append(key)
     agent["optional_failed"].update(count=3, of=40)
     assert not po.passed_trial(result, "codex")
-
-
-def test_privacy_evidence_cannot_confirm_a_failed_condition():
-    po = load("check_pilot_order")
-    response = {"Office": "Privacy", "Answer": "Proceed only after review",
-                "Conditions": "Review", "Conditions met on": "2026-12-10", "Evidence": "example"}
-    po.pinned_text = lambda *_: "- Conditions: Review\n- Conditions met on: 2026-12-10\n- Outcome: Not approved.\n"
-    assert not po.privacy_cleared(response, po.calendar_date("2026-12-09"), po.timestamp("2026-12-12T13:00:00Z"))

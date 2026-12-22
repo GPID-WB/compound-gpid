@@ -10,7 +10,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -34,7 +34,7 @@ D294 = datetime(2026, 12, 15, 21, 50, 51, tzinfo=timezone.utc)  # First recorded
 GITHUB = f"https://github.com/{REPO}"
 ISSUE_COMMENT = rf"{GITHUB}/issues/(\d+)#issuecomment-(\d+)"
 WORK_REPORT = r"\.cg-docs/work-reports/[\w.-]+\.md"
-TRIAL_RESULT = r"\.cg-docs/gate-m1/[\w.-]+/results\.json"
+TRIAL_RESULT = r"\.cg-docs/gate-m1/[\w.-]+(?:/[\w.-]+)?/results\.json"
 TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
@@ -43,13 +43,6 @@ def timestamp(value):
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
         return parsed.astimezone(timezone.utc) if parsed.tzinfo else None
     except (AttributeError, ValueError):
-        return None
-
-
-def calendar_date(value):
-    try:
-        return date.fromisoformat(value)
-    except (TypeError, ValueError):
         return None
 
 
@@ -116,50 +109,6 @@ def problems(start, issues, closed, opened):
 def fields(section):
     rows = re.findall(r"^- ([^:\n]+):[ \t]*([^\n]+)", section, re.M)
     return dict(rows) if len(rows) == len(dict(rows)) else {}
-
-
-def before_date(day, exact, cutoff):
-    local = cutoff.astimezone(ZoneInfo("America/New_York"))
-    if exact:
-        at = timestamp(exact)
-        return bool(at and at < cutoff and day == at.astimezone(local.tzinfo).date())
-    return bool(day and day < local.date())
-
-
-def privacy_problems(start, root):
-    cutoff = start if isinstance(start, datetime) else timestamp(start)
-    if not cutoff:
-        return []
-    sections = [cg.section(path.read_text(encoding="utf-8"), "## Privacy office")
-                for path in (root / ".cg-docs" / "work-reports").glob("*.md")]
-    responses = [fields(section) for section in sections if section]
-    if len(responses) == 1:
-        response = responses[0]
-        answered = calendar_date(response.get("Date"))
-        if before_date(answered, response.get("Answered at"), cutoff) and privacy_cleared(response, answered, cutoff):
-            return []
-    return ["the dated privacy response and any completed conditions must be recorded before the pilot"]
-
-
-def privacy_cleared(response, answered, cutoff):
-    office, answer, conditions = [response.get(key, "").strip() for key in ("Office", "Answer", "Conditions")]
-    if any(not value or value.startswith("<") for value in (office, answer, conditions)):
-        return False
-    if re.search(r"\b(?:do not proceed|cannot proceed|may not|not cleared|not approved|not permitted|pending|denied|rejected)\b", answer, re.I):
-        return False
-    if conditions.lower() == "none":
-        return bool(re.search(r"\b(?:may (?:proceed|go ahead|start)|can (?:proceed|go ahead|start)|"
-                              r"no (?:assessment|conditions?) (?:is |are )?(?:needed|required))\b", answer, re.I)
-                    and not re.search(r"\b(?:if|unless|until|subject to|after)\b", answer, re.I))
-    met = calendar_date(response.get("Conditions met on"))
-    if not met or met < answered or not before_date(met, response.get("Conditions met at"), cutoff):
-        return False
-    report = pinned_text(response.get("Evidence", ""), WORK_REPORT)
-    proof = fields(report)
-    return (proof.get("Conditions") == conditions and proof.get("Conditions met on") == met.isoformat()
-            and proof.get("Conditions met at") == response.get("Conditions met at")
-            and re.search(r"\b(?:cleared|approved|permitted|may proceed)\b", proof.get("Outcome", ""), re.I)
-            and not re.search(r"\b(?:not|never|pending|denied|failed|unless|until)\b", proof["Outcome"], re.I))
 
 
 def pinned_ref(url, pattern):
@@ -433,7 +382,6 @@ def main(argv=None):
                     info = {n: gh("issue", "view", str(n), "--json", "state,stateReason,closedAt,createdAt")
                             for n in dict.fromkeys(closed + opened)}
                     out += problems(cutoff, info, closed, opened)
-                    out += privacy_problems(cutoff, ROOT)
                     out += trial_problems(cutoff, comments(TRIAL))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"check could not verify the evidence: {error}")

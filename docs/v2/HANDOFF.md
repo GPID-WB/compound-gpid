@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261 and #268 are accepted. No task of the plan is ready for the dispatching session until the pilot; #293, outside the release list, may fill the gap (D538). The pilot is still pending. Item 100 says where the work stands.
+**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261 and #268 are accepted. No task of the plan is ready for the dispatching session until the pilot; #293, outside the release list, may fill the gap (D538). The pilot (#243) has every condition met and waits for the maintainer's invitations: the privacy office's answer is no longer a condition (D539). Item 100 says where the work stands.
 
 ## Pending ClickUp updates
 
@@ -367,6 +367,7 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Models (D531).** The maintainer chose Astra or Sol for thinking work and never Terra; Opus 5.5 at high reviewed both rounds. The coordinator's log is `.dispatch/log.tsv` in the clean copy, excluded from git. The reviewers' scratch folders, `/Users/acastanedaa/temp/review-268` and `/Users/acastanedaa/temp/recheck-268`, can be deleted.
     - **Next.** No task of the plan is ready for the dispatching session (D538): #243 is the maintainer's; #246, #252, #253 and #257 wait for the pilot; #254 and #255 wait for the maintainer. #293, outside the release list, may fill the gap, the regular way once assessed.
     - **Waiting on the maintainer.** R1 and D452, as in item 94. ★ for a second look: D528, D529, D530, D532, D533, D536 and D538.
+    - **Later on 22 December.** The maintainer decided that the pilot does not wait for the privacy office (D539). The trial's result is on #238 in the form the pilot check reads (D540), and `check_pilot_order.py --ready` prints `ok`. Next: the maintainer sends `.cg-docs/pilot/invitation.md`. When Opus is chosen, use Opus 5.6.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
