@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261 and #268 are accepted. The pilot's invitations are on hold until `/cr` has carried a whole study, #294 (D541). Next for the dispatching session: #294, once the maintainer agrees to its helper plan, then #252, #253 and #246, which no longer wait for the pilot (D543). Item 100 says where the work stands.
+**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261 and #268 are accepted. The pilot's invitations are on hold until `/cr` has carried a whole study, #294 (D541). #294 is in progress: it also holds the maintainer's minimum list for the research module (D544). After it come #252, #253 and #246, which no longer wait for the pilot (D543). The pilot runs from 11 to 22 January (D545). Item 100 says where the work stands.
 
 ## Pending ClickUp updates
 
@@ -8,9 +8,10 @@
 
 **Compared locally** through `4019711f`, and GitHub activity through 22 December 2026 at 11:48 New York time (the pilot unblocked, D539 and D540).
 
-- **#294** (new, no ClickUp task yet): create it under M4, `to do`, assigned to the maintainer, no dates until they are agreed, linked both ways. Reason: D541.
-- **#243** `1gar0bknzhq`: the description says on hold until #294 closes, and the window needs new dates; status stays `to do`. Reason: D541.
-- **#246, #252, #253**: the descriptions say they no longer wait for the pilot. Reason: D543. Their dates move once the maintainer agrees to a new window.
+- **#294** (new, no ClickUp task yet): create it under M4, `in progress`, assigned to the maintainer, 2026-12-22 to 2027-01-08, linked both ways. Reason: D541, D544.
+- **#243** `1gar0bknzhq`: the description says on hold until #294 closes; dates 2027-01-11 to 2027-01-22; status stays `to do`. Reason: D541, D545.
+- **#246, #252, #253**: the descriptions say they no longer wait for the pilot. Reason: D543. Dates unchanged.
+- **#257, #254, #255**: new dates 2027-02-01, 2027-02-04 and 2027-02-05. Reason: D545.
 - **M4** `1gar0bknzgk` and the project task `868hrz0p4`: the summary says the same.
 
 **Verification record.** 21 December 2026, 23:59, to 22 December, 00:30, New York time (ClickUp account clock), by the dispatching Claude Code session, for #268's acceptance, one of the prompt exceptions to the daily round; it settles the #268 entry of 21 December (its `in progress` step folded into `done`). *Compared first:* the commits `76452045..701210e1` (all on #268) and GitHub issue activity since the 16:53 round (only #268: the Way, two reviews, the acceptance and the close; #293, filed from its re-check; a note on #256); nothing fell outside the entry and the new #293 subtask. *Outside edits:* one listing of the ClickUp list by update time; the newest edits were the 16:54 round's own. *Verified by reading back the fields and the comments:* #268 `1gar0bkp6ze` set `done`, its planned date 2027-01-27 kept, its description linking the Way and acceptance comments (D537); #293 `1gar0bkq0r8` created under M2, `to do`, no dates, with its GitHub link, and #293's body holding the link back (D536); M2 `1gar0bknzgh`, its summary updated (both C27 dogfood issues closed, #293 outside the release list), status `in progress` and window 2026-11-25 to 2027-01-27 kept (a slip in the window's year was corrected by a second update and read back); the project task `868hrz0p4`, its summary updated (#268 off the remaining work, no task ready until the pilot, #293 may fill the gap, D538). The order field holds no value on any of the four. 24 ClickUp calls, no refusal. Comment keys `[host-op:cgpid-round-dec22-<task id>]`.
