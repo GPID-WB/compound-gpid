@@ -4,6 +4,41 @@ Go or no-go before milestone 2. The maintainer is at the keyboard; a build sessi
 
 "Done when" in #223: install of `core` and `lang-r` by the documented route in under five minutes per agent; `/cg` runs setup and a quick task that ends with recorded evidence; `cg.py status` reports the same state in every agent; no skill is listed twice; a written go or no-go.
 
+## Research study (#294)
+
+Preview the [participant guide](../../.cg-docs/pilot/participant-guide.md)
+in Claude Code and Codex, each with base R and Stata. This prints the
+scripted conversation without creating projects or starting agents.
+
+```
+python3 spike/gate/run_research_study.py --only claude,codex --lang r,stata --dest ~/temp/study-projects --out ~/temp/study-results --dry-run
+```
+
+For a live trial, install core, research and the language packs, sign in to
+both agents and remove `--dry-run`. Use fresh folders outside any Compound
+GPID project. The agents run with approval prompts off. The runner looks for
+`Rscript` and adds `/Applications/StataNow/StataMP.app/Contents/MacOS` to
+the search path for `stata-mp`. Each stage allows eight turns.
+
+Each project starts with a made-up survey and a script that counts adults
+by offer and sampling group. The scripted researcher chooses the population
+effect, weighted difference in means, robust standard errors and no trimming.
+To inspect the starting project and print the independently calculated
+weighted, unweighted and true population effects, run this command once.
+
+```
+python3 spike/gate/make_study.py --lang r --dest ~/temp/study-example
+```
+
+Each agent and language pair gets its own `transcript.md` and `results.json`
+under `--out`. Check the stage times and any stop reason there. The trial
+checks the research records, timing of data access and code changes, report
+completion, strict validation and a research verdict. The report and
+`effect.csv` must match the weighted estimate within 0.005 currency units.
+A clean run must reproduce the file's estimate exactly. The
+[planted review](../../evals/planted/README.md#research-review-294) tests
+whether reviewers catch two silent errors in a separate copy.
+
 ## Rerun without a human
 
 After a fix, `run_cli_gate.py` repeats steps B to D, then X, G, H, W, R and M, in Claude Code, Codex and Kilo from the command line, on fresh copies in `~/temp/cg-gate/rerun`, with their approval prompts off:

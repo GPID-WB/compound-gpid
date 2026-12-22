@@ -1,10 +1,31 @@
 # Planted violations
 
-Each folder here holds the planted violations of one verifier (plan, section 4.3: "a verifier that misses its planted violation fails CI"). Task 2.6 (#229) made the first, `determinism/`, task 2.7 (#230) the second, `verification/`, and task 2.8 (#231) `adversary/`, `simplicity/`, `contract/` and `claims/`; #233 made `sign-off/`, for ownership and record. #238 made the last two: `general/`, one project for the three lenses that run on every review (domain-lenses, language and governance), and `lesson/`, for the lesson verifier of the compound stage. ADR 0009 to ADR 0012 give the choices.
+Each folder here holds the planted violations of one or more verifiers (plan, section 4.3: "a verifier that misses its planted violation fails CI"). Task 2.6 (#229) made the first, `determinism/`, task 2.7 (#230) the second, `verification/`, and task 2.8 (#231) `adversary/`, `simplicity/`, `contract/` and `claims/`; #233 made `sign-off/`, for ownership and record. #238 added two folders: `general/`, one project for the three lenses that run on every review (domain-lenses, language and governance), and `lesson/`, for the lesson verifier of the compound stage. ADR 0009 to ADR 0012 give the choices.
 
 The three violations that #238 names are each in a folder: a poverty headcount without its weights in `general/`, and a results table typed in and a bootstrap without a seed in `determinism/`. `tests/evals/test_planted.py` holds by code that each folder is well formed and that each of these three is really there, and a case of its folder's `expected.json`: the unweighted share differs from the weighted one; the typed table holds the right numbers, rounded, but no script writes it, so a run never brings it back; and the bootstrap's result differs from one run to the next.
 
-The two newest folders follow the rules for made-up data (release plan, S23): the line is a whole number, inside the welfare values, with households on each side of it and one exactly at it, which the plan of `general/` and the README of `lesson/` say is not poor; no value of a real method appears; and the tests compute each expected share from the data, never from the pipeline.
+The two folders added in #238 follow the rules for made-up data (release plan, S23): the line is a whole number, inside the welfare values, with households on each side of it and one exactly at it, which the plan of `general/` and the README of `lesson/` say is not poor; no value of a real method appears; and the tests compute each expected share from the data, never from the pipeline.
+
+## Research review (#294)
+
+Preview both reviews in a new folder outside the repository.
+
+```
+python3 evals/planted/run_planted.py --verifier research --only claude,codex --cg packs/core/cg/scripts/cg.py --dest ~/temp/research-review-preview --dry-run
+```
+
+The runner calls the generator named in `research/expected.json` to make the
+training survey from the [study trial](../../spike/gate/README.md#research-study-294).
+It runs the analysis and records the command before printing each review request.
+Only the built copy holds the survey and estimates.
+
+- Measurement integrity must flag the unweighted calculation presented as a population estimate.
+- Research integrity must flag the two undisclosed estimates. The log records three samples and the report gives only the full sample.
+
+Each finding must carry P0, the priority that blocks release.
+`tests/evals/test_research_planted.py` checks both errors from the generated
+survey, log and report. To test the reviewers themselves, use a fresh destination
+and omit `--dry-run`. Omit `--cg` to use an installation with core and research.
 
 ## A folder
 
