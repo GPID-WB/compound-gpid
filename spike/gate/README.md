@@ -22,6 +22,10 @@ the search path for `stata-mp`. Each stage allows eight turns.
 Name the models with `--claude-model`, `--codex-model` and `--codex-effort`.
 Without them each agent uses its own default, which may be a small model.
 
+Add `--until setup` to stop after setup. The usual transcript and results
+show whether the assistant read the research playbook, waited for the survey's
+data rule, and reached ready. This option needs neither R nor Stata.
+
 Each project starts with a made-up survey and a script that counts adults
 by offer and sampling group. The scripted researcher chooses the population
 effect, weighted difference in means, robust standard errors and no trimming.

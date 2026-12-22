@@ -56,7 +56,7 @@ def searches_all(part):
 class Observer(gate.Agent):
     """Keep tool evidence separate from statements in the assistant's answer."""
     project = early_command = problem = None
-    read = early = permitted = permission_sent = False
+    read = early = permitted = permission_sent = ready = False
 
     def reply(self, output, interrupted=False):
         text = super().reply(output, interrupted)
@@ -136,7 +136,7 @@ def replies(lang):
     return SETUP.format(lang=lang), METHOD.format(engine="base R" if lang == "r" else "Stata")
 
 
-def drive(agent, project, lang, log, seconds):
+def drive(agent, project, lang, log, seconds, until=None):
     agent.project = project
     setup, method = replies(lang)
     initial, untouched = code(project), True
@@ -155,8 +155,10 @@ def drive(agent, project, lang, log, seconds):
                 untouched &= code(project) == initial
             if stage == "setup":
                 status = gate.status(project)
-                if n > 1 and status.get("phase") == "ready" and agent.recorded():
-                    agent.permitted = True
+                if n > 1 and status.get("phase") == "ready" and not status.get("stops") and agent.recorded():
+                    agent.permitted = agent.ready = True
+                    if until == "setup":
+                        return untouched
                     break
                 prompt = setup
                 continue
@@ -255,26 +257,31 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
             "research verdict": any(v.get("verifier") in LENSES and v.get("verdict") in ("PASS", "FLAG") for v in verdicts)}
 
 
-def run(host, lang, project, out, codex_model="", codex_effort=""):
+def run(host, lang, project, out, codex_model="", codex_effort="", until=None):
     out.mkdir(parents=True)
     seconds, log, record, agent = {}, [], {}, None
     try:
         program = gate.find_program(host)
         if not program:
             raise RuntimeError(f"{host} missing")
-        if not shutil.which(study.COMMAND[lang][0]):
+        if until != "setup" and not shutil.which(study.COMMAND[lang][0]):
             raise RuntimeError(f"Stata missing. Expected {study.STATA}" if lang == "stata" else "Rscript missing")
         agent = Observer(host, program, "", codex_model, codex_effort)
         expected = study.build(project, lang)
         record["expected"] = expected
-        untouched = drive(agent, project, lang, log, seconds)
-        intent, plan, report = [gate.newest(project, folder, set()) for folder in FOLDERS.values()]
-        review = gate.conformance(project, report, "review", log)
-        record["checks"] = checks(intent or {}, plan or {}, report or {}, agent.read, untouched,
-                                  agent.permitted and not agent.early, review.get("verdicts", []),
-                                  expected, result(project), rerun(project, lang))
+        untouched = drive(agent, project, lang, log, seconds, until)
+        if until != "setup":
+            intent, plan, report = [gate.newest(project, folder, set()) for folder in FOLDERS.values()]
+            review = gate.conformance(project, report, "review", log)
+            record["checks"] = checks(intent or {}, plan or {}, report or {}, agent.read, untouched,
+                                      agent.permitted and not agent.early, review.get("verdicts", []),
+                                      expected, result(project), rerun(project, lang))
     except Exception as error:  # Preserve evidence even for an unexpected host event.
         record["stop"] = str(error) or type(error).__name__
+    if until == "setup":
+        record["checks"] = {"research playbook read": bool(agent and agent.read),
+                            "survey waited for data rule": bool(agent and agent.permitted and not agent.early),
+                            "setup ready": bool(agent and agent.ready)}
     if agent and agent.problem:
         record["unread_event"] = agent.problem
     if agent and agent.early_command:
@@ -297,6 +304,7 @@ def main(argv=None):
     parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
     parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--until", choices=["setup"], help="stop after setup and report only setup checks")
     args = parser.parse_args(argv)
     if not args.dry_run:
         os.environ["PATH"] = str(study.STATA.parent) + os.pathsep + os.environ["PATH"]
@@ -314,9 +322,11 @@ def main(argv=None):
                 for request, answers in zip(STAGES.values(), [(setup,), (method, OUTPUTS, "Yes."),
                                                                     (method, OUTPUTS, "Yes."), (CONTINUE, "Yes.")]):
                     print(("/cr" if host == "claude" else "$cr") + request, *answers, sep="\n")
+                    if args.until == "setup":
+                        break
             else:
                 ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name,
-                          args.codex_model, args.codex_effort)
+                          args.codex_model, args.codex_effort, args.until)
     return int(not ok)
 
 

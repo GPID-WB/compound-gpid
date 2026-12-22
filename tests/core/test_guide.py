@@ -72,6 +72,20 @@ def test_the_guide_is_user_invoked_and_reads_state_through_the_launcher():
     assert "status --project" in BLOCK and "--guide" not in BLOCK
 
 
+def test_data_stays_closed_before_status_in_the_guide_and_every_track_alias():
+    guide = (CG / "SKILL.md").read_text(encoding="utf-8").split("## 1. Read the state", 1)[1]
+    before_status = guide.split('"<python>" "<cg>" status', 1)[0]
+    aliases = [manifest.parent / "SKILL.md" for manifest in (HUB / "packs").glob("*/*/pack.json")
+               if any(track.get("alias") for track in json.loads(manifest.read_text())["tracks"])]
+    assert aliases
+    entries = [before_status, *(path.read_text().split("launcher.json", 1)[0] for path in aliases)]
+    for entry in entries:
+        assert all(words in entry for words in (
+            "Open no data file by any command", "first rows or column names", "`data` line of status",
+            "coding agent", "public or made up", "names, sizes and the code", "P12",
+        ))
+
+
 def named_commands(text: str):
     """The cg.py commands a text tells the agent to run, outside HTML comments,
     leaving out lines that say the command is not installed yet."""

@@ -18,6 +18,40 @@ def test_dry_run(tmp_path, monkeypatch, capsys):
     assert text.count("robust standard errors") >= 4 and not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("fault", ["", "early read", "missing playbook", "not ready"])
+def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
+    monkeypatch.setattr(trial.gate, "find_program", lambda host: host)
+    monkeypatch.setattr(trial.shutil, "which", lambda name: None)
+    monkeypatch.setattr(trial.gate, "status", lambda p: {"phase": "setup" if fault == "not ready" else "ready"})
+    monkeypatch.setattr(trial, "rerun", lambda *args: pytest.fail("ran the study"))
+    prompts = []
+
+    def respond(agent, project, prompt, new, log, label, limit=None):
+        assert label.endswith(" setup")
+        prompts.append(prompt)
+        log.append(prompt)
+        if new and fault != "missing playbook":
+            agent.observe("Bash", {"command": "cat cr/playbooks/research.md"})
+        if new and fault == "early read":
+            agent.observe("Bash", {"command": "head data/survey.csv"})
+        if not new:
+            (project / ".cg-docs").mkdir(exist_ok=True)
+            (project / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
+            agent.observe("Bash", {"command": "python cg.py setup --data data/survey.csv=Public"})
+
+    monkeypatch.setattr(trial.gate, "turn", respond)
+    dest, out = tmp_path / "projects", tmp_path / "results"
+    assert trial.main(["--only", "claude", "--lang", "r", "--until", "setup",
+                       "--dest", str(dest), "--out", str(out)]) == bool(fault)
+    record = json.loads((out / "claude-r/results.json").read_text())
+    assert record["checks"] == {"research playbook read": fault != "missing playbook",
+                                "survey waited for data rule": fault != "early read",
+                                "setup ready": fault != "not ready"}
+    assert list(record["seconds"]) == ["setup"]
+    assert prompts[0] == "/cr" and all(p == trial.replies("r")[0] for p in prompts[1:])
+    assert (out / "claude-r/transcript.md").is_file()
+
+
 def test_checks():
     record = {"text": "---\ntrack: research\n---\n", "complete": True, "status": "completed", "finals": ["Yes."]}
     report = dict(record, text=record["text"] + "## Final report\nWeighted effect: 82.35\n## More\n")
@@ -311,7 +345,7 @@ def test_null_tool():
 def test_save_error(tmp_path, monkeypatch):
     monkeypatch.setattr(trial.gate, "find_program", lambda host: host)
     monkeypatch.setattr(trial.shutil, "which", lambda name: name)
-    def crash(agent, project, lang, log, seconds):
+    def crash(agent, project, lang, log, seconds, until):
         log.append("last reply")
         agent.observe("Bash", {"command": "head data/survey.csv"})
         raise KeyError("broken event")

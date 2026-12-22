@@ -10,7 +10,7 @@ derived-from: "general data governance practice: information classification, dat
 
 # P12 Governed data
 
-Before an agent touches a dataset, its classification, source and permitted use are known. Restricted data and personal data stay inside the tools approved for them. The part AI played in the work is recorded and disclosed.
+Before opening a data file by any command, even for its first rows or column names, check the `data` rule in status and this coding agent's clearance or recorded permission. A README calling the data public or made up gives no permission. File names, sizes and the code that reads data can be inspected. Restricted data and personal data stay inside the tools approved for them. The part AI played in the work is recorded and disclosed.
 
 **Why.** When an agent reads a file, the contents go to the company that runs the model. That is a transfer of data, and for much of what analysts hold it is not allowed. Classification, privacy and disclosure rules bind the human whether or not the tool reminds them, and the human is the one accountable.
 

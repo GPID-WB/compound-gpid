@@ -28,7 +28,7 @@ Read, and write nothing. Look things up instead of asking (P2).
 
 4. **How outputs are made.** Look for the one command that produces the outputs from the inputs, and for the checks the project already has: `_targets.R`, a `Makefile`, a main script or do-file, `tests/`, `DESCRIPTION`, a lockfile. Read them. Do not run them.
 5. **Pack settings.** For each pack on the list that is installed, read its lead skill for the settings it reads and their defaults. Find the value the project's code already shows: for a dialect, which packages the scripts load.
-6. **Data.** Note which data files exist, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like). Their classification is not known yet, so they are restricted data (P12). Do not open, print or summarize them.
+6. **Data.** Note which data files exist, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like). Follow the guide's data rule (P12).
 7. **What is already here.** `AGENTS.md`, `CLAUDE.md`, a block between the markers `cg:start` and `cg:end`, `.cg-docs/`, `GLOSSARY.md`, and version 1 files (`compound-gpid.md`, `compound-gpid.local.md`). Artifacts from version 1 are read as they are. This playbook does not convert, edit or delete anything from version 1.
 
 ## 2. Propose
@@ -43,7 +43,7 @@ Put one proposal to the human, in this order, as one question: one reply accepts
    - the highest level their organization lets this coding agent read;
    - if the human knows them, the names of the organization's classification levels, from public to most restricted.
 
-   A description is not a classification: a file that a README calls synthetic or public still needs the human's answer. When the human does not know an answer yet, that item stays open. While it is open, the file is restricted data.
+   A rule the human cannot give yet stays open. The file stays closed (P12).
 5. **Every file you will write or change**, by path. Take the list from the command in section 4, run with the options you can already fill and with `--dry-run` added: it prints each file it would create or change, and writes nothing. Do not write the list from memory.
 
 State the assumptions you made. Close with one question that asks for the yes and the data rules together, so that one reply settles both, with an example the human can copy, such as `yes; data/=Public; this agent may read Public`. When status already shows every data rule, ask only for the yes. Then end your turn.
