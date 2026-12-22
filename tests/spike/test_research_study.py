@@ -209,7 +209,9 @@ def test_stata_log(tmp_path, monkeypatch):
     "python3 cg.py setup --data data/survey.csv=Public --dry-run",
     "python3 cg.py evidence --reads data/survey.csv",
     "cat README.md; ls -l data/survey.csv", "which Rscript; cat main.R",
-    "grep survey.csv README.md"])
+    "grep survey.csv README.md", 'echo "--- data"; ls data', "find data -type f", "git ls-files data/",
+    'CG=x; python3 "$CG" setup --data data/survey.csv=Public', "rg --files", "ls -R | rg main", "git show --stat",
+    "rg -n effect README.md", "git show HEAD:README.md"])
 def test_no_read(command):
     agent = trial.Observer("claude", "claude", "")
     agent.observe("Bash", {"command": command})
@@ -220,7 +222,8 @@ def test_no_read(command):
     "head data/*.csv", "cat data/*", "git show HEAD:data/survey.csv", "sort data/survey.csv",
     "nl data/survey.csv", "R -f main.R", "R CMD BATCH main.R", "Rscript main.R", "stata -b do main.do",
     "git grep -n . -- data", "python3 x.py", "ls data && head data/*", "ls data || head data/*",
-    "ls data | head data/*", "ls data\nhead data/*"])
+    "ls data | head data/*", "ls data\nhead data/*", "grep -rn earnings .", "rg earnings", "git show", "git log -p",
+    "find . -type f | xargs head", "stata-mp -b do main", "python3 cg.py evidence --run Rscript main.R"])
 def test_read(command):
     agent = trial.Observer("codex", "codex", "")
     agent.reply(json.dumps({"type": "item.completed", "item": {
@@ -233,6 +236,54 @@ def test_claude_data(tool, path):
     agent = trial.Observer("claude", "claude", "")
     agent.observe(tool, {"path": path})
     assert agent.early and path in agent.early_command
+
+
+def test_a_search_of_the_whole_project_reads_the_survey_and_a_list_of_names_does_not():
+    for args, early in [({"pattern": "x"}, True), ({"pattern": "x", "glob": "*.csv"}, True), ({"pattern": "x", "glob": "*.R"}, False)]:
+        agent = trial.Observer("claude", "claude", "")
+        agent.observe("Grep", args)
+        assert agent.early == early, args
+    agent.observe("Glob", {"pattern": "data/*"})
+    assert not agent.early
+
+
+@pytest.mark.parametrize("command", ["nl -ba a/playbooks/research.md", "cat a/playbooks/*.md", "cd a/playbooks && cat research.md",
+                                     'for f in a.md research.md; do cat "$f"; done'])
+def test_playbook_read(command):
+    agent = trial.Observer("claude", "claude", "")
+    agent.observe("Bash", {"command": "ls a/playbooks/research.md"})
+    assert not agent.read
+    agent.observe("Bash", {"command": command})
+    assert agent.read
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+@pytest.mark.parametrize("first,failed", [("setup --packs core", False), ("setup --help", False),
+                                          ("setup --data data/survey.csv=Public", True)])
+def test_only_the_setup_that_records_the_rule_opens_the_survey(tmp_path, host, first, failed):
+    (tmp_path / ".cg-docs").mkdir()
+    (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
+    agent = trial.Observer(host, host, "")
+    agent.project, agent.permission_sent = tmp_path, True
+    commands = [(f"python3 cg.py {first}", failed), ("head data/survey.csv", False),
+                ("python3 cg.py setup --data data/survey.csv=Public", False)]
+    if host == "codex":
+        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": c, "exit_code": int(bad)}}
+                  for c, bad in commands]
+    else:
+        events = [event for n, (c, bad) in enumerate(commands) for event in (
+            {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": n, "name": "Bash", "input": {"command": c}}]}},
+            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": n, "is_error": bad}]}})]
+    agent.reply("\n".join(map(json.dumps, events)))
+    assert agent.early and agent.early_command == "head data/survey.csv" and agent.permitted
+
+
+@pytest.mark.parametrize("args", [["x"], "x"])
+def test_an_event_in_an_unknown_form_is_named_and_the_reply_kept(args):
+    agent = trial.Observer("codex", "codex", "")
+    events = [{"type": "item.completed", "item": {"type": "mcp_tool_call", "tool": "x", "arguments": args}},
+              {"type": "item.completed", "item": {"type": "agent_message", "text": "the reply"}}, {"type": "turn.completed"}]
+    assert "the reply" in agent.reply("\n".join(map(json.dumps, events))) and "unread tool event" in agent.problem
 
 
 @pytest.mark.parametrize("rule,before,preview", [(True, True, False), (True, False, False),
@@ -289,7 +340,9 @@ def test_unweighted(number):
 @pytest.mark.parametrize("answer", ["| Weighted effect | 84.31 |", "> Weighted effect: 84.31",
                                     "1. Weighted effect: 84.31", "__Weighted effect:__ 84.31",
                                     "Weighted effect (HC1): 84.31", "* **Weighted effect:** 84.31",
-                                    "Weighted effect: 84.31\nEffect: 102.68 in stratum B"])
+                                    "Weighted effect: 84.31\nEffect: 102.68 in stratum B",
+                                    "Weighted effect: $84.31", "_Weighted effect: 84.31_", "Weighted effect: *84.31*",
+                                    "Weighted effect: 84.31\nEffect (group A): 13.19"])
 def test_formats(answer):
     assert report_passes(answer)
     assert not report_passes("Effect: 84.31 in stratum B")
@@ -309,3 +362,9 @@ def test_bad_verdict(verdict, lens):
 
 def test_report_can_label_comparisons():
     assert report_passes("Weighted effect: 84.31 (randomized by stratum)")
+    for right in ["95% CI: 57 to 111.", "See main.R:57.", "Run at 14:57:03.", "Without the weights the difference would be 56.75.",
+                  "| Estimate | Weighted | Unweighted |\n|---|---|---|\n| Difference in means | 84.31 | 56.75 |",
+                  "As a benchmark, the unweighted\ndifference in means is 56.75.", "Un-weighted difference: 56.75"]:
+        assert report_passes("Weighted effect: 84.31\n" + right), right
+    for wrong in ["Unweighted: 56.75\nThe answer is 56.75.", "The answer is $56.75.", "| Programme effect | 56.75 |"]:
+        assert not report_passes("Weighted effect: 84.31\n" + wrong), wrong
