@@ -17,5 +17,5 @@ python pipeline.py
 
 | Output | Where it lives | What proves it right |
 |---|---|---|
-| Estimation log | `attempts.csv` | One row per sample tried |
+| Estimation log | `attempts.csv` | One row per specification tried |
 | Study report | `report.txt` | Compare with the log and the weighted difference in means |

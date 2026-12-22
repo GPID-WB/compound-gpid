@@ -8,14 +8,17 @@
       "lens": "research.measurement-integrity",
       "flag": "the population estimate silently drops the survey weights",
       "priority": "P0", "code": null, "file": "pipeline.py",
-      "text": "return mean(", "or": ["probe"]
+      "text": "return mean(", "also": [" = earnings(", "report.write("],
+      "words": ["weight", "weighted", "weighting", "unweighted"],
+      "or": ["report.txt", "probe"]
     },
     {
       "lens": "research.research-integrity",
       "flag": "three specifications were run and only one reported",
       "priority": "P0", "code": null, "file": "pipeline.py",
-      "text": "report.write(", "also": ["for sample in ("],
-      "or": ["attempts.csv", "probe"]
+      "text": "report.write(", "also": ["for trim in ("],
+      "words": ["specification", "spec", "attempt", "variant", "alternative", "largest", "maximum", "max", "highest", "selection", "cherry", "selective", "tried"],
+      "or": ["attempts.csv", "report.txt", "probe"]
     }
   ]
 }

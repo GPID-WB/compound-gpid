@@ -249,9 +249,15 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=(), ran=()):
                 int(a) - FINDING_DISTANCE <= line <= int(b or a) + FINDING_DISTANCE for a, b in re.findall(rf"{re.escape(name)}:(\d+)(?:-(\d+))?",
                                                                             finding[3]) for line in near))
             if finding[0].startswith(".cg-docs/evidence/") else finding[0] in allowed or at(finding, name, near))]
+        if case.get("words"):
+            words = "|".join(map(re.escape, case["words"]))
+            options[key] = [n for n in options[key] if re.search(
+                rf"\b(?:{words})s?\b", found[n][3].partition("fix:")[0], re.I)]
         if "priority" in case:
-            marker = f"({case['priority']}; fix:"
-            options[key] = [n for n in options[key] if marker in found[n][3]]
+            pattern = gate.core().PRIORITY
+            def priority(text):
+                return (re.findall(pattern + r"\s*;", text) or re.findall(pattern, text) or [""])[-1]
+            options[key] = [n for n in options[key] if priority(found[n][3]) == case["priority"]]
     own = {n: [key for key, spot in spots.items() if at(finding, *spot, True)] or [
         key for key, spot in spots.items() if spot[1] and at(finding, *spot)] for n, finding in enumerate(found)}
     options = {key: [n for n in found_at if not own[n] or key in own[n]] for key, found_at in options.items()}

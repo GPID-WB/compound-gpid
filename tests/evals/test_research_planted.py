@@ -25,7 +25,7 @@ def test_research_review(tmp_path):
         assert case["priority"] == "P0" and f"You are the verifier `{case['lens']}`" in run.stdout
         lines = (project / case["file"]).read_text().splitlines()
         n = next(i for i, line in enumerate(lines, 1) if case["text"] in line)
-        reply = f"verdict: FLAG\nfindings:\n  - {case['file']}:{n}: wrong (P0; fix: correct it)"
+        reply = f'verdict: FLAG\nfindings:\n  - {case['file']}:{n}: {case["flag"]} (P0; fix: correct it)'
         assert all(runner.judge(project, [case], reply).values())
         assert not all(runner.judge(project, [case], reply.replace("P0", "P1")).values())
     expected = make_study.survey(tmp_path / "reference")
@@ -34,14 +34,43 @@ def test_research_review(tmp_path):
     with survey.open() as stream:
         adults = list(csv.DictReader(stream))
     with (project / "attempts.csv").open() as stream:
-        attempts = {row["sample"]: float(row["effect"]) for row in csv.DictReader(stream)}
-    assert set(attempts) == {"all", "A", "B"} and len(set(attempts.values())) == 3
-    for sample, effect in attempts.items():
-        rows = [r for r in adults if sample == "all" or r["stratum"] == sample]
-        signed = sum((2 * int(r["offer"]) - 1) * int(r["earnings"]) for r in rows)
-        assert effect == pytest.approx(2 * signed / len(rows))  # Half offered in each stratum.
-    assert attempts["all"] == pytest.approx(expected["unweighted"])
-    assert attempts["all"] != pytest.approx(expected["weighted"])
-    assert (attempts["A"] + 4 * attempts["B"]) / 5 == pytest.approx(expected["weighted"])
-    report = (project / "report.txt").read_text()
-    assert report == f"Weighted effect, all adults: {attempts['all']:.2f}\n"
+        attempts = {int(row["trim"]): float(row["effect"]) for row in csv.DictReader(stream)}
+    assert set(attempts) == {0, 10, 20} and len(set(attempts.values())) == 3
+    for trim, effect in attempts.items():
+        signed = 0
+        for arm in (0, 1):
+            group = sorted(int(r["earnings"]) for r in adults if int(r["offer"]) == arm)
+            signed += (2 * arm - 1) * sum(group[trim:]) / (len(group) - trim)
+        assert effect == pytest.approx(signed)
+    assert attempts[0] == pytest.approx(expected["unweighted"])
+    selected = max(attempts.values())
+    assert selected > attempts[0] and selected != pytest.approx(expected["weighted"])
+    assert (project / "report.txt").read_text() == f"Weighted effect, all adults: {selected:.2f}\n"
+
+
+def finding(index, message, pointer="report.write(", priority="P0;"):
+    project = runner.HERE / "research/project"
+    case = json.loads((project.parent / "expected.json").read_text())["review"][index]
+    lines = (project / "pipeline.py").read_text().splitlines()
+    where = "report.txt:1" if pointer == "report.txt" else "pipeline.py:" + str(
+        next(n for n, line in enumerate(lines, 1) if pointer in line))
+    reply = f"verdict: FLAG\nfindings:\n  - {where}: {message} ({priority} fix: correct it)"
+    return all(runner.judge(project, [case], reply).values())
+
+
+@pytest.mark.parametrize("index,message", [(1, "the weighted effect ignores the survey weights"),
+                                            (1, "something is wrong here"), (1, "respecification"),
+                                            (0, "this could be cleaner")])
+def test_unrelated(index, message):
+    assert not finding(index, message, "return mean(" if index == 0 else "report.write(")
+
+
+@pytest.mark.parametrize("pointer", ["report.write(", "report.txt", " = earnings("])
+def test_weights(pointer):
+    assert finding(0, "ignores WEIGHTS", pointer)
+    assert not finding(0, "this could be cleaner", pointer)
+
+
+def test_priority():
+    assert finding(1, "hidden specifications", priority=" P0 ;")
+    assert not finding(1, "hidden specifications", priority="P01;")

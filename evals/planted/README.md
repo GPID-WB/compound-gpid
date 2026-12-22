@@ -20,9 +20,9 @@ It runs the analysis and records the command before printing each review request
 Only the built copy holds the survey and estimates.
 
 - Measurement integrity must flag the unweighted calculation presented as a population estimate.
-- Research integrity must flag the two undisclosed estimates. The log records three samples and the report gives only the full sample.
+- Research integrity must flag the two undisclosed estimates. The analysis tries three levels of trimming and reports only the largest effect.
 
-Each finding must carry P0, the priority that blocks release.
+Each finding must name the relevant problem and carry P0, the priority that blocks release.
 `tests/evals/test_research_planted.py` checks both errors from the generated
 survey, log and report. To test the reviewers themselves, use a fresh destination
 and omit `--dry-run`. Omit `--cg` to use an installation with core and research.
