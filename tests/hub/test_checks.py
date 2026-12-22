@@ -267,17 +267,17 @@ def test_budgets_fail_on_tests_over_1_5_times_the_code(tmp_path):
     assert code == 1 and "tests/lang-x: 16 lines, over 1.5 times the 10 lines" in out
 
 
-def test_budgets_give_tests_core_alone_its_raise_of_375_lines(tmp_path):
-    """D24, ADR 0015, ADR 0017, #273, #281, #237, #283, #238, #261: tests/core may hold 375 lines over 1.5 times the core
-    tooling (the raise is for core alone)."""
+def test_budgets_give_tests_core_alone_its_raise_of_394_lines(tmp_path):
+    """D24, ADR 0015, ADR 0017, #273, #281, #237, #283, #238, #261, #268: tests/core may hold 394 lines over 1.5 times
+    the core tooling (the raise is for core alone)."""
     pack = make_pack(tmp_path, name="core", skills=("cg",))
     (pack / "cg" / "cg.py").write_text("x = 1\n" * 10)
     (tmp_path / "tests" / "core").mkdir(parents=True)
-    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 390, encoding="utf-8")
+    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 409, encoding="utf-8")
     assert run("check_budgets.py", "--root", tmp_path)[0] == 0
-    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 391, encoding="utf-8")
+    (tmp_path / "tests" / "core" / "test_cg.py").write_text("x = 1\n" * 410, encoding="utf-8")
     code, out = run("check_budgets.py", "--root", tmp_path)
-    assert code == 1 and "tests/core: 391 lines, over 1.5 times the 10 lines they cover and its raise of 375" in out
+    assert code == 1 and "tests/core: 410 lines, over 1.5 times the 10 lines they cover and its raise of 394" in out
 
 
 def test_budgets_fail_on_hub_tooling_over_2546_lines(tmp_path):
@@ -292,14 +292,14 @@ def test_budgets_fail_on_hub_tooling_over_2546_lines(tmp_path):
     assert code == 1 and "hub tooling (tools/, install.py) is 2547 lines, over its budget of 2546" in out
 
 
-def test_budgets_fail_on_core_tooling_over_4026_lines(tmp_path):
-    """ADR 0016: no equal deletion with a raise; the core's 4,000 (ADR 0007) raised to 4,026 for #283 (ADR 0015)."""
+def test_budgets_fail_on_core_tooling_over_4030_lines(tmp_path):
+    """ADR 0016 allows the core limit of 4,000 (ADR 0007) to rise to 4,026 for #283 and 4,030 for #268."""
     pack = make_pack(tmp_path, name="core", skills=("cg",))
-    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4026, encoding="utf-8")
+    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4030, encoding="utf-8")
     assert run("check_budgets.py", "--pack", pack)[0] == 0
-    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4027, encoding="utf-8")
+    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4031, encoding="utf-8")
     code, out = run("check_budgets.py", "--pack", pack)
-    assert code == 1 and "pack core: tooling is 4027 lines, over its budget of 4026" in out
+    assert code == 1 and "pack core: tooling is 4031 lines, over its budget of 4030" in out
 
 
 def test_budgets_fail_on_two_user_invoked_skills_in_core(tmp_path):
