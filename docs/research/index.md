@@ -33,11 +33,13 @@ Type each line in the assistant's chat, waiting for the previous step to finish.
 /cr work
 ```
 
-1. **Set up.** The assistant lists files and suggests settings. Confirm them and state which data it may read under your organization's rules. Data files stay closed until permission is recorded.
+1. **Set up.** The assistant lists files and suggests settings. Confirm them and state which data it may read under your organization's rules. Data files stay closed until permission is recorded. One reply can settle it, such as `Yes. data/ is Public, and you may read Public.` Give your organization's real level.
 2. **Frame the question.** The assistant asks what should be estimated and which choices matter. Check the summary and approve it when it reflects the study.
 3. **Approve the plan.** Read the steps, checks and data register, the list of data files and their rules. Confirm any proposed output classification, the level that governs how a result can be used or shared. Ask for changes before giving a plain yes.
 4. **Review the result.** The assistant runs the approved work and presents the results, checks and limits. Read the report and say whether it answers the question.
 
-The project keeps the setup, agreed question, plan, checks and work report under `.cg-docs/`. Analysis code and results go where the plan says to put them.
+Type `/cr status` to see where the work stands and what waits for your answer.
+
+The project keeps the setup, agreed question, plan, checks and work report under `.cg-docs/`. Analysis code and results go where the plan says to put them. Codex may be unable to save the work to Git. The report then says so, and you can commit it yourself.
 
 The assistant leaves data permissions, scientific judgment and decisions about sharing or publication to the researcher.

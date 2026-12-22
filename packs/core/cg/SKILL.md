@@ -14,7 +14,7 @@ Paths in this file are relative to this skill's folder. The host tells you that 
 
 ## 1. Read the state
 
-Open no data file by any command, not even for its first rows or column names, until the human's rule or decision that lets this coding agent read it is recorded; the `data` line of status shows the rules (P12). A README that calls the data public or made up changes nothing. File names, sizes and the code that reads the data are fine.
+Look at the contents of no data file, by any command, not even its first rows or column names, until the human's rule or decision that lets this coding agent read it is recorded; the `data` line of status shows the rules (P12). A README that calls the data public or made up changes nothing. A log or a notebook that shows rows falls under the rule of those data. File names, sizes and the code that reads the data are fine.
 
 Read status first, every time, whoever started you.
 

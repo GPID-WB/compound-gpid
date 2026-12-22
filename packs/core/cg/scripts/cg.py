@@ -1191,10 +1191,9 @@ def plan_inputs(project: Path, a: dict):
     lowest = scheme[0] if scheme and all(scheme) and len(scheme) == len(set(scheme)) and "public" not in scheme[1:] else None
     inputs = {fold(data_path(project, name)) for name, _, source, *_ in rows
               if name.lower() != "none" and not source.startswith(PROPOSED_DATA_SOURCE)}
-    all_lowest = bool(lowest and inputs and all(
-        same_level(clearance(project, config, place, "")["level"], lowest) for place in inputs)
-        and all(same_level(level, lowest) for key, level in rules.items()
-                if any(within(fold(key), place) for place in inputs)))
+    # A rule above the lowest stops every proposal: its data may be an input the register leaves out (T2, #294).
+    all_lowest = bool(lowest and inputs) and all(same_level(level, lowest) for level in [
+        *rules.values(), *(clearance(project, config, place, "")["level"] for place in inputs)])
     for name, level, source, *cells in rows:
         if name.lower() == "none":  # no dataset
             continue
@@ -1219,9 +1218,9 @@ def plan_inputs(project: Path, a: dict):
             parts = (part.strip("`'\" ") for part in source[len(PROPOSED_DATA_SOURCE):].split(","))
             sources = {fold(data_path(project, part)) for part in parts if part}
             if not (all_lowest and same_level(level, lowest) and place and within(place, "")
-                    and sources and sources <= inputs and fold(place) not in sources):
-                problems.append(f"{name} can have a proposed level only when every input is recorded at the scheme's "
-                                f"lowest level and the proposal names its inputs; otherwise ask the human for its "
+                    and not (project / place).exists() and sources and sources <= inputs and fold(place) not in sources):
+                problems.append(f"{name} can have a proposed level only when it does not exist yet, every data rule is "
+                                f"at the scheme's lowest level and the proposal names its inputs; otherwise ask the human for its "
                                 f"level, and record it with setup --data")
     asked = rows_of(a["body"], "## Open questions", 5, problems)
     problems += [] if asked else ['the Open questions table needs a row: a question, or "none" in each cell']
@@ -2088,9 +2087,9 @@ def base_of(project: Path, report: dict, whole: bool = False, before: str = "") 
 
 def work_state(project: Path, declared, base: str = "HEAD") -> str:
     """One digest of the declared files that differ from the commit the work began on. Evidence holds for this
-    state of them. A .log is left out: Stata writes it anew on each run, with the time of the run (#294)."""
-    held = digests(project, [name for name in changed_files(project, base) or []
-                             if covers(declared, name) and not name.lower().endswith(".log")])
+    state of them. A .log that the outputs map does not name is left out: Stata writes it anew on each run (#294)."""
+    held = digests(project, [name for name in changed_files(project, base) or [] if covers(declared, name)
+                             and (not name.lower().endswith(".log") or name in profile(project)[1])])
     return "sha256:" + hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()
 
 

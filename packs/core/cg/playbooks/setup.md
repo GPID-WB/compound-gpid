@@ -28,7 +28,7 @@ Read, and write nothing. Look things up instead of asking (P2).
 
 4. **How outputs are made.** Look for the one command that produces the outputs from the inputs, and for the checks the project already has: `_targets.R`, a `Makefile`, a main script or do-file, `tests/`, `DESCRIPTION`, a lockfile. Read them. Do not run them.
 5. **Pack settings.** For each pack on the list that is installed, read its lead skill for the settings it reads and their defaults. Find the value the project's code already shows: for a dialect, which packages the scripts load.
-6. **Data.** Note which data files exist, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like). Follow the guide's data rule (P12).
+6. **Data.** Note which data files exist, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like).
 7. **What is already here.** `AGENTS.md`, `CLAUDE.md`, a block between the markers `cg:start` and `cg:end`, `.cg-docs/`, `GLOSSARY.md`, and version 1 files (`compound-gpid.md`, `compound-gpid.local.md`). Artifacts from version 1 are read as they are. This playbook does not convert, edit or delete anything from version 1.
 
 ## 2. Propose

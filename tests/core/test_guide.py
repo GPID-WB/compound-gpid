@@ -81,8 +81,8 @@ def test_data_stays_closed_before_status_in_the_guide_and_every_track_alias():
     entries = [before_status, *(path.read_text().split("launcher.json", 1)[0] for path in aliases)]
     for entry in entries:
         assert all(words in entry for words in (
-            "Open no data file by any command", "first rows or column names", "`data` line of status",
-            "coding agent", "public or made up", "names, sizes and the code", "P12",
+            "Look at the contents of no data file, by any command", "first rows or column names", "`data` line of status",
+            "coding agent", "public or made up", "A log or a notebook", "names, sizes and the code", "P12",
         ))
 
 

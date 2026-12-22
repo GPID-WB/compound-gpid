@@ -189,8 +189,15 @@ def test_only_outputs_from_recorded_lowest_level_inputs_can_be_proposed(env):
         assert env["cg"]("validate", "--strict", PLAN)[0] == 1
         code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
         assert code == 1 and "setup --data" in out, out
-    rules = {survey: "PUBLIC", other: "Public"}
+    rules, effect = {survey: "PUBLIC", other: "Public"}, env["project"] / "effect.csv"
     path.write_text(good)
+    # No proposal while the project holds a rule above the lowest, or for a file or a folder that exists (T1, T2).
+    for more, make in (({"left/out.csv": "Internal"}, lambda: None), ({}, effect.mkdir), ({}, effect.touch)):
+        env["config"](data={**rules, **more}, **options)
+        make()
+        code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
+        assert code == 1 and "effect.csv can have a proposed level only" in out, out
+        effect.rmdir() if effect.is_dir() else effect.unlink(missing_ok=True)
     for scheme in (options, {}):  # with no scheme recorded, Public is the lowest level, as clearance reads it
         env["config"](data=rules, **scheme)
         assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)

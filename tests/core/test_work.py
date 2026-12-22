@@ -212,6 +212,9 @@ def test_a_log_that_every_run_writes_anew_is_no_change_of_the_work(env):
         (project / "effect.csv").write_text(effect)
         states.append(load_cg().work_state(project, ["main.log", "effect.csv"]))
     assert states[0] == states[1] != states[2]
+    (project / ".cg-docs/verification.md").write_text(
+        "---\ntype: x\n---\n## Outputs map\n\n| Output | Where | Proof |\n|---|---|---|\n| the result | `main.log` | C1 |\n")
+    assert load_cg().work_state(project, ["main.log", "effect.csv"]) != states[2]  # a log that is an output counts
 
 
 def test_an_irreversible_action_always_stops_and_goes_on_only_on_the_humans_recorded_yes(env):
