@@ -1917,3 +1917,12 @@ The coordinator's own runs on the fixes (`53dfd6b5..ff0c44c9`, with the records 
 |---|---|---|---|
 | D535 | Z7 is fixed by the coordinator: `plan_intents` names each intent once, in the same line, and one more case holds it in the kickoff test; the `tests/core` limit is raised by that 1 line, to 395, with its line in ADR 0015. No third round | D530: after the last round, a finding that is not a P0 or a P1 on the rule is fixed when small. The reviewer gave the exact line; a helper would cost more than the change. The test line is raised with a record rather than squeezed, by the maintainer's rule to fix the root and never patch | Revert both commits |
 | D536 | ★ Z8 is filed as #293 (label `v2`, milestone M2, a ClickUp subtask under M2), not labelled dogfood, and kept outside the release list that C27 and C75 read | D530: a finding that is not small is filed as its own issue. Its root is wider than #268: each link of the front matter is resolved as a path by some readers and compared as text by others. A review's probe found it, not a use of the tool, and only a hand edit meets it | Label #293 dogfood, which puts it on C27's path |
+
+### 2026-12-22 · #268 accepted
+
+`v2 checks` is green on #268's last commit, `a2fa191e` (run `50976765796`; both macOS jobs rerun after GitHub had no runner for them, as the handoff's "When `v2 checks` is red" says). The coordinator's own full run on `a2fa191e` gives 958 passed, 1 skipped. The acceptance comment on #268 names D294, the fresh review and its re-check, and the run; the release plan holds its row of evidence for C138. Both reviews are posted on the issue.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D537 | #268 is accepted and closed; its ClickUp task is `done` with its planned date kept, 2027-01-27 | The acceptance rule of 15 December (D294): a fresh review and its re-check leave no P0 and no P1 open, every finding fixed or settled as recorded (Z5 as D534 says, Z8 filed as #293), and `v2 checks` is green on the last commit | Reopen #268 |
+| D538 | ★ No task of the plan is ready for the dispatching session after #268: #243 is the maintainer's; #246, #252, #253 and #257 wait for the pilot; #254 and #255 wait for the maintainer. #293, outside the release list, may fill the gap, the regular way once assessed | The plan's order and its dependencies. C27's two required dogfood issues, #261 and #268, are both closed | Take #293 now |
