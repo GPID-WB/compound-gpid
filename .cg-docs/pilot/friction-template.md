@@ -1,6 +1,6 @@
 # Friction note, and how it becomes a `dogfood` issue
 
-One note per problem. A participant fills it and sends it to the maintainer. The maintainer checks it against the rules below and files it.
+One note per problem. A participant sends three lines: what they typed, what it answered, what they expected (section 4 of `participant-guide.md`). The maintainer writes the note from them, checks it against the rules below, shows it to the participant if they ask, and files it.
 
 ## What a note may hold
 

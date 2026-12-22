@@ -1,38 +1,33 @@
 # Invitation to the pilot
 
-Send this as your own message. Fill the blanks in angle brackets. Keep what it says is recorded and what is not: that is what the plan allows (S17 and the data register row `dogfood-issues-and-pilot-records`).
+**Draft. Do not send it yet.** `/cr` has not carried a whole study from the question to the result. The invitation goes out once it has, on made-up data (D541 of the release work report). That trial also gives the time to write in `<time>`.
+
+Fill the blanks in angle brackets and send the text below as your own message. Keep the paragraph on privacy: the plan asks for it (S17). For the developer, use the second version of the request.
 
 ---
 
-**Subject:** Try Compound GPID on your own work (about half a day, over two weeks)
+**Subject:** Would you try our new research assistant?
 
 Dear <name>,
 
-I am testing Compound GPID 2.0 before its release, and I would like you to be one of the first four people to use it: two or three economists and one developer.
+We have built a research module for Compound GPID. It works inside your AI coding assistant (Copilot, Claude Code, Codex or Kilo). You type `/cr` and a research question. It helps you define the question, plan the analysis, run it in Stata, R or Python, and check the result for errors that are easy to miss, such as dropped survey weights.
 
-**What it is.** Compound GPID is a set of instructions for a coding agent, the AI assistant in your editor, such as GitHub Copilot, Claude Code, Codex or Kilo. Its guide, `/cg`, helps you decide what you want, plan it, do it and check it. It keeps a record of each step in your project, so that you can explain the work later.
+Could you try it on one small question from your own work before we release it? It takes about <time>, any day between <start date> and <end date>.
 
-**What I ask you to do.**
+Everything you need is on this page, including how to install it: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md)
 
-1. Install it from one page of instructions: about 30 minutes.
-2. Use it on two small pieces of your own real work, in Stata, R or Python: two to four hours in all, at your own pace, between <start date> and <end date>.
-3. Note each problem you meet on a short form: about five minutes each.
-4. Let me watch one of your sessions by shared screen, and talk with me for 30 minutes at the end. I will also ask you to rank eight possible additions to the tool.
+I would also like to watch you use it for part of that time, and to talk for 30 minutes at the end. Tell me what confused you. That is what helps most.
 
-**What is recorded.**
+I will never ask for your data or your results. I will publish the problems you find on GitHub without your name, and you can read the text first. The records of the work stay in your project. They include your name and email as git has them. My own notes from watching stay with me.
 
-- Your problem notes: the step that failed, the message you saw, and the names of code or record files written from your project folder down, such as `do/main.do`. I file them as public issues on GitHub, without your name. You can see the text before I file it.
-- My notes from watching: how long each stage took, where you got stuck, and how you answered when the guide stopped and waited for you. They name you by a letter, not by your name. They stay with me; only a summary of all four people is made public.
-- Your ranking of the eight additions.
-
-**What is not recorded.** None of your data, values, results or outputs. No path that shows your login or your project folder's name. No count drawn from your data. Nothing about you.
-
-**One thing to know.** The guide writes its records in your project, in a folder called `.cg-docs`. They stay in your project. Each time you approve a step, the record holds your reply, the time, and your name and e-mail address as git knows them.
-
-**What you need.** A coding agent your organization allows you to use, git, and Python 3.9 or later. A project of your own in which your coding agent may read the data under your organization's rules, or in which it does not need to open the data.
-
-You can stop at any time, and nothing has to be finished.
-
-Would you take part? If yes, I will send you a one-page guide for participants.
+Would you like to take part?
 
 <your name>
+
+---
+
+**For the developer**, replace the first two paragraphs with:
+
+> We are about to release Compound GPID 2.0. It works inside your AI coding assistant (Copilot, Claude Code, Codex or Kilo). You type `/cg` and what you want to change in your code. It helps you plan the change, make it, test it and review it.
+>
+> Could you try it on one small bug or missing function in an R or Python package you maintain? It takes about <time>, any day between <start date> and <end date>.

@@ -6,7 +6,7 @@ Fill one sheet per person. Keep the filled sheets with you, outside the reposito
 - Not a developer: <yes / no>
 - Coding agent, model and system: <for example Copilot in VS Code, Windows>
 - Language: <Stata / R / Python>
-- Finished a real task after reading only the one-page start (the launch gate in section 11 of the v2 plan): <yes / no>
+- Finished a real task after reading only `participant-guide.md` (the launch gate in section 11 of the v2 plan): <yes / no>
 
 ## 1. Time per stage
 
@@ -15,8 +15,7 @@ Fill one sheet per person. Keep the filled sheets with you, outside the reposito
 | Stage | Start | End | Minutes | Of which waiting | Note |
 |---|---|---|---|---|---|
 | Install | | | | | |
-| Setup (first `/cg`) | | | | | |
-| Task 1: small change | | | | | |
+| Setup (first `/cr` or `/cg`) | | | | | |
 | Brainstorm | | | | | |
 | Plan | | | | | |
 | Work | | | | | |
@@ -51,4 +50,15 @@ Verdict:
 
 - Which stop was worth its time, and which was not? Why?
 - What would make you use it on your next piece of work?
-- Their three packs, in order (section 5 of `participant-guide.md`): 1. <pack> 2. <pack> 3. <pack>
+- Show them this table and ask: which three would you use most, in order? 1. <pack> 2. <pack> 3. <pack>
+
+| Pack | What it would do |
+|---|---|
+| writing-wb | write World Bank reports and render documents |
+| views | show the project's records as readable web pages, with a dashboard |
+| brain | find past solutions in your records without reading them all |
+| issues sync | tie GitHub issues to the items of a project roadmap |
+| wiki | keep a project wiki |
+| audit | measure how much of the agent's attention the skills take up |
+| release | write commits, pull requests and release notes |
+| maintainer | help other teams write and check their own packs |

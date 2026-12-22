@@ -37,7 +37,7 @@ If a stop is cut, file the change with the command of `friction-template.md`, ti
 
 ## 4. Ranking of the remaining packs
 
-Each person named three packs (section 5 of `participant-guide.md`): the first gets 3 points, the second 2, the third 1. You break ties.
+Each person named three packs (section 4 of `observation-sheet.md`): the first gets 3 points, the second 2, the third 1. You break ties.
 
 | Pack | Issue | A | B | C | Dev | Points | Rank |
 |---|---|---|---|---|---|---|---|
@@ -67,7 +67,7 @@ Pilot closed on <YYYY-MM-DD>. <two or three> economists, <how many> of them not 
 
 **Ranking of the remaining packs.** 1. <pack> (#<n>) 2. <pack> (#<n>) 3. <pack> (#<n>) ... This sets the order of M5 and M6.
 
-**Launch gate of the v2 plan.** <how many> of <how many> people finished a real task after reading only the one-page start.
+**Launch gate of the v2 plan.** <how many> of <how many> people finished a real task after reading only the participant page.
 
 This comment holds no name, and no data, value or path from anyone's project.
 ```

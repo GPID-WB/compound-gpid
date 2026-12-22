@@ -7,9 +7,9 @@ You, the maintainer, run the pilot with the people. These files are ready to use
 | File | For | What it holds |
 |---|---|---|
 | `invitation.md` | the people you invite | what they are asked to do, how long it takes, what is recorded and what is not |
-| `participant-guide.md` | each participant | the install, three small tasks to try, what to note down |
+| `participant-guide.md` | each participant | one page: the install, one small research question to try with `/cr`, what to tell us |
 | `observation-sheet.md` | you | the stops, where people got stuck, the time per stage |
-| `friction-template.md` | participants, then you | one note per problem, and the command that files it as a `dogfood` issue |
+| `friction-template.md` | you | one note per problem, written from what the participant sent, and the command that files it as a `dogfood` issue |
 | `closing-sheet.md` | you | the ranking of the packs, the decision on the stops, how #243 is closed |
 
 ## Done when (from #243)
@@ -23,9 +23,9 @@ A "gate" here is a hard stop: a point where the guide ends its turn and waits fo
 
 ## Preconditions as of 22 December 2026
 
-Every condition is met. The earlier issues are closed, the trial passed on both assistants (#238), and the maintainer decided that the privacy office need not be asked (D539 of the release work report). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
+**The invitations are on hold.** One condition is open: [#294](https://github.com/GPID-WB/compound-gpid/issues/294), a whole study taken through `/cr` on both assistants (D541 of the release work report). The other conditions are met: the earlier issues are closed, the trial of the guide passed on both assistants (#238), and the maintainer decided that the privacy office need not be asked (D539). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
 
-The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. Verify the underlying evidence directly too. Keep the original start time as evidence.
+The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. It does not look at #294 yet, so its `ok` alone does not lift the hold. Verify the underlying evidence directly too. Keep the original start time as evidence.
 
 ## Your checklist
 
@@ -37,10 +37,10 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
 2. **Wait for the prerequisites.** This prints each one still open, and nothing once all are closed:
 
    ```bash
-   for n in 230 232 233 234 236 237 239 259 260 262 263 264 267; do gh issue view $n --repo GPID-WB/compound-gpid --json number,state --jq 'select(.state != "CLOSED") | "#\(.number) is open"'; done
+   for n in 230 232 233 234 236 237 239 259 260 262 263 264 267 294; do gh issue view $n --repo GPID-WB/compound-gpid --json number,state --jq 'select(.state != "CLOSED") | "#\(.number) is open"'; done
    ```
 
-3. **Invite the people.** Send `invitation.md` as your own message to two or three economists, at least one of them not a developer and working in Stata or R, and to one developer. When they say yes, send them `participant-guide.md`.
+3. **Invite the people.** Send `invitation.md` as your own message to two or three economists, at least one of them not a developer and working in Stata or R, and to one developer. It links to `participant-guide.md`, the only page they need.
 4. **Start the pilot.** Have the coordinator confirm readiness again. Only then post the comment and run the check. The check must print `ok`:
 
    ```bash
@@ -53,7 +53,7 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
 **During the pilot**
 
 5. Watch at least one session of each person, by shared screen, and fill one `observation-sheet.md` per person.
-6. People send you their notes on `friction-template.md`. Check each against the rules there, file it with the command there, and send the issue's number to the dispatching session.
+6. People send you three lines per problem. Write each as a note on `friction-template.md`, check it against the rules there, file it with the command there, and send the issue's number to the dispatching session.
 
 **After the pilot**
 
