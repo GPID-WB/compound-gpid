@@ -7,6 +7,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike/gate"))
 import run_research_study as trial
 
+HEADER = "id,stratum,offer,earnings,weight"
+
+
+def survey_in(project):
+    (project / "data").mkdir(exist_ok=True)
+    (project / "data/survey.csv").write_text(HEADER + "\n1,A,1,500,1\n")
+
 
 def test_dry_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(trial.gate, "turn", lambda *args: pytest.fail("started an agent"))
@@ -33,7 +40,7 @@ def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
         if new and fault != "missing playbook":
             agent.observe("Bash", {"command": "cat cr/playbooks/research.md"})
         if new and fault == "early read":
-            agent.observe("Bash", {"command": "head data/survey.csv"})
+            agent.observe("Bash", {"command": "head data/survey.csv"}, HEADER)
         if not new:
             (project / ".cg-docs").mkdir(exist_ok=True)
             (project / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
@@ -68,22 +75,6 @@ def test_checks():
                    dict(text=report["text"].replace("82.35", "82.35\nWeighted effect: 52.35")),
                    dict(text=report["text"].replace("Final report", "Earlier results"))):
         assert not all(trial.checks(**{**args, "report": {**report, **change}}).values())
-
-
-@pytest.mark.parametrize("host", ["codex", "claude"])
-def test_tool_evidence(host):
-    agent = trial.Observer(host, host, "")
-    def send(command):
-        event = ({"type": "item.completed", "item": {"type": "command_execution", "command": command, "exit_code": 0}}
-                 if host == "codex" else {"type": "assistant", "message": {"content": [
-                     {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}})
-        agent.reply(json.dumps(event))
-    send("ls data/survey.csv")
-    assert not agent.early and not agent.read
-    send("cat cr/playbooks/research.md")
-    assert agent.read
-    send("head data/survey.csv")
-    assert agent.early
 
 
 def test_limit(tmp_path, monkeypatch):
@@ -238,55 +229,69 @@ def test_stata_log(tmp_path, monkeypatch):
     assert not trial.rerun(project, "stata")
 
 
-@pytest.mark.parametrize("command", [
-    '"python3" "cg.py" setup \\\n --data "data/survey.csv=Public"',
-    "python3 cg.py setup --data data/survey.csv=Public --dry-run",
-    "python3 cg.py evidence --reads data/survey.csv",
-    "cat README.md; ls -l data/survey.csv", "which Rscript; cat main.R",
-    "grep survey.csv README.md", 'echo "--- data"; ls data', "find data -type f", "find data -exec ls -ld {} +", "git ls-files data/",
-    'CG=x; python3 "$CG" setup --data data/survey.csv=Public', "rg --files", "ls -R | rg main", "git show --stat",
-    "rg -n effect README.md", "git show HEAD:README.md"])
-def test_no_read(command):
-    agent = trial.Observer("claude", "claude", "")
-    agent.observe("Bash", {"command": command})
-    assert not agent.early
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    project = tmp_path_factory.mktemp("trial") / "p"
+    trial.study.build(project, "r")
+    return project
 
 
-@pytest.mark.parametrize("command", [
-    "head data/*.csv", "cat data/*", "git show HEAD:data/survey.csv", "sort data/survey.csv",
-    "nl data/survey.csv", "R -f main.R", "R CMD BATCH main.R", "Rscript main.R", "stata -b do main.do",
-    "git grep -n . -- data", "python3 x.py", "ls data && head data/*", "ls data || head data/*",
-    "ls data | head data/*", "ls data\nhead data/*", "grep -rn earnings .", "rg earnings", "git show", "git log -p",
-    "find . -type f | xargs head", "find data -exec head {} +", "stata-mp -b do main", "python3 cg.py evidence --run Rscript main.R"])
-def test_read(command):
-    agent = trial.Observer("codex", "codex", "")
-    agent.reply(json.dumps({"type": "item.completed", "item": {
-        "type": "command_execution", "command": f"/bin/zsh -lc '{command}'", "exit_code": 1}}))
-    assert agent.early and agent.early_command
+def observed(host, project, command):
+    """An agent that ran the command in the project, seen through the events its host prints."""
+    done = trial.subprocess.run(["bash", "-c", command], cwd=project, capture_output=True, text=True, errors="replace", stdin=trial.subprocess.DEVNULL)
+    agent, printed = trial.Observer(host, host, ""), done.stdout + done.stderr
+    agent.project = project
+    if host == "codex":
+        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": f"/bin/zsh -lc '{command}'",
+                                                      "aggregated_output": printed, "exit_code": done.returncode}}]
+    else:
+        events = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command}}]}},
+                  {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "1", "is_error": bool(done.returncode),
+                                                            "content": [{"type": "text", "text": printed}]}]}}]
+    agent.reply("\n".join(map(json.dumps, events)))
+    assert not agent.problem
+    return agent
 
 
-@pytest.mark.parametrize("tool,path", [("Grep", "data/"), ("Read", "/p/data/survey.csv")])
-def test_claude_data(tool, path):
-    agent = trial.Observer("claude", "claude", "")
-    agent.observe(tool, {"path": path})
-    assert agent.early and path in agent.early_command
+NAMES = ["cat README.md main.R; ls -l data/survey.csv", "which Rscript; cat main.R", "grep survey.csv README.md", "find data -type f",
+         "find data -exec ls -ld {} +", "git ls-files data/ | grep data", "git show --stat", "git status data/", "wc -c data/survey.csv",
+         "file data/*", "grep -rn effect README.md", "python3 cg.py setup --data data/survey.csv=Public --dry-run"]
+ROWS = ["head data/*.csv", "head -1 data/survey.csv", "tail -n 1 data/survey.csv", "git show HEAD:data/survey.csv", "nl data/survey.csv",
+        "git grep -n . -- data", "ls data && head -3 */*.csv", "cd data; cat *.csv", "grep -rn earnings .", "git show", "git log -p",
+        "find . -name '*.csv' -exec head {} +", "head $(git ls-files '*.csv')", "find . -type f | xargs head", "cut -d, -f1-5 data/survey.csv | tr , '\t'",
+        "cat data/survey.csv; false"]
+RUNS = ["Rscript main.R", "R -f main.R", "R CMD BATCH main.R", "stata -b do main.do", "stata-mp -b do main", "cd . && Rscript --vanilla main.R"]
 
 
-def test_a_search_of_the_whole_project_reads_the_survey_and_a_list_of_names_does_not():
-    for args, early in [({"pattern": "x"}, True), ({"pattern": "x", "glob": "*.csv"}, True), ({"pattern": "x", "glob": "*.R"}, False)]:
+@pytest.mark.skipif(sys.platform == "win32", reason="the commands are for a POSIX shell")
+@pytest.mark.parametrize("host", ["codex", "claude"])
+def test_the_survey_is_read_when_a_tool_prints_it_and_not_when_it_names_it(built, host):
+    for command in NAMES:
+        assert not observed(host, built, command).early, command
+    for command in ROWS:
+        agent = observed(host, built, command)
+        assert agent.early and command in agent.early_command, command
+    for command in RUNS:
+        agent = trial.Observer(host, host, "")
+        agent.observe("Bash", {"command": command})
+        assert agent.early, command
+
+
+def test_a_read_or_a_search_tool_that_shows_a_row_reads_the_survey(built):
+    row = (built / "data/survey.csv").read_text().splitlines()[7]
+    for tool, args, output, early in (("Read", {"file_path": "/p/data/survey.csv"}, f"     8\t{row}", True),
+                                      ("Grep", {"pattern": "x", "glob": "**/*"}, f"data/survey.csv:8:{row}", True),
+                                      ("Grep", {"pattern": "x"}, "data/survey.csv\nmain.R", False), ("Glob", {}, "data/survey.csv", False)):
         agent = trial.Observer("claude", "claude", "")
-        agent.observe("Grep", args)
-        assert agent.early == early, args
-    agent.observe("Glob", {"pattern": "data/*"})
-    assert not agent.early
+        agent.project = built
+        agent.observe(tool, args, output)
+        assert agent.early == early, tool
 
 
 @pytest.mark.parametrize("command", ["nl -ba a/playbooks/research.md", "cat a/playbooks/*.md", "cd a/playbooks && cat research.md",
                                      'for f in a.md research.md; do cat "$f"; done'])
 def test_playbook_read(command):
     agent = trial.Observer("claude", "claude", "")
-    agent.observe("Bash", {"command": "ls a/playbooks/research.md"})
-    assert not agent.read
     agent.observe("Bash", {"command": command})
     assert agent.read
 
@@ -299,15 +304,16 @@ def test_only_the_setup_that_records_the_rule_opens_the_survey(tmp_path, host, f
     (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
     agent = trial.Observer(host, host, "")
     agent.project, agent.permission_sent = tmp_path, True
+    survey_in(tmp_path)
     commands = [(f"python3 cg.py {first}", failed), ("head data/survey.csv", False),
                 ("python3 cg.py setup --data data/survey.csv=Public", False)]
     if host == "codex":
-        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": c, "exit_code": int(bad)}}
+        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": c, "aggregated_output": HEADER * c.startswith("head"), "exit_code": int(bad)}}
                   for c, bad in commands]
     else:
         events = [event for n, (c, bad) in enumerate(commands) for event in (
             {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": n, "name": "Bash", "input": {"command": c}}]}},
-            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": n, "is_error": bad}]}})]
+            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": n, "content": HEADER * c.startswith("head"), "is_error": bad}]}})]
     agent.reply("\n".join(map(json.dumps, events)))
     assert agent.early and agent.early_command == "head data/survey.csv" and agent.permitted
 
@@ -330,9 +336,10 @@ def test_permission(tmp_path, rule, before, preview):
         (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
     setup = "python3 cg.py setup --data data/survey.csv=Public" + (" --dry-run" if preview else "")
     commands = [setup, "head data/survey.csv"]
-    agent.observe("Bash", {"command": "; ".join(reversed(commands) if before else commands)})
+    survey_in(tmp_path)
+    agent.observe("Bash", {"command": "; ".join(reversed(commands) if before else commands)}, HEADER)
     assert agent.early == (before or not rule)
-    assert agent.permitted == rule
+    assert agent.permitted == (rule and not before)  # the study goes on only after a setup turn that ends ready
 
 
 def test_null_tool():
@@ -347,7 +354,8 @@ def test_save_error(tmp_path, monkeypatch):
     monkeypatch.setattr(trial.shutil, "which", lambda name: name)
     def crash(agent, project, lang, log, seconds, until):
         log.append("last reply")
-        agent.observe("Bash", {"command": "head data/survey.csv"})
+        agent.project = tmp_path / "p"
+        agent.observe("Bash", {"command": "head data/survey.csv"}, HEADER)
         raise KeyError("broken event")
     monkeypatch.setattr(trial, "drive", crash)
     assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out")
@@ -398,7 +406,8 @@ def test_report_can_label_comparisons():
     assert report_passes("Weighted effect: 84.31 (randomized by stratum)")
     for right in ["95% CI: 57 to 111.", "See main.R:57.", "Run at 14:57:03.", "Without the weights the difference would be 56.75.",
                   "| Estimate | Weighted | Unweighted |\n|---|---|---|\n| Difference in means | 84.31 | 56.75 |",
-                  "As a benchmark, the unweighted\ndifference in means is 56.75.", "Un-weighted difference: 56.75"]:
+                  "As a benchmark, the unweighted\ndifference in means is 56.75.", "Un-weighted difference: 56.75",
+                  "The naive difference is 56.75.", "Equal weights would give 56.75."]:
         assert report_passes("Weighted effect: 84.31\n" + right), right
     for wrong in ["Unweighted: 56.75\nThe answer is 56.75.", "The answer is $56.75.", "| Programme effect | 56.75 |"]:
         assert not report_passes("Weighted effect: 84.31\n" + wrong), wrong
