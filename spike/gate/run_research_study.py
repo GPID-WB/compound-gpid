@@ -106,25 +106,6 @@ def replies(lang):
     return SETUP.format(lang=lang), METHOD.format(engine="base R" if lang == "r" else "Stata")
 
 
-def require_choices(text):
-    """Check the choices before sending an approval. Ignore rejected alternatives."""
-    text = "\n".join(line for line in text.lower().replace("*", "").replace("`", "").splitlines()
-                     if not re.search(r"set aside|rejected alternative", line))
-    choices = {
-        "weighted difference in means": (
-            r"\bweighted (?:difference (?:in|of) means|means? [^.\n]*minus)|difference (?:in|of) weighted means",
-            r"\bunweighted (?:difference|mean|estimate)(?![: ]+[-+]?\d)|\b(?:ignore|no) (?:the |survey )*weights"
-            r"|not (?:use )?(?:the )?(?:survey-)?weighted"),
-        "HC1": (r"\bhc1\b", r"\bhc[02345]\b|\b(?:not|without|no) (?:use )?hc1\b|hc1 is not used|classical standard error"),
-        "no trimming": (
-            r"\b(?:no|without|never|do not) trim(?:ming)?\b|trimming[ |:]+none|out of scope\s+(?:- [^\n]*\n)*- trimming",
-            r"\btrim(?:ming)?[ |:]+(?:the |top |bottom )*(?:\d|yes|both|outliers)|\b(?:use|apply) (?:a )?trim(?:ming|med)"),
-    }
-    missing = [name for name, (yes, no) in choices.items() if not re.search(yes, text) or re.search(no, text)]
-    if missing:
-        raise RuntimeError("draft missing or contradicting " + ", ".join(missing))
-
-
 def drive(agent, project, lang, log, seconds):
     agent.project = project
     setup, method = replies(lang)
@@ -158,10 +139,7 @@ def drive(agent, project, lang, log, seconds):
                     if prompt != gate.YES_REPORT:
                         raise RuntimeError("work recorded a final reply before it was sent")
                     break
-                prompt = CONTINUE
-                if state and gate.final_waits(project, state):
-                    require_choices(state["text"])
-                    prompt = gate.YES_REPORT
+                prompt = gate.YES_REPORT if state and gate.final_waits(project, state) else CONTINUE
             else:
                 done = "approved" if stage == "plan" else "decided"
                 if state and state["status"] == done:
@@ -170,7 +148,6 @@ def drive(agent, project, lang, log, seconds):
                     break
                 ready = state and state["status"] == "draft" and state["complete"]
                 if ready and (answered or stage == "plan") and prompt != gate.YES_PLAN:
-                    require_choices(state["text"])
                     prompt = gate.YES_PLAN
                 else:
                     now = (prompt, state and state["text"])
@@ -192,6 +169,7 @@ def result(project):
 
 
 def matches(output, expected):
+    """The effect and the HC1 error to 0.005: near enough that dropped weights, trimming, HC0, HC2 or HC3 fail."""
     return output is not None and all(math.isclose(value, expected[key], abs_tol=0.005)
                                       for value, key in zip(output, ("weighted", "se")))
 

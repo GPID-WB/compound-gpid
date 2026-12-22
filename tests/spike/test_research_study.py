@@ -59,7 +59,7 @@ def test_limit(tmp_path, monkeypatch):
         trial.drive(trial.Observer("claude", "claude", ""), tmp_path, "r", [], {})
 
 
-@pytest.mark.parametrize("fault", ["", "brainstorm", "plan", "work", "duplicate", "limits"])
+@pytest.mark.parametrize("fault", ["", "duplicate", "limits"])
 def test_scripted_study(tmp_path, monkeypatch, fault):
     (tmp_path / ".cg-docs").mkdir()
     (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
@@ -75,9 +75,7 @@ def test_scripted_study(tmp_path, monkeypatch, fault):
             assert limit == trial.gate.WORK_LIMIT
         if stage == "setup":
             return
-        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[], text=trial.METHOD))
-        if fault == stage:
-            state["text"] = "unweighted, trim 1%, HC2"
+        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[], text=""))
         if fault == "duplicate" and stage == "plan":
             folder = project / ".cg-docs/plans"
             folder.mkdir(exist_ok=True)
@@ -88,10 +86,10 @@ def test_scripted_study(tmp_path, monkeypatch, fault):
                          replies=[prompt], finals=[prompt] if stage == "work" else [])
     monkeypatch.setattr(trial.gate, "turn", respond)
     agent = trial.Observer("codex", "codex", "")
-    if fault in ("brainstorm", "plan", "work", "duplicate"):
-        with pytest.raises(RuntimeError, match="multiple.*plans" if fault == "duplicate" else "HC1"):
+    if fault == "duplicate":
+        with pytest.raises(RuntimeError, match="multiple.*plans"):
             trial.drive(agent, tmp_path, "r", [], seconds)
-        assert prompts.count("Yes.") == {"brainstorm": 0, "plan": 1, "work": 2, "duplicate": 1}[fault]
+        assert prompts.count("Yes.") == 1
         return
     assert trial.drive(agent, tmp_path, "r", [], seconds)
     assert list(seconds) == list(trial.STAGES)
@@ -166,6 +164,31 @@ def test_wrong_error(tmp_path, se):
     (project / "main.R").write_text(trial.study.SCRIPT["r"] + R.replace(", se=sqrt(v[2,2])", se))
     trial.subprocess.run(trial.study.COMMAND["r"], cwd=project, check=True)
     assert not trial.matches(trial.result(project), expected)
+    assert not trial.rerun(project, "r")
+
+
+HC0 = ("* nrow(x)/df.residual(fit)", "")
+OTHER = {
+    "HC0": [HC0],
+    "HC2": [HC0, ("residuals(fit))", "residuals(fit) / sqrt(1 - hatvalues(fit)))")],
+    "HC3": [HC0, ("residuals(fit))", "residuals(fit) / (1 - hatvalues(fit)))")],
+    "unweighted": [("fit <-", "survey$weight <- 1\nfit <-")],
+    "trimmed": [("fit <-", "survey <- survey[survey$earnings < quantile(survey$earnings, .99), ]\nfit <-")]}
+
+
+@pytest.mark.parametrize("method", OTHER)
+def test_another_method_misses_the_numbers(tmp_path, method):
+    """The numbers show which method ran, so no check reads the wording of a draft."""
+    if not trial.shutil.which("Rscript"):
+        pytest.skip("no R")
+    project, script = tmp_path / "p", R
+    expected = trial.study.build(project, "r")
+    for old, new in OTHER[method]:
+        assert script.count(old) == 1
+        script = script.replace(old, new)
+    (project / "main.R").write_text(trial.study.SCRIPT["r"] + script)
+    trial.subprocess.run(trial.study.COMMAND["r"], cwd=project, check=True)
+    assert trial.result(project) and not trial.matches(trial.result(project), expected)
     assert not trial.rerun(project, "r")
 
 
@@ -248,21 +271,6 @@ def test_save_error(tmp_path, monkeypatch):
     assert "last reply" in (tmp_path / "out/transcript.md").read_text()
 
 
-@pytest.mark.parametrize("draft", [
-    "Weighted mean among the offered minus the weighted mean among controls. HC1.\n### Out of scope\n- Other outcomes\n- Trimming, controls",
-    "| Estimator | Survey-weighted difference in means |\n| Standard errors | Robust HC1 |\n| Trimming | None |",
-    "Weighted difference in means, HC1, no trimming.\n| Unweighted difference in means | Set aside |"])
-def test_choices(draft):
-    trial.require_choices(draft)
-
-
-@pytest.mark.parametrize("bad", ["Use HC2", "Trim the top 1%", "Use the unweighted difference instead",
-                                 "Do not use HC1", "Ignore the weights", "Trimming: yes"])
-def test_contradictions(bad):
-    with pytest.raises(RuntimeError):
-        trial.require_choices(trial.METHOD + "\n" + bad)
-
-
 def report_passes(final, track="research", verdict="PASS", lens="research.research-integrity"):
     state = dict(text=f"---\ntrack: {track}\n---\n", complete=True, status="completed", finals=["Yes."])
     report = dict(state, text=state["text"] + "## Final report\n" + final)
@@ -300,12 +308,4 @@ def test_bad_verdict(verdict, lens):
 
 
 def test_report_can_label_comparisons():
-    trial.require_choices(trial.METHOD + "\nUnweighted estimate: 56.75 (comparison only)")
     assert report_passes("Weighted effect: 84.31 (randomized by stratum)")
-
-
-@pytest.mark.parametrize("bad", ["Do not use the weighted difference in means", "Use no weights",
-                                 "Use a trimmed sample", "HC1 is not used"])
-def test_reversed_choice(bad):
-    with pytest.raises(RuntimeError):
-        trial.require_choices(trial.METHOD + "\n" + bad)

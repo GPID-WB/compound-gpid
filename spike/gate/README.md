@@ -37,7 +37,8 @@ Each agent and language pair gets its own `transcript.md` and `results.json`
 under `--out`. Check the stage times and any stop reason there. The trial
 checks the research records, timing of data access and code changes, report
 completion, strict validation and a PASS or FLAG from measurement integrity
-or research integrity. The trial checks the choices before each approval.
+or research integrity. The numbers show the method: trimming, dropped
+weights, HC0, HC2 and HC3 all miss them.
 Plan and work turns each have an hour. The trial uses the recorded data
 rule and saves the first suspected early read as `early_command` for review.
 The report must give the weighted estimate and label any unweighted value.
