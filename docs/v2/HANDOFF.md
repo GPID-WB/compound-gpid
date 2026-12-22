@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261 and #268 are accepted. No task of the plan is ready for the dispatching session until the pilot; #293, outside the release list, may fill the gap (D538). The pilot (#243) has every condition met and waits for the maintainer's invitations: the privacy office's answer is no longer a condition (D539). Item 100 says where the work stands.
+**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261 and #268 are accepted. The pilot's invitations are on hold until `/cr` has carried a whole study, #294 (D541). Next for the dispatching session: #294, once the maintainer agrees to its helper plan, then #252, #253 and #246, which no longer wait for the pilot (D543). Item 100 says where the work stands.
 
 ## Pending ClickUp updates
 
@@ -8,7 +8,10 @@
 
 **Compared locally** through `4019711f`, and GitHub activity through 22 December 2026 at 11:48 New York time (the pilot unblocked, D539 and D540).
 
-None pending.
+- **#294** (new, no ClickUp task yet): create it under M4, `to do`, assigned to the maintainer, no dates until they are agreed, linked both ways. Reason: D541.
+- **#243** `1gar0bknzhq`: the description says on hold until #294 closes, and the window needs new dates; status stays `to do`. Reason: D541.
+- **#246, #252, #253**: the descriptions say they no longer wait for the pilot. Reason: D543. Their dates move once the maintainer agrees to a new window.
+- **M4** `1gar0bknzgk` and the project task `868hrz0p4`: the summary says the same.
 
 **Verification record.** 21 December 2026, 23:59, to 22 December, 00:30, New York time (ClickUp account clock), by the dispatching Claude Code session, for #268's acceptance, one of the prompt exceptions to the daily round; it settles the #268 entry of 21 December (its `in progress` step folded into `done`). *Compared first:* the commits `76452045..701210e1` (all on #268) and GitHub issue activity since the 16:53 round (only #268: the Way, two reviews, the acceptance and the close; #293, filed from its re-check; a note on #256); nothing fell outside the entry and the new #293 subtask. *Outside edits:* one listing of the ClickUp list by update time; the newest edits were the 16:54 round's own. *Verified by reading back the fields and the comments:* #268 `1gar0bkp6ze` set `done`, its planned date 2027-01-27 kept, its description linking the Way and acceptance comments (D537); #293 `1gar0bkq0r8` created under M2, `to do`, no dates, with its GitHub link, and #293's body holding the link back (D536); M2 `1gar0bknzgh`, its summary updated (both C27 dogfood issues closed, #293 outside the release list), status `in progress` and window 2026-11-25 to 2027-01-27 kept (a slip in the window's year was corrected by a second update and read back); the project task `868hrz0p4`, its summary updated (#268 off the remaining work, no task ready until the pilot, #293 may fill the gap, D538). The order field holds no value on any of the four. 24 ClickUp calls, no refusal. Comment keys `[host-op:cgpid-round-dec22-<task id>]`.
 
@@ -369,7 +372,8 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Models (D531).** The maintainer chose Astra or Sol for thinking work and never Terra; Opus 5.5 at high reviewed both rounds. The coordinator's log is `.dispatch/log.tsv` in the clean copy, excluded from git. The reviewers' scratch folders, `/Users/acastanedaa/temp/review-268` and `/Users/acastanedaa/temp/recheck-268`, can be deleted.
     - **Next.** No task of the plan is ready for the dispatching session (D538): #243 is the maintainer's; #246, #252, #253 and #257 wait for the pilot; #254 and #255 wait for the maintainer. #293, outside the release list, may fill the gap, the regular way once assessed.
     - **Waiting on the maintainer.** R1 and D452, as in item 94. ★ for a second look: D528, D529, D530, D532, D533, D536 and D538.
-    - **Later on 22 December.** The maintainer decided that the pilot does not wait for the privacy office (D539). The trial's result is on #238 in the form the pilot check reads (D540), and `check_pilot_order.py --ready` prints `ok`. Next: the maintainer sends `.cg-docs/pilot/invitation.md`. When Opus is chosen, use Opus 5.6.
+    - **Later on 22 December.** The maintainer decided that the pilot does not wait for the privacy office (D539). The trial's result is on #238 in the form the pilot check reads (D540), and `check_pilot_order.py --ready` prints `ok`. When Opus is chosen, use Opus 5.6.
+    - **Then the invitations were put on hold** (D541): `/cr` had only had one opening message per assistant, never a whole study. #294 holds that work. The invitation and the participant page are rewritten around `/cr` (D542); the invitation is marked as a draft and its `<time>` comes from #294. #252, #253 and #246 no longer wait for the pilot (D543).
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 

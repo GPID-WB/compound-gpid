@@ -104,4 +104,4 @@ Then restart your coding agent. To add or remove a pack, to remove everything, o
 
 ## Research work in the 2.0 test version
 
-The `research` pack adds research methods and checks. To add it to an existing installation, run `python3 install.py --add research` from the folder where you installed Compound GPID. Its `/cr` command is intended to take a research question into the shared guide. The connection to the guide is still being tested. Check that the plan and work report say `track: research` before relying on the research review.
+The `economist` profile already installs the `research` pack. Type `/cr` in place of `/cg`, with the same words after it (`/cr brainstorm`, `/cr plan`, `/cr work`), and the guide adds research methods and checks. The pack is still being tested on a whole study ([#294](https://github.com/GPID-WB/compound-gpid/issues/294)): check that the plan and the work report say `track: research` before relying on the research review.
