@@ -1166,9 +1166,9 @@ def contract_problems(body: str):
 
 
 def plan_intents(plan: dict) -> list[str]:
-    """The paths a plan names under intent, as a single path or a one-line list."""
+    """The paths a plan names under intent, as a single path or a one-line list, each once (Z7 of #268)."""
     named = plan["fields"].get("intent") or []
-    return [named] if isinstance(named, str) else named
+    return list(dict.fromkeys([named] if isinstance(named, str) else named))
 
 
 def plan_inputs(project: Path, a: dict):

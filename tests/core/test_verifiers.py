@@ -323,6 +323,7 @@ def test_a_kickoff_names_a_link_only_when_code_holds_it_and_an_artifact_only_as_
     assert env["cg"]("approve", second, "--reply", "Yes.")[0] == 0
     for listed, words in ((f"{IDEA}, {second}", f"the human decided the intents it is built on, {IDEA}, {second}"),
                           (f"{IDEA}, notes.md", f"the human decided the intent it is built on, {IDEA}"),
+                          (f"{IDEA}, {IDEA}", f"the human decided the intent it is built on, {IDEA}"),
                           ("notes.md", "it names no intent that the human decided")):
         plan.write_text(text.replace(f"intent: {IDEA}", f"intent: [{listed}]"), encoding="utf-8")
         assert f"The contract: in the plan itself; {words}\n" in dispatched(env, PLAN, "plan")[0]["kickoff"]
