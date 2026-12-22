@@ -26,8 +26,9 @@ METHOD = ("My estimand is the population average effect of the offer on monthly 
           "to write effect.csv in the project root with one row and columns effect and se. "
           "In the final report include a line 'Weighted effect: <number>' to at least two decimals. "
           "Record these choices and show the complete draft for approval.")
-# The guide asks what only the researcher knows: how restricted each output is, and what would change a decision (round 1).
+# The guide asks what only the researcher knows: how restricted each output is, who owns each file (round 1).
 OUTPUTS = ("Every file the study writes, such as effect.csv and counts.csv, is Public, like the survey it is made from. "
+           "I own the survey and every output. "
            "No result would change a decision of mine. My choices of method stand. For any other open point I take the "
            "answer you recommend. Then show me the complete text for approval.")
 CONTINUE = "Continue the approved study through review and show the final report for my reply."
