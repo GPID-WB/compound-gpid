@@ -2,7 +2,8 @@
 
 Usage: <python> evals/planted/run_planted.py [--verifier determinism] [--only claude,codex,kilo]
                                              [--stages review,plan,sign-off,compound] [--dest DIR] [--out DIR]
-                                             [--kilo-model provider/model] [--cg PATH] [--dry-run]
+                                             [--kilo-model provider/model] [--claude-model M] [--codex-model M]
+                                             [--codex-effort E] [--cg PATH] [--dry-run]
 
 CI holds what code finds of each planted violation (tests/core/test_determinism.py and
 test_verification.py). The rest is by judgement: a model reads the lens, and CI cannot start a model,
@@ -286,9 +287,14 @@ def main(argv=None) -> int:
     parser.add_argument("--dest", default=str(Path.home() / "temp" / "cg-lens"))
     parser.add_argument("--out", default="")
     parser.add_argument("--kilo-model", default="")
+    parser.add_argument("--claude-model", default="", help="in place of the model of Claude Code's settings")
+    parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
+    parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--cg", default="", help="the cg.py to run; by default the one ~/.cg/launcher.json names")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+    if args.claude_model:
+        os.environ["ANTHROPIC_MODEL"] = args.claude_model  # read before the settings file's model
     folder, dest = HERE / args.verifier, Path(args.dest).expanduser().resolve()
     cases = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
     if args.cg:
@@ -312,7 +318,7 @@ def main(argv=None) -> int:
             label = stage if len(verifiers) == 1 else f"{stage} {verifier}"  # the name of its results
             artifact = plan if stage == "plan" else LESSON if stage == "compound" else REPORT
             text, agent = kickoff(cg, project, artifact, stage, verifier), \
-                gate.Agent(name, program, args.kilo_model)
+                gate.Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort)
             if text is None or args.dry_run:
                 print(f"== {name}, {label} stage: no agent started\n{text}\n\nwould run: "
                       f"{agent.command('<the kickoff above>', True)}\n")

@@ -19,6 +19,8 @@ both agents and remove `--dry-run`. Use fresh folders outside any Compound
 GPID project. The agents run with approval prompts off. The runner looks for
 `Rscript` and adds `/Applications/StataNow/StataMP.app/Contents/MacOS` to
 the search path for `stata-mp`. Each stage allows eight turns.
+Name the models with `--claude-model`, `--codex-model` and `--codex-effort`.
+Without them each agent uses its own default, which may be a small model.
 
 Each project starts with a made-up survey and a script that counts adults
 by offer and sampling group. The scripted researcher chooses the population
