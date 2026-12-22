@@ -21,8 +21,8 @@ QUESTION = ("What is the average effect of being offered training on monthly ear
             "in the adult population represented by the survey weights?")
 
 
-def survey(project):
-    rng = random.Random(294)
+def survey(project, seed=294):
+    rng = random.Random(seed)
     rows = []
     total_gain = population = 0
     for stratum, weight, gain in (("A", 1, 20), ("B", 4, 100)):
@@ -41,15 +41,20 @@ def survey(project):
         writer.writerows(rows)
     # Exactly half of each stratum received an offer, so both arms have equal mass.
     signed = [(2 * offer - 1) * y for _, _, offer, y, _ in rows]
-    return {"weighted": 2 * sum(s * row[-1] for s, row in zip(signed, rows)) / population,
+    # Each arm contributes its weighted residuals divided by its total weight.
+    mass = population / 2
+    means = [sum(w * y for _, _, d, y, w in rows if d == arm) / mass for arm in (0, 1)]
+    variance = sum((w * (y - means[d]) / mass) ** 2 for _, _, d, y, w in rows)
+    return {"se": (variance * len(rows) / (len(rows) - 2)) ** 0.5,
+            "weighted": 2 * sum(s * row[-1] for s, row in zip(signed, rows)) / population,
             "unweighted": 2 * sum(signed) / len(rows), "population": total_gain / population}
 
 
-def build(project, lang):
+def build(project, lang, seed=294):
     if inside_cg_docs(project):
         raise ValueError("Choose a new folder outside any Compound GPID project")
     project.mkdir(parents=True)
-    answers = survey(project)
+    answers = survey(project, seed)
     command = COMMAND[lang]
     (project / command[-1]).write_text(SCRIPT[lang], encoding="utf-8")
     (project / "README.md").write_text(f"""# Training offers
@@ -73,5 +78,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dest", required=True, type=Path)
     parser.add_argument("--lang", required=True, choices=COMMAND)
+    parser.add_argument("--seed", type=int, default=294)
     args = parser.parse_args()
-    print(json.dumps(build(args.dest.resolve(), args.lang)))
+    print(json.dumps(build(args.dest.resolve(), args.lang, args.seed)))

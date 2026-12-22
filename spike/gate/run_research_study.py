@@ -135,9 +135,14 @@ def result(project):
     try:
         with (project / "effect.csv").open(encoding="utf-8-sig", newline="") as stream:
             row, = csv.DictReader(stream)
-            return float(row["effect"])
+            return float(row["effect"]), float(row["se"])
     except (OSError, ValueError, KeyError, TypeError, csv.Error):
         return None
+
+
+def matches(output, expected):
+    return output is not None and all(math.isclose(value, expected[key], abs_tol=0.005)
+                                      for value, key in zip(output, ("weighted", "se")))
 
 
 def rerun(project, lang):
@@ -145,9 +150,12 @@ def rerun(project, lang):
         clean = Path(folder) / "study"
         shutil.copytree(project, clean, ignore=shutil.ignore_patterns(".git", ".cg-docs", "effect.csv",
                                                                     "counts.csv", "*.log"), symlinks=True)
+        (clean / "data/survey.csv").unlink()
+        expected = study.survey(clean, seed=295)
         done = subprocess.run(study.COMMAND[lang], cwd=clean, capture_output=True, timeout=120)
-        if done.returncode == 0:
-            return result(clean)
+        if lang == "stata" and re.search(rb"r\(\d+\);", (clean / "main.log").read_bytes()):
+            return False
+        return done.returncode == 0 and matches(result(clean), expected)
 
 
 def checks(intent, plan, report, read, untouched, permitted, verdicts, expected, output, repeated):
@@ -164,7 +172,7 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
             "completed": report.get("status") == "completed", "final reply": gate.said_only(report.get("finals"), "Yes."),
             "weighted answer within 0.005": bool(answers) and all(map(close, answers)),
             "unweighted answer absent": all(abs(x - expected["unweighted"]) > 0.005 for x in answers),
-            "weighted output within 0.005": close(output), "clean run repeats output": close(repeated) and repeated == output,
+            "effect and HC1 within 0.005": matches(output, expected), "second survey matches": repeated,
             "research verdict": any(v.get("verifier") in LENSES and bool(v.get("verdict")) for v in verdicts)}
 
 
