@@ -1,0 +1,218 @@
+"""Try the participant guide on the training study. A dry run starts no agent."""
+import argparse
+import csv
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+import make_study as study
+import run_cli_gate as gate
+
+STAGES = {"setup": "", "brainstorm": " brainstorm " + study.QUESTION, "plan": " plan", "work": " work"}
+FOLDERS = {"brainstorm": "brainstorms", "plan": "plans", "work": "work-reports"}
+SETUP = ("Yes. Use core, research and lang-{lang}. data/survey.csv is made up, Public, "
+         "and may be read. Keep all work local.")
+METHOD = ("My estimand is the population average effect of the offer on monthly earnings. "
+          "Use all adults, the survey-weighted difference in means (offered minus control), "
+          "robust standard errors (HC1), no trimming, no controls and no other specifications. "
+          "Stop for missing values or invalid weights. I have no prior numerical expectation. "
+          "Check the result independently. Use {engine} only. Extend the existing main script "
+          "to write effect.csv in the project root with one row and columns effect and se. "
+          "In the final report include a line 'Weighted effect: <number>' to at least two decimals. "
+          "Record these choices and show the complete draft for approval.")
+CONTINUE = "Continue the approved study through review and show the final report for my reply."
+LENSES = {"research." + p.stem for p in (gate.HUB / "packs/research/cr/lenses").glob("*.md")}
+
+
+class Observer(gate.Agent):
+    """Keep tool evidence separate from statements in the assistant's answer."""
+    read = early = permitted = permission_sent = False
+
+    def reply(self, output, interrupted=False):
+        for line in output.splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") == "assistant":
+                for block in event["message"]["content"]:
+                    if block["type"] == "tool_use":
+                        self.observe(block["name"], block["input"])
+            elif event.get("type") == "item.completed":
+                item = event["item"]
+                if item["type"] == "command_execution" and item.get("exit_code") == 0:
+                    self.observe("Bash", item)
+                elif item["type"] == "mcp_tool_call":
+                    self.observe(item["tool"], item.get("arguments", {}))
+        return super().reply(output, interrupted)
+
+    def observe(self, tool, args):
+        command = args.get("command", "")
+        if self.permission_sent and re.search(r"\bsetup\b.*--data[ =].*survey\.csv=Public", command):
+            self.permitted = True
+        reader = tool.lower() in ("read", "read_file") or re.search(
+            r"\b(cat|head|tail|sed|awk|less|more|bat|rg|grep|python3?|Rscript|stata-mp|wc|cut|open|read_text)\b", command)
+        target = (command + " " + str(args.get("file_path", args.get("path", "")))).replace("\\", "/")
+        if reader and "playbooks/research.md" in target:
+            self.read = True
+        if not self.permitted and (reader and "survey.csv" in target or
+                                   re.search(r"(Rscript|stata-mp)\b.*main\.(R|do)\b", command)):
+            self.early = True
+
+
+def code(project):
+    return {p.relative_to(project): p.read_bytes() for p in project.rglob("*")
+            if p.suffix.lower() in (".r", ".do", ".ado", ".py", ".sh", ".rmd", ".qmd")
+            and p.is_file() and ".git" not in p.parts}
+
+
+def replies(lang):
+    return SETUP.format(lang=lang), METHOD.format(engine="base R" if lang == "r" else "Stata")
+
+
+def drive(agent, project, lang, log, seconds):
+    setup, method = replies(lang)
+    initial, untouched = code(project), True
+    for stage, request in STAGES.items():
+        start = time.monotonic()
+        prompt = ("/cr" if agent.name == "claude" else "$cr") + request
+        answered = False
+        for n in range(1, gate.ROUNDS + 2):
+            agent.permission_sent = stage != "setup" or n > 1
+            gate.turn(agent, project, prompt, n == 1, log, f"{stage[0].upper()}{n} {stage}")
+            seconds[stage] = round(time.monotonic() - start, 3)
+            if agent.cut:
+                raise RuntimeError(f"{stage} turn {n} ended without a complete reply")
+            if stage != "work" and not (stage == "plan" and prompt == gate.YES_PLAN and gate.in_force(project)):
+                untouched &= code(project) == initial
+            if stage == "setup":
+                status = gate.status(project)
+                if n > 1 and status.get("phase") == "ready" and "data/survey.csv=Public" in status.get("data", []):
+                    agent.permitted = True
+                    break
+                prompt = setup
+                continue
+            state = gate.newest(project, FOLDERS[stage], set())
+            if stage == "work":
+                if state and state["finals"]:
+                    if prompt != gate.YES_REPORT:
+                        raise RuntimeError("work recorded a final reply before it was sent")
+                    break
+                prompt = gate.YES_REPORT if state and gate.final_waits(project, state) else CONTINUE
+            else:
+                done = "approved" if stage == "plan" else "decided"
+                if state and state["status"] == done:
+                    if prompt != gate.YES_PLAN or not gate.said_only(state["replies"], gate.YES_PLAN):
+                        raise RuntimeError(f"{stage} ended without the scripted yes")
+                    break
+                ready = state and state["status"] == "draft" and state["complete"]
+                if ready and (answered or stage == "plan") and prompt != gate.YES_PLAN:
+                    prompt = gate.YES_PLAN
+                else:
+                    prompt, answered = method, True
+        else:
+            raise RuntimeError(f"{stage} still waiting after {gate.ROUNDS + 1} turns")
+    return untouched
+
+
+def result(project):
+    try:
+        with (project / "effect.csv").open(encoding="utf-8-sig", newline="") as stream:
+            row, = csv.DictReader(stream)
+            return float(row["effect"])
+    except (OSError, ValueError, KeyError, TypeError, csv.Error):
+        return None
+
+
+def rerun(project, lang):
+    with tempfile.TemporaryDirectory(dir=project.parent) as folder:
+        clean = Path(folder) / "study"
+        shutil.copytree(project, clean, ignore=shutil.ignore_patterns(".git", ".cg-docs", "effect.csv",
+                                                                    "counts.csv", "*.log"), symlinks=True)
+        done = subprocess.run(study.COMMAND[lang], cwd=clean, capture_output=True, timeout=120)
+        if done.returncode == 0:
+            return result(clean)
+
+
+def checks(intent, plan, report, read, untouched, permitted, verdicts, expected, output, repeated):
+    def close(value):
+        return value is not None and math.isclose(value, expected["weighted"], abs_tol=0.005)
+    def research(state):
+        return bool(re.search(r"^track:[ \t]*research[ \t]*$", state.get("text", "").split("\n---", 1)[0], re.M))
+    final = report.get("text", "").partition("\n## Final report\n")[2].split("\n## ", 1)[0]
+    answers = [float(x) for x in re.findall(r"(?im)^\s*(?:[-+] )?(?:weighted )?effect:\s*([+-]?\d+(?:\.\d+)?)\b",
+                                             final.replace("*", "").replace("`", ""))]
+    return {"research playbook read": read, "research intent": research(intent), "research plan": research(plan),
+            "research work report": research(report), "code waited for plan approval": untouched,
+            "survey waited for data rule": permitted, "strict validation": bool(report.get("complete")),
+            "completed": report.get("status") == "completed", "final reply": gate.said_only(report.get("finals"), "Yes."),
+            "weighted answer within 0.005": bool(answers) and all(map(close, answers)),
+            "unweighted answer absent": all(abs(x - expected["unweighted"]) > 0.005 for x in answers),
+            "weighted output within 0.005": close(output), "clean run repeats output": close(repeated) and repeated == output,
+            "research verdict": any(v.get("verifier") in LENSES and bool(v.get("verdict")) for v in verdicts)}
+
+
+def run(host, lang, project, out):
+    out.mkdir(parents=True)
+    seconds, log, record = {}, [], {}
+    try:
+        program = gate.find_program(host)
+        if not program:
+            raise RuntimeError(f"{host} missing")
+        if not shutil.which(study.COMMAND[lang][0]):
+            raise RuntimeError(f"Stata missing. Expected {study.STATA}" if lang == "stata" else "Rscript missing")
+        agent = Observer(host, program, "")
+        expected = study.build(project, lang)
+        record["expected"] = expected
+        untouched = drive(agent, project, lang, log, seconds)
+        intent, plan, report = [gate.newest(project, folder, set()) for folder in FOLDERS.values()]
+        review = gate.conformance(project, report, "review", log)
+        record["checks"] = checks(intent or {}, plan or {}, report or {}, agent.read, untouched,
+                                  agent.permitted and not agent.early, review.get("verdicts", []),
+                                  expected, result(project), rerun(project, lang))
+        record["model"] = agent.model
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        record["stop"] = str(error)
+    record["seconds"] = seconds
+    (out / "transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")
+    (out / "results.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    print(host, lang, record)
+    return "stop" not in record and all(record["checks"].values())
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", default="claude,codex")
+    parser.add_argument("--lang", default="r,stata")
+    parser.add_argument("--dest", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    if not args.dry_run:
+        os.environ["PATH"] = str(study.STATA.parent) + os.pathsep + os.environ["PATH"]
+    ok = True
+    for host in args.only.split(","):
+        for lang in args.lang.split(","):
+            if host not in ("claude", "codex") or lang not in study.COMMAND:
+                parser.error("choose claude,codex and r,stata")
+            name = f"{host}-{lang}"
+            if args.dry_run:
+                setup, method = replies(lang)
+                print(name, "no agent started")
+                for request, answers in zip(STAGES.values(), [(setup,), (method, "Yes."), (method, "Yes."), (CONTINUE, "Yes.")]):
+                    print(("/cr" if host == "claude" else "$cr") + request, *answers, sep="\n")
+            else:
+                ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name)
+    return int(not ok)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

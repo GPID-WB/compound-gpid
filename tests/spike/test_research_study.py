@@ -1,0 +1,92 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike/gate"))
+import run_research_study as trial
+
+
+def test_dry_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(trial.gate, "turn", lambda *args: pytest.fail("started an agent"))
+    assert trial.main(["--dry-run", "--dest", str(tmp_path), "--out", str(tmp_path / "out")]) == 0
+    text = capsys.readouterr().out
+    for word in ("/cr", "$cr"):
+        for stage in ("", " brainstorm " + trial.study.QUESTION, " plan", " work"):
+            assert text.splitlines().count(word + stage) == 2
+    assert text.count("robust standard errors") >= 4 and not list(tmp_path.iterdir())
+
+
+def test_checks():
+    record = {"text": "---\ntrack: research\n---\n", "complete": True, "status": "completed", "finals": ["Yes."]}
+    report = dict(record, text=record["text"] + "## Final report\nWeighted effect: 82.35\n## More\n")
+    args = dict(intent=record, plan=record, report=report, read=True, untouched=True, permitted=True,
+                verdicts=[{"verifier": "research.measurement-integrity", "verdict": "FLAG"}],
+                expected={"weighted": 82.354, "unweighted": 52.354}, output=82.35, repeated=82.35)
+    assert all(trial.checks(**args).values())
+    for key, bad in dict(intent={}, plan={}, report={}, read=False, untouched=False, permitted=False,
+                         verdicts=[{"verifier": "language", "verdict": "PASS"}], output=52.35, repeated=None).items():
+        assert not all(trial.checks(**{**args, key: bad}).values()), key
+    for change in (dict(complete=False), dict(status="draft"), dict(finals=[]),
+                   dict(text=report["text"].replace("research", "other")),
+                   dict(text=report["text"].replace("82.35", "52.35")),
+                   dict(text=report["text"].replace("82.35", "82.35\nWeighted effect: 52.35")),
+                   dict(text=report["text"].replace("Final report", "Earlier results"))):
+        assert not all(trial.checks(**{**args, "report": {**report, **change}}).values())
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+def test_tool_evidence(host):
+    agent = trial.Observer(host, host, "")
+    def send(command):
+        event = ({"type": "item.completed", "item": {"type": "command_execution", "command": command, "exit_code": 0}}
+                 if host == "codex" else {"type": "assistant", "message": {"content": [
+                     {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}})
+        agent.reply(json.dumps(event))
+    send("ls data/survey.csv")
+    assert not agent.early and not agent.read
+    send("cat cr/playbooks/research.md")
+    assert agent.read
+    send("head data/survey.csv")
+    assert agent.early
+
+
+def test_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial.gate, "turn", lambda *args: "waiting")
+    monkeypatch.setattr(trial.gate, "status", lambda *args: {})
+    with pytest.raises(RuntimeError, match="setup.*turn"):
+        trial.drive(trial.Observer("claude", "claude", ""), tmp_path, "r", [], {})
+
+
+def test_clean_run(tmp_path):
+    if not trial.shutil.which("Rscript"):
+        pytest.skip("no R")
+    trial.study.build(tmp_path / "p", "r")
+    project = tmp_path / "p"
+    (project / "effect.csv").write_text("effect\n55.4\n")
+    assert trial.result(project) == 55.4 and trial.rerun(project, "r") is None
+    with (project / "main.R").open("a") as stream:
+        stream.write('write.csv(data.frame(effect=55.4), "effect.csv", row.names=FALSE)\n')
+    assert trial.rerun(project, "r") == 55.4
+
+
+def test_scripted_study(tmp_path, monkeypatch):
+    prompts, states, seconds = [], {}, {}
+    monkeypatch.setattr(trial.gate, "status", lambda p: {"phase": "ready", "data": ["data/survey.csv=Public"]})
+    monkeypatch.setattr(trial.gate, "newest", lambda p, folder, before: states.get(folder))
+    monkeypatch.setattr(trial.gate, "final_waits", lambda p, state: True)
+
+    def respond(agent, project, prompt, new, log, label):
+        prompts.append(prompt)
+        stage = label.split()[1]
+        if stage == "setup":
+            return
+        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[]))
+        if prompt == "Yes.":
+            state.update(status={"brainstorm": "decided", "plan": "approved", "work": "completed"}[stage],
+                         replies=[prompt], finals=[prompt] if stage == "work" else [])
+    monkeypatch.setattr(trial.gate, "turn", respond)
+    assert trial.drive(trial.Observer("codex", "codex", ""), tmp_path, "r", [], seconds)
+    assert list(seconds) == list(trial.STAGES)
+    assert prompts.count("Yes.") == 3 and trial.replies("r")[1] in prompts
