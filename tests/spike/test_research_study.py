@@ -171,10 +171,11 @@ def test_wrong_error(tmp_path, se):
 
 def test_stata_log(tmp_path, monkeypatch):
     project = tmp_path / "p"
-    expected = trial.study.build(project, "stata")
+    trial.study.build(project, "stata")
+    expected = trial.study.survey(tmp_path / "reference", 295)
     def batch(*args, cwd, **kwargs):
         (cwd / "main.log").write_text("r(111);\n")
-        (cwd / "effect.csv").write_text(f'effect,se\n{expected["weighted"]},13.653466\n')
+        (cwd / "effect.csv").write_text(f'effect,se\n{expected["weighted"]},{expected["se"]}\n')
         return trial.subprocess.CompletedProcess([], 0)
     monkeypatch.setattr(trial.subprocess, "run", batch)
     assert not trial.rerun(project, "stata")
@@ -296,3 +297,15 @@ def test_quotes(track):
                                            ("FLAG", "research.ml-methodology")])
 def test_bad_verdict(verdict, lens):
     assert not report_passes("Weighted effect: 84.31", verdict=verdict, lens=lens)
+
+
+def test_report_can_label_comparisons():
+    trial.require_choices(trial.METHOD + "\nUnweighted estimate: 56.75 (comparison only)")
+    assert report_passes("Weighted effect: 84.31 (randomized by stratum)")
+
+
+@pytest.mark.parametrize("bad", ["Do not use the weighted difference in means", "Use no weights",
+                                 "Use a trimmed sample", "HC1 is not used"])
+def test_reversed_choice(bad):
+    with pytest.raises(RuntimeError):
+        trial.require_choices(trial.METHOD + "\n" + bad)

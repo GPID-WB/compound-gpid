@@ -113,11 +113,12 @@ def require_choices(text):
     choices = {
         "weighted difference in means": (
             r"\bweighted (?:difference (?:in|of) means|means? [^.\n]*minus)|difference (?:in|of) weighted means",
-            r"\bunweighted (?:difference|mean|estimate)|\bignore (?:the |survey )*weights|not (?:use )?(?:survey-)?weighted"),
-        "HC1": (r"\bhc1\b", r"\bhc[02345]\b|\b(?:not|without|no) (?:use )?hc1\b|classical standard error"),
+            r"\bunweighted (?:difference|mean|estimate)(?![: ]+[-+]?\d)|\b(?:ignore|no) (?:the |survey )*weights"
+            r"|not (?:use )?(?:the )?(?:survey-)?weighted"),
+        "HC1": (r"\bhc1\b", r"\bhc[02345]\b|\b(?:not|without|no) (?:use )?hc1\b|hc1 is not used|classical standard error"),
         "no trimming": (
             r"\b(?:no|without|never|do not) trim(?:ming)?\b|trimming[ |:]+none|out of scope\s+(?:- [^\n]*\n)*- trimming",
-            r"\btrim(?:ming)?[ |:]+(?:the |top |bottom )*(?:\d|yes|both|outliers)|\b(?:use|apply) trimming"),
+            r"\btrim(?:ming)?[ |:]+(?:the |top |bottom )*(?:\d|yes|both|outliers)|\b(?:use|apply) (?:a )?trim(?:ming|med)"),
     }
     missing = [name for name, (yes, no) in choices.items() if not re.search(yes, text) or re.search(no, text)]
     if missing:
@@ -228,7 +229,7 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
                     absent = False
         match = re.match(r"^[\s>|*+-]*(?:\d+[.)]\s+)?(?:weighted )?effect\s*(?:\([^)]*\))?\s*[:|]\s*"
                          rf"({number})", line)
-        if match and not re.search(r"\bstratum\b", line):
+        if match and not re.search(r"\b(?:in|for) (?:the )?stratum\b|\bstratum [a-b]\b", line):
             answers.append(float(match[1]))
     return {"research playbook read": read, "research intent": research(intent), "research plan": research(plan),
             "research work report": research(report), "code waited for plan approval": untouched,
