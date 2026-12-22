@@ -204,6 +204,16 @@ def test_guard_holds_a_slice_to_its_files_and_to_evidence_on_the_files_as_they_n
         assert code == 2 and words in out, out
 
 
+def test_a_log_that_every_run_writes_anew_is_no_change_of_the_work(env):
+    """Stata's batch log holds the time of the run, so no check of a Stata slice stayed verified (#294)."""
+    project, states = start(env), []
+    for log, effect in (("run 1", "84"), ("run 2", "84"), ("run 2", "85")):
+        (project / "main.log").write_text(log)
+        (project / "effect.csv").write_text(effect)
+        states.append(load_cg().work_state(project, ["main.log", "effect.csv"]))
+    assert states[0] == states[1] != states[2]
+
+
 def test_an_irreversible_action_always_stops_and_goes_on_only_on_the_humans_recorded_yes(env):
     """Done when (#227): irreversible actions always stop. The plan's approval covers what the plan
     says, a number or an interface. It never covers an action that cannot be undone: code names the

@@ -73,7 +73,7 @@ Give each row its ID, what it delivers as its reader will see it, the files it m
 
 List every dataset the work reads or produces, one row each (P12). When there is none, one row says "none" in each cell.
 
-- **Classification** is the level recorded for the dataset, or for a folder above it: the `data` line of status. Code holds the register to those rules. If every input is recorded at the lowest level in `classification-levels` in the project's config, propose that level for outputs made only from them. In Source write `proposed: made only from <inputs>`, with paths separated by commas. Code checks it and the plan's yes confirms it, with no separate question. In all other cases follow this rule. When no level is recorded, for an input or for an output the work will produce, that is an open question of step 2: ask the human for it, with an example answer they can copy, and end your turn. An output made from restricted data keeps that data's level until the data owner says otherwise. Record what the human states before you go on. Show the line, then run it:
+- **Classification** is the level recorded for the dataset, or for a folder above it: the `data` line of status. Code holds the register to those rules. If every input is recorded at the lowest level in `classification-levels` in the project's config, or as Public when it lists no levels, propose that level for outputs made only from them. In Source write `proposed: made only from <inputs>`, with paths separated by commas. Code checks it and the plan's yes confirms it, with no separate question. In all other cases follow this rule. When no level is recorded, for an input or for an output the work will produce, that is an open question of step 2: ask the human for it, with an example answer they can copy, and end your turn. An output made from restricted data keeps that data's level until the data owner says otherwise. Record what the human states before you go on. Show the line, then run it:
 
   `"<python>" "<cg>" setup --data "<file or folder>=<level>" --approved-tool "<this coding agent>=<level>" --project "<project root>"`
 
@@ -111,7 +111,7 @@ When they answer, record the reply before anything else. Show the line, then run
 
 `"<python>" "<cg>" approve "<the plan>" --reply "<the human's reply, word for word>" --project "<project root>"`
 
-It sets the plan to `approved` and writes the path of the record into the plan. If it prints `refused`, nothing was recorded and the plan is not approved. Read the reason: it names the kind of reply, or the part of the plan that is not ready, and says what to do. A correction is not a yes: change the plan, run step 6 again with one round of every verifier and no fix for its findings, show the part that changed, and ask again. Never set the status yourself. A status typed into the file is not an approval, and code tells the two apart.
+It sets the plan to `approved` and writes the path of the record into the plan. Then record each level the plan proposed for an output, with the `setup --data` line of step 5: the yes confirmed it. If it prints `refused`, nothing was recorded and the plan is not approved. Read the reason: it names the kind of reply, or the part of the plan that is not ready, and says what to do. A correction is not a yes: change the plan, run step 6 again with one round of every verifier and no fix for its findings, show the part that changed, and ask again. Never set the status yourself. A status typed into the file is not an approval, and code tells the two apart.
 
 ## 8. Hand over
 

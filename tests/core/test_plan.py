@@ -177,7 +177,8 @@ def test_only_outputs_from_recorded_lowest_level_inputs_can_be_proposed(env):
     for rules, scheme, change in (
         ({survey: "Public", other: "Internal"}, options, good.replace(row, row.replace("Public", "Internal"))),
         ({survey: "Public"}, options, good),
-        ({survey: "Public", other: "Public"}, {}, good),
+        ({survey: "Public"}, {}, good),
+        ({survey: "Internal", other: "Internal"}, {}, good.replace("| Public |", "| Internal |")),
         ({survey: "Public", other: "Public", "effect.csv": "Internal"}, options, good),
         ({survey: "Public", other: "Public"}, options, good.replace(f", {other} | draft", ", unseen.csv | draft")),
         ({survey: "Public", other: "Public", "inst/extdata": "Public", "inst/extdata/secret.csv": "Internal"}, options,
@@ -189,9 +190,10 @@ def test_only_outputs_from_recorded_lowest_level_inputs_can_be_proposed(env):
         code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
         assert code == 1 and "setup --data" in out, out
     rules = {survey: "PUBLIC", other: "Public"}
-    env["config"](data=rules, **options)
     path.write_text(good)
-    assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
+    for scheme in (options, {}):  # with no scheme recorded, Public is the lowest level, as clearance reads it
+        env["config"](data=rules, **scheme)
+        assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
     assert env["cg"]("validate", "--strict", PLAN) == (0, CLEAN)
     assert json.loads((env["project"] / ".cg-docs/config.json").read_text())["data"] == rules

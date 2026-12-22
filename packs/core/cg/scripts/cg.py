@@ -1187,7 +1187,7 @@ def plan_inputs(project: Path, a: dict):
     rows = [[cell.strip("`\"'*~<> ") for cell in row] for row in rows_of(a["body"], "## Data register", 6, problems)
             if not unfilled("plan", "| " + " | ".join(row) + " |")]
     rules, listed = rule_paths(project, config), {data_path(project, row[0]) for row in rows}
-    scheme = [level.strip().casefold() for level in config.get("classification-levels", [])]
+    scheme = [level.strip().casefold() for level in config.get("classification-levels") or ["public"]]
     lowest = scheme[0] if scheme and all(scheme) and len(scheme) == len(set(scheme)) and "public" not in scheme[1:] else None
     inputs = {fold(data_path(project, name)) for name, _, source, *_ in rows
               if name.lower() != "none" and not source.startswith(PROPOSED_DATA_SOURCE)}
@@ -2088,8 +2088,9 @@ def base_of(project: Path, report: dict, whole: bool = False, before: str = "") 
 
 def work_state(project: Path, declared, base: str = "HEAD") -> str:
     """One digest of the declared files that differ from the commit the work began on. Evidence holds for this
-    state of them."""
-    held = digests(project, [name for name in changed_files(project, base) or [] if covers(declared, name)])
+    state of them. A .log is left out: Stata writes it anew on each run, with the time of the run (#294)."""
+    held = digests(project, [name for name in changed_files(project, base) or []
+                             if covers(declared, name) and not name.lower().endswith(".log")])
     return "sha256:" + hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()
 
 

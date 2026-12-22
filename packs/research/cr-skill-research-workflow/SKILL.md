@@ -107,7 +107,8 @@ unsuccessful attempts as well as the chosen result.
 
 When retrying the same manifest write, update the matching run ID without
 duplicating it. A deliberate new execution gets its own ID, even for the same
-script and date. Keep any run already recorded under the older fields.
+script and date. A check that runs unchanged code again adds no entry, so
+the analysis script does not write the manifest itself. Keep any run already recorded under the older fields.
 Describe the main fit and all searched alternatives before reporting their
 results. Do not use prose assurances as a replacement for the run record.
 
