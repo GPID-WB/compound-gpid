@@ -1,104 +1,43 @@
-# Research Handbook: Start Here
+# Start research with /cr
 
-<!-- Created 2026-09-03. -->
+Use `/cr` to take a research question from a first discussion to a checked result. It helps document choices about data and methods so another economist can see how the result was made.
 
-Compound Research (`cr`) is the research suite of Compound GPID. It helps
-researchers move from a question to evidence, methods, checked outputs, and
-reusable knowledge while keeping important judgments visible.
+## Install
 
-This handbook is for World Bank researchers who know applied poverty,
-inequality, welfare, or related research and are somewhat new to Compound GPID.
-It is an onboarding path, not a replacement for the detailed command, skill,
-and methodology references.
+Use an AI coding assistant your organization allows, [Git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) 3.9 or later. Python runs Compound GPID. The analysis can use R, Stata or Python.
 
-## Find your route
+**Windows.** Open PowerShell and paste each line.
 
-- [Your first CR workflow](first-workflow.md): the command-by-command path.
-- [Research examples and use cases](examples.md): poverty replication, policy
-  evaluation, welfare prediction, and writing a policy brief.
-- [Kenya precipitation example](short-example.md): a concrete question with
-  source, coverage, threshold, and dissemination decisions.
-- [Research skills](../skills/research.md): deeper methodological guidance.
+```powershell
+git clone --branch v2 https://github.com/GPID-WB/compound-gpid "$env:USERPROFILE\compound-gpid"
+py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
+```
 
-## What you will do
+**Mac.** Open Terminal and paste each line.
 
-A first CR workflow follows this sequence:
+```bash
+git clone --branch v2 https://github.com/GPID-WB/compound-gpid ~/compound-gpid
+python3 ~/compound-gpid/install.py --packs "core,research,lang-stata,lang-r,lang-python"
+```
+
+Restart the assistant. Open a copy of a project whose code already runs.
+
+## Try one question
+
+Type each line in the assistant's chat, waiting for the previous step to finish. In Codex, type `$cr` in place of `/cr`.
 
 ```text
-/cr-brainstorm -> /cr-plan -> /cr-work -> /cr-review -> /cr-compound
+/cr
+/cr brainstorm Does my estimate of the employment rate change when I use the survey weights?
+/cr plan
+/cr work
 ```
 
-You will start with a research question, clarify what it means, plan the work,
-execute it with evidence and integrity checks active, review the result, and
-capture a verified lesson for future work.
+1. **Set up.** The assistant lists files and suggests settings. Confirm them and state which data it may read under your organization's rules. Data files stay closed until permission is recorded.
+2. **Frame the question.** The assistant asks what should be estimated and which choices matter. Check the summary and approve it when it reflects the study.
+3. **Approve the plan.** Read the steps, checks and data register, the list of data files and their rules. Confirm any proposed output classification, the level that governs how a result can be used or shared. Ask for changes before giving a plain yes.
+4. **Review the result.** The assistant runs the approved work and presents the results, checks and limits. Read the report and say whether it answers the question.
 
-## Before you begin
+The project keeps the setup, agreed question, plan, checks and work report under `.cg-docs/`. Analysis code and results go where the plan says to put them.
 
-You need:
-
-- Compound GPID installed and linked to your development environment.
-- A project repository in which the work and its evidence can be kept.
-- A project `compound-gpid.local.md` configuration file.
-- A research question or a small research task whose result can be checked.
-- Access to the data, source documents, or other evidence that the task needs.
-
-If the project has not been configured, run `/cg-setup` first. It creates or
-checks the project configuration and can activate the research suite. If you
-are working in a project that uses both technical and research workflows, keep
-both suites active.
-
-## Activate the research suite
-
-In `compound-gpid.local.md`, choose one of these configurations:
-
-```yaml
-suites: [cr]
-```
-
-for a research-focused project, or:
-
-```yaml
-suites: [cg, cr]
-```
-
-when the project also needs the technical `/cg-*` workflow. The research suite
-composes shared language, testing, reproducibility, and review capabilities as
-needed. You do not need to list those dependencies yourself.
-
-After configuration, begin with:
-
-```text
-/cr-brainstorm
-```
-
-Give it the research question and enough context to understand the decision it
-will inform. It will propose a research task type and ask clarifying questions;
-you remain responsible for confirming the framing and consequential choices.
-
-## What a successful first run leaves behind
-
-By the end of the loop, you should be able to point to:
-
-- a scoped research brief and an approved approach;
-- a plan with evidence requirements, checks, and acceptance criteria;
-- working outputs and records of how they were produced;
-- review findings that were resolved or explicitly accepted; and
-- a concise, verified lesson with limits on when it can be reused.
-
-The result is not automatically a publishable finding. It is a more inspectable
-research process that makes the next human review easier.
-
-## If you get stuck
-
-- No project configuration: run `/cg-setup`.
-- The research command is unavailable: check that `suites` includes `cr`, then
-  refresh the linked installation with the project's normal update path.
-- The question is too broad: return to `/cr-brainstorm` and ask it to narrow
-  the decision, population, evidence, and desired output.
-- Data or a dependency is missing: record the blocker in the plan and resolve
-  it before treating the result as complete.
-- A review finds a serious issue: do not compound the lesson yet; fix or
-  explicitly defer the finding, then rerun the relevant check.
-
-Continue with the [CR philosophy](philosophy.md), or follow the [first CR
-workflow](first-workflow.md) for the command-by-command path.
+The assistant leaves data permissions, scientific judgment and decisions about sharing or publication to the researcher.
