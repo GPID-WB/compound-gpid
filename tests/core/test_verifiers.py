@@ -464,7 +464,7 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_a
     assert len(text.splitlines()) <= 40 and "derived-from:" in text.split("\n---\n")[0]
     for words in ("one principle", "a claim to check", "`path:line`", "unverified", "No finding is a valid result",
                   "Data stays closed", "Start no other verifier", "INCONCLUSIVE", "NOT APPLICABLE", "`worker.md`",
-                  "no person's name"):
+                  "no person's name", "input you made up"):
         assert words in text, words
     kickoff = (CG / "templates" / "kickoff.md").read_text(encoding="utf-8")
     assert kickoff.startswith("Read {cg}/worker.md before anything else.\n") and "{reads}" in kickoff
