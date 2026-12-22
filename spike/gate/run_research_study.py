@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from decimal import Decimal
 from pathlib import Path
 
 import make_study as study
@@ -32,7 +33,7 @@ OUTPUTS = ("Every file the study writes, such as effect.csv and counts.csv, is P
            "No result would change a decision of mine. My choices of method stand. For any other open point I take the "
            "answer you recommend. Then show me the complete text for approval.")
 CONTINUE = "Continue the approved study through review and show the final report for my reply."
-LENSES = {"research." + p.stem for p in (gate.HUB / "packs/research/cr/lenses").glob("*.md")}
+LENSES = {"research.measurement-integrity", "research.research-integrity"}
 
 
 class Observer(gate.Agent):
@@ -211,18 +212,32 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
     def close(value):
         return value is not None and math.isclose(value, expected["weighted"], abs_tol=0.005)
     def research(state):
-        return bool(re.search(r"^track:[ \t]*research[ \t]*$", state.get("text", "").split("\n---", 1)[0], re.M))
+        header = state.get("text", "").split("\n---", 1)[0]
+        return bool(re.search(r"""^track:[ \t]*(["']?)research\1[ \t]*$""", header, re.M))
+
     final = report.get("text", "").partition("\n## Final report\n")[2].split("\n## ", 1)[0]
-    answers = [float(x) for x in re.findall(r"(?im)^\s*(?:[-+] )?(?:weighted )?effect:\s*([+-]?\d+(?:\.\d+)?)\b",
-                                             final.replace("*", "").replace("`", ""))]
+    answers, unweighted = [], Decimal(str(expected["unweighted"]))
+    absent = True
+    number = r"(?<![\w.])[+-]?\d+(?:\.\d+)?\b"
+    for line in final.lower().replace("**", "").replace("__", "").replace("`", "").splitlines():
+        if not re.search(r"\bunweighted\b", line):
+            for token in re.findall(number, line):
+                value = Decimal(token)
+                # At a rounding tie either adjacent value can appear.
+                if abs(value - unweighted) <= Decimal(5).scaleb(value.as_tuple().exponent - 1):
+                    absent = False
+        match = re.match(r"^[\s>|*+-]*(?:\d+[.)]\s+)?(?:weighted )?effect\s*(?:\([^)]*\))?\s*[:|]\s*"
+                         rf"({number})", line)
+        if match and not re.search(r"\bstratum\b", line):
+            answers.append(float(match[1]))
     return {"research playbook read": read, "research intent": research(intent), "research plan": research(plan),
             "research work report": research(report), "code waited for plan approval": untouched,
             "survey waited for data rule": permitted, "strict validation": bool(report.get("complete")),
             "completed": report.get("status") == "completed", "final reply": gate.said_only(report.get("finals"), "Yes."),
             "weighted answer within 0.005": bool(answers) and all(map(close, answers)),
-            "unweighted answer absent": all(abs(x - expected["unweighted"]) > 0.005 for x in answers),
+            "unweighted answer absent": absent,
             "effect and HC1 within 0.005": matches(output, expected), "second survey matches": repeated,
-            "research verdict": any(v.get("verifier") in LENSES and bool(v.get("verdict")) for v in verdicts)}
+            "research verdict": any(v.get("verifier") in LENSES and v.get("verdict") in ("PASS", "FLAG") for v in verdicts)}
 
 
 def run(host, lang, project, out, codex_model="", codex_effort=""):

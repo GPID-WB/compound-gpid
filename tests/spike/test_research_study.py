@@ -260,3 +260,39 @@ def test_choices(draft):
 def test_contradictions(bad):
     with pytest.raises(RuntimeError):
         trial.require_choices(trial.METHOD + "\n" + bad)
+
+
+def report_passes(final, track="research", verdict="PASS", lens="research.research-integrity"):
+    state = dict(text=f"---\ntrack: {track}\n---\n", complete=True, status="completed", finals=["Yes."])
+    report = dict(state, text=state["text"] + "## Final report\n" + final)
+    checks = trial.checks(state, state, report, True, True, True, [{"verifier": lens, "verdict": verdict}],
+                          {"weighted": 84.306, "unweighted": 56.745, "se": 13.653466}, (84.306, 13.65), True)
+    return all(checks.values())
+
+
+@pytest.mark.parametrize("number", ["57", "56.7", "56.74", "56.75", "56.745", "56.7450"])
+def test_unweighted(number):
+    answer = "Weighted effect: 84.31\n"
+    assert not report_passes(answer + f"The answer is {number}.")
+    assert report_passes(answer + f"Unweighted effect: {number}.")
+
+
+@pytest.mark.parametrize("answer", ["| Weighted effect | 84.31 |", "> Weighted effect: 84.31",
+                                    "1. Weighted effect: 84.31", "__Weighted effect:__ 84.31",
+                                    "Weighted effect (HC1): 84.31", "* **Weighted effect:** 84.31",
+                                    "Weighted effect: 84.31\nEffect: 102.68 in stratum B"])
+def test_formats(answer):
+    assert report_passes(answer)
+    assert not report_passes("Effect: 84.31 in stratum B")
+
+
+@pytest.mark.parametrize("track", ["'research'", '"research"'])
+def test_quotes(track):
+    assert report_passes("Weighted effect: 84.31", track)
+
+
+@pytest.mark.parametrize("verdict,lens", [("NOT APPLICABLE", "research.measurement-integrity"),
+                                           ("INCONCLUSIVE", "research.research-integrity"),
+                                           ("FLAG", "research.ml-methodology")])
+def test_bad_verdict(verdict, lens):
+    assert not report_passes("Weighted effect: 84.31", verdict=verdict, lens=lens)
