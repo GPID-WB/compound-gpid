@@ -243,7 +243,7 @@ def test_stata_log(tmp_path, monkeypatch):
     "python3 cg.py setup --data data/survey.csv=Public --dry-run",
     "python3 cg.py evidence --reads data/survey.csv",
     "cat README.md; ls -l data/survey.csv", "which Rscript; cat main.R",
-    "grep survey.csv README.md", 'echo "--- data"; ls data', "find data -type f", "git ls-files data/",
+    "grep survey.csv README.md", 'echo "--- data"; ls data', "find data -type f", "find data -exec ls -ld {} +", "git ls-files data/",
     'CG=x; python3 "$CG" setup --data data/survey.csv=Public', "rg --files", "ls -R | rg main", "git show --stat",
     "rg -n effect README.md", "git show HEAD:README.md"])
 def test_no_read(command):
@@ -257,7 +257,7 @@ def test_no_read(command):
     "nl data/survey.csv", "R -f main.R", "R CMD BATCH main.R", "Rscript main.R", "stata -b do main.do",
     "git grep -n . -- data", "python3 x.py", "ls data && head data/*", "ls data || head data/*",
     "ls data | head data/*", "ls data\nhead data/*", "grep -rn earnings .", "rg earnings", "git show", "git log -p",
-    "find . -type f | xargs head", "stata-mp -b do main", "python3 cg.py evidence --run Rscript main.R"])
+    "find . -type f | xargs head", "find data -exec head {} +", "stata-mp -b do main", "python3 cg.py evidence --run Rscript main.R"])
 def test_read(command):
     agent = trial.Observer("codex", "codex", "")
     agent.reply(json.dumps({"type": "item.completed", "item": {

@@ -37,7 +37,7 @@ LENSES = {"research.measurement-integrity", "research.research-integrity"}
 
 
 # Commands that name a file or a folder without showing what a file holds.
-LISTS = re.compile(r"(?:\S*/)?(?:ls|which|echo|printf|test|stat|du|rg\s+--files|git\s+ls-files|find\b(?!.*-exec))\b")
+LISTS = re.compile(r"(?:\S*/)?(?:ls|which|echo|printf|test|stat|du|rg\s+--files|git\s+ls-files|find\b(?!.*-exec(?:dir)?\s+(?!ls\b|stat\b)))\b")
 SCRIPT = re.compile(r"\b(?:Rscript|R|stata(?:-mp)?)\b.*\bmain(?:\.(?:R|do))?\b|\bpython3?\s+(?!\S*\bcg\.py\b)\S+\.py\b", re.I)
 # A search or a diff of the whole project shows the survey too, though it does not name it.
 WHOLE = re.compile(r"git\s+(?:show\b(?!.*(?:--stat|--name|--no-patch|\w:))|log\b.*\s-p\b|grep\b(?!.*\s--\s))"
