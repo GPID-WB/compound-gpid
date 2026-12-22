@@ -241,7 +241,7 @@ _Avoid_: kernel
 
 - A plan holds one **contract**. A contract lists **requirements**, **checks** and the human's **predictions**. A result that differs from a prediction is a **miss**.
 - A plan is cut into **slices**. Each slice ends in a check.
-- A plan is built on a decided **intent**. An approved plan changes only by an **amendment**.
+- A plan is built on a decided **intent**; an **amendment** may be built on another, named by its path in its dated line. An approved plan changes only by an **amendment**.
 - A check that ran leaves **evidence** and gets a **verdict**.
 - A **lesson** is enforced by a check that its **evidence** shows failing before the fix and passing after it, or by judgement, and the **rule table** lists it beside what enforces it.
 - **Verification** and **validation** together are what "prove it works" means.

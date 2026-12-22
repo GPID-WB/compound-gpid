@@ -539,8 +539,9 @@ def test_status_counts_an_intent_named_in_a_dated_plan_amendment(env):
 
     text = (CG / "playbooks/plan.md").read_text(encoding="utf-8")
     bullet = next(line for line in text.splitlines() if line.startswith("- **A plan for this work is `approved`"))
-    assert ("When the amendment is built on another decided intent, name that intent's path in the dated line "
-            "so `status` no longer lists it under `ready-to-plan`.") in bullet
+    assert ("When the amendment is built on another decided intent, name that intent's path from the project root, "
+            "as `status` prints it, in the dated line, so that `status` no longer lists it under `ready-to-plan`; "
+            "name no other intent's path there.") in bullet
 
 
 def test_review_of_2_7_a_check_ends_the_slice_whose_change_makes_it_pass():
