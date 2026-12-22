@@ -982,6 +982,8 @@ def cmd_new(args) -> int:
                   template.read_text(encoding="utf-8"))
     if plan:  # on a plan the verdicts are in the conformance record, which says who gave each (#228)
         text = re.sub(r"^## Self-review\n.*?(?=^## )", "", text, flags=re.M | re.S)
+    if track := (plan or intent or {"fields": {}})["fields"].get("track"):  # the work stays on its track (#294)
+        text = text.replace("\nschema:", f"\ntrack: {track}\nschema:", 1)
     write_atomic(target, text, project)
     if plan and plan["status"] == "approved":
         set_front(project / plan["path"], {"status": "in-progress"}, project)

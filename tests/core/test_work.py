@@ -285,10 +285,10 @@ def test_work_starts_on_a_plan_approved_as_it_now_reads_and_is_completed_only_on
         plan.write_text(text, encoding="utf-8")
         code, out = env["cg"]("new", "work-report", "Headcount", "--date", "2026-11-26", "--plan", PLAN)
         assert code == 1 and "refused: work starts on a plan the human approved as it now reads" in out, out
-    plan.write_text(approved, encoding="utf-8")
+    plan.write_text(approved.replace("\nschema:", "\ntrack: research\nschema:", 1), encoding="utf-8")
     assert env["cg"]("new", "work-report", "Headcount", "--date", "2026-11-26", "--plan", PLAN)[0] == 0
     report = project / REPORT
-    assert f"\nplan: {PLAN}\n" in report.read_text() and "\nsize: standard\n" in report.read_text()
+    assert all(f"\n{line}\n" in report.read_text() for line in (f"plan: {PLAN}", "size: standard", "track: research"))
     assert "\nstatus: in-progress\n" in plan.read_text() and env["cg"]("validate", PLAN)[0] == 0
     code, out = env["cg"]("new", "work-report", "Headcount again", "--plan", PLAN)
     assert code == 1 and f"not finished: {REPORT}" in out and "continue in that file" in out, out

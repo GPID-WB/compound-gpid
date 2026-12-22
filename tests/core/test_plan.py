@@ -116,8 +116,11 @@ def test_a_plan_is_built_on_a_decided_intent(env):
         code, out = env["cg"]("new", "plan", "Headcount", "--date", "2026-11-25", *more)
         assert code == 1 and "refused: a plan is built on a decided intent" in out and "/cg brainstorm" in out, out
         assert not plans.exists()
-    code, out = env["cg"]("new", "plan", "Headcount", "--date", "2026-11-25", "--intent", str(env["project"] / IDEA))
-    assert code == 0 and f"\nintent: {IDEA}\n" in (plans / "2026-11-25-headcount.md").read_text(), out
+    idea = env["project"] / IDEA  # the plan stays on the intent's track (#294)
+    idea.write_text(idea.read_text().replace("\nschema:", "\ntrack: research\nschema:", 1), encoding="utf-8")
+    code, out = env["cg"]("new", "plan", "Headcount", "--date", "2026-11-25", "--intent", str(idea))
+    text = (plans / "2026-11-25-headcount.md").read_text()
+    assert code == 0 and f"\nintent: {IDEA}\n" in text and "\ntrack: research\nschema: 2\n" in text, out
     # At approval the intent must still be decided as it reads, and the plan must still name it.
     path = env["put"]("plan", GOOD)
     path.write_text(GOOD.replace(f"intent: {IDEA}\n", ""), encoding="utf-8")
