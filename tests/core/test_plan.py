@@ -514,6 +514,31 @@ def test_status_names_each_decided_intent_that_no_plan_is_built_on_yet(env):
     assert "`ready-to-plan`" in text[text.index("## 1. Start or resume"):text.index("## 2.")]
 
 
+def test_status_counts_an_intent_named_in_a_dated_plan_amendment(env):
+    """#268: only a dated amendment of a plan still kept takes another intent off ready-to-plan."""
+    plan = env["put"]("plan", GOOD)  # built on IDEA
+    second, third = ".cg-docs/brainstorms/2026-11-21-b.md", ".cg-docs/brainstorms/2026-11-22-c.md"
+    for intent in (second, third):
+        env["put"]("intent", front("intent", "draft") + INTENT_BODY, intent.split("/")[-1])
+        assert env["cg"]("approve", intent, "--reply", "Yes.")[0] == 0
+
+    def ready(text):
+        plan.write_text(text, encoding="utf-8")
+        return set(json.loads(env["cg"]("status", "--json")[1])["ready-to-plan"])
+
+    line = f"- 2026-11-26: add the check from `{second}`.\n"
+    amendment = "\n## Amendments\n\n" + line
+    assert ready(GOOD + amendment) == {third}
+    assert ready(GOOD + "\n## Notes\n\n" + line) == {second, third}
+    assert ready(GOOD + amendment.replace("2026-11-26: ", "")) == {second, third}
+    assert ready(front("plan", "dropped") + PLAN_BODY + amendment) == {IDEA, second, third}
+
+    text = (CG / "playbooks/plan.md").read_text(encoding="utf-8")
+    bullet = next(line for line in text.splitlines() if line.startswith("- **A plan for this work is `approved`"))
+    assert ("When the amendment is built on another decided intent, name that intent's path in the dated line "
+            "so `status` no longer lists it under `ready-to-plan`.") in bullet
+
+
 def test_review_of_2_7_a_check_ends_the_slice_whose_change_makes_it_pass():
     """Gate rerun 23: a plan put a test in a slice of its own and the code it tests in the next, so the first
     slice's checks could not pass and the work stopped for an amendment. Code cannot tell such a slice from one

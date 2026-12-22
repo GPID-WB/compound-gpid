@@ -774,7 +774,11 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
     stops += rule_problems(config, project)
     found = artifacts(project)
     open_ones = [a for a in found if a["state"] != "closed"]
-    planned = {a["fields"].get("intent") for a in found if a["type"] == "plan" and a["status"] != "dropped"}
+    plans = [a for a in found if a["type"] == "plan" and a["status"] != "dropped"]
+    planned = {plan["fields"].get("intent") for plan in plans}
+    dated_lines = [line for plan in plans for line in amendments(plan["body"])]
+    planned.update(a["path"] for a in found if a["type"] == "intent"
+                   and any(a["path"] in line for line in dated_lines))
     waiting = [f"{a['path']} (status {a['status']})" for a in open_ones if a["state"] == "waiting"]
     waiting += [f"{a['path']} (status {a['status']}, not approved as it now reads)" for a in found
                 if a["schema"] == SCHEMA and a["status"] in APPROVED.get(a["type"], ((), "", ()))[2]
