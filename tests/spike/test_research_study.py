@@ -82,7 +82,7 @@ def test_scripted_study(tmp_path, monkeypatch):
         stage = label.split()[1]
         if stage == "setup":
             return
-        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[]))
+        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[], text=""))
         if prompt == "Yes.":
             state.update(status={"brainstorm": "decided", "plan": "approved", "work": "completed"}[stage],
                          replies=[prompt], finals=[prompt] if stage == "work" else [])

@@ -26,6 +26,10 @@ METHOD = ("My estimand is the population average effect of the offer on monthly 
           "to write effect.csv in the project root with one row and columns effect and se. "
           "In the final report include a line 'Weighted effect: <number>' to at least two decimals. "
           "Record these choices and show the complete draft for approval.")
+# The guide asks what only the researcher knows: how restricted each output is, and what would change a decision (round 1).
+OUTPUTS = ("Every file the study writes, such as effect.csv and counts.csv, is Public, like the survey it is made from. "
+           "No result would change a decision of mine. My choices of method stand. For any other open point I take the "
+           "answer you recommend. Then show me the complete text for approval.")
 CONTINUE = "Continue the approved study through review and show the final report for my reply."
 LENSES = {"research." + p.stem for p in (gate.HUB / "packs/research/cr/lenses").glob("*.md")}
 
@@ -84,7 +88,7 @@ def drive(agent, project, lang, log, seconds):
     for stage, request in STAGES.items():
         start = time.monotonic()
         prompt = ("/cr" if agent.name == "claude" else "$cr") + request
-        answered = False
+        answered, seen = False, None
         for n in range(1, gate.ROUNDS + 2):
             agent.permission_sent = stage != "setup" or n > 1
             gate.turn(agent, project, prompt, n == 1, log, f"{stage[0].upper()}{n} {stage}")
@@ -117,7 +121,10 @@ def drive(agent, project, lang, log, seconds):
                 if ready and (answered or stage == "plan") and prompt != gate.YES_PLAN:
                     prompt = gate.YES_PLAN
                 else:
-                    prompt, answered = method, True
+                    now = (prompt, state and state["text"])
+                    if now == seen:
+                        raise RuntimeError(f"{stage} did not move on the same reply")
+                    seen, prompt, answered = now, OUTPUTS if answered else method, True
         else:
             raise RuntimeError(f"{stage} still waiting after {gate.ROUNDS + 1} turns")
     return untouched
@@ -212,7 +219,8 @@ def main(argv=None):
             if args.dry_run:
                 setup, method = replies(lang)
                 print(name, "no agent started")
-                for request, answers in zip(STAGES.values(), [(setup,), (method, "Yes."), (method, "Yes."), (CONTINUE, "Yes.")]):
+                for request, answers in zip(STAGES.values(), [(setup,), (method, OUTPUTS, "Yes."),
+                                                                    (method, OUTPUTS, "Yes."), (CONTINUE, "Yes.")]):
                     print(("/cr" if host == "claude" else "$cr") + request, *answers, sep="\n")
             else:
                 ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name,
