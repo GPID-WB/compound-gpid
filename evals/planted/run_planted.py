@@ -2,7 +2,8 @@
 
 Usage: <python> evals/planted/run_planted.py [--verifier determinism] [--only claude,codex,kilo]
                                              [--stages review,plan,sign-off,compound] [--dest DIR] [--out DIR]
-                                             [--kilo-model provider/model] [--cg PATH] [--dry-run]
+                                             [--kilo-model provider/model] [--claude-model M] [--codex-model M]
+                                             [--codex-effort E] [--cg PATH] [--dry-run]
 
 CI holds what code finds of each planted violation (tests/core/test_determinism.py and
 test_verification.py). The rest is by judgement: a model reads the lens, and CI cannot start a model,
@@ -41,7 +42,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "spike" / "gate"))
 import run_cli_gate as gate  # noqa: E402  (its Agent and its turn, and the tools of the host kit)
+import make_study
 
+GENERATORS = {"make_study.survey": make_study.survey}
 REPORT = ".cg-docs/work-reports/2026-11-27-poverty-brief.md"
 PLAN = ".cg-docs/plans/2026-11-27-poverty-brief.md"
 DRAFT = ".cg-docs/plans/2026-11-26-poverty-brief.md"  # a draft that the plan stage judges, when the cases name one
@@ -79,6 +82,8 @@ def build(folder: Path, project: Path, cg, cases):
         return out
     python = "python" if os.name == "nt" else "python3"  # a path to the interpreter would be a finding of its own
     shutil.copytree(folder / "project", project)
+    if "generator" in cases:
+        GENERATORS[cases["generator"]](project)
     (project / ".cg-docs" / "plans").mkdir(parents=True)
     plan = "plan.md" if (folder / "plan.md").is_file() else None  # quick work has none (#238)
     for name, place in (("verification.md", PLACES["@profile"]), (plan, PLAN), (cases.get("intent"), INTENT),
@@ -89,7 +94,9 @@ def build(folder: Path, project: Path, cg, cases):
                 cases.get("intent") else text
             (project / place).parent.mkdir(parents=True, exist_ok=True)
             (project / place).write_text(text, encoding="utf-8")
-    (project / ".cg-docs" / "config.json").write_text(json.dumps({"packs": ["core"], "data": cases.get("data", {})}))
+    verifiers = cases["verifier"] if isinstance(cases["verifier"], list) else [cases["verifier"]]
+    packs = ["core", *sorted({v.split(".")[0] for v in verifiers if "." in v})]
+    (project / ".cg-docs" / "config.json").write_text(json.dumps({"packs": packs, "data": cases.get("data", {})}))
     for args in (["init", "-q"], ["config", "user.name", "Planted case"], ["config", "user.email", "planted@example.org"]):
         subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
     if cases.get("before"):  # the project as it was, committed, and then the files as the work leaves them
@@ -106,11 +113,21 @@ def build(folder: Path, project: Path, cg, cases):
     report, run = project / REPORT, re.search(r"^```\n(.+)\n```", (project / PLACES["@profile"]).read_text(
         encoding="utf-8"), re.M).group(1)
     text = report.read_text(encoding="utf-8")
+    if "research" in packs:
+        text = text.replace('title: "Poverty brief"', 'title: "Training offers"').replace(
+            "type: work-report", "type: work-report\ntrack: research", 1)
     report.write_text(text[:text.index("\n---\n", 4) + 5] + "\n" + (folder / cases["report"]).read_text(encoding="utf-8")
                       if cases.get("report") else re.sub(r"(## Asked\n\n)<[^<>]+>", lambda m: m.group(1) + ASKED, text),
                       encoding="utf-8")
     if not cases.get("work"):
-        cg_ok("tier", *NO, "--touches", "pipeline.py", "--reads", "none", "--report", REPORT)
+        reads = ["--reads", "none"]
+        if "generator" in cases:
+            reads = ["--agent", "run_planted", *[arg for path in cases["data"] for arg in ("--reads", path)]]
+        cg_ok("tier", *NO, "--touches", "pipeline.py", *reads, "--report", REPORT)
+    if "generator" in cases:
+        code, output = run_cg(cg, project, "evidence", "--run", run, "--report", REPORT)
+        if code:
+            raise SystemExit(output)
     for step in cases.get("work", []):  # each slice as the work did it, on the files as they were then
         kept = {name: (project / name).read_text(encoding="utf-8") for name in step.get("earlier", {})}
         for name, (now, then) in step.get("earlier", {}).items():
@@ -232,6 +249,15 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=(), ran=()):
                 int(a) - FINDING_DISTANCE <= line <= int(b or a) + FINDING_DISTANCE for a, b in re.findall(rf"{re.escape(name)}:(\d+)(?:-(\d+))?",
                                                                             finding[3]) for line in near))
             if finding[0].startswith(".cg-docs/evidence/") else finding[0] in allowed or at(finding, name, near))]
+        if case.get("words"):
+            words = "|".join(map(re.escape, case["words"]))
+            options[key] = [n for n in options[key] if re.search(
+                rf"\b(?:{words})s?\b", found[n][3].partition("fix:")[0], re.I)]
+        if "priority" in case:
+            pattern = gate.core().PRIORITY
+            def priority(text):
+                return (re.findall(pattern + r"\s*;", text) or re.findall(pattern, text) or [""])[-1]
+            options[key] = [n for n in options[key] if priority(found[n][3]) == case["priority"]]
     own = {n: [key for key, spot in spots.items() if at(finding, *spot, True)] or [
         key for key, spot in spots.items() if spot[1] and at(finding, *spot)] for n, finding in enumerate(found)}
     options = {key: [n for n in found_at if not own[n] or key in own[n]] for key, found_at in options.items()}
@@ -267,9 +293,14 @@ def main(argv=None) -> int:
     parser.add_argument("--dest", default=str(Path.home() / "temp" / "cg-lens"))
     parser.add_argument("--out", default="")
     parser.add_argument("--kilo-model", default="")
+    parser.add_argument("--claude-model", default="", help="in place of the model of Claude Code's settings")
+    parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
+    parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--cg", default="", help="the cg.py to run; by default the one ~/.cg/launcher.json names")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+    if args.claude_model:
+        os.environ["ANTHROPIC_MODEL"] = args.claude_model  # read before the settings file's model
     folder, dest = HERE / args.verifier, Path(args.dest).expanduser().resolve()
     cases = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
     if args.cg:
@@ -293,7 +324,7 @@ def main(argv=None) -> int:
             label = stage if len(verifiers) == 1 else f"{stage} {verifier}"  # the name of its results
             artifact = plan if stage == "plan" else LESSON if stage == "compound" else REPORT
             text, agent = kickoff(cg, project, artifact, stage, verifier), \
-                gate.Agent(name, program, args.kilo_model)
+                gate.Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort)
             if text is None or args.dry_run:
                 print(f"== {name}, {label} stage: no agent started\n{text}\n\nwould run: "
                       f"{agent.command('<the kickoff above>', True)}\n")

@@ -409,11 +409,12 @@ def isolated(name, base):
     return {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"} if name == "claude" else {}
 
 
-def turn(agent, project, prompt, new, log, label):
+def turn(agent, project, prompt, new, log, label, limit=None):
     before = held(project)
     if new:
         agent.session = None
-    limit = WORK_LIMIT if label.partition(" ")[0] == "W1" else LIMIT
+    if limit is None:
+        limit = WORK_LIMIT if label.partition(" ")[0] == "W1" else LIMIT
     text = ""
     if not new and agent.name in ("claude", "codex") and agent.session is None:
         end = "[no session available to resume]"

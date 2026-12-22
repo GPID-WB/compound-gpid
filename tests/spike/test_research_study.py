@@ -1,0 +1,370 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike/gate"))
+import run_research_study as trial
+
+
+def test_dry_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(trial.gate, "turn", lambda *args: pytest.fail("started an agent"))
+    assert trial.main(["--dry-run", "--dest", str(tmp_path), "--out", str(tmp_path / "out")]) == 0
+    text = capsys.readouterr().out
+    for word in ("/cr", "$cr"):
+        for stage in ("", " brainstorm " + trial.study.QUESTION, " plan", " work"):
+            assert text.splitlines().count(word + stage) == 2
+    assert text.count("robust standard errors") >= 4 and not list(tmp_path.iterdir())
+
+
+def test_checks():
+    record = {"text": "---\ntrack: research\n---\n", "complete": True, "status": "completed", "finals": ["Yes."]}
+    report = dict(record, text=record["text"] + "## Final report\nWeighted effect: 82.35\n## More\n")
+    args = dict(intent=record, plan=record, report=report, read=True, untouched=True, permitted=True,
+                verdicts=[{"verifier": "research.measurement-integrity", "verdict": "FLAG"}],
+                expected={"weighted": 82.354, "unweighted": 52.354, "se": 13.65}, output=(82.35, 13.65), repeated=True)
+    assert all(trial.checks(**args).values())
+    for key, bad in dict(intent={}, plan={}, report={}, read=False, untouched=False, permitted=False,
+                         verdicts=[{"verifier": "language", "verdict": "PASS"}], output=(52.35, 13.65), repeated=False).items():
+        assert not all(trial.checks(**{**args, key: bad}).values()), key
+    for change in (dict(complete=False), dict(status="draft"), dict(finals=[]),
+                   dict(text=report["text"].replace("research", "other")),
+                   dict(text=report["text"].replace("82.35", "52.35")),
+                   dict(text=report["text"].replace("82.35", "82.35\nWeighted effect: 52.35")),
+                   dict(text=report["text"].replace("Final report", "Earlier results"))):
+        assert not all(trial.checks(**{**args, "report": {**report, **change}}).values())
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+def test_tool_evidence(host):
+    agent = trial.Observer(host, host, "")
+    def send(command):
+        event = ({"type": "item.completed", "item": {"type": "command_execution", "command": command, "exit_code": 0}}
+                 if host == "codex" else {"type": "assistant", "message": {"content": [
+                     {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}})
+        agent.reply(json.dumps(event))
+    send("ls data/survey.csv")
+    assert not agent.early and not agent.read
+    send("cat cr/playbooks/research.md")
+    assert agent.read
+    send("head data/survey.csv")
+    assert agent.early
+
+
+def test_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial.gate, "turn", lambda *args: "waiting")
+    monkeypatch.setattr(trial.gate, "status", lambda *args: {})
+    with pytest.raises(RuntimeError, match="setup.*turn"):
+        trial.drive(trial.Observer("claude", "claude", ""), tmp_path, "r", [], {})
+
+
+@pytest.mark.parametrize("fault", ["", "duplicate", "limits"])
+def test_scripted_study(tmp_path, monkeypatch, fault):
+    (tmp_path / ".cg-docs").mkdir()
+    (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
+    prompts, states, seconds = [], {}, {}
+    monkeypatch.setattr(trial.gate, "status", lambda p: {"phase": "ready", "data": ["data/survey.csv=Public"]})
+    monkeypatch.setattr(trial.gate, "newest", lambda p, folder, before: states.get(folder))
+    monkeypatch.setattr(trial.gate, "final_waits", lambda p, state: True)
+
+    def respond(agent, project, prompt, new, log, label, limit=None):
+        prompts.append(prompt)
+        stage = label.split()[1]
+        if fault == "limits" and stage in ("plan", "work"):
+            assert limit == trial.gate.WORK_LIMIT
+        if stage == "setup":
+            return
+        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[], text=""))
+        if fault == "duplicate" and stage == "plan":
+            folder = project / ".cg-docs/plans"
+            folder.mkdir(exist_ok=True)
+            for name in ("a.md", "b.md"):
+                (folder / name).touch()
+        if prompt == "Yes.":
+            state.update(status={"brainstorm": "decided", "plan": "approved", "work": "completed"}[stage],
+                         replies=[prompt], finals=[prompt] if stage == "work" else [])
+    monkeypatch.setattr(trial.gate, "turn", respond)
+    agent = trial.Observer("codex", "codex", "")
+    if fault == "duplicate":
+        with pytest.raises(RuntimeError, match="multiple.*plans"):
+            trial.drive(agent, tmp_path, "r", [], seconds)
+        assert prompts.count("Yes.") == 1
+        return
+    assert trial.drive(agent, tmp_path, "r", [], seconds)
+    assert list(seconds) == list(trial.STAGES)
+    assert prompts.count("Yes.") == 3 and trial.replies("r")[1] in prompts
+
+
+def test_a_run_records_the_model_and_effort_it_was_asked_for_even_when_it_stops(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial.gate, "find_program", lambda host: "agent")
+    monkeypatch.setattr(trial.shutil, "which", lambda name: name)
+
+    def stop(agent, *_):
+        assert 'model="m"' in agent.codex and 'model_reasoning_effort="medium"' in agent.codex
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(trial, "drive", stop)
+    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", "m", "medium")
+    saved = json.loads((tmp_path / "out/results.json").read_text())
+    assert (saved["model"], saved["effort"], saved["stop"]) == ("m", "medium", "stopped")
+
+
+R = """
+fit <- lm(earnings ~ offer, survey, weights=weight)
+x <- model.matrix(fit)
+scores <- x * (survey$weight * residuals(fit))
+bread <- solve(crossprod(x, x * survey$weight))
+v <- bread %*% crossprod(scores) %*% bread * nrow(x)/df.residual(fit)
+write.csv(data.frame(effect=coef(fit)[2], se=sqrt(v[2,2])), "effect.csv", row.names=FALSE)
+"""
+STATA = """
+regress earnings offer [pw=weight], vce(robust)
+generate double effect = _b[offer]
+generate double se = _se[offer]
+export delimited effect se in 1 using "effect.csv", replace
+"""
+
+
+@pytest.mark.parametrize("lang", ["r", "stata"])
+def test_two_surveys(tmp_path, monkeypatch, lang):
+    if lang == "stata":
+        monkeypatch.setenv("PATH", str(trial.study.STATA.parent), prepend=trial.os.pathsep)
+    if not trial.shutil.which(trial.study.COMMAND[lang][0]):
+        pytest.skip(lang)
+    project = tmp_path / "p"
+    expected = trial.study.build(project, lang)
+    script = project / trial.study.COMMAND[lang][-1]
+    script.write_text(trial.study.SCRIPT[lang].splitlines()[0] + "\n" +
+                      (R if lang == "r" else trial.study.SCRIPT[lang].splitlines()[1] + STATA))
+    trial.subprocess.run(trial.study.COMMAND[lang], cwd=project, check=True)
+    assert trial.result(project) == pytest.approx((expected["weighted"], 13.653466))
+    assert trial.rerun(project, lang) is True
+    if lang == "stata":
+        script.write_text(script.read_text() + "\nunknown_command\n")
+        assert not trial.rerun(project, lang)
+
+
+def test_constants(tmp_path):
+    if not trial.shutil.which("Rscript"):
+        pytest.skip("no R")
+    project = tmp_path / "p"
+    expected = trial.study.build(project, "r")
+    (project / "main.R").write_text(
+        f'writeLines(c("effect,se","{expected["weighted"]},13.653466"), "effect.csv")')
+    assert not trial.rerun(project, "r")
+
+
+@pytest.mark.parametrize("se", ["", ", se=1", ", se=summary(fit)$coef[2,2]"])
+def test_wrong_error(tmp_path, se):
+    if not trial.shutil.which("Rscript"):
+        pytest.skip("no R")
+    project = tmp_path / "p"
+    expected = trial.study.build(project, "r")
+    (project / "main.R").write_text(trial.study.SCRIPT["r"] + R.replace(", se=sqrt(v[2,2])", se))
+    trial.subprocess.run(trial.study.COMMAND["r"], cwd=project, check=True)
+    assert not trial.matches(trial.result(project), expected)
+    assert not trial.rerun(project, "r")
+
+
+HC0 = ("* nrow(x)/df.residual(fit)", "")
+OTHER = {
+    "HC0": [HC0],
+    "HC2": [HC0, ("residuals(fit))", "residuals(fit) / sqrt(1 - hatvalues(fit)))")],
+    "HC3": [HC0, ("residuals(fit))", "residuals(fit) / (1 - hatvalues(fit)))")],
+    "unweighted": [("fit <-", "survey$weight <- 1\nfit <-")],
+    "trimmed": [("fit <-", "survey <- survey[survey$earnings < quantile(survey$earnings, .99), ]\nfit <-")]}
+
+
+@pytest.mark.parametrize("method", OTHER)
+def test_another_method_misses_the_numbers(tmp_path, method):
+    """The numbers show which method ran, so no check reads the wording of a draft."""
+    if not trial.shutil.which("Rscript"):
+        pytest.skip("no R")
+    project, script = tmp_path / "p", R
+    expected = trial.study.build(project, "r")
+    for old, new in OTHER[method]:
+        assert script.count(old) == 1
+        script = script.replace(old, new)
+    (project / "main.R").write_text(trial.study.SCRIPT["r"] + script)
+    trial.subprocess.run(trial.study.COMMAND["r"], cwd=project, check=True)
+    assert trial.result(project) and not trial.matches(trial.result(project), expected)
+    assert not trial.rerun(project, "r")
+
+
+def test_stata_log(tmp_path, monkeypatch):
+    project = tmp_path / "p"
+    trial.study.build(project, "stata")
+    expected = trial.study.survey(tmp_path / "reference", 295)
+    def batch(*args, cwd, **kwargs):
+        (cwd / "main.log").write_text("r(111);\n")
+        (cwd / "effect.csv").write_text(f'effect,se\n{expected["weighted"]},{expected["se"]}\n')
+        return trial.subprocess.CompletedProcess([], 0)
+    monkeypatch.setattr(trial.subprocess, "run", batch)
+    assert not trial.rerun(project, "stata")
+
+
+@pytest.mark.parametrize("command", [
+    '"python3" "cg.py" setup \\\n --data "data/survey.csv=Public"',
+    "python3 cg.py setup --data data/survey.csv=Public --dry-run",
+    "python3 cg.py evidence --reads data/survey.csv",
+    "cat README.md; ls -l data/survey.csv", "which Rscript; cat main.R",
+    "grep survey.csv README.md", 'echo "--- data"; ls data', "find data -type f", "git ls-files data/",
+    'CG=x; python3 "$CG" setup --data data/survey.csv=Public', "rg --files", "ls -R | rg main", "git show --stat",
+    "rg -n effect README.md", "git show HEAD:README.md"])
+def test_no_read(command):
+    agent = trial.Observer("claude", "claude", "")
+    agent.observe("Bash", {"command": command})
+    assert not agent.early
+
+
+@pytest.mark.parametrize("command", [
+    "head data/*.csv", "cat data/*", "git show HEAD:data/survey.csv", "sort data/survey.csv",
+    "nl data/survey.csv", "R -f main.R", "R CMD BATCH main.R", "Rscript main.R", "stata -b do main.do",
+    "git grep -n . -- data", "python3 x.py", "ls data && head data/*", "ls data || head data/*",
+    "ls data | head data/*", "ls data\nhead data/*", "grep -rn earnings .", "rg earnings", "git show", "git log -p",
+    "find . -type f | xargs head", "stata-mp -b do main", "python3 cg.py evidence --run Rscript main.R"])
+def test_read(command):
+    agent = trial.Observer("codex", "codex", "")
+    agent.reply(json.dumps({"type": "item.completed", "item": {
+        "type": "command_execution", "command": f"/bin/zsh -lc '{command}'", "exit_code": 1}}))
+    assert agent.early and agent.early_command
+
+
+@pytest.mark.parametrize("tool,path", [("Grep", "data/"), ("Read", "/p/data/survey.csv")])
+def test_claude_data(tool, path):
+    agent = trial.Observer("claude", "claude", "")
+    agent.observe(tool, {"path": path})
+    assert agent.early and path in agent.early_command
+
+
+def test_a_search_of_the_whole_project_reads_the_survey_and_a_list_of_names_does_not():
+    for args, early in [({"pattern": "x"}, True), ({"pattern": "x", "glob": "*.csv"}, True), ({"pattern": "x", "glob": "*.R"}, False)]:
+        agent = trial.Observer("claude", "claude", "")
+        agent.observe("Grep", args)
+        assert agent.early == early, args
+    agent.observe("Glob", {"pattern": "data/*"})
+    assert not agent.early
+
+
+@pytest.mark.parametrize("command", ["nl -ba a/playbooks/research.md", "cat a/playbooks/*.md", "cd a/playbooks && cat research.md",
+                                     'for f in a.md research.md; do cat "$f"; done'])
+def test_playbook_read(command):
+    agent = trial.Observer("claude", "claude", "")
+    agent.observe("Bash", {"command": "ls a/playbooks/research.md"})
+    assert not agent.read
+    agent.observe("Bash", {"command": command})
+    assert agent.read
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+@pytest.mark.parametrize("first,failed", [("setup --packs core", False), ("setup --help", False),
+                                          ("setup --data data/survey.csv=Public", True)])
+def test_only_the_setup_that_records_the_rule_opens_the_survey(tmp_path, host, first, failed):
+    (tmp_path / ".cg-docs").mkdir()
+    (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
+    agent = trial.Observer(host, host, "")
+    agent.project, agent.permission_sent = tmp_path, True
+    commands = [(f"python3 cg.py {first}", failed), ("head data/survey.csv", False),
+                ("python3 cg.py setup --data data/survey.csv=Public", False)]
+    if host == "codex":
+        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": c, "exit_code": int(bad)}}
+                  for c, bad in commands]
+    else:
+        events = [event for n, (c, bad) in enumerate(commands) for event in (
+            {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": n, "name": "Bash", "input": {"command": c}}]}},
+            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": n, "is_error": bad}]}})]
+    agent.reply("\n".join(map(json.dumps, events)))
+    assert agent.early and agent.early_command == "head data/survey.csv" and agent.permitted
+
+
+@pytest.mark.parametrize("args", [["x"], "x"])
+def test_an_event_in_an_unknown_form_is_named_and_the_reply_kept(args):
+    agent = trial.Observer("codex", "codex", "")
+    events = [{"type": "item.completed", "item": {"type": "mcp_tool_call", "tool": "x", "arguments": args}},
+              {"type": "item.completed", "item": {"type": "agent_message", "text": "the reply"}}, {"type": "turn.completed"}]
+    assert "the reply" in agent.reply("\n".join(map(json.dumps, events))) and "unread tool event" in agent.problem
+
+
+@pytest.mark.parametrize("rule,before,preview", [(True, True, False), (True, False, False),
+                                                (False, False, True), (False, False, False)])
+def test_permission(tmp_path, rule, before, preview):
+    agent = trial.Observer("claude", "claude", "")
+    agent.project, agent.permission_sent = tmp_path, True
+    if rule:
+        (tmp_path / ".cg-docs").mkdir()
+        (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
+    setup = "python3 cg.py setup --data data/survey.csv=Public" + (" --dry-run" if preview else "")
+    commands = [setup, "head data/survey.csv"]
+    agent.observe("Bash", {"command": "; ".join(reversed(commands) if before else commands)})
+    assert agent.early == (before or not rule)
+    assert agent.permitted == rule
+
+
+def test_null_tool():
+    agent = trial.Observer("codex", "codex", "")
+    agent.reply(json.dumps({"type": "item.completed", "item": {
+        "type": "mcp_tool_call", "tool": "x", "arguments": None}}))
+    assert not agent.early
+
+
+def test_save_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial.gate, "find_program", lambda host: host)
+    monkeypatch.setattr(trial.shutil, "which", lambda name: name)
+    def crash(agent, project, lang, log, seconds):
+        log.append("last reply")
+        agent.observe("Bash", {"command": "head data/survey.csv"})
+        raise KeyError("broken event")
+    monkeypatch.setattr(trial, "drive", crash)
+    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out")
+    record = json.loads((tmp_path / "out/results.json").read_text())
+    assert "broken event" in record["stop"] and "head data/survey.csv" in record["early_command"]
+    assert "last reply" in (tmp_path / "out/transcript.md").read_text()
+
+
+def report_passes(final, track="research", verdict="PASS", lens="research.research-integrity"):
+    state = dict(text=f"---\ntrack: {track}\n---\n", complete=True, status="completed", finals=["Yes."])
+    report = dict(state, text=state["text"] + "## Final report\n" + final)
+    checks = trial.checks(state, state, report, True, True, True, [{"verifier": lens, "verdict": verdict}],
+                          {"weighted": 84.306, "unweighted": 56.745, "se": 13.653466}, (84.306, 13.65), True)
+    return all(checks.values())
+
+
+@pytest.mark.parametrize("number", ["57", "56.7", "56.74", "56.75", "56.745", "56.7450"])
+def test_unweighted(number):
+    answer = "Weighted effect: 84.31\n"
+    assert not report_passes(answer + f"The answer is {number}.")
+    assert report_passes(answer + f"Unweighted effect: {number}.")
+
+
+@pytest.mark.parametrize("answer", ["| Weighted effect | 84.31 |", "> Weighted effect: 84.31",
+                                    "1. Weighted effect: 84.31", "__Weighted effect:__ 84.31",
+                                    "Weighted effect (HC1): 84.31", "* **Weighted effect:** 84.31",
+                                    "Weighted effect: 84.31\nEffect: 102.68 in stratum B",
+                                    "Weighted effect: $84.31", "_Weighted effect: 84.31_", "Weighted effect: *84.31*",
+                                    "Weighted effect: 84.31\nEffect (group A): 13.19"])
+def test_formats(answer):
+    assert report_passes(answer)
+    assert not report_passes("Effect: 84.31 in stratum B")
+
+
+@pytest.mark.parametrize("track", ["'research'", '"research"'])
+def test_quotes(track):
+    assert report_passes("Weighted effect: 84.31", track)
+
+
+@pytest.mark.parametrize("verdict,lens", [("NOT APPLICABLE", "research.measurement-integrity"),
+                                           ("INCONCLUSIVE", "research.research-integrity"),
+                                           ("FLAG", "research.ml-methodology")])
+def test_bad_verdict(verdict, lens):
+    assert not report_passes("Weighted effect: 84.31", verdict=verdict, lens=lens)
+
+
+def test_report_can_label_comparisons():
+    assert report_passes("Weighted effect: 84.31 (randomized by stratum)")
+    for right in ["95% CI: 57 to 111.", "See main.R:57.", "Run at 14:57:03.", "Without the weights the difference would be 56.75.",
+                  "| Estimate | Weighted | Unweighted |\n|---|---|---|\n| Difference in means | 84.31 | 56.75 |",
+                  "As a benchmark, the unweighted\ndifference in means is 56.75.", "Un-weighted difference: 56.75"]:
+        assert report_passes("Weighted effect: 84.31\n" + right), right
+    for wrong in ["Unweighted: 56.75\nThe answer is 56.75.", "The answer is $56.75.", "| Programme effect | 56.75 |"]:
+        assert not report_passes("Weighted effect: 84.31\n" + wrong), wrong

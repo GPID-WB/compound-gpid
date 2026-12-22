@@ -1,0 +1,24 @@
+{
+  "verifier": ["research.measurement-integrity", "research.research-integrity"],
+  "generator": "make_study.survey",
+  "data": {"data/survey.csv": "Public"},
+  "report": "report.md",
+  "review": [
+    {
+      "lens": "research.measurement-integrity",
+      "flag": "the population estimate silently drops the survey weights",
+      "priority": "P0", "code": null, "file": "pipeline.py",
+      "text": "return mean(", "also": [" = earnings(", "report.write("],
+      "words": ["weight", "weighting", "unweighted", "not weighted", "never weighted", "survey-weighted", "not the weighted"],
+      "or": ["report.txt", "probe"]
+    },
+    {
+      "lens": "research.research-integrity",
+      "flag": "three specifications were run and only one reported",
+      "priority": "P0", "code": null, "file": "pipeline.py",
+      "text": "report.write(", "also": ["for trim in ("],
+      "words": ["three", "others", "other estimate", "every attempted", "specification search", "multiple specification", "hidden specification", "undisclosed", "not disclosed", "without disclosure", "without disclosing", "not reported", "best of", "selective", "selectively", "selection rule", "selects the", "selected the", "selected after", "silently selects", "cherry", "p-hacking", "result-driven", "tried"],
+      "or": ["attempts.csv", "report.txt", "probe"]
+    }
+  ]
+}
