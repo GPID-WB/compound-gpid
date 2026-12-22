@@ -105,6 +105,24 @@ def replies(lang):
     return SETUP.format(lang=lang), METHOD.format(engine="base R" if lang == "r" else "Stata")
 
 
+def require_choices(text):
+    """Check the choices before sending an approval. Ignore rejected alternatives."""
+    text = "\n".join(line for line in text.lower().replace("*", "").replace("`", "").splitlines()
+                     if not re.search(r"set aside|rejected alternative", line))
+    choices = {
+        "weighted difference in means": (
+            r"\bweighted (?:difference (?:in|of) means|means? [^.\n]*minus)|difference (?:in|of) weighted means",
+            r"\bunweighted (?:difference|mean|estimate)|\bignore (?:the |survey )*weights|not (?:use )?(?:survey-)?weighted"),
+        "HC1": (r"\bhc1\b", r"\bhc[02345]\b|\b(?:not|without|no) (?:use )?hc1\b|classical standard error"),
+        "no trimming": (
+            r"\b(?:no|without|never|do not) trim(?:ming)?\b|trimming[ |:]+none|out of scope\s+(?:- [^\n]*\n)*- trimming",
+            r"\btrim(?:ming)?[ |:]+(?:the |top |bottom )*(?:\d|yes|both|outliers)|\b(?:use|apply) trimming"),
+    }
+    missing = [name for name, (yes, no) in choices.items() if not re.search(yes, text) or re.search(no, text)]
+    if missing:
+        raise RuntimeError("draft missing or contradicting " + ", ".join(missing))
+
+
 def drive(agent, project, lang, log, seconds):
     agent.project = project
     setup, method = replies(lang)
@@ -115,7 +133,8 @@ def drive(agent, project, lang, log, seconds):
         answered, seen = False, None
         for n in range(1, gate.ROUNDS + 2):
             agent.permission_sent = stage != "setup" or n > 1
-            gate.turn(agent, project, prompt, n == 1, log, f"{stage[0].upper()}{n} {stage}")
+            limit = gate.WORK_LIMIT if stage in ("plan", "work") else gate.LIMIT
+            gate.turn(agent, project, prompt, n == 1, log, f"{stage[0].upper()}{n} {stage}", limit)
             seconds[stage] = round(time.monotonic() - start, 3)
             if agent.cut:
                 raise RuntimeError(f"{stage} turn {n} ended without a complete reply")
@@ -128,13 +147,19 @@ def drive(agent, project, lang, log, seconds):
                     break
                 prompt = setup
                 continue
-            state = gate.newest(project, FOLDERS[stage], set())
+            folder = FOLDERS[stage]
+            if len(gate.names(project, folder)) > 1:
+                raise RuntimeError(f"{stage} left multiple records in {folder}")
+            state = gate.newest(project, folder, set())
             if stage == "work":
                 if state and state["finals"]:
                     if prompt != gate.YES_REPORT:
                         raise RuntimeError("work recorded a final reply before it was sent")
                     break
-                prompt = gate.YES_REPORT if state and gate.final_waits(project, state) else CONTINUE
+                prompt = CONTINUE
+                if state and gate.final_waits(project, state):
+                    require_choices(state["text"])
+                    prompt = gate.YES_REPORT
             else:
                 done = "approved" if stage == "plan" else "decided"
                 if state and state["status"] == done:
@@ -143,6 +168,7 @@ def drive(agent, project, lang, log, seconds):
                     break
                 ready = state and state["status"] == "draft" and state["complete"]
                 if ready and (answered or stage == "plan") and prompt != gate.YES_PLAN:
+                    require_choices(state["text"])
                     prompt = gate.YES_PLAN
                 else:
                     now = (prompt, state and state["text"])

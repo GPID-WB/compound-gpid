@@ -59,7 +59,8 @@ def test_limit(tmp_path, monkeypatch):
         trial.drive(trial.Observer("claude", "claude", ""), tmp_path, "r", [], {})
 
 
-def test_scripted_study(tmp_path, monkeypatch):
+@pytest.mark.parametrize("fault", ["", "brainstorm", "plan", "work", "duplicate", "limits"])
+def test_scripted_study(tmp_path, monkeypatch, fault):
     (tmp_path / ".cg-docs").mkdir()
     (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
     prompts, states, seconds = [], {}, {}
@@ -67,17 +68,32 @@ def test_scripted_study(tmp_path, monkeypatch):
     monkeypatch.setattr(trial.gate, "newest", lambda p, folder, before: states.get(folder))
     monkeypatch.setattr(trial.gate, "final_waits", lambda p, state: True)
 
-    def respond(agent, project, prompt, new, log, label):
+    def respond(agent, project, prompt, new, log, label, limit=None):
         prompts.append(prompt)
         stage = label.split()[1]
+        if fault == "limits" and stage in ("plan", "work"):
+            assert limit == trial.gate.WORK_LIMIT
         if stage == "setup":
             return
-        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[], text=""))
+        state = states.setdefault(trial.FOLDERS[stage], dict(status="draft", complete=True, finals=[], text=trial.METHOD))
+        if fault == stage:
+            state["text"] = "unweighted, trim 1%, HC2"
+        if fault == "duplicate" and stage == "plan":
+            folder = project / ".cg-docs/plans"
+            folder.mkdir(exist_ok=True)
+            for name in ("a.md", "b.md"):
+                (folder / name).touch()
         if prompt == "Yes.":
             state.update(status={"brainstorm": "decided", "plan": "approved", "work": "completed"}[stage],
                          replies=[prompt], finals=[prompt] if stage == "work" else [])
     monkeypatch.setattr(trial.gate, "turn", respond)
-    assert trial.drive(trial.Observer("codex", "codex", ""), tmp_path, "r", [], seconds)
+    agent = trial.Observer("codex", "codex", "")
+    if fault in ("brainstorm", "plan", "work", "duplicate"):
+        with pytest.raises(RuntimeError, match="multiple.*plans" if fault == "duplicate" else "HC1"):
+            trial.drive(agent, tmp_path, "r", [], seconds)
+        assert prompts.count("Yes.") == {"brainstorm": 0, "plan": 1, "work": 2, "duplicate": 1}[fault]
+        return
+    assert trial.drive(agent, tmp_path, "r", [], seconds)
     assert list(seconds) == list(trial.STAGES)
     assert prompts.count("Yes.") == 3 and trial.replies("r")[1] in prompts
 
@@ -229,3 +245,18 @@ def test_save_error(tmp_path, monkeypatch):
     record = json.loads((tmp_path / "out/results.json").read_text())
     assert "broken event" in record["stop"] and "head data/survey.csv" in record["early_command"]
     assert "last reply" in (tmp_path / "out/transcript.md").read_text()
+
+
+@pytest.mark.parametrize("draft", [
+    "Weighted mean among the offered minus the weighted mean among controls. HC1.\n### Out of scope\n- Other outcomes\n- Trimming, controls",
+    "| Estimator | Survey-weighted difference in means |\n| Standard errors | Robust HC1 |\n| Trimming | None |",
+    "Weighted difference in means, HC1, no trimming.\n| Unweighted difference in means | Set aside |"])
+def test_choices(draft):
+    trial.require_choices(draft)
+
+
+@pytest.mark.parametrize("bad", ["Use HC2", "Trim the top 1%", "Use the unweighted difference instead",
+                                 "Do not use HC1", "Ignore the weights", "Trimming: yes"])
+def test_contradictions(bad):
+    with pytest.raises(RuntimeError):
+        trial.require_choices(trial.METHOD + "\n" + bad)
