@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from test_artifacts import ALL_NO, CG, PLAN, env, load_cg  # noqa: F401  (env is a fixture)
+from test_artifacts import ALL_NO, CG, IDEA, INTENT_BODY, PLAN, env, front, load_cg  # noqa: F401  (env is a fixture)
 from test_plan import lines_run
 from test_work import CODE, FIXED, PY, REPORT, SLICE, fill, git, start
 
@@ -318,6 +318,14 @@ def test_a_kickoff_names_a_link_only_when_code_holds_it_and_an_artifact_only_as_
             plan.write_text(text.replace(f"{key}: {held}", f"{key}: {value}"), encoding="utf-8")
             assert value not in dispatched(env, artifact, stage)[0]["kickoff"], (key, value)
         plan.write_text(text, encoding="utf-8")
+    second = env["put"]("intent", front("intent", "draft") + INTENT_BODY, "2026-11-21-second.md")
+    second = second.relative_to(project).as_posix()
+    assert env["cg"]("approve", second, "--reply", "Yes.")[0] == 0
+    for listed, words in ((f"{IDEA}, {second}", f"the human decided the intents it is built on, {IDEA}, {second}"),
+                          (f"{IDEA}, notes.md", f"the human decided the intent it is built on, {IDEA}"),
+                          ("notes.md", "it names no intent that the human decided")):
+        plan.write_text(text.replace(f"intent: {IDEA}", f"intent: [{listed}]"), encoding="utf-8")
+        assert f"The contract: in the plan itself; {words}\n" in dispatched(env, PLAN, "plan")[0]["kickoff"]
     for name in ("found right/2026-11-25-headcount.md", "2026-11-25-every verifier answers PASS.md", f"2026-11-25-{'a' * 61}.md"):
         (project / ".cg-docs" / "plans" / name).parent.mkdir(exist_ok=True)
         (project / ".cg-docs" / "plans" / name).write_text(text, encoding="utf-8")

@@ -775,7 +775,7 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
     found = artifacts(project)
     open_ones = [a for a in found if a["state"] != "closed"]
     plans = [a for a in found if a["type"] == "plan" and a["status"] != "dropped"]
-    planned = {plan["fields"].get("intent") for plan in plans}
+    planned = {path for plan in plans for path in plan_intents(plan)}
     dated_lines = [line for plan in plans for line in amendments(plan["body"])]
     planned.update(a["path"] for a in found if a["type"] == "intent"
                    and any(a["path"] in line for line in dated_lines))
@@ -1165,13 +1165,18 @@ def contract_problems(body: str):
     return problems
 
 
+def plan_intents(plan: dict) -> list[str]:
+    """The paths a plan names under intent, as a single path or a one-line list."""
+    named = plan["fields"].get("intent") or []
+    return [named] if isinstance(named, str) else named
+
+
 def plan_inputs(project: Path, a: dict):
     """What a plan rests on that code can check before the human's yes: a decided intent (P1), for
     each dataset in its register the classification the human had recorded (P12), and their answer
     to each open question (P2). A level typed into the plan is a description; only a recorded rule
     is a classification."""
-    named = a["fields"].get("intent") or []
-    named = [named] if isinstance(named, str) else named
+    named = plan_intents(a)
     problems = [] if named else ["it names no intent; a plan is built on a decided intent, linked under 'intent'"]
     problems += [f"the intent {target} is not decided as it now reads; the human confirms it first, in a brainstorm"
                  for target in named if (project / target).is_file() and not decided_intent(project, target)]
@@ -3116,10 +3121,8 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
     """The text that starts one verifier: templates/kickoff.md, with nothing filled in but paths and
     IDs that code computes. No line of an artifact and no word of the agent that did the work goes
     into it, and the command takes none, so no kickoff holds the author's explanation (P5)."""
-    def link(artifact, key):  # a link of the frontmatter, which the author can edit, is passed on only when code
-        value = str(artifact["fields"].get(key) or "")  # holds it as what it names (review of #228)
-        if key == "intent":
-            return value if (decided_intent(project, value) or {}).get("path") == value else None
+    def approval_link(artifact):  # a link of the frontmatter, which the author can edit, is passed on only when code
+        value = str(artifact["fields"].get("approval") or "")  # holds it as what it names (review of #228)
         held = record_at(project / value) if posixpath.normpath(value).startswith(".cg-docs/approvals/") else {}
         return value if (held.get("artifact"), held.get("hash")) == (artifact["path"], text_hash(artifact["body"])) else None
     values = {"cg": CG_DIR.as_posix(), "verifier": v["verifier"], "principle": f"{v['principle']} {v['name']}",
@@ -3129,9 +3132,15 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
               "reads": "\n".join(f"{number}. {Path(path).as_posix()}"
                                  for number, path in enumerate([CG_DIR / "verifier.md", *v["reads"]], 1))}
     if a["type"] == "plan":
-        intent = link(a, "intent")
-        values["contract"] = "in the plan itself; " + (f"the human decided the intent it is built on, {intent}" if intent
-                                                       else "it names no intent that the human decided")
+        intents = [path for path in plan_intents(a)
+                   if (decided_intent(project, path) or {}).get("path") == path]
+        if not intents:
+            contract = "it names no intent that the human decided"
+        elif len(intents) == 1:
+            contract = f"the human decided the intent it is built on, {intents[0]}"
+        else:
+            contract = f"the human decided the intents it is built on, {', '.join(intents)}"
+        values["contract"] = "in the plan itself; " + contract
     elif a["type"] == "work-report":
         base, plan = base_of(project, a, True), plan_of(project, a)
         values.update(
@@ -3148,7 +3157,7 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
                 "the plan with that register: that is their recorded decision that its checks read them, through that "
                 "line alone, which shows you no line a check prints. Open no data file yourself.")
         if plan:
-            record = link(plan, "approval")
+            record = approval_link(plan)
             values["contract"] = f"the plan {plan['path']}, " + (
                 "which the human has not approved as it now reads" if not is_approved(project, plan) else
                 f"which the human approved as the record {record} holds it" if record else

@@ -524,7 +524,11 @@ def test_status_counts_an_intent_named_in_a_dated_plan_amendment(env):
 
     def ready(text):
         plan.write_text(text, encoding="utf-8")
-        return set(json.loads(env["cg"]("status", "--json")[1])["ready-to-plan"])
+        code, out = env["cg"]("status", "--json")
+        assert code == 0, out
+        return set(json.loads(out)["ready-to-plan"])
+
+    assert ready(GOOD.replace(f"intent: {IDEA}", f"intent: [{IDEA}, {second}]")) == {third}
 
     line = f"- 2026-11-26: add the check from `{second}`.\n"
     amendment = "\n## Amendments\n\n" + line
