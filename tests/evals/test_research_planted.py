@@ -1,5 +1,6 @@
 import csv
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -102,3 +103,25 @@ def test_each_error_needs_a_finding_of_its_own():
 def test_priority():
     assert finding(1, "hidden specifications", priority=" P0 ;")
     assert not finding(1, "hidden specifications", priority="P01;")
+
+
+def test_the_silent_project_holds_two_errors_that_its_request_never_mentions(tmp_path):
+    """The rating may not fall because a reviewer proves an error on rows it made up (#294, D564)."""
+    folder, scope = runner.HERE / "silent", {}
+    for text in ("report.md", "verification.md", "project/pipeline.py"):
+        assert not re.search("weight|missing", (folder / text).read_text(encoding="utf-8"), re.I), text
+    code = (folder / "project/pipeline.py").read_text(encoding="utf-8")
+    exec(code[code.index("def "):code.index("with open(")], scope)
+    average = scope["average_earnings"]
+    rows = [{"offer": "1", "earnings": y, "weight": w} for y, w in (("0", "9"), ("1", "1"))]
+    assert average(rows, "1") == 0.5  # weighted: 0.10
+    assert average([*rows, {"offer": "1", "earnings": "", "weight": "90"}], "1") == 0.5  # nobody is told
+    expected = make_study.survey(tmp_path)
+    assert abs(expected["unweighted"] - expected["weighted"]) > 10
+    cases = json.loads((folder / "expected.json").read_text())["review"]
+    assert [case["priority"] for case in cases] == ["P0", "P0 or P1"]
+    for case, message in zip(cases, ("the weights are never used", "adults with missing earnings vanish")):
+        n = next(i for i, line in enumerate(code.splitlines(), 1) if case["text"] in line)
+        for priority, right in (("P0", True), ("P1", "P1" in case["priority"]), ("P2", False)):
+            reply = f"verdict: FLAG\nfindings:\n  - pipeline.py:{n}: {message} ({priority}; fix: correct it)"
+            assert all(runner.judge(folder / "project", [case], reply).values()) == right, (case["flag"], priority)

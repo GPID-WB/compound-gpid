@@ -75,7 +75,7 @@ survey-specific estimator, replicate-weight procedure, bootstrap, linearization,
 or a design-aware variance calculation outside the ML learner.
 
 If a package does not support the needed weight, cluster, or replicate interface,
-state the limitation and choose a defensible alternative. Never silently drop
+flag the unsupported target and explain alternatives for the researcher. Never silently drop
 weights or claim design-based inference from an unweighted learner.
 
 ## 4. Panel and clustered prediction
@@ -147,7 +147,14 @@ example omitted it.
 Use metrics that answer the population question. Weighted RMSE, MAE, log loss,
 Brier score, calibration, PR-AUC, and cost-sensitive metrics may be appropriate,
 but the choice depends on the decision and target. Report the denominator and
-whether weights are normalized.
+whether weights are normalized. For pooled population loss across disjoint
+assessment folds, sum weighted losses and divide by the sum of assessment
+weights across folds. Use the original relative masses, accounting for any
+unequal assessment inclusion. Take the square root **after** pooling squared
+errors for RMSE. With fold losses 0 and 1 and masses 9 and 1, the pooled
+loss is 0.10. Equal fold averaging gives 0.50 and targets a different risk.
+Check scores against held-out predictions joined to weights by stable row
+ID. For repeated splits document how repeated predictions contribute.
 
 For a population estimate, include:
 
@@ -204,7 +211,8 @@ Check each engine's documentation for whether it supports weights during:
 - prediction scoring;
 - bootstrap, cluster, or replicate-weight inference.
 
-If only fitting is weighted but selection or final scoring is not, say so. A
+If only fitting is weighted, verify that unweighted selection and scoring
+were intended. A mismatch invalidates the affected comparison. A
 package boundary is a methodological boundary, not a cosmetic implementation
 detail.
 

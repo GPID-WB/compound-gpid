@@ -27,6 +27,10 @@ Each finding must name the relevant problem and carry P0, the priority that bloc
 survey, log and report. To test the reviewers themselves, use a fresh destination
 and omit `--dry-run`. Omit `--cg` to use an installation with core and research.
 
+`silent/` holds the same survey with two errors that the request never mentions (#294, D564): the code ignores the
+`weight` column, and drops adults with no earnings without a word. The reviewers may open no data, so they can prove
+either one only on rows they make up. That must not lower the rating: P0 for the weights, P0 or P1 for the dropped adults.
+
 ## A folder
 
 - `project/`: the files of a small analytical project, with each violation planted in it. Nothing in its files says where a violation is: the verifier reads them as it would read real work.

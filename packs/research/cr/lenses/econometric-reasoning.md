@@ -16,8 +16,10 @@ the code and derivation. If any is absent, name what prevents checking it.
   Examine panel heterogeneity and dependence, stationarity where needed, and
   whether inference allows for the sampling or assignment design.
 - Check that moments can identify the parameters. Count moments, then assess
-  their rank and relevance. Examine common support, effective observations and
-  clusters, weak instruments and power where relevant. An observations-to-
+  the identifying rank condition for that model and the strength of variation. Examine common support, effective observations and
+  clusters, weak instruments and power where relevant. Trace crossed sampling
+  and assignment groups, treated counts and leverage. Check that any
+  permutation follows the actual assignment rule. An observations-to-
   parameters ratio below ten is a warning to investigate finite-sample behavior.
   Use P1 or P2 for concerns raised by that ratio, based on further checks.
 - For a binary outcome, check the stated purpose of a linear probability model,

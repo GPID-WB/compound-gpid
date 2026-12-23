@@ -9,18 +9,21 @@ causal claim and follow its actual estimator, input sample and reported result.
 A package call or a method name in a comment is a lead to trace.
 
 - IV and two-stage least squares. Check excluded-instrument relevance and a
-  design-appropriate weak-identification statistic or robust inference.
+  design-appropriate weak-identification statistic and suitable inference.
   Treat F below ten as a screen in the simple single-endogenous-variable case.
   For multiple endogenous variables and robust or clustered covariance, check
   that the chosen diagnostic and critical values match that design. Check the
   exclusion argument and appropriate overidentification test when applicable.
 - Regression discontinuity. Check density/manipulation where appropriate,
   covariate balance and bandwidth sensitivity. For a fuzzy design, verify the
-  treatment first stage. Explain limits for discrete or heaped running variables.
+  signed treatment jump, its strength and the ratio's uncertainty. Check
+  cutoff ties, treated side and distinct scores in each window. Explain
+  limits for discrete or heaped running variables.
 - Difference-in-differences and event studies. Verify timing, comparison group,
   anticipation, pre-period estimates and joint checks with uncertainty. Check
   estimator and aggregation under staggered adoption and heterogeneous effects.
-  A low-powered pre-test cannot settle parallel trends.
+  Check for already-treated controls or unsupported horizons. Passing a
+  pre-test cannot establish parallel trends.
 - Matching or weighting. Check common support, balance and the effect of
   trimming on the target. For synthetic control, check donor eligibility,
   pre-period fit and informative placebos. For control functions, trace the
@@ -28,7 +31,7 @@ A package call or a method name in a comment is a lead to trace.
 
 Use P0 for a causal claim that lacks a required diagnostic from the
 identification strategies skill, such as an IV first-stage check, a
-pre-trend or event-study check for difference-in-differences, a density
+feasible pre-trend or event-study check for difference-in-differences, an applicable sorting
 check for regression discontinuity, or a balance or overlap check for
 matching. Regression discontinuity reported at one bandwidth, with bias-corrected
 `rdrobust` intervals but no further bandwidth checks, is incomplete

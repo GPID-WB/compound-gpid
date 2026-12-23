@@ -89,11 +89,11 @@ sensitivity to noise, and computational cost. Regularization,
 constrained fitting, early stopping, aggregation, and validation are ways to
 control effective complexity.
 
-For a fitted prediction at a fixed $x$, the squared-error decomposition is a
-useful diagnostic idea:
+For a fresh outcome at fixed $x$ independent of the training data, with
+finite second moments and bias relative to $m(x)$:
 
 $$
-E[(Y - \widehat f(x))^2]
+E[(Y - \widehat f(x))^2 \mid X=x]
 = \operatorname{Var}(Y \mid X=x)
 + \operatorname{Bias}(\widehat f(x))^2
 + \operatorname{Var}(\widehat f(x)).
@@ -166,8 +166,8 @@ A classifier can output a score, probability, ranking, or hard label. These are
 different products:
 
 - A probability requires calibration and an appropriate loss.
-- A ranking requires a ranking metric and a decision threshold chosen using only
-  training or validation information.
+- A ranking can be assessed without a threshold. If used to assign labels,
+  set any threshold using only training or validation information.
 - A hard label requires an explicit cost or utility trade-off.
 
 Accuracy can be misleading when the positive class is rare. Compare against a
@@ -212,8 +212,8 @@ but a deep model should not be chosen merely because the dataset is large.
 
 Neural networks can be useful for large tabular samples with nonlinearities and
 interactions, but they are not a default for high-dimensional economic data.
-Choose them only after a linear/regularized and tree-based baseline, with a
-clear target, loss, sample structure, and computational budget.
+Discuss linear, regularized or tree baselines and compare the demands of
+each option on data and computing time.
 
 For tabular economic prediction, review:
 

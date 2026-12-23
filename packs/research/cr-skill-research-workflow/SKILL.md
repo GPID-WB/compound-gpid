@@ -9,9 +9,24 @@ metadata:
 
 Use this skill for every request on the research track. The research overlay in
 the installed `cr` skill connects these instructions to the shared guide. Use
-the guide's approvals, work records and review. Check data permissions before
-any read or run. Keep raw data, records about people and credentials out of the
-study records and the examples here.
+the guide's approvals, work records and review. Before inspecting any data
+file, even its column names or rows in a log or notebook, require the
+researcher's recorded rule or decision covering this file and coding agent.
+Otherwise leave it closed and use the guide's data stop. Check authorization
+before running code. Verifiers open no data files. Keep raw data, personal
+records and credentials out of study records and examples.
+
+The researcher decides every method. At intent settle the question, sources
+and value judgments. At plan explain options and consequences for assumptions,
+missing data, sample, weights, estimation, uncertainty, checks and sharing.
+Record the choices. Examples in skills supply no defaults. At the final report
+ask about results and wording. Use the guide's separate stop for uncleared
+data or an irreversible action, including publication.
+
+If a check fails, keep the check and the agreed method. Mark the affected
+result **not supported**, explain why and finish independent work. Give
+options and their consequences and ask in the final report. A method change
+needs a new version of the plan and the researcher's approval.
 
 ## Choose the research task
 
@@ -43,8 +58,8 @@ task type in `cr-skill-research-scoping`. Look for a matching decision in
 `c-research/normative-decisions/<study-slug>.md`. It covers the work only if
 the study, choice category, covered artifact or step, and option all match.
 Record each consequential choice with its defensible alternatives and likely
-effects. Use the shared guide's approval process for any choice that lacks
-coverage. A proposed option or default is never the human's decision.
+effects. Hold uncovered dependent work for the applicable stop above. A
+proposed option or default is never the human's decision.
 
 ```markdown
 ## ND-example-study-001 — Example threshold
@@ -66,7 +81,7 @@ coverage. A proposed option or default is never the human's decision.
 | Check | How to do it |
 |---|---|
 | Seed | Check the effective numeric seed, object, scope and random engine before the stochastic operation. Use `set.seed(N)` in R, a seeded generator or the relevant `random_state=N` in Python, or `set seed N` in Stata. Record parallel seeds or deterministic ordering as needed. |
-| Math and code | Trace variables, transforms, weights, summation bounds, restrictions, moments, and derivatives to the derivation. Verify equivalence with a simple example. |
+| Math and code | Trace variables, transforms, weights, summation bounds, restrictions, moments, and derivatives to the derivation. Recompute the reported number a second way and reconcile it. Test the formula on a simple example too. |
 | Identification | Identify the variation and assumptions. Check design-appropriate weak-IV diagnostics, cutoff manipulation and bandwidth, pre-trends and staggered effects, overlap and balance, or donor support, as applicable. Diagnostic results bound a claim and cannot establish assumptions on their own. |
 | Inference | Match the sampling and assignment design to the variance, clusters and effective sample. Check distributional assumptions that matter for the claim. A rule of thumb is a prompt for further checking. |
 | Measurement | Check comparable units, definitions, vintages, normalization, weights, thresholds, and coverage. Compare against a benchmark. Keep instability and exclusions visible. |
@@ -128,7 +143,7 @@ estimator behavior needs a further check, propose or run an authorized
 simulation with a known truth and recorded seeds. Use the shared review before
 release and the replication skill for a clean-environment rerun.
 
-Use the [separate research-evidence workbench](https://github.com/GPID-WB/research-evidence)
-when present and authorized. Its local processing keeps originals authoritative,
+For the research-evidence workbench, follow “Where research-evidence fits” in the `cr` skill's research playbook.
+Its local processing keeps originals authoritative,
 conversion and retrieval derived, and old external rows quarantined. The
 evidence skill describes how claims move from candidate to verified.

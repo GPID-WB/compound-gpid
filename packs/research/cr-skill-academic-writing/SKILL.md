@@ -8,7 +8,10 @@ metadata:
 # Academic Writing for Economics Research
 
 Reference skill for writing and reviewing academic economics papers. Load for
-all Writing task types.
+all Writing task types. Write from verified claims only. Trace each number
+to the checked output, including its units, population, period, rounding and
+uncertainty. State limits near the result. Ask the researcher about the
+result and wording in the final report.
 
 ---
 
@@ -28,15 +31,9 @@ are common editorial starting points.
 
 ### Journal-Specific Differences
 
-| Journal | Word limit | Key style notes |
-|---------|-----------|-----------------|
-| **AER** | 10,000 (articles) | Author-year in text; numbered equations only if referenced |
-| **JPE** | No hard limit | Prefers terse exposition; fewer robustness tables |
-| **QJE** | No hard limit | Longer introductions standard; more reduced-form evidence |
-| **Econometrica** | No hard limit | Theorem-proof format for theory; strict notation discipline |
-| **REStud** | 10,000 | Similar to AER; less tolerance for long introductions |
-
-When journal is unknown or not specified, default to AER conventions.
+Check the venue's current word limit, citation format, anonymous review
+rules and treatment of appendices. If unknown, use a consistent working
+style and leave compliance unverified.
 
 ---
 
@@ -51,9 +48,9 @@ Follow the four-paragraph structure common in top economics journals:
 3. **Contribution** — what this paper does and what it finds (be specific)
 4. **Preview** — roadmap of sections
 
-The introduction must state the main finding clearly and quantitatively. "We find
-that X increases Y by Z%" is better than "We find evidence of a positive
-relationship between X and Y."
+Quantify empirical findings. For a description, write “Mean Y was Z units
+higher in group A than in group B.” Reserve “X increases Y” for a causal
+design whose assumptions and checks support that interpretation.
 
 **Literature review placement**: Brief in-text citations in the introduction;
 a dedicated related-literature section comes after the introduction or after
@@ -76,12 +73,13 @@ paragraph alone — the main result must appear before the roadmap.
 ### Results Section
 
 - Lead with the main finding, then the table/figure
-- Interpret magnitudes — "a one standard deviation increase in X…"
-- Report coefficient and standard error; interpret as effect size, not just significance
+- Interpret the magnitude in the units and scale of the fitted model
+- Give the estimate and the approved measure of uncertainty. For descriptive
+  differences state what was compared and avoid attributing the gap to a cause
 
 ### Robustness Section
 
-- Vary one dimension at a time
+- Describe the planned alternatives and which dimensions each changes
 - Explicitly state what threat to validity each robustness check addresses
 - Do not report dozens of robustness tables without explanation
 
@@ -107,9 +105,9 @@ Aim for a concise abstract within the venue's current limit. Include four elemen
 
 ### Example Skeleton
 
-> "We study how [X] affects [Y], motivated by [policy context or gap].
-> Using [identification strategy] from [data], we estimate [method].
-> We find that [main quantitative result].
+> "We compare [Y] across [groups], motivated by [policy context or gap].
+> Using [data and period], we estimate [quantity] with [method].
+> We find [main quantitative result, uncertainty and limitation].
 > Our results suggest [policy/theoretical implication]."
 
 ### Anti-Patterns
@@ -175,15 +173,14 @@ or at the beginning of the model section. Format:
 ### Consistency Across Sections
 
 - Use the same symbol in the model and the empirical specification
-- If the data uses a different variable name (`pcexp`), note the mapping:
-  "In the notation of Section 2, $Y_{it}$ corresponds to `log_pcexp` in
-  our data."
+- Map transformations explicitly. For example, if `pcexp` is positive per
+  capita consumption, $Y_{it}$ corresponds to `log(pcexp)`.
 
 ---
 
 ## 6. Citation Style
 
-### Author-Year Format (AER Standard)
+### Author-Year Examples (illustrative names only)
 
 - Narrative: "Smith (2001) shows that..."
 - Parenthetical: "...consistent with prior evidence (Smith, 2001; Jones, 2003)."
@@ -194,7 +191,7 @@ or at the beginning of the model section. Format:
 
 | Situation | Action |
 |-----------|--------|
-| Factual claim about the literature | Cite 2–3 representative papers |
+| Factual claim about the literature | Cite verified sources that support that exact claim |
 | Methodological choice | Cite original methodological paper |
 | Data source | Cite official documentation or published paper |
 | Stylized fact | Cite the most authoritative source |
@@ -237,7 +234,7 @@ to each comment in turn.
 ### Positive Framing
 
 - Acknowledge legitimate concerns directly: "The referee is correct that..."
-- Never argue that a concern is invalid — either fix it or explain why you cannot
+- Explain any disagreement respectfully and point to the evidence
 - "We agree that X is a limitation. We now acknowledge this explicitly in Section 5."
 
 ### Documenting Changes
@@ -263,8 +260,8 @@ discussion of this limitation in Section 6."
 | Burying the contribution on page 3 | State the main finding in paragraph 2 of the intro |
 | "This paper is organized as follows" as the last paragraph | Lead with findings, then the roadmap |
 | Undefined notation at first use | Define every symbol immediately |
-| "The coefficient is highly significant" | Report magnitude: "a 10% increase in X raises Y by $\hat{\beta}$ = 0.3 percentage points" |
+| "The coefficient is highly significant" | State the comparison. For a level outcome regressed on log X, a 10% higher X corresponds to a fitted difference of $\hat{\beta}\log(1.10)$ outcome units, other regressors fixed. |
 | Passive voice throughout | Use active voice; say who is doing what |
 | Hedging every claim | Hedge where genuinely uncertain; don't hedge standard results |
-| Results-first without methodology | Always present model/identification before results |
+| Results without methodology | Explain how the design supports the finding |
 | Inconsistent terminology | Fix one term for each concept and use it throughout |

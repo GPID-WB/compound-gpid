@@ -41,7 +41,9 @@ D = m_0(X) + v,
 $$
 
 where $\theta_0$ is the target effect, $g_0(X)$ is the structural baseline,
-and $m_0(X)=E[D\mid X]$. The directly learned outcome nuisance is instead
+and $m_0(X)=E[D\mid X]$. Assume $E[\varepsilon\mid D,X]=0$,
+finite second moments and $E[v^2]>0$. A causal interpretation also needs
+a design justifying the structural effect. The outcome nuisance is
 
 $$
 \ell_0(X) = E[Y\mid X] = \theta_0 m_0(X) + g_0(X).
@@ -104,13 +106,12 @@ most favorable split after inspection is specification searching.
 ## 5. Double selection and DML are related but distinct
 
 Double selection targets a low-dimensional coefficient after selecting controls
-predicting both the outcome and treatment. DML estimates nuisance functions and
+from the union of outcome and treatment selections. DML estimates nuisance functions and
 uses an orthogonal score, often with cross-fitting. Neither is a universal
 replacement for a carefully defined identification strategy.
 
-Use double selection when the economic model and target regression support its
-assumptions. Use DML when the score, nuisance functions, rates, overlap, and
-sample structure support the procedure. Explain why a learner is used for each
+For double selection check the economic model and target regression. For DML
+check the score, nuisance functions, rates, overlap and sample structure. Explain why a learner is used for each
 nuisance function; do not select a learner only because it wins a generic
 prediction contest.
 
@@ -213,7 +214,7 @@ Record:
 
 - Chernozhukov et al. (2018), "Double/Debiased Machine Learning for Treatment
   and Structural Parameters," *The Econometrics Journal*, 21(1), C1-C68. DOI:
-  https://doi.org/10.3982/ECTA12674.
+  https://doi.org/10.1111/ectj.12097.
 - Belloni, Chernozhukov, and Hansen (2014), "Inference on Treatment Effects
   after Selection among High-Dimensional Controls," *Review of Economic
   Studies*, 81(2), 608-650. DOI: https://doi.org/10.1093/restud/rdt044.

@@ -7,7 +7,31 @@ metadata:
 
 # CR Measurement And Classification
 
-Reference skill for Measurement/Classification research tasks on the research track.
+The researcher chooses the measure, population, sample, weights, cutoffs,
+missing-data rule and uncertainty in the plan. Explain what each option
+changes. If a check fails, retain it, mark the affected result unsupported,
+finish independent work and ask in the final report with alternatives and
+consequences. A change requires approval of a revised plan.
+
+### Population measures
+
+- Verify what each survey weight represents. With one row per household
+  and common household welfare, its expansion weight counts households.
+  For a share of people multiply it by the number of eligible members, and
+  never multiply a person weight by size again. Two households with equal
+  weights, one poor with 9 members and one not poor with 1, give a poverty
+  rate of 0.9 among people and 0.5 among households. Say which one it is.
+- For a weighted share use `sum(w * indicator) / sum(w)` on the same eligible
+  sample, with finite weights, positive total and explicit missingness.
+  A population total needs expansion weights on the correct scale.
+  Use the sampling design for uncertainty, including strata, clusters and
+  domain membership. Rescaling weights preserves shares but changes totals.
+- Check welfare units, prices, period and the rule at equality. For a strict
+  cutoff at a positive poverty line `z` the headcount averages `1[y < z]`.
+  The normalized gap averages `max(0, (z-y)/z)` over everyone, including nonpoor zeros.
+- For the weighted empirical Gini with nonnegative welfare and positive
+  mean, sum `w_i w_j abs(y_i - y_j)` over all ordered pairs and divide by
+  `2 sum(w) sum(w*y)`. Record any correction, scale and treatment of negatives.
 
 ## 1. Composite Indicators (OECD/JRC)
 
@@ -15,7 +39,7 @@ Use OECD/JRC Handbook guidance for composite indicator construction:
 - Define the concept and indicator set before computation.
 - Document normalization choice and why it is appropriate.
 - Document weighting scheme: equal, expert/budget-allocation, or data-driven.
-- Document aggregation choice: linear vs geometric, including compensability.
+- Document aggregation and compensability. Check positivity for log-based geometric means, especially after scaling.
 - Run sensitivity analysis on weighting, normalization, and aggregation.
 
 Required disclosure:
@@ -27,8 +51,14 @@ Required disclosure:
 
 For deprivation-style classification:
 - Define deprivation cutoffs per indicator.
-- Define poverty cutoff `k`.
-- Report censored headcount and decomposability outputs.
+- Separate dimension weights from population weights. With dimension
+  weights summing to one, the deprivation score is the weighted sum of
+  deprivation indicators. The Alkire–Foster rule counts a unit as poor
+  when its score is **at least** `k`, with `0 < k <= 1`.
+- Report the population share poor, each censored headcount (share both
+  poor and deprived in that indicator), and subgroup decomposition.
+  The adjusted headcount is the population mean of scores set to zero
+  for nonpoor units. It equals the dimension-weighted sum of censored shares.
 - Treat indicator and weight choices as normative decisions that must be logged.
 
 ## 3. Clustering And Cluster Validity
@@ -67,7 +97,7 @@ Across-unit comparability:
 ## 6. Artifact Contracts (Produced in Work and read in Review)
 
 The work produces these records. The measurement lens audits them.
-The agent never recomputes statistics.
+Use only the records applicable to the claim. Values below are examples.
 
 Path: `c-research/measurement/weighting-sensitivity.yaml`
 Schema contract:
@@ -79,7 +109,7 @@ baseline:
 scenarios:
   - id: "scenario-1"
     weighting: "expert"
-    normalization: "minmax"
+    normalization: "positive ratio to reference"
     aggregation: "geometric"
     rank_correlation_vs_baseline: 0.91
     max_rank_shift: 6
@@ -115,22 +145,16 @@ harmonization:
   imputation_changes: []
 method_changes: []
 change_attribution:
-  real_change_claim_supported: true
+  real_change_claim_supported: false
   notes: "Ranking shift primarily due to coverage expansion"
 ```
 
-## 7. Verification Depth By Review Tier (Audit-Only)
+## 7. Verification
 
-Light:
-- Disclosure presence and schema well-formedness.
-
-Standard:
-- Required artifacts present and summaries consistent with reported claims.
-
-Thorough:
-- Cross-check artifact summary values against asserted ranking/cluster claims.
-
-No tier recomputes statistics. All checks use records from the work.
+During work, compute the measure independently a second way. For example,
+compare the weighted share with an explicit count on a tiny expanded
+population. During review, trace definitions and reported values to the
+records and code. Follow the shared verifier's data and run limits.
 
 ## 8. Anti-Patterns
 

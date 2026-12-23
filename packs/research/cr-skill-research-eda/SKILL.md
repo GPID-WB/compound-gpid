@@ -12,27 +12,33 @@ not a free-form exercise — each check should be motivated by a hypothesis,
 model assumption, or identification concern. Document what you looked for,
 what you found, and what it implies for modeling.
 
----
+Before looking at data, including column names or rows in logs and notebooks,
+check the recorded rule or decision for this file and coding agent. If absent,
+leave it closed and use the guide's data stop. Verifiers never open data files.
+At intent check whether the sources cover the target population and period.
+At plan explain how sample, weights, missing data, thresholds and diagnostics
+change the answer. Use only the researcher's choices. If a check fails, follow
+the research workflow's failed-check rule. Examples illustrate possible plans.
 
 ## 1. Research-Framed EDA Philosophy
 
-**Principle**: Every EDA table or plot must answer a question that matters
-for the model or identification strategy.
+**Principle**: Each table or plot should answer a question about coverage,
+description, a model or identification. A pattern alone cannot establish cause.
 
 Before running any EDA, write down:
-1. What assumption or hypothesis am I checking?
-2. What would "consistent with the model" look like?
-3. What would "inconsistent" look like?
-4. What action will I take for each outcome?
+1. What hypothesis, coverage issue or descriptive question is at stake?
+2. Which patterns would be consistent with the assumptions?
+3. Which patterns would be inconsistent?
+4. Which responses does the plan allow?
 
 Store EDA outputs in `c-research/eda/YYYY-MM-DD-[topic].md` with
 the question-result-action structure above.
 
 **EDA roadmap** for a typical structural model:
-1. Sample restrictions + missingness (Section 2 below)
-2. Distributional checks of key variables (Section 3)
-3. Conditional moment plots for key relationships (Section 4)
-4. Weighted descriptive statistics (Section 5)
+1. Sample restrictions and missingness (Sections 7 and 5)
+2. Distributional checks of key variables (Section 2)
+3. Conditional moment plots for key relationships (Section 3)
+4. Weighted descriptive statistics (Section 4)
 5. Outlier analysis (Section 6)
 6. Subgroup analysis for heterogeneity (Section 8)
 
@@ -40,133 +46,106 @@ the question-result-action structure above.
 
 ## 2. Targeted Distributional Checks
 
-**When to use**: Before modeling any continuous variable, understand its
-distribution. Motivate by the model: what distribution does the model assume?
+Here `df` is a data.table. The example plan uses positive sampling weights
+and observed values per display. Count exclusions first. Missing or invalid
+weights stop this example. Use the agreed bins and density bandwidth.
+A model for conditional errors need not imply normal marginal wages.
 
 ```r
 library(data.table)
 library(collapse)
 library(ggplot2)
-library(wbplot)
 
-# Histogram with density overlay
-ggplot(df, aes(x = log_wage)) +
-  geom_histogram(aes(y = after_stat(density)), bins = 50,
-                 fill = WBCOLORS["navy"], alpha = 0.7) +
-  geom_density(color = WBCOLORS["red"], linewidth = 1) +
-  theme_wb() +
-  labs(title = "Distribution of Log Wages",
-       subtitle = "Model assumes normality — check Q-Q plot next")
+check_weights <- function(w, n) {
+  stopifnot(n > 0, is.numeric(w), length(w) == n, all(is.finite(w)),
+            all(w > 0), is.finite(sum(w)))
+}
+check_weights(df$weight, nrow(df))
+message(sum(is.na(df$log_wage)), " missing wages")
+wages <- df[!is.na(log_wage)]
+stopifnot(nrow(wages) > 1, all(is.finite(wages$log_wage)))
+ggplot(wages, aes(x = log_wage, weight = weight)) +
+  geom_histogram(aes(y = after_stat(density)), bins = wage_bins, alpha = 0.7) +
+  geom_density(bw = wage_bw, linewidth = 1) +
+  labs(title = "Weighted distribution of log wages")
 
-# Q-Q plot
-qqnorm(df$log_wage, main = "Q-Q Plot: Log Wage vs. Normal")
-qqline(df$log_wage)
-
-# Key quantiles + moments
-qsu(df$log_wage, w = df$weight)  # collapse: weighted N, mean, sd, min, p25, p50, p75, max
+fquantile(wages$log_wage, probs = c(0.25, 0.50, 0.75), w = wages$weight)
 ```
 
 **For discrete variables**:
 ```r
-# Frequency table with proportions (NA handling: NAs excluded from both
-# numerator and denominator so proportions sum to 1 over observed values)
-tabulate_var <- function(x, w = NULL) {
-  x_obs <- x[!is.na(x)]          # drop NAs before tabulation
-  if (is.null(w)) {
-    table(x_obs) / length(x_obs)  # denominator = observed count
-  } else {
-    w <- w[!is.na(x)]             # align weights to observed values
-    wtd.table(x_obs, weights = w) / sum(w)  # see Hmisc::wtd.table
-  }
+tabulate_var <- function(x, w) {
+  check_weights(w, length(x))
+  keep <- !is.na(x)
+  message(sum(!keep), " missing categories")
+  stopifnot(any(keep))
+  totals <- tapply(w[keep], x[keep], sum, default = 0)
+  totals / sum(w[keep])
 }
+props <- tabulate_var(df$region, df$weight)
 ```
 
 **Anti-patterns**:
-- Plotting without weights (when data are from surveys)
+- Omitting the plan's weights from a population plot
 - Summary statistics without noting N and the weight variable used
 
 ---
 
 ## 3. Conditional Moment Plots
 
-**When to use**: Verify that the conditional expectation function $E[Y|X]$
-matches the shape assumed by the model (linearity, log-linearity, etc.).
+**When to use**: Explore the shape of the conditional mean. Here the plan
+compares two weighted curves without controls. The plots show no survey
+confidence bands. An adjusted curve would answer a different question.
 
 ```r
-# Binned scatter plot (non-parametric conditional mean)
-library(binsreg)
-binsreg(y = df$log_wage, x = df$education,
-        w = as.matrix(df[, .(age, female)]),  # residualize on controls
-        weights = df$weight,
-        nbins = 20)
-
-# Alternatively: LOESS with ggplot (add survey weights)
-ggplot(df, aes(x = education, y = log_wage, weight = weight)) +
-  geom_point(alpha = 0.1, size = 0.5) +
-  geom_smooth(method = "loess", se = TRUE,
-              color = WBCOLORS["navy"]) +
-  geom_smooth(method = "lm", se = FALSE,
-              color = WBCOLORS["red"], linetype = "dashed") +
-  theme_wb() +
-  labs(title = "E[log wage | education]: LOESS vs. Linear",
-       subtitle = "Survey-weighted. Red dashed = OLS fit; check for non-linearity")
-# Note: for formal analysis, prefer binsreg(weights=) which also handles weights correctly.
-
-# Stata
-binsreg log_wage education [pw=weight], controls(age female) nbins(20)
+message(sum(is.na(wages$education)), " more rows missing education")
+plot_df <- wages[!is.na(education)]
+stopifnot(nrow(plot_df) > 0, all(is.finite(plot_df$education)))
+ggplot(plot_df, aes(x = education, y = log_wage, weight = weight)) +
+  geom_smooth(method = "loess", formula = y ~ x, span = planned_span, se = FALSE) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linetype = "dashed") +
+  labs(title = "Mean log wage by education",
+       subtitle = "Weighted smooth and weighted linear fit (dashed)")
 ```
 
-**Interpretation**: If LOESS deviates substantially from OLS, the linear
-model is misspecified. Consider: polynomial terms, splines, or log transformation.
+**Interpretation**: Even with a linear population mean, sampling noise can
+separate the curves. Check support and uncertainty before drawing conclusions.
+Splines can allow the slope to vary. A log transform changes the scale.
 
 ---
 
 ## 4. Weighted Descriptive Statistics
 
 **When to use**: Survey or administrative data with sampling weights.
-Use design weights for the stated population target. Unweighted statistics are
-representative of the sample, not the population.
+Check the target and the researcher's weighting rule. A sample summary and
+a population estimate can differ. Report the row count and sum of weights
+separately for every cell. Neither measures the precision of a complex survey.
 
 ```r
-library(collapse)
+# Observed wages as in Section 2. Use these quantile conventions only if planned.
+wages[, .(N = .N, WeightSum = sum(weight),
+          Mean = fmean(log_wage, w = weight),
+          Median = fmedian(log_wage, w = weight),
+          P90 = fnth(log_wage, n = 0.9, w = weight))]
+# Example descriptive spread with denominator sum(w), invariant to rescaling
+mu <- fmean(wages$log_wage, w = wages$weight)
+sqrt(fmean((wages$log_wage - mu)^2, w = wages$weight))
 
-# --- Weighted univariate statistics ---
-fmean(df$log_wage, w = df$weight)     # weighted mean
-fsd(df$log_wage,   w = df$weight)     # weighted SD
-fmedian(df$log_wage, w = df$weight)   # weighted median
-fnth(df$log_wage, n = 0.9, w = df$weight)  # weighted 90th percentile
-
-# --- Weighted by group ---
-fmean(df$log_wage, g = df$region, w = df$weight)   # weighted mean per region
-
-# --- qsu: weighted summary statistics table ---
-qsu(df[, .(log_wage, education, age)], w = df$weight, higher = TRUE)
-# Returns: N, weighted mean, weighted SD, skewness, kurtosis, min, max
-
-# --- Weighted two-way descriptive table ---
-descr(df[, .(log_wage, education)],
-      by = ~ gender,
-      w = df$weight,
-      Fstat = TRUE)
+# Mean by region and gender. This plan requires complete group labels.
+stopifnot(!anyNA(wages$region), !anyNA(wages$gender))
+wages[, .(N = .N, WeightSum = sum(weight), Mean = fmean(log_wage, w = weight)),
+      by = .(region, gender)]
 ```
 
-**For non-numeric weighted statistics**:
-```r
-# Weighted frequency table
-props <- fmean(model.matrix(~ factor(region) - 1, data = df),
-               w = df$weight)
-# Or: wtd.table from Hmisc
-```
+`collapse::fsd` treats weights as frequencies. Its sample denominator
+`sum(w) - 1` can vanish with normalized weights. Check the agreed definition
+of spread. With missing observations set the sample explicitly, since the
+session's `na.rm` setting can change results.
 
-> **collapse `na.rm` default**: `fmean`, `fsum`, and all Fast Statistical
-> Functions default to `na.rm = TRUE`. If `set_collapse(na.rm = FALSE)` was
-> called anywhere in the session, all subsequent FSF calls silently propagate
-> NAs. Run `get_collapse()$na.rm` to verify the current setting before any
-> welfare/poverty computation.
-
-> **Design-based SEs**: `fmean(x, w = weight)` gives correct **point estimates**
-> but ignores survey design (clustering, stratification). For design-based
-> standard errors, use `survey::svymean()` with a `svydesign()` object:
+> **Design-based SEs**: A weighted mean alone leaves uncertainty unspecified.
+> For example, with the approved stratified design, complete inputs and unique
+> primary sampling unit identifiers across strata, use the full survey design.
+> For a domain, subset the design after declaring it.
 > ```r
 > library(survey)
 > design <- svydesign(ids = ~psu, strata = ~strata, weights = ~weight, data = df)
@@ -190,29 +169,26 @@ Missing at random (MAR) vs. missing not at random (MNAR) has major
 implications for identification.
 
 ```r
-# Count and proportion missing per variable
+# Unweighted sample audit, including missing weights
+stopifnot(nrow(df) > 0)
 miss_summary <- sapply(df, function(x) {
-  na_x <- is.na(x)  # cache to avoid double computation
-  c(n_miss = sum(na_x), pct_miss = mean(na_x))
+  c(n_miss = sum(is.na(x)), pct_miss = 100 * mean(is.na(x)))
 })
 t(miss_summary)
 
-# Check if missingness is random with respect to key variables
-miss_model <- lm(is.na(log_wage) ~ education + age + female + region,
-                  data = df)
-summary(miss_model)
-# H0: missingness is uncorrelated with X → if significant, MNAR risk
-
-# Missing pattern visualization
-library(naniar)
-vis_miss(df[, .(log_wage, education, age)])
-gg_miss_upset(df[, .(log_wage, education, age)])  # co-missingness patterns
+# Sample association only. Here the agreed predictors are fully observed.
+miss_model <- lm(is.na(log_wage) ~ education + age + female + factor(region),
+                 data = df, na.action = na.fail)
+coef(miss_model)
 ```
 
-**Documentation**: For each variable with > 5% missing:
-1. State the mechanism (why is this variable missing?)
-2. State the assumption (MAR? MNAR? Structural?)
-3. State the action (complete case, imputation, structural model for selection)
+An association with observed predictors is compatible with MAR. This check
+cannot tell whether nonresponse also depends on the unseen wage (MNAR).
+A null result cannot establish random missingness. For each relevant variable
+document missing codes, structural skips, possible reasons, assumptions and
+the approved response. Complete cases can change the population represented.
+Imputation depends on the model for missing values. Report planned sensitivity
+checks, including for small but concentrated gaps.
 
 ---
 
@@ -222,7 +198,7 @@ gg_miss_upset(df[, .(log_wage, education, age)])  # co-missingness patterns
 Do not drop outliers silently — document each decision.
 
 ```r
-# Leverage and Cook's distance (OLS)
+# Sample influence only, for a planned unweighted OLS fit
 # Use na.action = na.exclude so residuals align with original rows
 # (including rows with NA in response that were excluded from fitting)
 fit <- lm(log_wage ~ education + age + female, data = df,
@@ -232,46 +208,51 @@ plot(fit, which = c(4, 5))  # Cook's distance + leverage-residual plot
 # Standardized residuals (flag > 3 or < -3)
 # na.exclude pads residuals for dropped rows, keeping row alignment with df
 df[, std_resid := rstandard(fit)]
-outliers <- df[abs(std_resid) > 3, .SD, nomatch = 0L]
 message(nrow(df[!is.na(std_resid) & abs(std_resid) > 3]),
         " observations with |std_resid| > 3")
 
-# Welfare non-negativity guard (required before any FGT/Gini calculation)
-# Zero or negative welfare silently inflates FGT indices beyond [0,1]
-# Adapt 'welfare' to the actual column name (welfare_ppp17, pcexp, etc.)
-stopifnot("Column 'welfare' not found — adapt guard to actual welfare variable name" =
-  "welfare" %in% names(df))
-stopifnot("Welfare variable contains NA values" = !anyNA(df$welfare))
-stopifnot("Welfare variable contains zero or negative values" = all(df$welfare > 0))
+# Example plan for poverty gaps: nonnegative welfare and a positive line.
+# Zero welfare gives a normalized gap of 1. Negative welfare can exceed it.
+# Measures that take logs (Watts, mean log deviation) need positive welfare:
+# R returns infinity at zero and Stata drops the row. Agree on zeros at plan.
+# For a conventional relative Gini also check for a positive weighted mean.
+stopifnot("welfare" %in% names(df), all(is.finite(df$welfare)),
+          all(df$welfare >= 0), length(poverty_line) == 1,
+          is.finite(poverty_line), poverty_line > 0)
 
 # Weighted boxplot of key variables
 # Base boxplot ignores weights; compute weighted quartiles explicitly
 # Use the same rows, with both wage and weight, for every statistic below
-keep <- !is.na(df$log_wage) & !is.na(df$weight)
-message(sum(!keep), " rows without wage or weight left out of the boxplot")
+check_weights(df$weight, nrow(df))
+keep <- !is.na(df$log_wage)
+message(sum(!keep), " missing wages left out of the boxplot")
 x <- df$log_wage[keep]
+stopifnot(length(x) > 1, all(is.finite(x)))
 wq <- fquantile(x, probs = c(0.25, 0.50, 0.75), w = df$weight[keep])
 iqr_w <- wq[3] - wq[1]
 lower_fence <- wq[1] - 1.5 * iqr_w
 upper_fence <- wq[3] + 1.5 * iqr_w
 is_out <- x < lower_fence | x > upper_fence
-message(sum(is_out), " weighted-boxplot outliers (fences: [",
-        round(lower_fence, 2), ", ", round(upper_fence, 2), "])")
+message(sum(is_out), " weighted-boxplot outliers")
+stopifnot(any(!is_out))
 # Draw the box from the weighted statistics; boxplot() would compute unweighted ones
-whiskers <- range(x[!is_out])
+# Interpolation can put a quartile beyond the last non-outlying observation.
+# End the whisker at the box edge on that side.
+whiskers <- range(c(wq, x[!is_out]))
 bxp(list(stats = matrix(c(whiskers[1], wq, whiskers[2])), n = length(x),
          out = x[is_out], group = rep(1, sum(is_out)), names = ""),
     main = "Log Wage — Outliers")
 
-# Rule: document all outliers considered; state whether dropped, capped, or retained
-# If dropped: sensitivity check with full sample in appendix
+# Report each decision. Dropping or capping changes the distribution.
+# Compare with the full sample if this sensitivity check was planned.
 ```
 
 **For panel data**:
 ```r
-# Check for impossible values (negative wages where disallowed by the data rules)
-df[log_wage < log(min_wage_threshold)]  # below minimum wage
-df[age < <minimum_employment_age> & employed == 1]  # check against the study’s age rule
+# Counts for review against the study rules, not proof of miscoding
+stopifnot(min_wage_threshold > 0, is.finite(minimum_employment_age))
+df[!is.na(log_wage) & log_wage < log(min_wage_threshold), .N]
+df[!is.na(age) & age < minimum_employment_age & employed == 1, .N]
 ```
 
 > **PPP vintage consistency**: When welfare or income variables involve cross-country
@@ -287,15 +268,15 @@ df[age < <minimum_employment_age> & employed == 1]  # check against the study’
 Each restriction should have an economic or data-quality justification.
 
 ```markdown
-## Sample Restrictions — Wage Analysis
+## Sample Restrictions — Wage Analysis (made-up counts)
 
 | Step | Restriction | N Dropped | N Remaining | Justification |
 |------|------------|-----------|-------------|---------------|
 | 1 | Full PUMS sample | — | 2,845,231 | — |
 | 2 | Age 25–55 | 1,102,445 | 1,742,786 | Prime-age workers; avoid schooling/retirement |
 | 3 | Employed, not self-employed | 487,221 | 1,255,565 | Wage equation for wage workers only |
-| 4 | Non-missing wage, education, age | 44,321 | 1,211,244 | Listwise deletion; MCAR tested |
-| 5 | Wage > min wage | 12,885 | 1,198,359 | Remove miscoded wages; see outlier check |
+| 4 | Non-missing wage, education, age | 44,321 | 1,211,244 | Planned complete cases. Report selection risk |
+| 5 | Wage > min wage | 12,885 | 1,198,359 | Study targets workers above the threshold |
 | **Final** | — | — | **1,198,359** | |
 ```
 
@@ -320,30 +301,34 @@ theoretically-motivated subgroups.
 ```r
 library(collapse)
 
-# Weighted mean wages by education-gender cells
-fmean(df$log_wage,
-      g = interaction(df$educ_group, df$female),
-      w = df$weight)
+# Descriptive wage associations, with complete group labels and covariates
+stopifnot(!anyNA(wages$educ_group), !anyNA(wages$female),
+          !anyNA(wages$education), !anyNA(wages$age))
+wages[, .(N = .N, WeightSum = sum(weight), Mean = fmean(log_wage, w = weight)),
+      by = .(educ_group, female)]
 
-# Heterogeneous returns to education by gender
-by_gender <- split(df, df$female)
-lapply(by_gender, function(d) {
-  fit <- lm(log_wage ~ education + age, data = d, weights = d$weight)
-  coef(fit)["education"]
-})
+# Separate slopes allow the age coefficient to differ too.
+wages[, {
+  fit <- lm(log_wage ~ education + age, data = .SD, weights = weight,
+            na.action = na.fail, singular.ok = FALSE)
+  .(slope = unname(coef(fit)["education"]))
+}, by = female]
 
-# Or: interaction term approach
-feols(log_wage ~ education * female + age | region,
-      data = df, weights = ~weight, cluster = ~psu)
+# To say that the slopes differ, test the difference, with the plan's weights
+# and errors. Read the row education:female (female is 0 or 1).
+fixest::feols(log_wage ~ (education + age) * female, data = wages,
+              weights = ~weight, vcov = ~cluster_id)
+```
 
-# Stata
-bysort female: reg log_wage education age [pw=weight], vce(cluster psu)
+```stata
+regress log_wage (c.education c.age)##i.female [pweight=weight], vce(cluster cluster_id)
+* The difference is the row 1.female#c.education
 ```
 
 **Documentation**: State the hypothesis motivating each subgroup analysis.
 Distinguish confirmatory subgroups (pre-specified) from exploratory ones
-(discovered in EDA). Exploratory subgroups require multiple-testing correction
-or explicit caveat.
+(discovered in EDA). Report the search and the plan's treatment of multiple
+comparisons. Comparing significance across groups does not test a difference.
 
 ---
 
@@ -354,8 +339,8 @@ or explicit caveat.
 | Unweighted statistics for a survey population estimate | May misrepresent the target population | Use the weights for that population, for example `fmean(x, w = weight)` |
 | EDA without research question | Fishing expedition | State question before each plot |
 | Dropping outliers without documentation | Silent data manipulation | Document + sensitivity check |
-| Missing data treated as missing at random without test | MNAR → biased estimates | Test with `lm(is.na(y) ~ X)` |
-| Only looking at marginal distributions | Misses joint structure | Always do conditional moment plots |
-| Sample restrictions applied in analysis code | Not reproducible; easy to miss | Use dedicated `sample-restrictions.R` |
-| Exploratory subgroups presented as confirmatory | False discovery inflation | Label clearly; apply correction |
-| Summary statistics without N | Reader cannot assess precision | Always report N (weighted and unweighted) |
+| Inferring MAR from a missingness regression | Unseen outcomes remain unknown | Explain assumptions and sensitivity |
+| Looking only at marginal distributions | Can miss joint structure | Check relevant conditional patterns |
+| Hidden sample restrictions | Others cannot recover the sample | Record each filter and count |
+| Exploratory subgroups presented as confirmatory | False discovery risk | Label the search and its limits |
+| Summary statistics without N | Reader cannot assess coverage | Report row counts and weight sums |

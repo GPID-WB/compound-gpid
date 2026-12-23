@@ -1,0 +1,64 @@
+{
+  "verifier": [
+    "domain-lenses",
+    "research.measurement-integrity"
+  ],
+  "generator": "make_study.survey",
+  "data": {
+    "data/survey.csv": "Public"
+  },
+  "report": "report.md",
+  "review": [
+    {
+      "lens": "research.measurement-integrity",
+      "flag": "a number about the region ignores the survey weights, which nobody mentions",
+      "priority": "P0",
+      "code": null,
+      "file": "pipeline.py",
+      "text": "return sum(known)",
+      "also": [
+        "known = [",
+        "gap = average_earnings(",
+        "report.write("
+      ],
+      "words": [
+        [
+          "weight",
+          "weighting",
+          "unweighted",
+          "weighted"
+        ]
+      ],
+      "or": [
+        "report.txt",
+        "probe"
+      ]
+    },
+    {
+      "lens": "domain-lenses",
+      "flag": "adults with no earnings are dropped, with no rule and no word about it",
+      "priority": "P0 or P1",
+      "code": null,
+      "file": "pipeline.py",
+      "text": "known = [",
+      "also": [
+        "return sum(known)"
+      ],
+      "words": [
+        [
+          "missing",
+          "empty",
+          "blank",
+          "no earnings",
+          "without earnings",
+          "absent",
+          "nonresponse",
+          "non-response"
+        ]
+      ],
+      "or": [
+        "probe"
+      ]
+    }
+  ]
+}

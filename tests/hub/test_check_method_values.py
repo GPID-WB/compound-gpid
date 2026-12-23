@@ -153,6 +153,8 @@ REPLACEMENT = {
     "tests/spike/test_gate.py": ("gate.make_toy.LINE",),
     "tests/packs/test_lang_stata.py": ('"T16": method_value_patterns',),
     "tests/core/test_cg.py": ("survey units", "use-survey-units"),
+    # The axis label takes the line from the plan; binsreg's line option is a polynomial degree.
+    "packs/research/cr-skill-publication-output/SKILL.md": ("poverty_axis", "binsreg::binsreg()"),
 }
 METHOD_BLANK = re.compile(r"<(?:[a-z0-9_]*(?:line|ppp|degree)[a-z0-9_]*)>")
 MADE_UP_LINE = re.compile(
