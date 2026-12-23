@@ -56,8 +56,10 @@ modelsummary(
 - `coef_map` — rename and reorder coefficients (only listed coefficients appear)
 - `gof_map` — control which goodness-of-fit statistics appear
 - `stars` — check each symbol against the approved unrounded p-value and
-  printed key. An exporter can recompute tests with different degrees of
-  freedom or corrections. Withhold a table that differs from the checked run
+  printed key. An exporter can recompute tests with other degrees of freedom.
+  With `vcov = ~cluster`, `modelsummary` tests an `lm` with n minus k degrees of
+  freedom and a `feols` with clusters minus 1, so few clusters give an `lm` too
+  many stars. Use `feols` for each clustered column, OLS included
 - `fmt` — control decimal places: `fmt = "%.3f"` for three decimals
 - `vcov` — set the standard errors of each model, one entry per model, such as
   `vcov = list("HC1", ~cluster_var)`, and say the same in `notes`. Without it each
@@ -91,6 +93,8 @@ etable(
 - Check which fit statistics are displayed and request others explicitly
 - Keep the fitted variance settings. A table-wide override can change them
 - `keep` / `drop` arguments filter coefficients without renaming
+- Check `m2$collin.var` before a header promises a control. Experience that rises
+  by one each year is collinear with worker and year effects, and `feols` drops it
 
 ### `stargazer` — Legacy Only
 
@@ -165,7 +169,7 @@ kbl(
   col.names = c("Variable", "Control Mean", "Treated Mean",
                 "Difference", "SE", "p-value"),
   caption  = "Balance Table: Baseline Characteristics",
-  label    = "tab:balance"
+  label    = "balance"  # kableExtra adds the prefix tab:
 ) |>
   kable_styling() |>
   pack_rows("Demographics", 1, 4) |>
@@ -201,12 +205,14 @@ For papers and reports destined for World Bank publication:
 library(ggplot2)
 library(wbplot)
 
-# One checked percentage per region and year. Supply verified labels.
+# One checked percentage per region and year. Supply verified labels, such as
+poverty_axis <- paste0("Poverty rate (%, ", line_label, " a day, ", ppp_year, " PPP)")
+poverty_caption <- paste0("Source: ", source_label, ". Sample: ", sample_label, ".")
 p <- ggplot(df, aes(x = year, y = poverty_rate, color = region, linetype = region)) +
   geom_line(linewidth = 0.8) +
   geom_point(size = 2) +
   scale_color_wb_d() +
-  theme_wb(chartType = "line") +
+  theme_wb(chartType = "line", addYAxisTitle = TRUE) +  # it hides the unit otherwise
   labs(
     title   = "Poverty Rate Trends by Region",
     x       = "Year",
@@ -227,12 +233,16 @@ ggsave("c-research/manuscripts/figures/figure-1-poverty-trends.png",
 ```r
 library(ggplot2)
 
-coef_df |>  # data frame with columns: term, estimate, conf.low, conf.high
+# Columns: term, position, estimate, conf.low, conf.high. Without the next line
+# text terms plot in alphabetical order, so period 10 comes before period 2.
+coef_df$term <- factor(coef_df$term, unique(coef_df$term[order(coef_df$position)]))
+interval_label <- paste0("Estimate (", 100 * conf_level, "% confidence interval)")
+coef_df |>
   ggplot(aes(x = term, y = estimate, ymin = conf.low, ymax = conf.high)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
   geom_errorbar(width = 0.2) +
   geom_point(size = 2.5) +
-  coord_flip() +
+  coord_flip() +  # leave out for an event study, where time runs left to right
   theme_wb(chartType = "scatter") +
   labs(x = NULL, y = interval_label)
 ```
@@ -243,13 +253,15 @@ coef_df |>  # data frame with columns: term, estimate, conf.low, conf.high
 ggplot(df, aes(x = log_wage, fill = group, linetype = group, weight = weight)) +
   geom_density(alpha = 0.4, bw = wage_bw) +
   scale_fill_wb_d() +
-  theme_wb(chartType = "line") +
+  theme_wb(chartType = "scatter") +  # "line" hides the title of the x axis
   labs(x = "Log hourly wage", y = "Weighted density", fill = NULL, linetype = NULL)
 ```
 
 **Binned scatter (non-parametric relationship)**:
 ```r
-# Draw the plan's checked bin means and intervals, preserving survey inference.
+# bin_results holds one row per bin: education, mean_log_wage, lower, upper.
+# Compute them with the plan's bins, controls, weights and errors, for example
+# with binsreg::binsreg(), which returns the points and intervals it draws.
 ggplot(bin_results, aes(x = education, y = mean_log_wage)) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
   geom_point() +
@@ -380,8 +392,9 @@ For descriptive statistics tables, notes should state:
 ### Directory Convention
 
 Use the authorized study paths. These examples start at the project root.
-Create the needed subfolders there before exporting. When running elsewhere,
-resolve the same paths from a verified project root.
+Create the needed subfolders there before exporting. Set the folder once, as
+`out <- "c-research/manuscripts"`, and build each path from it with `file.path()`.
+In a replication archive the same line reads `out <- "output"`.
 
 ```
 c-research/manuscripts/

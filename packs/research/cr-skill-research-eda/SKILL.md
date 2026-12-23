@@ -213,6 +213,8 @@ message(nrow(df[!is.na(std_resid) & abs(std_resid) > 3]),
 
 # Example plan for poverty gaps: nonnegative welfare and a positive line.
 # Zero welfare gives a normalized gap of 1. Negative welfare can exceed it.
+# Measures that take logs (Watts, mean log deviation) need positive welfare:
+# R returns infinity at zero and Stata drops the row. Agree on zeros at plan.
 # For a conventional relative Gini also check for a positive weighted mean.
 stopifnot("welfare" %in% names(df), all(is.finite(df$welfare)),
           all(df$welfare >= 0), length(poverty_line) == 1,
@@ -311,6 +313,16 @@ wages[, {
             na.action = na.fail, singular.ok = FALSE)
   .(slope = unname(coef(fit)["education"]))
 }, by = female]
+
+# To say that the slopes differ, test the difference, with the plan's weights
+# and errors. Read the row education:female (female is 0 or 1).
+fixest::feols(log_wage ~ (education + age) * female, data = wages,
+              weights = ~weight, vcov = ~cluster_id)
+```
+
+```stata
+regress log_wage (c.education c.age)##i.female [pweight=weight], vce(cluster cluster_id)
+* The difference is the row 1.female#c.education
 ```
 
 **Documentation**: State the hypothesis motivating each subgroup analysis.

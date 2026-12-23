@@ -135,8 +135,10 @@ the sample is too small for the asymptotic approximation to be reliable.
 **Detection patterns**:
 1. **MLE**: Use `n/p < 10` as a screening clue, then check effective information,
    identification, and finite-sample behavior before assigning a priority.
-2. **Clustered SE**: Check independent clusters, treated clusters and imbalance
-3. **HAC/Newey-West**: Compare usable time periods with the lag length
+2. **Clustered SE**: Check independent clusters, treated clusters and imbalance.
+   Fewer than 30 to 50 clusters is a clue to look closer, not a verdict
+3. **HAC/Newey-West**: Compare usable time periods with the lag length. Fewer
+   than 50 periods with long lags is such a clue too
 4. **Nonparametric estimators**: Check bandwidth relative to sample size
 5. **Fixed effects**: Check for thin cells (few obs per FE unit)
 
@@ -177,7 +179,7 @@ SE clustering at:    state level       → may be fine, but document why
 
 **Remediation**:
 - Account for both the level of treatment assignment and the level at which the
-  sample was drawn. When one nests in the other, explain whether the coarser
+  sample was drawn (Abadie, Athey, Imbens and Wooldridge 2023). When one nests in the other, explain whether the coarser
   level covers the dependence. When they cross, compare one-way and two-way
   clustering with the researcher at plan. Two-way clustering allows dependence
   along either dimension and needs enough independent groups in each.
@@ -211,7 +213,8 @@ assumption is run.
   independent observations. It cannot repair the wrong conditional mean or
   account for dependence within clusters. Follow the failed-check rule.
 - For welfare measures check the permitted range and denominator. Zero welfare
-  is valid for a normalized poverty gap with a positive poverty line.
+  is valid for a normalized poverty gap with a positive poverty line, and not
+  for a measure that takes logs (Watts, mean log deviation).
 
 ---
 

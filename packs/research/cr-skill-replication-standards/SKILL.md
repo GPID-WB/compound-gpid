@@ -44,7 +44,7 @@ replication-package/
 ├── data/
 │   ├── raw/                # Immutable original data (or instructions to obtain)
 │   └── derived/            # Intermediate datasets produced by code
-├── output/                 # Final tables and figures
+├── output/                 # Final tables and figures (c-research/manuscripts/ in the project)
 ├── renv.lock               # R environment, with documented restore steps
 ├── requirements.txt        # Python, or pyproject.toml + uv.lock
 └── stata_packages.txt      # Stata versions and how to load them
@@ -132,7 +132,7 @@ Check for credentials or private paths before tracking these files.
 | R | `renv.lock` | `renv::snapshot()` | `renv::restore()` |
 | Python | `uv.lock` (preferred) or `poetry.lock` | `uv lock` or `poetry lock` | `uv sync` or `poetry install` |
 | Python (legacy) | `requirements.txt` with pinned versions | `pip freeze > requirements.txt` | `pip install -r requirements.txt` |
-| Stata | `stata_packages.txt` and permitted ado files | List exact versions and sources | Document installation and verify the active ado paths |
+| Stata | `code/ado/` with the packages, and `stata_packages.txt` | Pin with `repado`, as `stata-shared` says, and list versions and sources | Nothing to install: check that Stata reads only `code/ado/`. SSC keeps no old versions, so a list alone may not restore one |
 
 **Rules**:
 - Track cleared dependency records with the code.

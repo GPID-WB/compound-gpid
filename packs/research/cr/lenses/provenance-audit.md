@@ -18,8 +18,8 @@ coverage or access evidence even before claims have been drafted.
   verbatim wording and context, including the relevant table, units and
   footnotes. Converted text and OCR can help locate evidence. Verify that the
   passage supports the specific claim and record contrary evidence.
-- Check that `verified` is backed by evidence and the required review and
-  approval. A plausible quote, bibliography entry, locator or author claim
+- Check that `verified` is backed by evidence and an independent check, and
+  that the researcher agreed to the source. A plausible quote, bibliography entry, locator or author claim
   cannot establish correctness. If the original is inaccessible, name the
   limit rather than reporting that the quote matches or is fabricated.
 - Check every published substantive claim. Samples are suitable for early
