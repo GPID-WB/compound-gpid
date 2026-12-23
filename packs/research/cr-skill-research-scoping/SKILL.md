@@ -7,8 +7,8 @@ metadata:
 
 # Research Scoping and Normative Decision Surfacing
 
-Use this skill before planning or implementation when the request is policy-facing,
-measurement-heavy, or likely to involve value-laden choices.
+Use this skill at the start of a study. When resuming, recover the agreed
+scope and check what is missing before planning or implementation.
 
 ---
 
@@ -26,16 +26,20 @@ Required framing fields:
 - Policy or measurement question
 - Intended decision context (what decision this evidence informs)
 - Stakeholders affected by classification/ranking/threshold choices
-- Target population and unit of analysis
+- Target population, unit of analysis, outcome and comparison
 - Time horizon and comparability constraints
 
-If any field is unknown, mark it explicitly as unknown and ask for resolution.
+Mark unknowns. At intent ask the researcher which question, population,
+comparison, sources, success criteria and value judgments to use. At plan
+ask about methods and data rules. Explain the options and consequences.
+For a gap discovered later, follow the research workflow's failed-check rule.
 
 ---
 
 ## Competing Conceptual Frames
 
-List at least two defensible frames for the same question.
+Compare at least two defensible frames where available. If only one fits,
+explain why.
 
 For each frame:
 - What it prioritizes
@@ -143,7 +147,7 @@ Required sections:
 - Success criteria
 - Initial normative decision register links
 
-Create the directory if absent.
+Create the directory only within the authorized work.
 
 ---
 
@@ -156,7 +160,9 @@ Each decision must have:
 - Stable ID (`ND-<study-slug>-NNN`)
 - `study` and `plan` scope
 - `applies_to` links back to memo/plan/step
-- Explicit human decision and justification
+- Choice category, defensible options and consequences
+- Explicit human decision and justification, who decided and when
+- Use the field names in the research workflow's decision example
 
 Never use implicit or defaulted decisions for consequential value-laden choices.
 
@@ -171,9 +177,10 @@ A decision is considered covered only if all are true:
 - Same study slug
 - Same choice category (e.g., threshold, weighting, framing)
 - `applies_to` includes the active artifact/step (or an explicit broader scope)
-- No contradiction with the currently proposed option
+- Explicit agreement to the same option
 
-If not covered, escalate to the human and add a new decision ID.
+If not covered, keep the dependent work pending. Record a new decision ID
+when the researcher decides at the applicable stop.
 
 ---
 
@@ -181,5 +188,5 @@ If not covered, escalate to the human and add a new decision ID.
 
 - Treating value-laden choices as purely technical defaults
 - Recording a decision without alternatives or consequences
-- Reusing an old decision ID across studies without scope justification
+- Reusing an old decision ID across studies
 - Omitting ranking/threshold shift consequences when they are plausible

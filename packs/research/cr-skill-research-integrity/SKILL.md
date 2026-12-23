@@ -7,9 +7,13 @@ metadata:
 
 # Research Integrity: P0 Silent-Error Catalog
 
-This skill provides detailed detection patterns and remediation guidance for
-each class of P0 silent research error. These errors produce incorrect results
-without raising warnings or exceptions.
+Check each risk against the claim. A silent error that invalidates the
+result is P0. A screening clue alone proves no error. Follow the data and
+approval rules in the research workflow. At execution and verification use
+only the approved methods. Recompute the number independently. If a check
+fails, mark the affected result not supported, finish independent work and
+give options and consequences in the final report. Ask there. A method
+change needs a revised plan and the researcher's approval.
 
 ---
 
@@ -33,9 +37,9 @@ LaTeX/markdown derivation and the code.
 
 **Example**:
 ```
-Derivation: β = (X'WX)^{-1} X'Wy   # weighted OLS with weight matrix W
-Code: lm(y ~ X)                      # unweighted — MISMATCH
-Fix:  lm(y ~ X, weights = w)
+Derivation: β = (X'WX)^{-1} X'Wy   # full-rank X includes intercept, W = diag(w), w > 0
+Code: lm(y ~ X)                      # adds an intercept and ignores weights
+Fix:  lm(y ~ 0 + X, weights = w, na.action = na.fail)  # coefficients only
 ```
 
 ---
@@ -48,15 +52,15 @@ false-discovery rates.
 
 **Detection patterns**:
 1. Read `c-research/results/manifest.json`
-2. Count the total number of estimation runs logged
-3. Compare against the number of specifications reported in the paper/output
-4. If (logged runs) > (reported specs) by a large margin: flag for review
-5. Check for patterns: multiple runs with the same dependent variable but different controls
+2. Reconcile each executed specification, retry and failure with the run log
+3. Compare the search, selection and disclosures with the approved plan
+4. Flag even one undisclosed alternative that could change the conclusion
+5. Separate repeated steps of one estimator from searches over specifications
 
 **Remediation**:
-- Report all specifications in an appendix table
-- Alternatively: document the pre-specified selection criterion (e.g., "Akaike IC minimization") and show it was applied before seeing results
-- Use pre-registration for confirmatory work
+- Disclose every search, including the reason for selection and its implications
+  for uncertainty. Link the complete record. A plan may specify an evaluation
+  rule before fitting even when applying that rule requires fitted results.
 
 **Red flags**:
 - `manifest.json` shows 20+ estimation runs but paper reports 3
@@ -71,28 +75,30 @@ false-discovery rates.
 required diagnostic test to support the claim.
 
 **Detection patterns**:
-Check for the claimed strategy AND the required diagnostic:
+Match checks to the design. Running a command cannot establish identification.
+For example, even a perfect first stage cannot rule out a direct effect of
+the instrument on the outcome.
 
-| Claimed Strategy | Required Diagnostic | Code Indicator |
-|-----------------|---------------------|----------------|
-| IV/2SLS | First-stage F ≥ 10 (or Montiel-Pflueger) | `estat firststage`, `ivreg2` with `first` option |
-| Regression Discontinuity | McCrary density test + bandwidth selection | `rddensity`, `rdplot` |
-| Difference-in-Differences | Parallel trends (visual + statistical) | Event-study plot; pre-trend F-test |
+| Claimed Strategy | Evidence to check | Example |
+|-----------------|-------------------|---------|
+| IV/2SLS | Strength of excluded instruments under the actual error structure | Design-appropriate weak instrument diagnostic. F of 10 is no general pass |
+| Regression Discontinuity | Sorting, support, bandwidth choice and sensitivity | Density near a continuous cutoff and estimates across planned bandwidths |
+| Difference-in-Differences | Plausibility of parallel untreated trends | Pre-trends with uncertainty and power where available. A null test does not prove parallel trends |
 | Propensity Score Matching | Common support / overlap check | `pscore`, trimming, balance table |
 | Synthetic Control | Donor pool pre-period fit | Pre-period RMSPE |
 
 **Remediation**:
-- Run the required diagnostic immediately after fitting the model
-- If the diagnostic fails: revisit the identification strategy; do not proceed to results
-- If the diagnostic is infeasible: document why and acknowledge the limitation in the paper
+- Check the diagnostic at the planned stage. If it fails, apply the failed-check
+  rule above. If infeasible, record the check as inconclusive and withhold
+  claims that require it.
 
 ---
 
 ## Error Class 4: Unseeded Randomness
 
 **What it is**: Code that uses randomness (bootstrap, simulation, CV, random
-forests, train/test split) without an explicit random seed. Results change on
-every run, preventing exact reproducibility.
+forests, train/test split) without controlling the actual source of randomness.
+A repeat may differ even when a seed for another engine was set.
 
 **Detection patterns**:
 Scan code files for stochastic functions or configurations WITHOUT a preceding
@@ -102,7 +108,7 @@ splitter or estimator does not require an invented seed.
 | Language | Random Functions to Check | Seed Function |
 |----------|--------------------------|---------------|
 | R | `sample()`, `rnorm()`, `runif()`, `boot()`, `cv.glm()`, `cv.glmnet()`, `randomForest()`, `sample_n()`, randomized resampling, or stochastic engines | `set.seed(N)` |
-| Python | `np.random.*`, `random.*`, randomized search, `shuffle=True`, randomized SVD, stochastic estimators, `torch.*`, or `keras.*` | `random_state=N`, estimator `seed=N`, `rng = np.random.default_rng(N)` (modern, preferred), or `np.random.seed(N)` (legacy, accepted) |
+| Python | Random draws, shuffled splits, randomized fits and simulations | Seed the object used, e.g. `random.Random(N)`, `np.random.default_rng(N)`, or an estimator's `random_state=N`. `np.random.seed(N)` affects only NumPy's legacy global generator |
 | Stata | `bootstrap`, `simulate`, `permute` | `set seed N` |
 
 `KFold`, `GroupKFold`, `StratifiedKFold`, `TimeSeriesSplit`, and equivalent
@@ -112,11 +118,12 @@ fits likewise do not need a seed unless their configured engine or resampling
 path introduces randomness. Record the splitter parameters and input ordering.
 
 **Remediation**:
-1. Add `set.seed(<n>)`, `random_state=<n>`, estimator `seed=<n>`,
-   `np.random.seed(<n>)`, or `set seed <n>` immediately before or on the first
-   stochastic call in each code block
-2. Choose seed values deliberately (e.g., 42, 12345) — document why in `c-research/results/manifest.json`
-3. For bootstrap: set seed once before the bootstrap call, not inside the bootstrap function
+1. Check the engine, input order, seed and scope before the first random call.
+   Record each in or alongside the run manifest. Check worker streams in parallel.
+2. Verify a fresh run reproduces the draws. Resetting the same seed per
+   replication can repeat a draw and silently erase variation.
+3. For bootstrap, seed the stream before resampling. Reuse saved draws when
+   several calculations must use the same resample.
 
 ---
 
@@ -128,20 +135,19 @@ the sample is too small for the asymptotic approximation to be reliable.
 **Detection patterns**:
 1. **MLE**: Use `n/p < 10` as a screening clue, then check effective information,
    identification, and finite-sample behavior before assigning a priority.
-2. **Clustered SE**: Check number of clusters. Flag if fewer than 30-50 clusters (Cameron-Miller rule of thumb)
-3. **HAC/Newey-West**: Check time series length. Flag if `T < 50` with long lags
+2. **Clustered SE**: Check independent clusters, treated clusters and imbalance
+3. **HAC/Newey-West**: Compare usable time periods with the lag length
 4. **Nonparametric estimators**: Check bandwidth relative to sample size
 5. **Fixed effects**: Check for thin cells (few obs per FE unit)
 
 **Remediation**:
-- With few clusters: use wild cluster bootstrap instead of standard clustered SE
-- With few observations per parameter in a structural maximum-likelihood
-  model, simplify the model, add data, or report weak identification.
-  For prediction, consider penalties such as ridge or LASSO. They bias
-  coefficient estimates, so the usual maximum-likelihood standard errors
-  are invalid for those estimates.
-- With thin FE cells: drop or combine small cells; check for incidental parameter bias
-- Always: acknowledge the limitation explicitly in the paper
+- Explain options for the plan. With few clusters, a wild cluster bootstrap
+  changes the reference distribution but can still be unreliable with very
+  few treated clusters. With sparse cells, combining groups changes the model
+  and dropping groups changes the sample. Check incidental parameter bias.
+- Simplifying a likelihood adds restrictions. Penalties can improve prediction
+  but change coefficient estimates and invalidate ordinary likelihood SEs.
+  Report the limitation and any evidence of weak identification.
 
 ---
 
@@ -158,25 +164,24 @@ by group. This can silently understate uncertainty.
 3. Flag if clustering is below either of these levels (under-clustering). When
    the groups cross, such as treatment by employer and a sample drawn by
    district, check that the study says which dimensions drive uncertainty in its design
-   and why its clustering covers them; two-way clustering is the cautious
-   choice when that is unclear
+   and why its uncertainty estimates cover them
 4. Flag if clustering level >> treatment variation level without justification
 5. Check for multi-way clustering when treatment varies along multiple dimensions
 
 **Example mismatches**:
 ```
 Treatment varies at: county level (N=500 counties)
-SE clustering at:    individual level  → UNDER-CLUSTERED (too small SE)
+SE clustering at:    individual level  → may understate uncertainty
 SE clustering at:    state level       → may be fine, but document why
 ```
 
 **Remediation**:
 - Account for both the level of treatment assignment and the level at which the
-  sample was drawn (Abadie, Athey, Imbens and Wooldridge 2023). When one nests
-  in the other, such as treatment by county in a sample drawn by state, cluster
-  at the coarser level. When they cross, state which dimensions drive
-  uncertainty in the design and why; cluster on both when unsure
-- If two-way clustering needed: use `ivreg2` with `cluster(id1 id2)` or R's `sandwich` package
+  sample was drawn. When one nests in the other, explain whether the coarser
+  level covers the dependence. When they cross, compare one-way and two-way
+  clustering with the researcher at plan. Two-way clustering allows dependence
+  along either dimension and needs enough independent groups in each.
+  “Always cluster on both when unsure” is no substitute for a design argument.
 - Document the clustering choice in the empirical strategy section
 
 ---
@@ -200,10 +205,13 @@ assumption is run.
      ordinary KS reference distribution assumes parameters were fixed in advance.
 
 **Remediation**:
-- Run the relevant diagnostic before reporting results
-- If assumption fails: use robust inference (HC3 SE for heteroskedasticity)
-- If distributional test is infeasible: acknowledge in the paper and explain why robustness is still plausible
-- For welfare/poverty work: always test whether welfare distribution is non-negative (welfare ≥ 0)
+- Check assumptions relevant to the claim. Use a test calibrated for fitted
+  residuals where necessary. A non-rejection does not prove the assumption.
+- Explain what each option addresses. HC3 addresses heteroskedasticity with
+  independent observations. It cannot repair the wrong conditional mean or
+  account for dependence within clusters. Follow the failed-check rule.
+- For welfare measures check the permitted range and denominator. Zero welfare
+  is valid for a normalized poverty gap with a positive poverty line.
 
 ---
 
@@ -232,15 +240,15 @@ change attribution.
 stable findings without validity/stability evidence.
 
 **Detection patterns**:
-1. Check `c-research/measurement/cluster-validity.yaml` exists.
-2. Verify selected `k` plus validity indices are recorded.
-3. Verify stability metrics are present for the selected solution.
-4. Flag as P0 when classification claims lack any validity artifact.
+1. For clustering, check `c-research/measurement/cluster-validity.yaml`,
+   the chosen number of groups, validity indices and stability measures.
+2. For fixed categories check boundary cases and sensitivity to thresholds.
+3. Flag as P0 when a stability claim lacks supporting evidence.
 
 **Remediation**:
-1. Generate cluster-validity artifact with index and stability summaries.
-2. Downgrade unsupported cluster/classification claims until validated.
-3. Reframe uncertain boundaries as exploratory, not definitive.
+1. Document the applicable stability checks and their results.
+2. Mark affected cluster or classification claims as not supported.
+3. Report uncertain boundaries as exploratory only where the plan allows it.
 
 ---
 
@@ -264,7 +272,7 @@ register.
    `applies_to`.
 
 **Remediation**:
-1. Surface the choice explicitly to the human decision-maker.
+1. Surface the choice at the applicable stop in the research workflow.
 2. Record defensible alternatives and likely consequences, including expected
    ranking or threshold shifts.
 3. Capture explicit human decision and value-based justification in the
@@ -277,8 +285,7 @@ register.
 ## Error Class 11: Fabricated or Unverifiable Citation
 
 **What it is**: A cited source, DOI, quote, page, or locator cannot be mapped
-to a verifiable source record in the provenance ledger and converted evidence
-artifacts.
+to a verifiable original version in the provenance ledger.
 
 **Detection patterns**:
 1. Check `c-research/evidence/provenance-ledger.yaml` for the cited source.

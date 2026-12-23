@@ -8,6 +8,10 @@ Use the research integrity skill for detailed detection and remedies.
 Trace each applicable check to evidence. Cover problems directly when you
 prove them, even if a more specialized lens also applies.
 
+- At scope check the question, population, unit, outcome, comparison, period,
+  intended use and evidence of the researcher's choices at intent. At execute
+  compare the method to the approved plan. Flag unapproved substitutions
+  and failed checks passed off as support.
 - Match equations, code, units, weights, indices and sample restrictions.
   Use a small authorized example that distinguishes the approved calculation
   from a plausible shortcut. Check records of effective seeds, their scope,

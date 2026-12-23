@@ -14,18 +14,21 @@ The canonical in-project staging location is `c-research/replication/`. A
 submission archive exported from that location may use the AEA root name
 `replication-package/`; the export is derived and is not a second project
 authority. Do not create project data inputs under `c-research/`; keep them in
-the separate project `data/` location and include them in an export only when
-the archive policy permits it.
+the separate project data location. At plan record what can be shared and
+under which rules. Require the researcher's explicit approval again before
+publication. Before inspecting data, including file headers and rows in logs
+or notebooks, check the recorded rule or decision for this coding agent and
+file. Otherwise leave it closed and use the guide's data stop. A verifier
+opens no data files. Use authorized records to check disclosure risks.
 
 ---
 
 ## 1. AEA Archive Structure
 
-The American Economic Association Data and Code Availability Policy requires
-a self-contained archive that a third party can run without contacting the
-authors.
+Check current venue rules before submission. Aim for a self-contained
+archive that a third party with the required access can run.
 
-### Required Top-Level Layout of an Exported Archive
+### Example Top-Level Layout of an Exported Archive
 
 The following `replication-package/` tree describes the root of an exported
 submission archive. It is not the canonical in-project path.
@@ -42,15 +45,16 @@ replication-package/
 │   ├── raw/                # Immutable original data (or instructions to obtain)
 │   └── derived/            # Intermediate datasets produced by code
 ├── output/                 # Final tables and figures
-└── environment/            # Lockfiles, environment specs
-    ├── renv.lock           # R environment
-    ├── requirements.txt    # Python environment (or pyproject.toml + uv.lock)
-    └── stata_packages.txt  # List of Stata packages (installed via repado)
+├── renv.lock               # R environment, with documented restore steps
+├── requirements.txt        # Python, or pyproject.toml + uv.lock
+└── stata_packages.txt      # Stata versions and how to load them
 ```
 
 ### Master Script Pattern
 
-The master script must be runnable from a clean environment in a single call:
+After restoring dependencies, run `Rscript --vanilla code/main.R` from the
+archive root. If the project uses a private R library, the script must activate
+it explicitly before sourcing any analysis code.
 
 ```r
 # main.R — runs the entire replication pipeline
@@ -63,7 +67,7 @@ source("code/03_tables_figures.R")
 ```
 
 The master script must:
-- Set working directory to the project root via `here::here()` or `reproot`
+- Verify the working directory and resolve paths from the documented root
 - Set and record the seed that controls each stochastic step
 - Document expected runtime and memory in comments
 - Produce all outputs referenced in the README
@@ -83,7 +87,7 @@ subset (e.g., single bootstrap iteration).
 
 ## 2. README for Replication
 
-A replication README must survive 5 years without author involvement.
+Aim for a README that remains usable for years without author involvement.
 
 ### Required Sections (in order)
 
@@ -120,20 +124,20 @@ A replication README must survive 5 years without author involvement.
 
 ## 3. Dependency Lockfiles
 
-Every language used in the project must have a committed lockfile.
+Record exact dependency versions and restore instructions for each language.
+Check for credentials or private paths before tracking these files.
 
 | Language | Lockfile | How to create | How to restore |
 |----------|----------|--------------|----------------|
 | R | `renv.lock` | `renv::snapshot()` | `renv::restore()` |
 | Python | `uv.lock` (preferred) or `poetry.lock` | `uv lock` or `poetry lock` | `uv sync` or `poetry install` |
 | Python (legacy) | `requirements.txt` with pinned versions | `pip freeze > requirements.txt` | `pip install -r requirements.txt` |
-| Stata | `code/ado/` directory | `repado, adopt` | Committed to git — auto-available |
+| Stata | `stata_packages.txt` and permitted ado files | List exact versions and sources | Document installation and verify the active ado paths |
 
 **Rules**:
-- Commit lockfiles to git — never `.gitignore` them.
-- Never pin to a range (`>=1.2`) in a lockfile — exact versions only.
-- If multiple languages are used, each must have its own lockfile.
-- Lockfile must be regenerated after any package change.
+- Track cleared dependency records with the code.
+- Record exact versions and refresh the records after any package change.
+- Verify restoration in a clean environment.
 
 **Verification pattern**:
 ```r
@@ -148,17 +152,18 @@ renv::status()  # Should report "No issues found"
 ### Seed Registry
 
 Maintain a single seed registry file at
-`c-research/results/manifest.json`. Every estimation run that uses
-randomness must have an entry (see `cr-skill-research-workflow` for manifest
-format).
+`c-research/results/manifest.json`. Record every estimation attempt, including
+failures and deterministic runs, following `cr-skill-research-workflow`.
+Use `null` only for a deterministic run. Derive the seed list below from
+those records and the code, including random steps outside estimation.
 
 For the replication package, also document seeds in the README and in code
 comments:
 
 ```r
-# Analysis seed: 12345 (registered in manifest.json, 2026-05-22)
-set.seed(12345)
-bootstrap_results <- boot(data, statistic = my_func, R = 1000)
+# Illustration only. Supply the planned seed, statistic and repeat count.
+set.seed(analysis_seed)
+bootstrap_results <- boot::boot(data, statistic = my_func, R = repetitions)
 ```
 
 ### Seed Registry Template
@@ -169,21 +174,23 @@ the same file at `replication-package/seeds.md`:
 ```markdown
 # Seed Registry
 
-| Script | Location | Seed | Purpose |
-|--------|----------|------|---------|
-| 02_analysis.R | Line 47 | 12345 | Bootstrap SE estimation |
-| 02_analysis.R | Line 83 | 12345 | Train/test split |
-| 03_tables_figures.R | Line 12 | 99 | Jitter in scatter plots |
+| Script | Location | Seed | Purpose | Run ID |
+|--------|----------|------|---------|--------|
+| code/02_analysis.R | Line 47 | 12345 | Bootstrap SE estimation | example-fit-001 |
+| code/02_analysis.R | Line 83 | 6789 | Train/test split | example-fit-002 |
+| code/03_tables_figures.R | Line 12 | 99 | Jitter in scatter plots | Display only |
 ```
 
-All seeds must be positive integers. Use the same seed for steps that should
-be jointly reproducible (e.g., bootstrap and CI calculation from same draw).
+Use seeds valid for the actual engine. Record its version, input order,
+scope and any parallel streams. Seed once before a resampling loop. Resetting
+inside it can repeat one draw. Reuse the actual draws for linked calculations.
+Check the generator that makes them, including any estimator-specific seed.
 
 ### Cross-Reference Requirement
 
-The seed registry must cross-reference `c-research/results/manifest.json`:
-every non-null `seed` in the manifest must appear in `seeds.md` with a
-matching script and line number.
+Link each estimation seed to its run ID, script and line. Check every
+non-null manifest seed against the list. Distinguish additional streams
+within a run from separate attempts.
 
 ---
 
@@ -191,7 +198,7 @@ matching script and line number.
 
 ### Codebook (Required)
 
-For every dataset used or produced, provide a codebook at
+For every dataset used or produced, provide permitted metadata in a codebook at
 `c-research/replication/documentation/codebook-<dataset>.md` in the project,
 or at `replication-package/data/codebook-<dataset>.md` in an exported archive:
 
@@ -237,7 +244,7 @@ Before packaging the archive, verify:
 
 ### Forbidden Patterns
 
-Any of these patterns is a P1 finding in `research.replication-package`:
+Flag a dependency on a machine-specific path that prevents replication as P1.
 
 | Pattern | Example | Why forbidden |
 |---------|---------|---------------|
@@ -245,19 +252,18 @@ Any of these patterns is a P1 finding in `research.replication-package`:
 | macOS/Linux absolute path | `/opt/example/project/` | Breaks on other machines |
 | Tilde expansion | `~/projects/data.csv` | Home directory varies |
 | Hardcoded username | `\analyst\` | Other users cannot run |
-| Parent-traversal path | Path starting with a parent-directory segment | Non-portable when subscripts are sourced from project root |
+| Escape from archive | Path outside the documented root | Requires files other readers do not have |
 
 ### Required Patterns
 
 | Language | Pattern | Example |
 |----------|---------|---------|
-| R | `here::here("data", "raw", "survey.dta")` | Roots to project root |
-| R | `reproot` globals | `"${root_data}/raw/survey.dta"` |
-| Python | `pathlib.Path(__file__).parent / "data" / "raw"` | Relative to script |
-| Stata | `reproot` globals | `use "${root_data}/raw/survey.dta"` |
+| R | From documented archive root | `file.path("data", "raw", "survey.dta")` |
+| Python | Script in `code/` | `Path(__file__).resolve().parents[1] / "data" / "raw"` after `from pathlib import Path` |
+| Stata | From documented archive root | `use "data/raw/survey.dta"` |
 
-**Rule**: If a path string contains `:`, `~`, or a username, it is forbidden.
-All paths must be relative to the project root.
+Verify where a path resolves from the documented starting directory.
+A URL or comment containing a colon does not establish a path error.
 
 ---
 
@@ -288,12 +294,14 @@ api_keys.*
 Thumbs.db
 ```
 
-Exception: small reference data (e.g., crosswalk tables ≤ 100 KB) may be
-committed if they contain no personal identifiers and are not subject to licensing restrictions.
+Check the actual tracked files and export inventory. Ignore rules do not
+remove files already tracked. Include reference data only with recorded
+permission and after disclosure and license checks, regardless of size.
 
 ### Synthetic/Simulated Data Alternatives
 
-When real data cannot be shared, include a synthetic data generator:
+When sharing is restricted, offer a permitted synthetic example for testing
+code. It cannot verify the estimates from the original data.
 
 ```r
 # data/generate_synthetic.R
@@ -335,7 +343,7 @@ The authors used version [X] accessed on [date].
 
 Before submission, verify:
 
-- [ ] Every file referenced in the README exists in the archive
+- [ ] Each required file is present or has documented access or generation steps
 - [ ] Every output file listed in Section 4 of the README is produced by the
       master script
 - [ ] No file in the archive is undocumented (no orphan scripts)
@@ -360,17 +368,18 @@ Before submission, verify:
 - Use lowercase, hyphenated filenames: `smith-jones-2026-replication.zip`.
 - The zip must unpack to a single top-level directory: `smith-jones-2026/`.
 - Test the archive by unzipping to a fresh directory and running the master
-  script before submission.
+  script before submission. Compare each result with the checked original
+  under the agreed criterion. Record unavailable checks as inconclusive.
 
 ---
 
 ## 9. Review Criteria
 
-The following checklist is used by `research.replication-package` during audit.
-Each item maps to one of the 8 checks in the agent.
+Use this checklist with the replication-package lens. Rate the impact on
+replication. A format difference alone does not block a rerun.
 
 **Check 1 — Archive Structure (P1)**
-- [ ] Top-level layout matches Section 1 convention
+- [ ] Top-level layout matches the README and applicable venue rules
 - [ ] Master script exists and names all subscripts in order
 - [ ] Expected runtime documented in master script and README
 
@@ -380,11 +389,11 @@ Each item maps to one of the 8 checks in the agent.
 - [ ] Instructions are step-by-step and start from raw data
 
 **Check 3 — Dependency Lockfiles (P1)**
-- [ ] Every language used has a committed lockfile
-- [ ] Lockfile is current (not stale from a prior session)
+- [ ] Every language used has exact dependency records and restore instructions
+- [ ] Restored versions match those that produced the results
 
 **Check 4 — Seed Registry (P0)**
-- [ ] Every random operation has a `set.seed()` / `set seed` / `np.random.seed()`
+- [ ] Each random operation uses the documented seeded engine and stream
 - [ ] seeds.md exists and lists every seed with script + line number
 - [ ] seeds.md cross-references manifest.json
 
@@ -395,14 +404,14 @@ Each item maps to one of the 8 checks in the agent.
 
 **Check 6 — Path Portability (P1)**
 - [ ] No absolute paths, tilde paths, or hardcoded usernames
-- [ ] All paths use `here::here()`, `reproot`, or `pathlib.Path`
+- [ ] All project paths resolve from the documented root
 
 **Check 7 — Restricted Data Handling (P0)**
 - [ ] `.gitignore` covers all data directories and secret files
 - [ ] No personal identifiers in any committed file
-- [ ] Synthetic data generator provided if real data is restricted
+- [ ] Only approved materials included, including any synthetic example
 
 **Check 8 — File Inventory (P2)**
-- [ ] All README-referenced files exist in the archive
+- [ ] README inputs are included or have access or generation instructions
 - [ ] All output files are produced by the master script
 - [ ] No undocumented files in the archive

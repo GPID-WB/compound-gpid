@@ -6,7 +6,10 @@ derived-from: "GPID-WB/compound-gpid@4e9035eea1a49bac673e548c912a12edd77e4412:.g
 
 Use the evidence provenance skill. Audit the substantive empirical and
 methodological claims against the provenance ledger and claim-evidence matrix.
-Remain an auditor and open sources only within the shared verifier permissions.
+Use only material allowed by the shared verifier rules. Never open data files,
+including logs or notebooks showing rows. Check the recorded clearance,
+version, population and period against the intended use. Report missing
+coverage or access evidence even before claims have been drafted.
 
 - Match each claim to an evidence row and the source ID to its ledger entry.
   Check origin, original path, source version and hash. External sources
