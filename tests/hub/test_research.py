@@ -62,6 +62,7 @@ def test_doctor_distinguishes_installed_research_skills_from_version_one(env):
     prepare_pack(env)
     assert "named like version 1" not in cg(env, None, "doctor")
     project = toy_project(env)
+    (project / ".cg-docs").mkdir()  # Mark the toy project even when it runs inside this repository.
     (project / ".claude/skills/cr-review").mkdir(parents=True)
     assert "folders named like version 1 skills (cr-review)" in cg(env, project, "doctor")
     (project / ".claude/skills/cr-skill-research-workflow").mkdir()
@@ -136,7 +137,8 @@ def test_identification_lens_keeps_version_1_priorities_for_staggered_timing_and
     assert "c(cutoff)" not in skill and "missing ones are P1, not P0" in skill
     # Re-check 3, T2: one cutoff for every Stata command, so the density test cannot check another one
     assert "local cut 0" in skill and "rddensity r, c(`cut')" in skill and "c(0)" not in skill
-    stata = skill.split("```stata\n", 1)[1].split("```", 1)[0]  # U2: one block, so the local is set where it is used
+    rdd = skill.split("## 2. Regression Discontinuity Design", 1)[1].split("\n## ", 1)[0]
+    stata = rdd.split("```stata\n", 1)[1].split("```", 1)[0]  # U2: the local is set in the block that uses it
     assert stata.index("local cut 0") < stata.index("fuzzy(d)") and skill.count("c(`cut')") == 3
 
 
@@ -225,6 +227,35 @@ def test_research_track_supplies_each_review_instruction(env):
             assert review["reads"][-1] == lens.as_posix()
             assert f"3. {lens.as_posix()}" in review["kickoff"]
             assert "A silent correctness failure is priority P0." in lens.read_text(encoding="utf-8")
+
+
+def test_research_track_names_declared_skills_and_all_lenses():
+    manifest = json.loads((PACK / "cr/pack.json").read_text(encoding="utf-8"))
+    track = (PACK / "cr" / manifest["tracks"][0]["playbook"]).read_text(encoding="utf-8")
+    stages = track.split("## The stages", 1)[1].split("\n#", 1)[0]
+    skills, lenses = set(), set()
+    names = r"`[^`]+`|\w+(?:-\w+)+"
+    for row in [line for line in stages.splitlines() if line.startswith("|")][2:]:
+        skill_cell, lens_cell = row.strip("|").split("|")[-2:]
+        skills.update(name.strip("`") for name in re.findall(names, skill_cell))
+        lenses.update(name.strip("`") for name in re.findall(names, lens_cell))
+    assert skills and skills <= set(manifest["skills"])
+    assert lenses == {lens["id"] for lens in manifest["lenses"]} == LENSES
+
+
+def test_research_evidence_install_command_appears_once_with_its_rule():
+    command = 'uv tool install "git+https://github.com/GPID-WB/research-evidence"'
+    track = (PACK / "cr/playbooks/research.md").read_text(encoding="utf-8")
+    rule = track.split("## Where research-evidence fits", 1)[1].split("\n#", 1)[0]
+    files = [path for path in PACK.rglob("*") if path.suffix in {".md", ".json"}]
+    assert sum(path.read_text(encoding="utf-8").count(command) for path in files) == 1
+    assert command in rule.splitlines()
+    assert "a study that reads documents (reports, papers or PDFs)" in rule
+    assert "check whether `research-evidence --help` works" in rule
+    assert "say once per study" in rule
+    assert "Continue with the study's own record of sources from authorized local originals" in rule
+    assert "The pack never installs the tool" in rule
+    assert "For a study that reads only data, say nothing about it." in rule
 
 
 def test_plausible_unweighted_result_keeps_its_critical_finding(env):
