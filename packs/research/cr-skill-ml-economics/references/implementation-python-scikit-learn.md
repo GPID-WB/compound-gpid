@@ -191,7 +191,7 @@ from sklearn.model_selection import GridSearchCV
 search = GridSearchCV(
     estimator=model,
     param_grid={
-        "model__C": [0.01, 0.1, 1.0, 10.0],
+        "model__C": [0.01, 0.1, 1.0, 10.0],  # from version 1.10: model__alpha, equal to 1 / C
     },
     cv=group_folds,
     scoring="neg_log_loss",

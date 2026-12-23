@@ -59,14 +59,15 @@ fit is identified, comparable and has a usable covariance difference.
 
 ```r
 # Hausman test for IIA (mlogit)
-hmftest(ml, alt.subset = c("alt1", "alt2"))  # retain the base, use actual labels
+hmftest(ml, c("alt1", "alt2"))  # retain the base, use actual labels
 ```
 
 **Model selection**:
 - Logit: IID Type-I extreme value errors; closed-form probabilities; fast
 - Nested logit: allows within-nest correlation; requires tree structure
 - Mixed logit: substitution depends on the mixing distribution and simulation accuracy
-- BLP: market-level data; cost shifters need relevance and exclusion from demand shocks
+- BLP: market-level data; cost shifters need relevance and exclusion from demand
+  shocks. Packages: `BLPestimatoR` in R, `pyblp` in Python
 
 **Anti-patterns**:
 - Using standard logit when IIA is violated (e.g., red bus/blue bus problem)
@@ -227,7 +228,7 @@ function of structural parameters.
 # R — optim with BFGS; use log-likelihood, maximize by minimizing negative
 log_lik <- function(theta, data) {
   ll <- sum(model_log_density(data, theta))  # directly on log scale
-  if (!is.finite(ll)) stop("Check parameter domain and log density")
+  if (!is.finite(ll)) return(Inf)  # the search tries such points and turns back
   -ll  # minimize negative log-likelihood
 }
 
@@ -293,22 +294,27 @@ g_fn <- function(theta, data) {
   cbind(error, data[, "z1"] * error, data[, "z2"] * error)
 }
 
-# Two-step example with independent observations and complete numeric columns
-data <- as.matrix(df[c("y", "x", "z1", "z2")])
+# Two-step example with independent observations and complete numeric columns.
+# These moments are linear in theta, so each step has an exact solution. A
+# numerical search can report success far from it when units differ in size.
+data <- as.matrix(as.data.frame(df)[c("y", "x", "z1", "z2")])
 stopifnot(all(is.finite(data)))
-criterion <- function(theta, W) {
-  g <- colMeans(g_fn(theta, data))
-  drop(crossprod(g, W %*% g))
+X <- cbind(1, data[, "x"])
+Z <- cbind(1, data[, c("z1", "z2")])
+gmm_step <- function(W) {
+  A <- crossprod(X, Z) %*% W
+  drop(solve(A %*% crossprod(Z, X), A %*% crossprod(Z, data[, "y"])))
 }
-step1 <- optim(c(0, 0), criterion, W = diag(3), method = "BFGS")
-stopifnot(step1$convergence == 0)
-g_mat <- g_fn(step1$par, data)
+step1 <- gmm_step(solve(crossprod(Z) / nrow(Z)))  # two-stage least squares
+g_mat <- g_fn(step1, data)
 g_centered <- sweep(g_mat, 2, colMeans(g_mat))
 S_hat <- crossprod(g_centered) / nrow(g_mat)
 stopifnot(qr(S_hat)$rank == ncol(S_hat))
 W_opt <- solve(S_hat)
-step2 <- optim(step1$par, criterion, W = W_opt, method = "BFGS")
-stopifnot(step2$convergence == 0)
+step2 <- gmm_step(W_opt)
+# Nonlinear moments need a search: rescale variables to similar sizes, use
+# several starts and check that the gradient is near zero at the solution.
+# convergence == 0 alone does not show that the minimum was reached.
 # For serial or clustered dependence, use a long-run or cluster covariance
 # of the full vector of moment contributions. The cross-product above has no
 # lagged or within-cluster cross-products. Check the rank before inversion.
@@ -319,10 +325,10 @@ stopifnot(step2$convergence == 0)
 # With valid moments, identification and consistent optimal weighting:
 # J = n * gbar_hat' W_opt gbar_hat is asymptotically chi-square with k - p df.
 # gbar_hat is the mean k-vector of moments at the final estimate.
-gbar_hat <- colMeans(g_fn(step2$par, data))
+gbar_hat <- colMeans(g_fn(step2, data))
 n <- nrow(data)
 k <- length(gbar_hat)
-p <- length(step2$par)
+p <- length(step2)
 stopifnot(k > p)
 j_stat <- n * drop(crossprod(gbar_hat, W_opt %*% gbar_hat))
 p_value <- pchisq(j_stat, df = k - p, lower.tail = FALSE)
@@ -358,14 +364,16 @@ Stock & Wright (2000) Econometrica
 | Sandwich/HC | heteroscedasticity | `sandwich::vcovHC()` | `, robust` |
 | Cluster-robust | within-cluster correlation | `sandwich::vcovCL()` | `, cluster()` |
 | Bootstrap (nonparam) | regular statistic with enough independent resampling units | `boot::boot()` | `bootstrap` |
-| Bootstrap (wild) | cluster inference when its design and support justify it | `fwildclusterboot` | `boottest` |
+| Bootstrap (wild) | few clusters, when the design and support justify it | `fwildclusterboot` | `boottest` |
 | Delta method | nonlinear functions of estimates | `car::deltaMethod()` | `nlcom` |
 | Bootstrap (param) | structural models w/ simulation | custom | custom |
 
 **Cluster level**: Trace sampling, assignment and error dependence.
+Clustering below the level at which treatment was assigned can understate uncertainty.
 Explain which levels contribute uncertainty, including crossed groups.
 Report independent and treated cluster counts, imbalance and leverage.
-With few effective groups even a wild cluster bootstrap can be unreliable.
+Fewer than 30 to 50 clusters is a common clue to look closer, not a rule.
+With few treated clusters even a wild cluster bootstrap can be unreliable.
 Randomization inference requires a known assignment mechanism and a null
 that allows the statistic to be recomputed under admissible assignments.
 
@@ -376,7 +384,8 @@ feols(y ~ x | fe1 + fe2, data = df, cluster = ~cluster_var)
 
 # Delta method for nonlinear function
 library(car)
-deltaMethod(fit, "exp(b1) / (1 + exp(b1))")  # only if b1 is the full log odds at this profile
+# fit has two coefficients. Only if b1 is the full log odds at this profile:
+deltaMethod(fit, "exp(b1) / (1 + exp(b1))", parameterNames = c("b0", "b1"))
 ```
 
 **Anti-patterns**:

@@ -33,7 +33,7 @@ excluded instruments $Z$ that are relevant, exogenous and affect $Y$ only throug
 
 | Diagnostic | Test | What to report |
 |-----------|------|-------------|
-| First-stage relevance | Design-appropriate strength diagnostic on excluded instruments | F < 10 is a warning only in simple single-endogenous-regressor settings, never a pass rule |
+| First-stage relevance | A strength diagnostic on the excluded instruments that fits the errors, such as the effective F of Montiel Olea and Pflueger for one endogenous regressor or the Kleibergen–Paap statistic for several | F < 10 is a warning only in simple single-endogenous-regressor settings, never a pass rule |
 | Weak instrument test | Diagnostic and uncertainty procedure appropriate to the design | Match the statistic, critical values and inference to the number of endogenous regressors and the error design |
 | Overidentification (if overidentified) | Design-appropriate Sargan or Hansen test | Report the statistic and p-value |
 | Endogeneity test | Design-compatible test where justified | State its assumptions, including strength |
@@ -58,6 +58,11 @@ ivregress 2sls y controls (x = z1 z2)
 estat firststage
 estat overid                      // only when overidentified
 estat endogenous
+
+* With clustered errors, fit again: the numbers above are not cluster-robust
+ivregress 2sls y controls (x = z1 z2), vce(cluster cluster_var)
+estat firststage
+estat endogenous                  // estat overid is not available here
 ```
 
 With weak instruments the usual normal interval can mislead. Discuss
@@ -90,7 +95,10 @@ Imbens & Angrist (1994) Econometrica
 changes discontinuously. For continuity-based identification justify smooth
 potential outcome means, no competing jump and no sorting that breaks
 comparability. Record the treated side and the rule at equality. The examples
-put $R=c$ on the right and use right minus left. Check actual assignment,
+put $R=c$ on the right and use right minus left. When the treated side is at
+or below the cutoff, as in a programme for the poor, that reverses the sign
+of the effect: run them on `-r` with the cutoff `-c` instead, which also puts
+ties on the treated side. Check actual assignment,
 ties, rounding and distinct values on both sides inside each bandwidth.
 For sparse or discrete support, a continuous density test and local limits
 may be unjustified. Explain what support and assumptions allow instead.
@@ -164,13 +172,17 @@ Repeated cross-sections need comparable samples and a suitable estimator.
 | Diagnostic | Test | What to report |
 |-----------|------|-------------|
 | Pre-trends | Pre-treatment contrasts and joint check when estimable | Give uncertainty and power. One baseline alone cannot test trends |
-| Parallel trends | Economic argument and sensitivity to deviations, e.g. Rambachan–Roth | State bounds and conclusions |
+| Parallel trends | Economic argument and sensitivity to deviations, e.g. Rambachan–Roth (R package `HonestDiD`) | State bounds and conclusions |
 | Spillovers/SUTVA | Design discussion | Document interference risks |
 | Staggered adoption | Check cohort-time comparisons and aggregation weights | Allow heterogeneous effects, e.g. Callaway–Sant'Anna or Sun–Abraham. Plain TWFE alone is insufficient |
 
 For both examples start with the approved complete panel. Code never treated
 as zero and use consecutive positive period numbers, including adoption
-dates, on the same scale. Verify treatment histories against the source.
+dates, on the same scale: monthly data as `year * 12 + month`. Verify
+treatment histories against the source. Units treated before the panel starts
+have no untreated period, so the plan says whether to leave them out. Units
+first treated after it ends are untreated in every period observed: code
+them zero if the plan rules out anticipation.
 Restrict to eligible units only as approved. Check controls are untreated
 and unaffected in each comparison. Later horizons can change cohort mix.
 
@@ -179,6 +191,7 @@ library(did)
 library(fixest)
 stopifnot("period and first_treated must be numbered periods" =
   is.numeric(df$period) && is.numeric(df$first_treated))
+df <- as.data.frame(df)
 stopifnot(!anyNA(df[c("id","period","first_treated","y","controls")]),
           !anyDuplicated(df[c("id","period")]), all(df$period > 0),
           all(is.finite(df$period)), all(df$period == floor(df$period)),
@@ -187,15 +200,24 @@ stopifnot(!anyNA(df[c("id","period","first_treated","y","controls")]),
               na.rm = TRUE))
 periods <- range(df$period)
 df_sa <- subset(df, first_treated == 0 | first_treated >= periods[1])
-stopifnot(nrow(df_sa) == nrow(df), all(df_sa$first_treated %in% c(0, df_sa$period)),
-          all(df_sa$first_treated == 0 | df_sa$first_treated > periods[1]),
+stopifnot("Units treated before the panel starts: leave them out first if the plan says so" =
+            nrow(df_sa) == nrow(df),
+          "Units first treated in the first period have no untreated period" =
+            all(df_sa$first_treated != periods[1]),
+          "Units first treated after the last period: code them 0 if the plan agrees" =
+            all(df_sa$first_treated <= periods[2]),
+          all(df_sa$first_treated %in% c(0, df_sa$period)),
           all(table(factor(df_sa$id)) == length(unique(df_sa$period))),
           any(df_sa$first_treated == 0), any(df_sa$first_treated > 0))
-# Example with not-yet-treated controls, no covariates and unit clustering
+# Example with not-yet-treated controls, no covariates and unit clustering.
+# base_period = "universal" measures each lead from the last period before
+# treatment, so a steady gap in trends shows as a slope. The default, "varying",
+# shows the change from one period to the next, where the same gap looks flat.
 set.seed(42)
 cs_fit <- att_gt(yname = "y", tname = "period", idname = "id",
                   gname = "first_treated", data = df_sa,
-                  control_group = "notyettreated", est_method = "reg")
+                  control_group = "notyettreated", est_method = "reg",
+                  base_period = "universal")
 aggte(cs_fit, type = "dynamic")
 
 # Separate Sun-Abraham example with never-treated controls and a covariate.
@@ -207,7 +229,7 @@ feols(y ~ sunab(cohort, period) + controls | id + period,
 
 ```stata
 * Same period and cohort conventions, never treated coded zero
-csdid y, ivar(id) tvar(period) gvar(first_treated) notyet
+csdid y, ivar(id) time(period) gvar(first_treated) notyet
 estat event
 csdid_plot
 ```
@@ -313,7 +335,7 @@ measured before treatment, consistency and overlap for the chosen target.
 | Diagnostic | Test |
 |-----------|------|
 | Common support | Overlap plot (propensity score distributions by treatment status) |
-| Covariate balance | Absolute standardized mean differences before and after adjustment, against the planned tolerance |
+| Covariate balance | Absolute standardized mean differences before and after adjustment, against the planned tolerance (0.1 is a common convention, not a rule) |
 | Balance table | Report SMDs for all key covariates |
 | Trimming rule | Document any trimming of extreme propensity scores |
 
@@ -354,6 +376,7 @@ binary outcomes, with the bound chosen in the plan.
 ```r
 # AIPW — combines outcome regression + IPW
 library(AIPW)
+library(SuperLearner)  # AIPW stops without it
 set.seed(42)
 aipw_fit <- AIPW$new(Y = df$y, A = df$treat,
                       W = df[, c("x1","x2","x3")],

@@ -189,12 +189,13 @@ structural model are present in the data.
 **The reduced-form roadmap**:
 1. What does the structural model predict about reduced-form relationships?
 2. Test each implication with the approved reduced form and uncertainty calculation
-3. If reduced form is inconsistent with structural model predictions → stop
-   and diagnose before proceeding to structural estimation
+3. If the reduced form contradicts the model, mark the results that rest on
+   that prediction unsupported, look for the cause and finish independent work
 
 ```r
 # Example with exclusion, linear first stage and constant linear effect
 library(fixest)
+df <- as.data.frame(df)
 stopifnot(!anyNA(df[c("y", "x", "z", "controls", "fe")]))
 fs <- feols(x ~ z + controls | fe, data = df, vcov = "hetero")
 summary(fs)  # inspect direction, uncertainty and design-matched strength
@@ -211,8 +212,7 @@ plot(gam_fit)  # visual check of functional form
 **Anti-patterns**:
 - Running structural estimation without first verifying reduced-form
   relationships ("black box" structural estimation)
-- Finding conflicting reduced-form results and proceeding anyway without
-  diagnosing
+- Reporting structural results as supported when the reduced form contradicts them
 
 ---
 
@@ -257,6 +257,7 @@ reverses the inequality. Aggregate rates cannot rule out defiers.
 ```r
 # Descriptive implication for randomized binary z within prespecified groups
 library(dplyr)
+df <- as.data.frame(df)
 stopifnot(!anyNA(df[c("z","treat","subgroup")]), all(df$z %in% 0:1),
           all(df$treat %in% 0:1), all(table(df$subgroup, factor(df$z, 0:1)) > 0))
 df |>
@@ -266,6 +267,8 @@ df |>
 
 Assess contrary subgroup differences with design-based uncertainty and
 allow for multiple comparisons. A sample reversal alone cannot prove defiers.
+With an ordered instrument of more than two values, compare mean take-up at
+each value in turn: monotonicity implies that it never falls.
 
 ---
 
@@ -282,6 +285,12 @@ library(tableone)
 CreateTableOne(vars = covariates, strata = "treat", data = df,
                test = FALSE) |>
   print(smd = TRUE)
+```
+
+```r
+# Joint check for assignment randomized to independent units with one probability
+anova(lm(treat ~ 1, data = df), lm(treat ~ x1 + x2 + x3 + x4, data = df))
+# With clusters or strata, use the design's variance or its own assignments.
 ```
 
 ```stata

@@ -17,8 +17,10 @@ consequences. A change requires approval of a revised plan.
 
 - Verify what each survey weight represents. With one row per household
   and common household welfare, its expansion weight counts households.
-  Multiply by eligible members for a person share only when the design
-  gives each that weight. Never multiply a person weight by size again.
+  For a share of people multiply it by the number of eligible members, and
+  never multiply a person weight by size again. Two households with equal
+  weights, one poor with 9 members and one not poor with 1, give a poverty
+  rate of 0.9 among people and 0.5 among households. Say which one it is.
 - For a weighted share use `sum(w * indicator) / sum(w)` on the same eligible
   sample, with finite weights, positive total and explicit missingness.
   A population total needs expansion weights on the correct scale.
