@@ -24,7 +24,7 @@ LENSES = {
 def prepare_pack(env):
     shutil.copytree(PACK, env["hub"] / "packs" / "research")
     code, out = env["install"]("--packs", "core,research")
-    assert code == 0, out
+    assert code == 0 and "named like a version 1" not in out, out
 
 
 def cg(env, project, *args, expected=0):
@@ -36,6 +36,15 @@ def cg(env, project, *args, expected=0):
     )
     assert done.returncode == expected, done.stdout + done.stderr
     return done.stdout
+
+
+def test_install_names_only_the_skills_it_did_not_write(env):
+    prepare_pack(env)
+    (agents(env, "cr-skill-research-eda") / "SKILL.md").write_text("mine", encoding="utf-8")
+    agents(env, "cr-mine").mkdir()
+    code, out = env["install"]("--remove-v1")
+    named = set(re.findall(r"skills/([\w-]+): named like a version 1", out))
+    assert code == 0 and named == {"cr-skill-research-eda", "cr-mine"}, out
 
 
 def toy_project(env):

@@ -357,6 +357,9 @@ def find_v1(project):
     """Return (removable paths, notes). Removable means version 1 provably owns it."""
     clones = v1_clones()
     removable, notes = [], []
+    record = load_record() or {"skills": {}}
+    own = {root / skill for skill in record["skills"] for root in (agents_root(), claude_root())
+           if not not_owned_any_more([skill], record) and not changed_since_install([skill], record)}
     places = [agents_root(), claude_root(), *other_roots()]
     if project:
         places += [project / d / sub for d in (".github", ".claude", ".agents", ".kilo", ".opencode")
@@ -370,7 +373,7 @@ def find_v1(project):
                 removable.append(entry)
             elif entry.is_dir() and not is_link(entry) and (entry / V1_MARKER).is_file():
                 removable.append(entry)
-            elif folder in places[:4] and entry.name.startswith(("cg-", "cr-")):
+            elif folder in places[:4] and entry.name.startswith(("cg-", "cr-")) and entry not in own:
                 notes.append(f"{show(entry)}: named like a version 1 skill but not provably "
                              f"version 1's; left in place, remove it yourself if it is")
     for clone in clones:
