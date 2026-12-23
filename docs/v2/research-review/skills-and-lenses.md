@@ -84,3 +84,11 @@ The Opus 5.6 review ran the changed examples in R and Stata and found one P1 and
 - Regression tables with clustered errors use `feols` for every column, because `modelsummary` gives an `lm` too many stars when clusters are few.
 - The test of a difference between groups is back, and measures that take logs ask for positive welfare.
 - World Bank line charts ask for their axis title, which the theme hides by default.
+
+## The last check
+
+Codex `gpt-6.2-sol`, which wrote none of these skills, checked the coordinator's fixes to both parts and found three more P0 and five P1 in the text of the skills and the review rules. All are fixed (D571 of the release work report). The main ones:
+
+- The maximum likelihood example could report success with a wrong estimate when a parameter is very small. It now checks the solution with derivatives computed apart from the search, and stops with a message.
+- The joint balance test used an approximation that is poor in small samples. It now draws the assignment again by the rule the study used.
+- The World Bank theme drew the confidence intervals of the coefficient chart in white. The example now sets their colour.
