@@ -25,7 +25,7 @@ A "gate" here is a hard stop: a point where the guide ends its turn and waits fo
 
 **The invitations are on hold.** One condition is open: [#294](https://github.com/GPID-WB/compound-gpid/issues/294), a whole study taken through `/cr` on both assistants (D541 of the release work report). The other conditions are met: the earlier issues are closed, the trial of the guide passed on both assistants (#238), and the maintainer decided that the privacy office need not be asked (D539). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
 
-The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. It does not look at #294 yet, so its `ok` alone does not lift the hold. Verify the underlying evidence directly too. Keep the original start time as evidence.
+The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. It also asks for #294 to be closed. Verify the underlying evidence directly too. Keep the original start time as evidence.
 
 ## Your checklist
 

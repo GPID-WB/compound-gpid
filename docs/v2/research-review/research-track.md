@@ -1,6 +1,6 @@
 # The research track: what each stage checks, and when it asks the researcher
 
-Draft of 22 December 2026 for the maintainer's decision (#294). It becomes the text of `packs/research/cr/playbooks/research.md` once agreed.
+Agreed by the maintainer on 22 December 2026 (#294, D560). It becomes the text of `packs/research/cr/playbooks/research.md`.
 
 ## The rule
 
