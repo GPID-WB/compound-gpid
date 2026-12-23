@@ -290,9 +290,19 @@ CreateTableOne(vars = covariates, strata = "treat", data = df,
 ```
 
 ```r
-# Joint check for assignment randomized to independent units with one probability
-anova(lm(treat ~ 1, data = df), lm(treat ~ x1 + x2 + x3 + x4, data = df))
-# With clusters or strata, use the design's variance or its own assignments.
+# Joint check: draw the assignment again by the rule the study used. Here each
+# unit was assigned alone with probability p_treat. With a fixed number treated,
+# strata or clusters, put that draw in place of rbinom().
+stopifnot(!anyNA(df[c("treat", "x1", "x2", "x3", "x4")]))
+covariate_matrix <- model.matrix(~ x1 + x2 + x3 + x4, data = df)
+joint_r2 <- function(assigned) {  # share of the assignment the covariates explain
+  if (length(unique(assigned)) == 1) return(0)
+  left <- lm.fit(covariate_matrix, assigned)$residuals
+  1 - sum(left^2) / sum((assigned - mean(assigned))^2)
+}
+set.seed(seed)
+draws <- replicate(2000, joint_r2(rbinom(nrow(df), 1, p_treat)))
+p_value <- (1 + sum(draws >= joint_r2(df$treat) - 1e-12)) / (1 + length(draws))
 ```
 
 ```stata

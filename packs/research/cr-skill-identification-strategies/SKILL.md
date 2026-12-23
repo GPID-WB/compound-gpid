@@ -231,7 +231,7 @@ feols(y ~ sunab(cohort, period) + controls | id + period,
 
 ```stata
 * Same period and cohort conventions, never treated coded zero
-csdid y, ivar(id) time(period) gvar(first_treated) notyet
+csdid y, ivar(id) time(period) gvar(first_treated) notyet rseed(42)  // for its bootstrap
 estat event
 csdid_plot
 ```

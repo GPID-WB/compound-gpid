@@ -234,20 +234,29 @@ log_lik <- function(theta, data) {
   -ll  # minimize negative log-likelihood
 }
 
+# optim() tries steps of 0.001 in each parameter. Keep parameters near size
+# one, with positive ones on a log scale, or it can stop at a wrong value.
 result <- optim(theta0, log_lik, data = df,
                 method = "BFGS",
-                control = list(maxit = 2000, reltol = 1e-12),
-                hessian = TRUE)
+                control = list(maxit = 2000, reltol = 1e-12))
 
 # Inverse curvature SEs for a regular, correctly specified iid likelihood
 # summed over observations, on the fitted parameter scale
 stopifnot("Optimizer did not converge" = result$convergence == 0)
-H <- (result$hessian + t(result$hessian)) / 2  # remove numerical asymmetry
+# Derivatives computed apart from the search, with steps that fit each parameter
+library(numDeriv)
+gradient <- grad(log_lik, result$par, data = df)
+H <- hessian(log_lik, result$par, data = df)
+stopifnot("Derivatives are not finite" = all(is.finite(c(gradient, H))))
 eigenvalues <- eigen(H, symmetric = TRUE, only.values = TRUE)$values
 if (any(eigenvalues <= 0))
   stop("Hessian not positive-definite at solution — SEs are invalid. ",
        "Check for boundary solutions or local optima.")
 se <- sqrt(diag(solve(H)))
+stopifnot("Not at the minimum: rescale the parameters or change the start" =
+            all(abs(gradient) * se < 0.01))
+# For a parameter estimated as a log, the SE of its exponential is
+# exp(estimate) * se.
 ```
 
 **Score function** (analytical gradient speeds convergence):
@@ -302,6 +311,9 @@ g_fn <- function(theta, data) {
 # numerical search can report success far from it when units differ in size.
 data <- as.matrix(as.data.frame(df)[c("y", "x", "z1", "z2")])
 stopifnot(all(is.finite(data)))
+centre <- colMeans(data)
+spread <- apply(data, 2, sd)
+data <- scale(data, centre, spread)  # the intercept allows it; undone below
 X <- cbind(1, data[, "x"])
 Z <- cbind(1, data[, c("z1", "z2")])
 gmm_step <- function(W) {
@@ -315,6 +327,8 @@ S_hat <- crossprod(g_centered) / nrow(g_mat)
 stopifnot(qr(S_hat)$rank == ncol(S_hat))
 W_opt <- solve(S_hat)
 step2 <- gmm_step(W_opt)
+slope <- step2[2] * spread[["y"]] / spread[["x"]]  # in the original units
+intercept <- centre[["y"]] + step2[1] * spread[["y"]] - slope * centre[["x"]]
 # Nonlinear moments need a search: rescale variables to similar sizes, use
 # several starts and check that the gradient is near zero at the solution.
 # convergence == 0 alone does not show that the minimum was reached.
