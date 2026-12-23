@@ -233,14 +233,20 @@ def test_research_track_names_declared_skills_and_all_lenses():
     manifest = json.loads((PACK / "cr/pack.json").read_text(encoding="utf-8"))
     track = (PACK / "cr" / manifest["tracks"][0]["playbook"]).read_text(encoding="utf-8")
     stages = track.split("## The stages", 1)[1].split("\n#", 1)[0]
-    skills, lenses = set(), set()
+    skills, lenses, stops = set(), set(), []
     names = r"`[^`]+`|\w+(?:-\w+)+"
     for row in [line for line in stages.splitlines() if line.startswith("|")][2:]:
-        skill_cell, lens_cell = row.strip("|").split("|")[-2:]
+        stop_cell, skill_cell, lens_cell = row.strip("|").split("|")[-3:]
+        stops.append(stop_cell.split()[0].strip(","))
         skills.update(name.strip("`") for name in re.findall(names, skill_cell))
         lenses.update(name.strip("`") for name in re.findall(names, lens_cell))
     assert skills and skills <= set(manifest["skills"])
     assert lenses == {lens["id"] for lens in manifest["lenses"]} == LENSES
+    assert stops == ["Intent", "Intent", "Plan", "Plan", "None", "None", "Final", "Plan"]  # agreed on 22 December 2026
+    skipped = {"cr-skill-research-workflow", "cr"}  # one is loaded for every request, the other is the entry
+    assert set(manifest["skills"]) - skills == skipped
+    failed = track.split("## When the data disagree with the plan", 1)[1].split("\n#", 1)[0]
+    assert "do not switch to another method" in failed and "Mark the result as unsupported" in failed
 
 
 def test_research_evidence_install_command_appears_once_with_its_rule():

@@ -16,14 +16,16 @@ Load `cr-skill-research-workflow` by skill name for every research request. Load
 the methods below by skill name as needed. A research task can start at any
 stage. Recover its scope and evidence before using results, and verify before
 communicating them. Keep the planned checks, their records, and decisions in
-the shared guide's usual files under `.cg-docs/`.
+the shared guide's usual files under `.cg-docs/`. Reply by the shared playbook's
+rules, and name the study record, the evidence checked, and any open decision or
+check that affects the result.
 
 ## The rule
 
 The researcher makes every choice of method. The guide explains the options
 and what each one would change, records the choice, and checks that the work follows it.
 
-The guide uses its existing stops:
+The guide asks at the stops it already has, and adds none. Quick work has no intent and no plan: its hard stop before the change takes their place.
 
 1. **The intent**, at the end of the brainstorm, when the researcher confirms what is studied.
 2. **The plan**, when the researcher approves how it is studied.
@@ -34,14 +36,14 @@ The guide uses its existing stops:
 
 | Stage | It checks | It asks the researcher | At which stop | Skills | Reviewer lenses |
 |---|---|---|---|---|---|
-| Scope | The question, population, unit, outcome, comparison and period are written down, with what the answer could support | Which question, whose results, what a useful answer looks like, and any choice that favours one group over another | Intent | `cr-skill-research-scoping` | `research-integrity` |
+| Scope | The question, population, unit, outcome, comparison and period are written down, with what the answer could support and what it may be used for | Which question, whose results, what a useful answer looks like, and any choice that favours one group over another | Intent | `cr-skill-research-scoping` | `research-integrity` |
 | Evidence | Each source is allowed, has a version, and supports the claim it is cited for. The data cover the population. | Which sources count and what to do with missing or doubtful data | Intent, and plan for data rules | `cr-skill-evidence-provenance`, `cr-skill-research-eda` | `provenance-audit` |
 | Theory | The mechanism and its assumptions are stated. Each equation matches the code. | Which assumptions they accept | Plan | `cr-skill-mathematical-derivation`, `cr-skill-theory-data-dialogue` | `mathematical-verification` |
 | Method | The quantity to estimate or prediction target is named, the design can identify it, and weights, sample and standard errors fit how the data were collected | The estimator, weights, sample, standard errors, main specification and alternatives, and what result would change their mind | Plan | `cr-skill-identification-strategies`, `cr-skill-structural-econometrics`, `cr-skill-ml-economics`, `cr-skill-measurement` | `identification-audit`, `econometric-reasoning`, `ml-methodology`, `measurement-integrity` |
 | Execute | The code does what the plan says, every attempt to estimate is logged, and seeds are set | Nothing new. See “When the data disagree with the plan.” | None | `cr-skill-research-integrity` and the method's own skill | `research-integrity`, `specification-analysis` |
 | Verify | The number is computed a second way and the diagnostics the design needs are there | Nothing new | None | `cr-skill-symbolic-verification`, `cr-skill-research-integrity` | Those of the method, in the review |
 | Communicate | Each number in the text matches its output, cause is not claimed for a description, and limitations and uncertainty are stated | Whether they agree with the result and its wording | Final report | `cr-skill-academic-writing`, `cr-skill-publication-output` | `academic-writing`, `publication-output` |
-| Maintain | Someone else can rerun the work from the instructions | What may be shared, and under which rules | Plan, then the stop for publication | `cr-skill-replication-standards` | `replication-package` |
+| Maintain | Someone else can rerun the work from the instructions | What may be shared, and under which rules | Plan, then stop 3 before anything is published | `cr-skill-replication-standards` | `replication-package` |
 
 ### What to establish and record
 
@@ -60,8 +62,9 @@ The guide uses its existing stops:
 ## When the data disagree with the plan
 
 A research check may fail. The groups may differ before the programme, the instrument may be weak, or a variable may be missing for half the sample.
-Keep the check and the approved method. Finish the work that can proceed. Mark the result as unsupported, explain why and list the options with what each would change.
+Keep the check and do not switch to another method. Finish the work that can proceed. Mark the result as unsupported, explain why and list the options with what each would change.
 Ask in the final report. A change of method needs a new version of the plan with the researcher's approval.
+When the code is right and the data fail the check, this replaces rule 3 of section 5 of the work playbook: start no agents that try other approaches.
 
 ## Before execution or release
 
@@ -112,9 +115,6 @@ If it fails or the command is missing, say once per study that research-evidence
 uv tool install "git+https://github.com/GPID-WB/research-evidence"
 ```
 
-Record that the message was given in the study record so it carries across sessions.
+Before saying it, look for a note that it was said. Write that note in the draft intent, or in the work report once work has begun, never in an approved file.
 Continue with the study's own record of sources from authorized local originals.
 The pack never installs the tool. For a study that reads only data, say nothing about it.
-
-Reply using the selected shared playbook's reply rules. Name the study record,
-the evidence checked, and any unresolved decision or check that affects the result.
