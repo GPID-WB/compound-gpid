@@ -257,7 +257,7 @@ def judge(project: Path, cases, reply: str, plan=PLAN, probes=(), ran=()):
             pattern = gate.core().PRIORITY
             def priority(text):
                 return (re.findall(pattern + r"\s*;", text) or re.findall(pattern, text) or [""])[-1]
-            options[key] = [n for n in options[key] if priority(found[n][3]) == case["priority"]]
+            options[key] = [n for n in options[key] if priority(found[n][3]) in case["priority"].split(" or ")]
     own = {n: [key for key, spot in spots.items() if at(finding, *spot, True)] or [
         key for key, spot in spots.items() if spot[1] and at(finding, *spot)] for n, finding in enumerate(found)}
     options = {key: [n for n in found_at if not own[n] or key in own[n]] for key, found_at in options.items()}

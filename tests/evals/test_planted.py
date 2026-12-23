@@ -330,7 +330,7 @@ def test_233_one_planted_project_serves_the_ownership_and_the_record_lenses_each
 
 PLANTED = RUNNER.parent
 FOLDERS = sorted(p.name for p in PLANTED.iterdir() if (p / "expected.json").is_file())
-NON_POVERTY = {"sign-off", "research"}  # A regional mean and a training effect have no poverty line.
+NON_POVERTY = {"sign-off", "research", "silent"}  # A regional mean and a training effect have no poverty line.
 STAGES = ("review", "plan", "sign-off", "compound")
 SOURCES = {"@plan": "plan.md", "@report": "report.md", "@profile": "verification.md", "@lesson": "lesson.md"}
 LENSES = HUB / "packs" / "core" / "cg" / "lenses"
