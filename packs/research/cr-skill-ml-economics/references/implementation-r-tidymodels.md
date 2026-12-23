@@ -77,6 +77,7 @@ ml_rec <-
   recipe(outcome ~ ., data = train_data) |>
   update_role(unit_id, new_role = "id") |>
   step_impute_median(all_numeric_predictors()) |>
+  step_novel(all_nominal_predictors()) |>  # levels absent from the training rows
   step_unknown(all_nominal_predictors()) |>
   step_dummy(all_nominal_predictors()) |>
   step_zv(all_predictors()) |>
