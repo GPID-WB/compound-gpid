@@ -14,76 +14,96 @@ diagnostic protocols.
 
 The identification lens uses this guidance to audit the strategy named in the
 plan or derivation. Diagnostics expose threats and do not establish assumptions.
+Explain each option and its target. The researcher chooses the design, checks,
+sample, weights and inference in the plan. Examples assume unweighted data
+and independent units unless specified. Adapt to sampling, assignment and
+dependence, including few or crossed clusters, before fitting. Record every
+attempt and seed. If a check fails, keep the check, mark the affected result
+unsupported and finish independent work. Give options and consequences in
+the final report and ask there. A change needs a newly approved plan.
 
 ---
 
 ## 1. Instrumental Variables (IV / 2SLS)
 
 **When applicable**: Endogenous regressor $X$ (Cov(X, ε) ≠ 0); one or more
-instruments $Z$ that are relevant and exogenous.
+excluded instruments $Z$ that are relevant, exogenous and affect $Y$ only through $X$ given the controls.
 
-**Required diagnostics (P0 if missing)**:
+**Required diagnostics (P0 if applicable and missing)**:
 
-| Diagnostic | Test | P0 Threshold |
+| Diagnostic | Test | What to report |
 |-----------|------|-------------|
-| First-stage relevance | Design-appropriate strength diagnostic on excluded instruments | Treat F < 10 as a simple single-endogenous-regressor warning |
-| Weak instrument test | Diagnostic and uncertainty procedure appropriate to the design | State the statistic, assumptions and criterion |
+| First-stage relevance | Design-appropriate strength diagnostic on excluded instruments | F < 10 is a warning only in simple single-endogenous-regressor settings, never a pass rule |
+| Weak instrument test | Diagnostic and uncertainty procedure appropriate to the design | Match the statistic, critical values and inference to the number of endogenous regressors and the error design |
 | Overidentification (if overidentified) | Design-appropriate Sargan or Hansen test | Report the statistic and p-value |
-| Endogeneity test | Durbin-Wu-Hausman | Report if X suspected endogenous |
+| Endogeneity test | Design-compatible test where justified | State its assumptions, including strength |
 
 ```r
-# R — IV estimation via ivreg (AER) or feols (fixest)
+# R — conventional diagnostics for independent homoskedastic errors
 library(AER)
 iv_fit <- ivreg(y ~ x + controls | z1 + z2 + controls, data = df)
 summary(iv_fit, diagnostics = TRUE)  # includes Weak Instruments, Wu-Hausman, Sargan
 
-# fixest (preferred for FE)
+# Separate fixed-effects example with many independent clusters
 library(fixest)
 iv_feols <- feols(y ~ controls | fe1 | x ~ z1 + z2, data = df, cluster = ~cluster_var)
-fitstat(iv_feols, ~ivf)  # first-stage F
-
-# Stata
-ivregress 2sls y (x = z1 z2) controls, cluster(cluster_var)
-estat firststage                  // first-stage F
-estat overid                      // Sargan J-test (if overidentified)
-estat endogenous                  // Durbin-Wu-Hausman
+summary(iv_feols, stage = 1, vcov = ~cluster_var)
+# Report the excluded-instrument joint Wald test with the stated covariance.
+# A conventional ivf or Sargan test does not become cluster-robust here.
 ```
 
-**LATE vs. ATE**: For standard binary IV under relevance, independence, exclusion and
+```stata
+* Conventional example for independent homoskedastic errors
+ivregress 2sls y controls (x = z1 z2)
+estat firststage
+estat overid                      // only when overidentified
+estat endogenous
+```
+
+With weak instruments the usual normal interval can mislead. Discuss
+design-valid alternatives such as inverting an Anderson–Rubin test, which
+can give an unbounded set. An overidentification test cannot prove validity.
+
+**LATE vs. ATE**: For a binary instrument and binary treatment under relevance, independence, exclusion and
 monotonicity, IV identifies the local average treatment effect for compliers. Document the complier sub-population and discuss external
 validity.
 
 > **PPP vintage consistency**: When instruments or controls include income or
 > welfare aggregates, ensure all series use the same documented PPP vintage.
-> Mixing vintages invalidates cross-country or cross-period comparisons.
+> Unadjusted changes of price basis can distort comparisons.
 > Document the vintage in the data section of the plan.
 
 **Anti-patterns**:
 - Using F-statistic on all first-stage regressors (should be F on excluded instruments only)
 - Reporting IV without first-stage results
 - Claiming exogeneity of instrument without economic argument
-- Ignoring heterogeneous treatment effects (LATE ≠ ATE without homogeneity assumption)
+- Ignoring heterogeneous treatment effects (the complier average need not equal the population average)
 
-**References**: Stock & Watson (2020); Andrews, Stock & Sun (2019) AER:I;
+**References**: Stock & Watson (2020); Andrews, Stock & Sun (2019);
 Imbens & Angrist (1994) Econometrica
 
 ---
 
 ## 2. Regression Discontinuity Design (RDD)
 
-**When applicable**: Treatment assignment determined by whether a continuous
-running variable $R$ crosses a known threshold $c$. Units cannot precisely
-manipulate $R$.
+**When applicable**: At a known cutoff $c$ of a score $R$, assignment
+changes discontinuously. For continuity-based identification justify smooth
+potential outcome means, no competing jump and no sorting that breaks
+comparability. Record the treated side and the rule at equality. The examples
+put $R=c$ on the right and use right minus left. Check actual assignment,
+ties, rounding and distinct values on both sides inside each bandwidth.
+For sparse or discrete support, a continuous density test and local limits
+may be unjustified. Explain what support and assumptions allow instead.
 
-**Required diagnostics (P0 if missing)**:
+**Required diagnostics (P0 if applicable and missing, with the sensitivity exception below)**:
 
-| Diagnostic | Test | P0 Threshold |
+| Diagnostic | Test | What to report |
 |-----------|------|-------------|
-| Manipulation test | McCrary (2008) density test | Report the statistic, p-value and chosen significance level. Rejection indicates evidence of manipulation |
-| Covariate balance at cutoff | Local linear regression of covariates on $R$ near $c$ | Report table of balance tests |
-| Placebo cutoffs | Estimate RDD at non-cutoff values | Should find no effect |
-| Bandwidth selection | Use the data-driven `rdrobust` bandwidth that minimizes mean squared error (Calonico, Cattaneo and Titiunik), with robust bias-corrected inference | Report the chosen bandwidth. Alternatives, such as half and double, are sensitivity checks: missing ones are P1, not P0, when bias-corrected intervals are reported |
-| Polynomial order | Sensitivity to p=1 vs p=2 | Report results for both |
+| Sorting | Density continuity where applicable, otherwise a design-specific check | Report method, evidence and limits. A jump alone cannot establish manipulation |
+| Predetermined covariates | Estimate local jumps | Report estimates with uncertainty, not just plots |
+| Placebo cutoffs | Keep windows clear of the real cutoff | Examine apparent jumps and power |
+| Bandwidth selection | Explain the approved selector and bias treatment, e.g. MSE-targeted `rdrobust` with robust bias-corrected intervals | Report both sides' bandwidths and counts. Alternatives, such as half and double, are sensitivity checks: missing ones are P1, not P0, when bias-corrected intervals are reported |
+| Polynomial order | Compare supported orders, e.g. linear and quadratic | Report planned comparisons and limits |
 
 ```r
 # R — rdrobust, sharp design: crossing the cutoff sets treatment
@@ -91,40 +111,41 @@ library(rdrobust)
 rdd_fit <- rdrobust(y, r, c = cutoff)
 summary(rdd_fit)             # estimates, bandwidth, SE
 
-# Manipulation test (McCrary)
+# Local polynomial density test (distinct from McCrary's estimator)
 library(rddensity)
 rdd_density <- rddensity(r, c = cutoff)
 summary(rdd_density)
 
 # Covariate balance
-rdplot(x1, r, c = cutoff, title = "Covariate Balance: X1")
+summary(rdrobust(x1, r, c = cutoff))
 ```
 
 ```stata
-* Stata: run this block together, so that every command uses the one cutoff
+* Stata: keep the local in scope and use only the chosen design line
 local cut 0                          // your cutoff value
 rdrobust y r, c(`cut') all           // sharp design; use the robust bias-corrected row
 rddensity r, c(`cut')                // manipulation test
 rdrobust y r, c(`cut') fuzzy(d) all  // fuzzy design: d is the treatment received
 ```
 
-**Fuzzy RDD**: When treatment probability (not treatment status) jumps at
-cutoff — use IV where instrument is I(R > c). First-stage F-test required.
-Give `rdrobust` the treatment received, `d`, so that it divides the outcome
-jump by the treatment jump and returns the local treatment effect:
+**Fuzzy RDD**: Use the actual eligibility rule, e.g. $1\{R\ge c\}$.
+Report the local jump in receipt and its uncertainty. Assess weak
+identification as for IV. A small jump can make ordinary ratio intervals
+unreliable even with bias correction. Under continuity, exclusion, a nonzero
+first stage and monotonicity, dividing the outcome jump by the signed
+treatment jump gives the local complier effect for binary receipt `d`.
 
 ```r
 rdd_fuzzy <- rdrobust(y, r, c = cutoff, fuzzy = d)  # Stata: last line of the block above
 ```
 
 **Anti-patterns**:
-- Omitting McCrary test (P0)
+- Omitting the applicable sorting check (P0)
 - Using global polynomial instead of local linear/polynomial (over-fitting bias)
 - No bandwidth sensitivity analysis (P1 when bias-corrected intervals are reported)
 - Treating a fuzzy design as sharp gives the jump in the outcome at the
   cutoff. To estimate the local treatment effect, divide that jump by the
-  jump in treatment probability. When treatment probability rises by less
-  than one, the outcome jump understates the effect in absolute value.
+  jump in treatment probability. A negative first stage reverses the sign of the ratio relative to the outcome jump.
 - Not checking for bunching/heaping in running variable
 
 **References**: Lee & Lemieux (2010) JEL; Calonico, Cattaneo & Titiunik (2014) Econometrica
@@ -133,60 +154,74 @@ rdd_fuzzy <- rdrobust(y, r, c = cutoff, fuzzy = d)  # Stata: last line of the bl
 
 ## 3. Difference-in-Differences (DiD)
 
-**When applicable**: Panel data; treatment assigned to some units in some
-periods; untreated units are valid counterfactuals (parallel trends assumption).
+**When applicable**: Compare changes for treated and eligible comparison
+groups. Justify parallel untreated trends, no anticipation and stable
+composition. The panel examples assume a lasting treatment and no reversals.
+Repeated cross-sections need comparable samples and a suitable estimator.
 
-**Required diagnostics (P0 if missing)**:
+**Required diagnostics (P0 if applicable and missing)**:
 
-| Diagnostic | Test | P0 Threshold |
+| Diagnostic | Test | What to report |
 |-----------|------|-------------|
-| Pre-trends | Event study coefficients pre-treatment | Report all pre-period estimates with uncertainty and assess power |
-| Parallel trends (formal) | Callaway-Sant'Anna or Rambachan-Roth | Report sensitivity to violations |
-| Spillovers/SUTVA | Design discussion | Documented |
-| Staggered adoption check | If staggered, use Callaway-Sant'Anna or Sun-Abraham | Never use TWFE alone for staggered DiD |
+| Pre-trends | Pre-treatment contrasts and joint check when estimable | Give uncertainty and power. One baseline alone cannot test trends |
+| Parallel trends | Economic argument and sensitivity to deviations, e.g. Rambachan–Roth | State bounds and conclusions |
+| Spillovers/SUTVA | Design discussion | Document interference risks |
+| Staggered adoption | Check cohort-time comparisons and aggregation weights | Allow heterogeneous effects, e.g. Callaway–Sant'Anna or Sun–Abraham. Plain TWFE alone is insufficient |
+
+For both examples start with the approved complete panel. Code never treated
+as zero and use consecutive positive period numbers, including adoption
+dates, on the same scale. Verify treatment histories against the source.
+Restrict to eligible units only as approved. Check controls are untreated
+and unaffected in each comparison. Later horizons can change cohort mix.
 
 ```r
-# R — staggered DiD with Callaway-Sant'Anna (did package)
 library(did)
-cs_fit <- att_gt(yname = "y", tname = "period", idname = "id",
-                  gname = "first_treated", data = df,
-                  control_group = "notyettreated",
-                  est_method = "reg")
-aggte(cs_fit, type = "dynamic")   # event-study aggregation
-
-# Sun-Abraham via sunab() in fixest. sunab() reads a cohort inside the panel's
-# periods as treated, and one outside them as never treated. So drop units
-# treated before the panel starts, and give the never treated (0 for att_gt())
-# a code after the last period, since 0 can itself be a period. Both columns
-# must be numbered periods, as att_gt() also requires: turn dates into a
-# period number first, such as year * 12 + month for monthly data.
+library(fixest)
 stopifnot("period and first_treated must be numbered periods" =
   is.numeric(df$period) && is.numeric(df$first_treated))
-periods <- range(df$period, na.rm = TRUE)
-df_sa <- subset(df, !is.na(period) & (first_treated == 0 | first_treated >= periods[1]))
+stopifnot(!anyNA(df[c("id","period","first_treated","y","controls")]),
+          !anyDuplicated(df[c("id","period")]), all(df$period > 0),
+          all(is.finite(df$period)), all(df$period == floor(df$period)),
+          all(diff(sort(unique(df$period))) == 1),
+          all(tapply(df$first_treated, df$id, function(g) length(unique(g)) == 1),
+              na.rm = TRUE))
+periods <- range(df$period)
+df_sa <- subset(df, first_treated == 0 | first_treated >= periods[1])
+stopifnot(nrow(df_sa) == nrow(df), all(df_sa$first_treated %in% c(0, df_sa$period)),
+          all(df_sa$first_treated == 0 | df_sa$first_treated > periods[1]),
+          all(table(factor(df_sa$id)) == length(unique(df_sa$period))),
+          any(df_sa$first_treated == 0), any(df_sa$first_treated > 0))
+# Example with not-yet-treated controls, no covariates and unit clustering
+set.seed(42)
+cs_fit <- att_gt(yname = "y", tname = "period", idname = "id",
+                  gname = "first_treated", data = df_sa,
+                  control_group = "notyettreated", est_method = "reg")
+aggte(cs_fit, type = "dynamic")
+
+# Separate Sun-Abraham example with never-treated controls and a covariate.
+# sunab treats dates outside the observed periods as never treated.
 df_sa$cohort <- ifelse(df_sa$first_treated == 0, periods[2] + 1, df_sa$first_treated)
 feols(y ~ sunab(cohort, period) + controls | id + period,
       data = df_sa, cluster = ~id)
+```
 
-# Rambachan-Roth sensitivity (HonestDiD package)
-library(HonestDiD)
-# ... see package documentation
-
-# Stata
+```stata
+* Same period and cohort conventions, never treated coded zero
 csdid y, ivar(id) tvar(period) gvar(first_treated) notyet
-csdid_plot                         // event study
+estat event
+csdid_plot
 ```
 
 **Anti-patterns**:
-- Using TWFE (two-way FE) for staggered DiD without Callaway-Sant'Anna or
-  Sun-Abraham (P0 — "contaminated" estimates from negative weighting)
+- Relying on plain two-way fixed effects alone under staggered timing
+  (P0). Already-treated comparisons can give some effects negative weights
 - Reporting only the post-treatment average effect without event study
 - Pre-trends test that only checks "significance" of individual pre-period
   coefficients (should also test joint significance)
 - Ignoring anticipation effects in DiD
 
 **References**: Callaway & Sant'Anna (2021) JoE; Sun & Abraham (2021) JoE;
-Rambachan & Roth (2023) ReStud; Baker et al. (2022) AER
+Rambachan & Roth (2023) ReStud; Baker et al. (2022)
 
 ---
 
@@ -195,25 +230,27 @@ Rambachan & Roth (2023) ReStud; Baker et al. (2022) AER
 **When applicable**: Sharp change in policy or environment at a known date;
 estimate dynamic treatment effects over time relative to event.
 
-**Required diagnostics (P0 if missing)**:
+**Required diagnostics (P0 if applicable and missing)**:
 
 | Diagnostic | Code Pattern |
 |-----------|-------------|
-| Normalize period t=-1 (omit base period) | `reltime = period - event_time; omit -1` |
+| Define reference | Document an unaffected baseline and any anticipation window |
 | Report all pre-event estimates | Full event-study plot with CIs |
-| Test joint pre-significance | `joint_pretest()` or `linearHypothesis()` |
-| Cluster for assignment and dependence | Use `cluster = ~id` when the design supports unit clustering |
+| Test pre-event contrasts jointly | Use the design covariance and check rank |
+| Cluster for assignment and dependence | Unit clustering only when the design supports it |
 
 ```r
-# fixest event study
-feols(y ~ i(reltime, ref = -1) + controls | id + period,
-      data = df, cluster = ~id)
-iplot(fit)   # event study plot
-
-# Test pre-trends jointly
-library(car)
-linearHypothesis(fit, c("reltime::-4 = 0", "reltime::-3 = 0",
-                          "reltime::-2 = 0"))
+# Common adoption date, never-treated controls and many independent units.
+# df$treated is a time-invariant 0/1 group flag. Keep controls at every date.
+library(fixest)
+df$reltime <- df$period - event_time  # one scalar date for everyone
+fit <- feols(y ~ i(reltime, treated, ref = -1) + controls | id + period,
+             data = df, cluster = ~id)
+iplot(fit)
+# Here -1 is unaffected. Verify all expected leads survived estimation.
+leads <- grep("^reltime::-[0-9]+:treated$", names(coef(fit)), value = TRUE)
+stopifnot(length(leads) > 0, length(leads) == length(unique(df$reltime[df$reltime < -1])))
+wald(fit, keep = "^reltime::-[0-9]+:treated$", vcov = ~id)
 ```
 
 **Anti-patterns**:
@@ -228,11 +265,11 @@ linearHypothesis(fit, c("reltime::-4 = 0", "reltime::-3 = 0",
 **When applicable**: Single (or few) treated units; long pre-treatment period;
 can construct a weighted average of donor units to match pre-treatment outcomes.
 
-**Required diagnostics (P0 if missing)**:
+**Required diagnostics (P0 if applicable and missing)**:
 
 | Diagnostic | Test |
 |-----------|------|
-| Pre-treatment fit | MSPE ratio (treated vs. synthetic control); report |
+| Pre-treatment fit | Mean squared pre-treatment gap (MSPE). For placebos compare post/pre MSPE ratios only with informative nonzero denominators |
 | In-space placebo | Run synthetic control for all donor units; show distribution of ratios |
 | In-time placebo | Run synthetic control ending before actual treatment |
 | Covariate predictors | Document which covariates enter the synthetic control matching |
@@ -240,6 +277,7 @@ can construct a weighted average of donor units to match pre-treatment outcomes.
 ```r
 # R — Synth package
 library(Synth)
+# Treatment starts in 1991 and no donor is exposed in 1975–2000.
 dp <- dataprep(
   foo = df, predictors = c("gdp", "trade", "invest"),
   dependent = "outcome", unit.variable = "id",
@@ -268,14 +306,14 @@ Abadie (2021) JEL
 ## 6. Matching and Inverse Probability Weighting (IPW)
 
 **When applicable**: Selection-on-observables assumption; rich set of covariates
-that explain treatment assignment.
+measured before treatment, consistency and overlap for the chosen target.
 
-**Required diagnostics (P0 if missing)**:
+**Required diagnostics (P0 if applicable and missing)**:
 
 | Diagnostic | Test |
 |-----------|------|
 | Common support | Overlap plot (propensity score distributions by treatment status) |
-| Covariate balance | Standardized mean differences before/after matching; target < 0.1 |
+| Covariate balance | Absolute standardized mean differences before and after adjustment, against the planned tolerance |
 | Balance table | Report SMDs for all key covariates |
 | Trimming rule | Document any trimming of extreme propensity scores |
 
@@ -285,76 +323,70 @@ library(MatchIt)
 stopifnot("MatchIt >= 4.0.0 required (v3 -> v4 has breaking API changes)" =
   packageVersion("MatchIt") >= "4.0.0")
 m_out <- matchit(treat ~ x1 + x2 + x3, data = df, method = "nearest",
-                  distance = "logit", ratio = 1)
+                  distance = "glm", link = "logit", ratio = 1)
 summary(m_out, standardize = TRUE)   # balance table
-cobalt::love.plot(m_out, thresholds = c(m = <balance_threshold>))     # Love plot
+# balance_threshold is the positive tolerance from the plan
+cobalt::love.plot(m_out, binary = "std", abs = TRUE, thresholds = c(m = balance_threshold))
 
 # Matched-sample N validation
 matched_n <- nrow(match.data(m_out))
 message("Matched sample N: ", matched_n, " of ", nrow(df), " original observations")
-stopifnot("Matching dropped >50% of sample" = matched_n > nrow(df) * 0.5)
+# Check losses by group and the resulting target against the plan.
 
-# IPW with WeightIt
+# Separate IPW example for the whole population (matching above targets treated units if retained)
 library(WeightIt)
 w_out <- weightit(treat ~ x1 + x2 + x3, data = df,
-                   method = "ps", estimand = "ATE")
+                   method = "glm", estimand = "ATE")
 summary(w_out)
+cobalt::bal.tab(w_out, un = TRUE, binary = "std")
+```
 
-# Stata — prefer teffects psmatch over psmatch2 (psmatch2 has known caliper/ties bugs)
+```stata
+* Matching for the treated
 teffects psmatch (y) (treat x1 x2 x3), atet nn(1)
 tebalance summarize                      // balance table
 ```
 
-**Doubly-robust estimator** (preferred):
+**Doubly robust option**: Under identification and regularity conditions,
+AIPW can be consistent if either nuisance model is correct. Check overlap
+and the effect of any propensity bounds on that argument. Example for
+binary outcomes, with the bound chosen in the plan.
 ```r
 # AIPW — combines outcome regression + IPW
 library(AIPW)
+set.seed(42)
 aipw_fit <- AIPW$new(Y = df$y, A = df$treat,
                       W = df[, c("x1","x2","x3")],
                       Q.SL.library = c("SL.glm", "SL.mean"),
                       g.SL.library = c("SL.glm", "SL.mean"))
 aipw_fit$stratified_fit()
-aipw_fit$summary(g.bound = 0.025)
+aipw_fit$summary(g.bound = planned_bound)
 ```
 
 **Anti-patterns**:
 - Matching without checking common support (extrapolation beyond support)
 - Reporting only pre-matching balance
-- Using 1:1 matching when k:1 with caliper gives better balance
-- Ignoring heavy-tailed propensity scores (trim or stabilize weights)
+- Comparing match ratios without checking balance and retained target units
+- Ignoring extreme weights. Trimming can change the population
 
 ---
 
 ## 7. Strategy Selection Guide
 
-| Setting | Recommended Strategy | Key Assumption |
+| Setting | Candidate | Key Assumption |
 |---------|---------------------|----------------|
-| Known threshold, running variable | RDD | No manipulation at cutoff |
-| Natural experiment, valid instrument | IV/2SLS | Relevance + exogeneity |
+| Known threshold, running variable | RDD | Continuity and a jump in assignment |
+| Natural experiment, valid instrument | IV/2SLS | Relevance, exclusion and exogeneity |
 | Panel data, staggered treatment | Callaway-Sant'Anna DiD | Parallel trends |
-| Single treated unit, long panel | Synthetic Control | Convex hull of donors |
-| Rich covariates, no panel | Matching/IPW/AIPW | Unconfoundedness |
-| Time series event | Event study | Stable unit / no anticipation |
-| Structural model, theory | Structural estimation | Model correctly specified |
+| Single treated unit, long panel | Synthetic Control | Credible untreated path from unaffected donors |
+| Rich covariates, no panel | Matching/IPW/AIPW | Unconfoundedness and overlap |
+| Time series event | Event study | Credible comparison path and no anticipation |
+| Structural model, theory | Structural estimation | Identifying restrictions and valid moments or likelihood |
 
-**Decision tree for instrument validity**:
-1. Can you articulate the economic mechanism linking Z → X (relevance)?
-   - No → not a valid instrument
-2. Can you argue Cov(Z, ε) = 0 (exogeneity) from first principles?
-   - No → not a valid instrument
+**Questions for instrument validity**:
+1. What mechanism links Z to X after conditioning on controls?
+   - Without an argument, validity remains unsupported.
+2. What supports exclusion and orthogonality to the error given controls?
+   - Without an argument, validity remains unsupported.
 3. Does design-appropriate evidence support useful first-stage strength?
-   - If weak, use weak-identification-robust inference and reconsider the design.
-
----
-
-## 8. Anti-Patterns
-
-| Anti-Pattern | Why It's Wrong | Fix |
-|-------------|----------------|-----|
-| Omitting McCrary test for RDD | Cannot verify no manipulation | Always run `rddensity` |
-| TWFE for staggered DiD | Negative-weighted estimates | Use Callaway-Sant'Anna |
-| IV without first-stage table | Cannot assess instrument strength | Always report first-stage |
-| Matching without Love plot | Reader cannot assess balance | Use `love.plot()` or equivalent |
-| Calling selection-on-observables "causal" without overlap check | Extrapolation | Trim extreme propensity scores |
-| Checking pre-trends only graphically | Informal | Run joint hypothesis test too |
-| Claiming exogeneity of IV from test alone | Overidentification is untestable under exact identification | Provide economic argument |
+   - If weak, explain how robust inference or a new design would change the claim.

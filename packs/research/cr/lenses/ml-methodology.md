@@ -25,7 +25,8 @@ for it. Identify the prediction target or causal estimand first.
   final evaluation aligned with group or time structure.
 - Check intended population, supported fit and scoring weights, normalization,
   representation, nonresponse and design variance. Check effective sample
-  size and extreme weights. A weighted learner does not supply survey
+  size and extreme weights. Check how held-out predictions link to weights
+  and whether fold aggregation preserves the planned population shares. A weighted learner does not supply survey
   stratification, clustering or replicate-weight inference.
 
 Leakage, a silently changed weighting target, or an invalid causal result is

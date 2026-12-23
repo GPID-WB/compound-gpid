@@ -7,7 +7,7 @@ derived-from: "GPID-WB/compound-gpid@4e9035eea1a49bac673e548c912a12edd77e4412:.g
 <!-- Created 2026-09-03. -->
 
 This reference translates the statistical-learning and econometric logic into
-an R workflow. `tidymodels` is the default implementation ecosystem for ML
+an R workflow. `tidymodels` illustrates an implementation for ML
 prediction in this skill: `rsample` defines splits, `recipes` defines
 preprocessing, `parsnip` defines models, `workflows` bundles preprocessing and
 models, `tune` performs resampled search, and `yardstick` evaluates predictions.
@@ -34,7 +34,10 @@ separately.
 
 ## 2. Split before preprocessing
 
-For iid data:
+The unweighted examples assume one row per record, a `unit_id` column
+and only approved predictors besides ID and outcome. Keep design columns,
+future variables and weights out of `outcome ~ .`. Choose one split and
+carry its matching folds through tuning. For iid data:
 
 ```r
 library(tidymodels)
@@ -80,8 +83,8 @@ ml_rec <-
   step_normalize(all_numeric_predictors())
 ```
 
-The imputation step is only an example. Choose it after examining missingness
-and the estimand. For MAR prediction, fit the imputer inside each fold. For
+The imputation step is only an example. Explain the missingness assumptions
+for the researcher's decision. For MAR prediction, fit the imputer inside each fold. For
 inference, multiple imputation and variance combination may be needed. Do not
 impute the outcome without stating how that changes the target.
 
@@ -129,12 +132,17 @@ predictors still require an explicit decision.
 
 ## 5. Resampling and tuning
 
-For iid training data:
+For iid training data create `folds` below. For grouped data keep the
+`group_vfold_cv` object from Section 2 and skip this iid block.
 
 ```r
 set.seed(20260903)
 folds <- vfold_cv(train_data, v = 5)
+```
 
+Tune using the chosen folds.
+
+```r
 metrics <- metric_set(rmse, mae)
 
 set.seed(20260903)
@@ -151,14 +159,18 @@ best <- select_best(tuned, metric = "rmse")
 final_wf <- finalize_workflow(linear_wf, best)
 ```
 
-For classification, use metrics that match the decision:
+For a separate binary classification run, match class levels and use
+both the class prediction and the positive-class probability:
 
 ```r
 # Put the intended positive class first, or pass event_level = "second"
 # explicitly when calling the binary metric function.
-outcome <- factor(outcome, levels = c("yes", "no"))
+predictions$outcome <- factor(predictions$outcome, levels = c("yes", "no"))
+predictions$.pred_class <- factor(predictions$.pred_class, levels = c("yes", "no"))
+stopifnot(!anyNA(predictions[c("outcome", ".pred_class", ".pred_yes")]),
+          all(table(predictions$outcome) > 0))
 classification_metrics <-
-  metric_set(roc_auc, pr_auc, accuracy, sens, spec, mn_log_loss)
+  metric_set(roc_auc, pr_auc, accuracy, sens, spec)
 ```
 
 When scoring predictions directly, make the event choice visible:
@@ -167,7 +179,8 @@ When scoring predictions directly, make the event choice visible:
 classification_metrics(
   predictions,
   truth = outcome,
-  estimate = .pred_yes,
+  .pred_yes,
+  estimate = .pred_class,
   event_level = "first"
 )
 ```
@@ -204,14 +217,17 @@ held-out predictions:
 
 ```r
 test_predictions <- collect_predictions(final_fit)
-training_mean <- mean(train_data$outcome, na.rm = TRUE)
+stopifnot(all(is.finite(train_data$outcome)),
+          nrow(test_predictions) == nrow(test_data),
+          all(is.finite(test_predictions$outcome)), all(is.finite(test_predictions$.pred)))
+training_mean <- mean(train_data$outcome)
+denominator <- sum((test_predictions$outcome - training_mean)^2)
+stopifnot(denominator > 0)
 training_mean_oos_r2 <- 1 -
-  sum((test_predictions$outcome - test_predictions$.pred)^2, na.rm = TRUE) /
-  sum((test_predictions$outcome - training_mean)^2, na.rm = TRUE)
+  sum((test_predictions$outcome - test_predictions$.pred)^2) / denominator
 ```
 
-If `rsq` is also reported, label it as a test-centered or yardstick-specific
-metric rather than the training-mean OOS R2.
+If `rsq` is also reported, label it as squared correlation. It can equal one even for badly shifted predictions.
 
 `last_fit()` fits on the complete training partition and assesses on the test
 partition. Do not use test metrics to choose a new recipe, model, threshold,
@@ -230,6 +246,10 @@ Some tidymodels engines accept `case_weights`, often represented by hardhat
 weight classes such as importance or frequency weights. Use the engine's
 supported interface when the target is a weighted empirical loss, and verify
 whether the weight reaches fitting, tuning, calibration, and yardstick scoring.
+Importance weights in fitting do not guarantee weighted assessment. For
+pooled population loss retain predictions for each candidate and fold,
+link `.row` to the training weights and check the ranking against the
+survey reference before selection. An equal mean of fold scores can differ.
 
 Do not imply that `case_weights` implements a complete complex survey design.
 It does not automatically handle PSUs, stratification, replicate weights,

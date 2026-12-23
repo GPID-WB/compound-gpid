@@ -22,8 +22,8 @@ complexity.
 
 Trees can be useful when thresholds and interactions are substantively
 plausible, but a single tree is often unstable: small changes in data can change
-an early split and the entire downstream partition. Use a linear or regularized
-model as a benchmark. Do not infer a structural threshold merely because a tree
+an early split and the entire downstream partition. A linear or regularized
+benchmark can show what the splits add. Do not infer a structural threshold merely because a tree
 placed a split there.
 
 ## 2. Bagging and random forests
@@ -70,8 +70,8 @@ search.
 | Causal heterogeneity | Honest causal forest or DML | Identification, overlap, honesty, and inference |
 
 Do not choose the most flexible model based on in-sample fit. If predictive
-performance is similar, prefer the simpler or more stable model and document the
-trade-off. Compare candidates on the same folds, metric, target population, and
+performance is similar, explain simplicity and stability trade-offs and apply
+the researcher's planned tie rule. Compare candidates on the same folds, metric, target population, and
 information set.
 
 ## 5. Importance is not an effect
@@ -81,9 +81,8 @@ procedure rely on a feature under a specified perturbation or decomposition? It
 does not answer whether changing that feature changes the outcome.
 
 **Gini or split-gain importance** can favor continuous or high-cardinality
-variables and can be distorted by correlated predictors. Prefer a method whose
-limitations are understood, usually permutation importance or a model-specific
-explanation, and report stability across resamples.
+variables and can be distorted by correlated predictors. Compare limitations with permutation importance or a model-specific
+explanation and report stability across resamples.
 
 **Permutation importance** measures the loss increase after a feature is
 permuted. It is conditional on the fitted model, the reference sample, the

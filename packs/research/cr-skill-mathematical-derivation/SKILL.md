@@ -7,9 +7,10 @@ metadata:
 
 # Mathematical Derivation Conventions
 
+State the assumptions for the researcher to accept in the plan.
 Reference skill for writing, organizing, and documenting mathematical derivations
 in economics research. The goal is derivations that are (1) self-contained,
-(2) auditable by a colleague or the `research.mathematical-verification` agent, and
+(2) auditable by a colleague or the `research.mathematical-verification` lens, and
 (3) directly traceable to code implementation.
 
 ---
@@ -24,7 +25,7 @@ in economics research. The goal is derivations that are (1) self-contained,
 - Use consistent subscripts throughout: if $i$ indexes individuals and $t$
   indexes time, never let $i$ mean time in a later section
 - Reserve standard notation: $\beta$ for coefficients, $\varepsilon$/$u$ for
-  errors, $\theta$ for parameter vectors, $\mathcal{L}$ for likelihood,
+  errors, $\theta$ for parameter vectors, $\mathcal{L}$ for log likelihood here,
   $\mathcal{F}$ for filtrations/information sets
 - Avoid overloading symbols: if $f$ is used as a function, do not also use
   $f$ as a frequency
@@ -33,7 +34,7 @@ in economics research. The goal is derivations that are (1) self-contained,
 ```latex
 % Prefer \mathbb for sets, \mathcal for operators
 \mathbb{R}, \mathbb{E}, \mathbb{P}   % reals, expectation, probability
-\mathcal{L}, \mathcal{F}, \mathcal{N} % likelihood, filtration, normal
+\mathcal{L}, \mathcal{F}, \mathcal{N} % log likelihood, filtration, normal
 
 % Use \text{} for words inside math mode
 p(\text{work} \mid x)   % NOT p(work | x)
@@ -54,7 +55,7 @@ p(\text{work} \mid x)   % NOT p(work | x)
 
 **LaTeX environments**:
 ```latex
-% Use align for multi-line derivations (aligned at =)
+% Independent normal errors, constant positive variance and full column rank
 \begin{align}
   \mathcal{L}(\theta) &= \sum_{i=1}^{N} \log f(y_i \mid x_i, \theta) \label{eq:loglik} \\
                       &= \sum_{i=1}^{N} \left[ -\frac{1}{2}\log(2\pi\sigma^2)
@@ -87,26 +88,22 @@ p(\text{work} \mid x)   % NOT p(work | x)
 ### Unconstrained optimization
 
 ```latex
-% Step 1: State the objective
-\max_{\theta} \; \mathcal{L}(\theta) = \sum_{i=1}^{N} \log f(y_i \mid \theta)
-
-% Step 2: First-order condition
-\frac{\partial \mathcal{L}}{\partial \theta} = \sum_{i=1}^{N}
-  \frac{\partial \log f(y_i \mid \theta)}{\partial \theta} = 0 \label{eq:score}
-
-% Step 3: Solve (if closed form exists)
-\hat{\theta} = \left( \sum_{i=1}^{N} s_i s_i' \right)^{-1}
-  \sum_{i=1}^{N} s_i y_i
-
-% Step 4: Check SOC (second-order condition)
-\frac{\partial^2 \mathcal{L}}{\partial \theta \partial \theta'} \prec 0
-  \quad \text{(negative definite at } \hat{\theta} \text{)}
+% Example: independent normal errors, fixed positive variance, full column rank
+\hat\beta = \arg\max_\beta \mathcal{L}(\beta), \quad
+\mathcal{L}(\beta) = C - (y-X\beta)'(y-X\beta)/(2\sigma^2)
+\nabla_\beta\mathcal{L} = X'(y-X\beta)/\sigma^2 = 0
+\hat\beta = (X'X)^{-1}X'y
+\nabla^2_\beta\mathcal{L} = -X'X/\sigma^2 \prec 0
 ```
+
+A general likelihood need not have a closed-form solution. For a smooth
+interior stationary point, strict negative curvature suffices for a local
+maximum. Check global optimality separately unless concavity settles it.
 
 ### Constrained optimization (Lagrangian)
 
 ```latex
-% Lagrangian: objective + λ × constraint
+% Maximize f subject to g <= 0. Assume differentiability and constraint qualification.
 \mathcal{L}(\theta, \lambda) = f(\theta) - \lambda \cdot g(\theta)
 
 % KKT conditions:
@@ -119,7 +116,7 @@ g(\theta) \leq 0, \quad \lambda \geq 0, \quad \lambda g(\theta) = 0
 - Dropping the SOC check ("existence of FOC solution implies maximum")
 - Not specifying the domain of optimization (unbounded domains require
   additional regularity conditions for existence)
-- Solving FOCs without verifying the bordered Hessian for constrained problems
+- Solving FOCs without checking feasible directions, boundaries and optimality
 
 ---
 
@@ -127,7 +124,7 @@ g(\theta) \leq 0, \quad \lambda \geq 0, \quad \lambda g(\theta) = 0
 
 ### Envelope Theorem
 
-For $V(\alpha) = \max_x \{f(x, \alpha)\}$ where $x^*(\alpha)$ is the maximizer:
+For $V(\alpha) = \max_x \{f(x, \alpha)\}$ with a smooth interior optimizer, differentiable objective and fixed feasible set:
 
 ```latex
 \frac{dV}{d\alpha} = \frac{\partial f(x^*(\alpha), \alpha)}{\partial \alpha}
@@ -144,6 +141,8 @@ For $V(\alpha) = \max_x \{f(x, \alpha)\}$ where $x^*(\alpha)$ is the maximizer:
   + \int_{a(\alpha)}^{b(\alpha)} \frac{\partial f(x, \alpha)}{\partial \alpha} \, dx
 ```
 
+Check differentiable limits and domination of the derivative before interchanging operations.
+
 **Application**: Deriving likelihoods for models with censoring or selection.
 
 ### Integration by Parts (in expectation context)
@@ -152,12 +151,12 @@ For $V(\alpha) = \max_x \{f(x, \alpha)\}$ where $x^*(\alpha)$ is the maximizer:
 E[X g(X)] = E[g'(X)]   \quad \text{(Stein's lemma, for } X \sim \mathcal{N}(0,1) \text{)}
 ```
 
-**Application**: Computing moments of truncated normal distributions in selection models.
+Require absolutely continuous $g$ and integrable terms. For truncation, keep the boundary terms from integration by parts.
 
 ### Change of Variables
 
 ```latex
-% If Y = g(X) with g strictly monotone:
+% For a continuous density and a differentiable strictly monotone map with nonzero derivative, on its range:
 f_Y(y) = f_X(g^{-1}(y)) \cdot \left| \frac{dg^{-1}(y)}{dy} \right|
 % (Jacobian factor — often forgotten)
 ```
@@ -168,7 +167,7 @@ f_Y(y) = f_X(g^{-1}(y)) \cdot \left| \frac{dg^{-1}(y)}{dy} \right|
 
 ```latex
 g(\hat{\theta}) \approx g(\theta_0) + \nabla g(\theta_0)'(\hat{\theta} - \theta_0)
-% Asymptotic variance of g(θ̂):
+% First-order variance for a differentiable scalar function with nondegenerate linear term:
 \text{Avar}(g(\hat{\theta})) = \nabla g(\theta_0)' \cdot \text{Avar}(\hat{\theta}) \cdot \nabla g(\theta_0)
 ```
 
@@ -185,8 +184,10 @@ O_p(N^{-1/2}), \; o_p(1)                     % stochastic orders
 
 **Sandwich variance**:
 ```latex
-\text{Avar}(\hat{\theta}) = \mathcal{H}^{-1} \mathcal{S} \mathcal{H}^{-1}
-% where:
+% Independent identically distributed observations, regular interior solution
+V = \mathcal{H}^{-1} \mathcal{S} \mathcal{H}^{-1}
+% V is for sqrt(N) times the estimation error. Approximate Var(theta_hat) by V/N.
+% For dependence replace S with the covariance limit of the normalized score sum.
 \mathcal{H} = -E\left[\frac{\partial^2 \log f}{\partial\theta\partial\theta'}\right]  % Hessian
 \mathcal{S} = E\left[\frac{\partial \log f}{\partial\theta} \frac{\partial \log f}{\partial\theta'}\right]  % outer product of scores
 % Under correct specification: H = S (information matrix equality → Fisher information)
@@ -212,7 +213,7 @@ primary input for `research.mathematical-verification`.
 | $\beta$ | coefficient vector | `beta` | `estimation.R:45` | `p`-vector |
 | $X$ | covariate matrix | `X_mat` | `estimation.R:38` | `n × p` matrix |
 | $y$ | outcome vector | `y_vec` | `estimation.R:37` | log-wage |
-| $\sigma^2$ | error variance | `sigma2` | `estimation.R:61` | reparametrized as `log_sigma` in optimizer |
+| $\sigma^2$ | error variance | `sigma2` | `estimation.R:61` | `sigma2 = exp(2 * log_sigma)` |
 | $\hat{\theta}$ | MLE estimate | `theta_hat` | `estimation.R:89` | output of `optim()` |
 
 **Naming conventions** that make mapping transparent:

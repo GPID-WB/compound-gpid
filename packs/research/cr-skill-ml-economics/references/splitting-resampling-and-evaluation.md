@@ -47,22 +47,15 @@ Use the following vocabulary consistently:
 | Final test/holdout | One or a small number of frozen final assessments | Tune, screen features, choose the metric, or revise the model after inspection |
 | External or later-period data | Transport or temporal robustness check | Quietly relabel as an iid test if the DGP differs |
 
-For a small dataset, k-fold cross-validation can replace a fixed validation set
-inside the training partition. It does not eliminate the need for a final test
-set when a performance claim has been tuned against the same observations.
-Nested cross-validation uses an inner loop for tuning and an outer loop for
-performance assessment when an unbiased estimate of the full selection procedure
-is needed.
-
-A three-way split is not mandatory in every workflow. It is often wasteful when
-cross-validation is used correctly inside a fixed training set. It is mandatory
-to preserve a separate final assessment whenever tuning or model comparison has
-used the candidate evaluation data.
+Keep selection separate from final assessment. Options include a frozen
+test set or nested cross-validation with tuning confined to each outer
+training set. Outer scores assess the procedure at the outer training
+size. They need not be unbiased for the final full-data fit.
 
 ## 3. iid data
 
 For iid observations, ordinary k-fold cross-validation is a defensible starting
-point. Use 5 or 10 folds when the sample supports it, set a numeric seed when
+point. Discuss how fold count changes training size and cost. Set a numeric seed when
 fold assignment is random, and report fold-level variation rather than only the
 mean. Repeated k-fold can characterize sensitivity to fold assignment but is not
 independent evidence if the same data and search process are repeatedly inspected.
@@ -149,6 +142,10 @@ assessment observations. This includes:
 - class balancing, SMOTE, and synthetic data generation;
 - feature selection based on correlations, p-values, or model importance.
 
+Never resample assessment rows for class balancing. When encoding targets
+for training, guard against using a row's own outcome or unavailable group
+or future outcomes, for example via an inner split.
+
 A scikit-learn `Pipeline`/`ColumnTransformer` or a tidymodels `recipe` inside a
 `workflow` keeps preprocessing inside resampling. A global transformed matrix
 can still leak information even when the final estimator is cross-validated.
@@ -192,6 +189,7 @@ R^2_{OOS} = 1 -
 {\sum_{i\in test}(y_i-\overline y_{train})^2}.
 $$
 
+Use the same eligible rows for both sums and require positive benchmark loss.
 A negative value means the model loses to that benchmark under the stated loss.
 Do not silently use the test mean in the denominator, since that gives the
 benchmark information from the test outcomes.
@@ -205,8 +203,8 @@ $$
 $$
 
 The meaning of $w_i$, its normalization, and any design-based variance must be
-stated. See the survey reference before treating weighted scores as population
-performance.
+stated. For pooled loss, combine fold numerators and denominators separately.
+See the survey reference before treating weighted scores as population performance.
 
 Always compare against a meaningful baseline: a training mean, linear OLS,
 logistic regression, persistence or AR model, prevalence rule, or a simple

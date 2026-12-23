@@ -38,7 +38,7 @@ The phrase "high-dimensional" covers several distinct cases:
 ## 2. OLS as a benchmark, not a universal default
 
 For a linear prediction model $Y = X\beta + \varepsilon$, OLS minimizes
-squared error when the design has sufficient rank. It is an important baseline
+squared error. Full column rank makes its coefficients unique. It is an important baseline
 because it is transparent, often well-calibrated under correct specification,
 and gives a reference for how regularization changes prediction.
 
@@ -50,7 +50,7 @@ not predictive fit, determines whether OLS is appropriate.
 
 ## 3. Ridge, LASSO, and elastic net
 
-For centered and scaled predictors, ridge solves
+For centered outcomes and centered, scaled predictors, with $\lambda\ge 0$, ridge solves
 
 $$
 \widehat\beta^{ridge}(\lambda)
@@ -214,7 +214,8 @@ A double-selection report should state:
 
 ## 9. Debiased or desparsified LASSO
 
-The ordinary LASSO estimator is biased toward zero because of the penalty. A
+The LASSO penalty induces shrinkage bias. With correlated predictors,
+a particular coefficient can move away from zero. A
 debiased (or desparsified) LASSO adds a correction based on an estimate of the
 precision structure of the design. Schematically, for a target coefficient:
 

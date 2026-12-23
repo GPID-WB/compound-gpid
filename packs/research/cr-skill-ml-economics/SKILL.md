@@ -11,6 +11,12 @@ Use this skill for ML/Prediction work, ML implementation, or methodology review.
 It serves senior econometricians and PhD students: explain the reasoning first,
 then provide code only when the task requires it.
 
+The researcher chooses the target, methods, weights, split, tuning rule
+and checks in the plan. Explain the trade-offs. Examples illustrate options.
+Log all attempts. If a check fails, mark the affected result unsupported,
+continue independent work and ask in the final report with options and their
+consequences. Change the method only under a newly approved plan.
+
 ## Core workflow
 
 1. Define the goal: prediction, descriptive learning, variable selection, causal
@@ -49,7 +55,7 @@ then provide code only when the task requires it.
 - Match the split to the dependence structure. Do not use iid shuffling for
   panel, group, cluster, or temporal data without a defensible target.
 - Use explicit numeric seeds and record split, tuning, metric, and package
-  decisions. Keep a final test set out of model selection.
+  decisions. Keep final assessment data out of selection, including in outer folds.
 - For survey data, identify the target population and justify weights. A
   `sample_weight` argument does not by itself implement clustering,
   stratification, design-based variance, or representativeness.
