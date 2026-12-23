@@ -121,9 +121,11 @@ lmtest::resettest(fit, power = 2:3, type = "fitted")
 ```
 
 ```stata
-regress y x1 x2
-estat imtest, white
-estat ovtest
+* Added terms with errors that allow unequal variance, independent rows
+regress y c.x1##c.x2 c.x1#c.x1 c.x2#c.x2, vce(robust)
+testparm c.x1#c.x2 c.x1#c.x1 c.x2#c.x2
+* estat ovtest assumes equal variance. estat imtest, white tests that
+* assumption. Each can reject a correct conditional mean.
 ```
 
 **Weighted conditional moments** (descriptive survey check):

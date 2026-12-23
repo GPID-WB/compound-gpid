@@ -48,8 +48,10 @@ summary(iv_fit, diagnostics = TRUE)  # includes Weak Instruments, Wu-Hausman, Sa
 library(fixest)
 iv_feols <- feols(y ~ controls | fe1 | x ~ z1 + z2, data = df, cluster = ~cluster_var)
 summary(iv_feols, stage = 1, vcov = ~cluster_var)
-# Report the excluded-instrument joint Wald test with the stated covariance.
-# A conventional ivf or Sargan test does not become cluster-robust here.
+# The "F-test (1st stage)" printed above ignores the clusters, although its
+# heading says "Clustered". Report this joint test of the instruments instead:
+wald(iv_feols$iv_first_stage$x, keep = "^(z1|z2)$", vcov = ~cluster_var)
+# A conventional Sargan test does not become cluster-robust either.
 ```
 
 ```stata

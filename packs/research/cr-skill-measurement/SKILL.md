@@ -22,15 +22,18 @@ consequences. A change requires approval of a revised plan.
   weights, one poor with 9 members and one not poor with 1, give a poverty
   rate of 0.9 among people and 0.5 among households. Say which one it is.
 - For a weighted share use `sum(w * indicator) / sum(w)` on the same eligible
-  sample, with finite weights, positive total and explicit missingness.
+  sample, with finite weights, none negative, a positive total and explicit
+  missingness. Calibration can produce negative weights, and with them a share
+  can pass 1 with no error. Report how many there are and ask how to treat them.
   A population total needs expansion weights on the correct scale.
   Use the sampling design for uncertainty, including strata, clusters and
   domain membership. Rescaling weights preserves shares but changes totals.
 - Check welfare units, prices, period and the rule at equality. For a strict
   cutoff at a positive poverty line `z` the headcount averages `1[y < z]`.
   The normalized gap averages `max(0, (z-y)/z)` over everyone, including nonpoor zeros.
-- For the weighted empirical Gini with nonnegative welfare and positive
-  mean, sum `w_i w_j abs(y_i - y_j)` over all ordered pairs and divide by
+  It passes 1 for negative welfare, so state how those rows are treated.
+- For the weighted empirical Gini with nonnegative welfare and weights and a
+  positive weighted mean, sum `w_i w_j abs(y_i - y_j)` over all ordered pairs and divide by
   `2 sum(w) sum(w*y)`. Record any correction, scale and treatment of negatives.
 
 ## 1. Composite Indicators (OECD/JRC)
@@ -51,8 +54,8 @@ Required disclosure:
 
 For deprivation-style classification:
 - Define deprivation cutoffs per indicator.
-- Separate dimension weights from population weights. With dimension
-  weights summing to one, the deprivation score is the weighted sum of
+- Separate dimension weights from population weights. With nonnegative
+  dimension weights summing to one, the deprivation score is the weighted sum of
   deprivation indicators. The Alkire–Foster rule counts a unit as poor
   when its score is **at least** `k`, with `0 < k <= 1`.
 - Report the population share poor, each censored headcount (share both

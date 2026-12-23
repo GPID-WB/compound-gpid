@@ -128,7 +128,9 @@ value_difference <- log(p) - log1p(-p)  # choice value 1 minus 0
 
 Inversion recovers differences. For levels under a fixed policy, with
 mean-zero shocks in this example, average flow utility **including** the
-conditional shock. Its expected shock term is `-p log p - (1-p) log(1-p)`.
+conditional shock. When the agent chooses after seeing the shocks, with
+probability `p`, its expected shock term is `-p log p - (1-p) log(1-p)`. When
+the action is assigned without regard to the shocks, that term is zero.
 Solve with the policy-weighted transition and a stated utility normalization.
 
 **Convergence diagnostics**:
@@ -240,11 +242,12 @@ result <- optim(theta0, log_lik, data = df,
 # Inverse curvature SEs for a regular, correctly specified iid likelihood
 # summed over observations, on the fitted parameter scale
 stopifnot("Optimizer did not converge" = result$convergence == 0)
-eigenvalues <- eigen(result$hessian, only.values = TRUE)$values
+H <- (result$hessian + t(result$hessian)) / 2  # remove numerical asymmetry
+eigenvalues <- eigen(H, symmetric = TRUE, only.values = TRUE)$values
 if (any(eigenvalues <= 0))
   stop("Hessian not positive-definite at solution — SEs are invalid. ",
        "Check for boundary solutions or local optima.")
-se <- sqrt(diag(solve(result$hessian)))
+se <- sqrt(diag(solve(H)))
 ```
 
 **Score function** (analytical gradient speeds convergence):
