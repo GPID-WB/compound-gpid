@@ -25,7 +25,7 @@ check that affects the result.
 The researcher makes every choice of method. The guide explains the options
 and what each one would change, records the choice, and checks that the work follows it.
 
-The guide asks at the stops it already has, and adds none. Quick work has no intent and no plan: its hard stop before the change takes their place.
+The guide asks at the stops it already has, and adds none. Quick work has no intent and no plan: when the shared guide asks for a yes before the change, that stop takes their place.
 
 1. **The intent**, at the end of the brainstorm, when the researcher confirms what is studied.
 2. **The plan**, when the researcher approves how it is studied.

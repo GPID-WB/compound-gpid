@@ -59,7 +59,8 @@ modelsummary(
   printed key. An exporter can recompute tests with other degrees of freedom.
   With `vcov = ~cluster`, `modelsummary` tests an `lm` with n minus k degrees of
   freedom and a `feols` with clusters minus 1, so few clusters give an `lm` too
-  many stars. Use `feols` for each clustered column, OLS included
+  many stars. Fit each clustered linear regression with `feols`, which gives the
+  same coefficients. Never change the model for the table: a logit stays a logit
 - `fmt` — control decimal places: `fmt = "%.3f"` for three decimals
 - `vcov` — set the standard errors of each model, one entry per model, such as
   `vcov = list("HC1", ~cluster_var)`, and say the same in `notes`. Without it each
@@ -210,8 +211,9 @@ poverty_axis <- paste0("Poverty rate (%, ", line_label, " a day, ", ppp_year, " 
 poverty_caption <- paste0("Source: ", source_label, ". Sample: ", sample_label, ".")
 p <- ggplot(df, aes(x = year, y = poverty_rate, color = region, linetype = region)) +
   geom_line(linewidth = 0.8) +
-  geom_point(size = 2) +
+  geom_point(size = 2, shape = 16) +  # the theme's own shape is always filled in blue
   scale_color_wb_d() +
+  scale_linetype_discrete(labels = toupper) +  # as the line above, so the legends merge
   theme_wb(chartType = "line", addYAxisTitle = TRUE) +  # it hides the unit otherwise
   labs(
     title   = "Poverty Rate Trends by Region",
@@ -240,10 +242,10 @@ interval_label <- paste0("Estimate (", 100 * conf_level, "% confidence interval)
 coef_df |>
   ggplot(aes(x = term, y = estimate, ymin = conf.low, ymax = conf.high)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
-  geom_errorbar(width = 0.2) +
+  geom_errorbar(width = 0.2, color = "grey30") +  # theme_wb() would draw it in white
   geom_point(size = 2.5) +
   coord_flip() +  # leave out for an event study, where time runs left to right
-  theme_wb(chartType = "scatter") +
+  theme_wb() +  # "scatter" needs numbers on both axes and undoes coord_flip()
   labs(x = NULL, y = interval_label)
 ```
 
@@ -251,8 +253,9 @@ coef_df |>
 ```r
 # Approved positive sampling weights, complete cases and fixed bandwidth
 ggplot(df, aes(x = log_wage, fill = group, linetype = group, weight = weight)) +
-  geom_density(alpha = 0.4, bw = wage_bw) +
+  geom_density(alpha = 0.4, bw = wage_bw, color = "grey30") +
   scale_fill_wb_d() +
+  scale_linetype_discrete(labels = toupper) +
   theme_wb(chartType = "scatter") +  # "line" hides the title of the x axis
   labs(x = "Log hourly wage", y = "Weighted density", fill = NULL, linetype = NULL)
 ```
