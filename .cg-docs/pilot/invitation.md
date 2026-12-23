@@ -1,6 +1,6 @@
 # Invitation to the pilot
 
-**Draft. Do not send it yet.** It goes out once #294 is closed (D541 of the release work report). The time in it: four whole studies on a small made-up survey took the assistant 25, 27, 28 and 47 minutes, of which it worked alone for 17 to 35 after the plan was approved (D558). The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version.
+**Ready to send.** #294 is closed, so the hold of D541 (release work report) is over. The time in it: six whole studies on a small made-up survey took the assistant 25 to 47 minutes, of which it worked alone for 17 to 35 after the plan was approved (D558, D573). The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version.
 
 Fill the blanks in angle brackets and send the text below as your own message. Keep the paragraph on privacy: the plan asks for it (S17). For the developer, use the second version of the request.
 
