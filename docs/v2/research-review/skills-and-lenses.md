@@ -47,6 +47,11 @@ The Opus 5.6 review ran the examples in R, Stata and Python and found one P0, fo
 
 After the fixes, the changed examples ran in R and Stata on made-up data. The scikit-learn change is a comment on a renamed option.
 
+A second reviewer from a third company, Gemini 4 Neon, read the same skills separately. It found four of the same faults and two new P0, both fixed (D570):
+
+- With clustered errors, `fixest` prints a first-stage F that ignores the clusters under a heading that says "Clustered": 49.6 where the clustered test gives 1.99. The example now asks for the clustered test, which equals Stata's.
+- The formulas for weighted shares and the Gini now ask for nonnegative weights. Survey calibration can produce negative ones, and a share can then pass 1 with no error.
+
 ## Evidence, workflow and writing
 
 | Name | Verdict | Purpose | Findings, proof and change |
