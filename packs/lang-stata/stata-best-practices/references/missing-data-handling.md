@@ -480,7 +480,7 @@ mi impute pmm wage age grade hours tenure i.race i.married, ///
 mi estimate: regress wage age grade
 estimates store model2
 
-estimates table model1 model2, b se star
+estimates table model1 model2, b se
 ```
 
 ### MI Diagnostics
@@ -597,18 +597,18 @@ mi estimate: svy, subpop(if sex==1): mean bpsystol
 ```stata
 webuse nlswork, clear
 xtset idcode year
-keep if !missing(age, grade, tenure, ln_wage)
+keep if !missing(age, grade, ln_wage)
 
 * Include person-level means to capture panel structure
 by idcode: egen mean_wage = mean(ln_wage)
 
 mi set mlong
 mi register imputed hours
-mi register regular ln_wage age grade tenure mean_wage
+mi register regular ln_wage age grade mean_wage
 
 mi impute chained ///
     (pmm, knn(<donors>)) hours ///
-    = ln_wage age grade tenure mean_wage i.year, ///
+    = ln_wage age grade mean_wage i.year, ///
     add(20) rseed(123)
 * Pool donors across people. Short panels cannot supply enough matches.
 

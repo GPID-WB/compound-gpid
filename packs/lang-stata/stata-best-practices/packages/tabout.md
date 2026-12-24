@@ -262,24 +262,23 @@ svyset psu [pweight=finalwgt], strata(strata)
 * Survey-weighted frequency table
 tabout sex race using survey.txt, ///
     c(row se) f(1 1) ///
-    svy ///
+    svy percent ///
     replace
 
 * Survey-weighted summary statistics
-tabout sex race using survey.txt, ///
+tabout sex race using pressure.txt, ///
     sum ///
     c(mean bpsystol se) f(2 2) ///
     clab(Mean SE) ///
     svy ///
     replace
 
-* Subpopulation analysis (proper survey subpop)
-tabout sex race if age >= 40 & !missing(age) using survey.txt, ///
-    sum c(mean bpsystol) f(2) svy ///
-    replace
+* Estimate for people aged 40 and over
+generate byte older = age >= 40 & !missing(age)
+svy, subpop(older): mean bpsystol, over(sex race)
 ```
 
-**Gotcha:** This version of `tabout, svy` passes its sample indicator to `svy, subpop()`. Check that behavior before using a different version.
+An `if` restriction can remove sampling units and give wrong survey standard errors. Use `svy, subpop()` to keep the full design.
 
 ---
 

@@ -185,7 +185,7 @@ append using dataset2
 replace source = 2 if missing(source)
 ```
 
-Check the storage type in both files before appending. If one holds text and the other numbers, Stata refuses the append. With `force`, a note may be the only warning that text became missing. Convert the values to a common type first.
+Match storage types before appending. Stata stops when text meets numbers. Do not use `force`. It gives only a note and discards incoming numbers if the first file holds text, or incoming text if it holds numbers.
 
 ```stata
 use dataset2, clear
