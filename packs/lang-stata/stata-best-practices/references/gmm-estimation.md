@@ -2,271 +2,151 @@
 
 ## The `gmm` Command
 
-### Basic Syntax
-
-```stata
-gmm (moment_expression), instruments(varlist) [options]
-```
-
-Two syntaxes: interactive (substitutable expression) and moment-evaluator program.
+Generalized method of moments (GMM) fits parameters by bringing sample
+moments close to zero. A moment here is the sample average of an
+instrument times a residual. Run the examples separately unless indicated.
 
 ### Parameter Notation
 
-```stata
-{b0}              // Named parameter
-{b1}              // Named parameter
-{xb: varlist}     // Linear combination shorthand
-
-// These are equivalent:
-gmm (y - {b0} - {b1}*x1 - {b2}*x2)
-gmm (y - {xb: x1 x2})
-```
-
-### Common Options
+Include `_cons` in the linear combination to fit an intercept.
+The instrument list gets a constant by default. Compare these two fits.
 
 ```stata
-onestep          // One-step GMM (default weights)
-twostep          // Two-step GMM (optimal weights from first-step residuals)
-igmm             // Iterated GMM (iterate until convergence)
-
-winitial(type)   // Initial weight: identity, unadjusted, xt
-wmatrix(type)    // Final weight: robust, cluster, hac
-
-vce(robust)
-vce(cluster var)
-vce(hac kernel #)  // kernel: bartlett, parzen, quadraticspectral, truncated
-
-from(matrix)     // Starting values
-hascons          // Model has constant term
+gmm (y - {b0} - {b1}*x1 - {b2}*x2), instruments(x1 x2) onestep
+scalar slope = _b[/b1]
+gmm (y - {xb: x1 x2 _cons}), instruments(x1 x2) onestep
+assert reldif(slope, _b[xb:x1]) < 1e-6
 ```
-
----
 
 ## Linear IV via GMM
 
-```stata
-// GMM with endogenous faminc, instrument rent
-gmm (hsngval - {b0} - {b1}*faminc - {b2}*price), ///
-    instruments(faminc price rent) ///
-    winitial(identity) onestep
+Suppose family income is endogenous. Under the assumed exclusion,
+rent predicts income and has no direct effect on the outcome. Including
+income itself as an instrument would impose the very restriction in doubt.
 
-// Equivalent shorthand via ivregress
-ivregress gmm hsngval (faminc = rent) price
+```stata
+gmm (hsngval - {xb: faminc price _cons}), ///
+    instruments(price rent) winitial(identity) onestep
+scalar income_slope = _b[xb:faminc]
+ivregress gmm hsngval price (faminc = rent)
+assert reldif(income_slope, _b[faminc]) < 1e-6
 ```
 
+For ordinary least squares (OLS), use all regressors as instruments.
+
 ```stata
-// GMM replicating OLS (just-identified)
-gmm (price - {xb: mpg weight foreign}), ///
+gmm (price - {xb: mpg weight foreign _cons}), ///
     instruments(mpg weight foreign) onestep
+scalar gmm_slope = _b[xb:mpg]
+regress price mpg weight foreign
+assert reldif(gmm_slope, _b[mpg]) < 1e-6
 ```
 
 ## Nonlinear GMM
 
-```stata
-gmm (price - {b0}*mpg^{alpha}*weight^{beta}), ///
-    instruments(mpg weight length) ///
-    winitial(identity) twostep
+### Poisson via GMM
 
-// Provide starting values for nonlinear models
-gmm (...), from(lnA=1.5 alpha=0.5 rho=0.5)
+For a count with a log link the score equations use the count minus its
+fitted mean. Compare the slope with Poisson on the same observations.
+
+```stata
+gmm (y - exp({xb: x1 x2 _cons})), instruments(x1 x2) onestep vce(robust)
+scalar gmm_slope = _b[xb:x1]
+poisson y x1 x2, vce(robust)
+assert reldif(gmm_slope, _b[x1]) < 1e-5
 ```
 
 ## Multiple Equations
 
-```stata
-gmm (equation1: hsngval - {xb1: rent faminc}) ///
-    (equation2: pcturban - {xb2: rent faminc region}), ///
-    instruments(equation1: rent faminc) ///
-    instruments(equation2: rent faminc region) ///
-    twostep vce(robust)
-```
+Name each equation to assign its own instruments.
 
----
+```stata
+gmm (first: y - {xb1: x1 x2 _cons}) ///
+    (second: pcturban - {xb2: rent faminc region _cons}), ///
+    instruments(first: x1 z1) instruments(second: rent faminc region) ///
+    onestep winitial(identity)
+```
 
 ## Weighting Matrices
 
-### Initial (`winitial`)
-
-```stata
-winitial(identity)     // All moments weighted equally
-winitial(unadjusted)   // Inverse of moment covariance, no robust adjustment
-winitial(xt varname)   // For panel data
-```
-
-### Final (`wmatrix`, for two-step)
-
-```stata
-wmatrix(robust)
-wmatrix(cluster panelvar)
-wmatrix(hac bartlett 4)   // HAC with Bartlett kernel, 4 lags
-```
-
----
+`winitial()` weights the first fit. `wmatrix()` chooses how to update
+those weights using residuals. `vce()` controls how uncertainty is estimated.
+Match these choices to the sampling design. For example, for independent
+companies with repeated observations use `wmatrix(cluster company)` and
+`vce(cluster company)` together.
 
 ## One-Step vs Two-Step vs Iterated
 
-| Method | Pros | Cons |
-|--------|------|------|
-| **One-step** | Fast; avoids finite-sample bias of two-step; good for just-identified | Less efficient |
-| **Two-step** | Asymptotically efficient; optimal weighting | SEs can be downward-biased in small samples |
-| **Iterated** | Better finite-sample properties; more robust to starting values | Slow; may not converge |
+Two steps are the default. With extra instruments the weighting choice
+can change the coefficients. Here x2 is endogenous and x1 is exogenous.
 
 ```stata
-// Compare all three
-gmm (...), instruments(...) onestep winitial(identity)
-gmm (...), instruments(...) twostep wmatrix(robust)
-gmm (...), instruments(...) igmm wmatrix(robust)
+foreach method in onestep twostep igmm {
+    gmm (y - {xb: x1 x2 _cons}), instruments(x1 z1 z2) `method'
+    estimates store `method'
+}
+estimates table onestep twostep igmm, b se
 ```
-
----
-
-## Standard Errors
-
-```stata
-vce(robust)              // Heteroskedasticity-robust
-vce(cluster company)     // Cluster-robust
-vce(hac bartlett 4)      // HAC (Newey-West), 4 lags
-vce(bootstrap, reps(500))  // Bootstrap
-```
-
-**HAC lag length rule of thumb**: floor(4*(T/100)^(2/9))
-
----
 
 ## Specification Tests
 
 ### Hansen's J Test (Overidentification)
 
-Automatically reported after `gmm` estimation. Tests H0: instruments are valid.
+With more independent moments than parameters, test the joint restrictions
+after the two-step fit. A small p-value casts doubt on the model or instruments.
+A large one cannot establish validity. Read the results before another
+command replaces them.
 
 ```stata
-// J stat reported in output; also:
+gmm (y - {xb: x1 x2 _cons}), instruments(x1 z1 z2) twostep wmatrix(robust)
 estat overid
-display "J = " e(J) ", p = " e(J_p)
+display "J = " r(J) ", p = " r(J_p)
 ```
 
-- p > <significance_level>: Cannot reject; instruments appear valid
-- p < <significance_level>: Reject; model misspecified or instruments invalid
-- Just-identified models: J = 0 (untestable)
+For a subset test in a linear model see `orthog()` in
+[ivreg2](../packages/ivreg2.md).
 
-### Difference-in-Hansen Test
+### Instrument Relevance
 
-Test subsets of instruments by comparing J stats from nested models:
-
-```stata
-// Full model
-quietly gmm (...), instruments(z1 z2 z3 z4) twostep wmatrix(robust)
-scalar j_full = e(J)
-
-// Drop suspect instrument
-quietly gmm (...), instruments(z1 z2 z3) twostep wmatrix(robust)
-scalar j_restricted = e(J)
-
-scalar diff_j = j_full - j_restricted
-scalar p_diff = chi2tail(1, diff_j)
-```
-
-### Instrument Relevance (First-Stage F-Test)
+For one endogenous regressor, compare the effective F from `weakivtest`
+with its own critical values. The packages `weakivtest` and `avar` must
+be installed. Use the same controls and sample as in the outcome equation.
 
 ```stata
 ivregress 2sls mpg (price = length turn headroom) weight foreign, vce(robust)
 estat firststage
-// Stock-Yogo critical values assume homoskedastic errors; with robust or clustered errors,
-// use the effective F of Montiel Olea and Pflueger (one endogenous regressor):
 weakivtest
 ```
 
-The old rule "F above 10 means strong instruments" holds only under homoskedastic errors. Compare the effective F of `weakivtest` (SSC; it needs `avar`) with its critical values, and for a t-test on the IV coefficient use the tF adjustment of Lee et al. (2022): at 5%, the usual 1.96 holds only when F is above 104.7. See `packages/ivreg2.md`.
-
-For `gmm`, run the first-stage regression and its F-test yourself:
 ```stata
-regress price length turn headroom weight foreign
+ivregress 2sls mpg weight foreign (price = length turn headroom), vce(robust)
+regress price length turn headroom weight foreign if e(sample), vce(robust)
 test length turn headroom
 ```
 
----
-
 ## Dynamic Panel GMM (xtabond2)
 
-### Installation and Syntax
+With `xtset id year`, assume w and k are strictly exogenous and the
+level errors have no serial correlation. For the system fit also justify
+the level moments, including orthogonality of lagged changes to unit effects.
+`noleveleq` drops the levels equation. Restricting only `iv()` leaves it in.
 
 ```stata
-* Installed once, interactively, into repado (see stata-shared): xtabond2
-
-xtabond2 depvar [indepvars], gmm(varlist, lag(#1 #2)) ///
-    iv(varlist) [robust small twostep orthogonal]
-```
-
-Key options:
-- `gmm()`: Variables instrumented with their own lags
-- `iv()`: Strictly exogenous instruments
-- `lag(#1 #2)`: Lag range for GMM instruments
-- `orthogonal`: Forward orthogonal deviations (instead of first differences)
-- `small`: Finite-sample correction
-- `collapse`: Reduce instrument count
-
-### Difference GMM vs System GMM
-
-```stata
-// Difference GMM (Arellano-Bond)
-xtabond2 n L.n w k, gmm(L.n, lag(2 3)) ///
-    iv(w k, equation(diff)) robust small
-
-// System GMM (Blundell-Bond) - adds level equation, more efficient
-xtabond2 n L.n w k, gmm(L.n, lag(2 3)) ///
-    iv(w k) robust small twostep orthogonal
-```
-
-### Diagnostics
-
-Reported automatically in `xtabond2` output:
-
-- **AR(1)**: Expected to reject (first differences induce serial correlation)
-- **AR(2)**: Should NOT reject (p > <significance_level> required; otherwise instruments invalid)
-- **Hansen J**: p between 0.1-0.25 is ideal; very high p (> 0.9) suggests instrument proliferation
-
-### Instrument Proliferation
-
-Too many instruments overfit and weaken Hansen test.
-
-```stata
-// Use collapse to reduce instruments
-gmm(L.n, lag(2 3) collapse)
-
-// Limit lag depth
-gmm(L.n, lag(2 4))  // Instead of lag(2 99)
-```
-
-### Complete Example
-
-```stata
-webuse abdata, clear
-xtset id year
-
-// Step 1: Difference GMM
-xtabond2 n L.n L(0/1).(w k) yr1980-yr1984, ///
-    gmm(L.n, lag(2 99)) ///
-    gmm(L.(w k), lag(1 99)) ///
-    iv(yr1980-yr1984, equation(diff)) ///
-    robust small
+xtabond2 n L.n w k, gmm(n, lag(2 3) collapse) iv(w k) noleveleq robust
 estimates store diff_gmm
-
-// Step 2: System GMM with collapse
-xtabond2 n L.n L(0/1).(w k) yr1980-yr1984, ///
-    gmm(L.n, lag(2 99) collapse) ///
-    gmm(L.(w k), lag(1 99) collapse) ///
-    iv(yr1980-yr1984) ///
-    robust twostep orthogonal small
+xtabond2 n L.n w k, gmm(n, lag(2 3) collapse) iv(w k) robust
 estimates store sys_gmm
-
-// Compare
-estimates table diff_gmm sys_gmm, ///
-    b(%9.4f) se stats(N N_g ar1p ar2p hansenp)
+estimates table diff_gmm sys_gmm, b se stats(N N_g j ar2p hansenp)
 ```
 
----
+Check the instrument count and second-order serial correlation in the
+differenced errors. See [xtabond2](../packages/xtabond2.md) for the assumptions.
 
 ## GMM vs 2SLS/IV
+
+With exactly as many independent instruments as coefficients, linear GMM
+and two-stage least squares give the same coefficients on the same sample.
+Here three excluded instruments for one endogenous regressor allow a difference.
 
 ```stata
 // 2SLS
@@ -277,95 +157,22 @@ estimates store tsls
 ivregress gmm mpg (price = length turn headroom) weight foreign, wmatrix(robust)
 estimates store gmm_iv
 
-estimates table tsls gmm_iv, b(%9.4f) se stats(N J)
+estimates table tsls gmm_iv, b(%9.4f) se stats(N)
 ```
 
-- Linear models: coefficients identical; SEs may differ
-- 2SLS assumes homoskedasticity for efficiency; GMM does not
-- Only overidentified GMM provides J test
+## Conditional Moment Restrictions
 
----
-
-## Advanced Topics
-
-### Poisson via GMM
-
-```stata
-// Moment: E[X'(y - exp(Xb))] = 0
-gmm (y - exp({xb: x1 x2})), ///
-    instruments(x1 x2) ///
-    onestep vce(robust) hascons
-```
-
-### Conditional Moment Restrictions
+If the conditional mean of the error given weight and length is zero, the squared length can also serve as an instrument, provided the moment exists.
 
 ```stata
 // E[e|Z]=0 implies E[h(Z)*e]=0 for any h()
 gen length2 = length^2
-gmm (mpg - {xb: price weight}), ///
+gmm (mpg - {xb: price weight _cons}), ///
     instruments(weight length length2) twostep wmatrix(robust)
 ```
 
----
-
 ## Troubleshooting
 
-| Error | Fix |
-|-------|-----|
-| "convergence not achieved" | Better starting values via `from()`; simplify model; reduce instruments |
-| "could not calculate numerical derivatives" | Check collinearity; ensure identification; provide starting values |
-| Negative weighting matrix | Use `winitial(identity)`; check for outliers; may indicate misspecification |
-
-```stata
-// Provide starting values
-matrix b0 = (1, 0.5, 0.3)
-gmm (...), instruments(...) from(b0) twostep
-
-// Increase iterations
-gmm (...), instruments(...) conv_maxiter(1000) technique(nr)
-```
-
-### Checking Results
-
-```stata
-predict resid, residuals
-summarize resid                         // Should be near zero mean
-correlate resid instrument1 instrument2 // Should be near zero
-```
-
----
-
-## Best Practices
-
-1. Start simple, add complexity gradually
-2. Always report Hansen J test for overidentified models
-3. Use `vce(robust)` as default
-4. For time series: HAC standard errors
-5. For panel data: cluster by panel unit
-6. For dynamic panels: check AR(2), avoid instrument proliferation, use `collapse`
-7. Report the Hansen test p-value and interpret it in light of the instrument count and the chosen significance level
-
-## Quick Reference
-
-```stata
-// Basic GMM
-gmm (y - {xb: x1 x2}), instruments(z1 z2 z3) twostep vce(robust)
-
-// Nonlinear GMM
-gmm (y - {b0}*exp({b1}*x)), instruments(x z) onestep from(b0=1 b1=0.5)
-
-// Dynamic panel (xtabond2)
-xtabond2 y L.y x, gmm(L.y, lag(2 3)) iv(x) robust small
-
-// Overidentification
-display "J = " e(J) ", p-value = " e(J_p)
-
-// HAC standard errors
-gmm (y - {xb: x}), instruments(x z) twostep vce(hac bartlett 4)
-```
-
-## References
-
-- `help gmm`, `help ivregress`, `help xtabond2`
-- Roodman (2009): "How to do xtabond2"
-- Baum et al. (2003): "Instrumental variables and GMM"
+Check the rank of the instruments and the scale of the variables before
+changing the optimizer. For a nonlinear fit, try several feasible starting
+values with `from()` and compare the final objective and coefficients.
