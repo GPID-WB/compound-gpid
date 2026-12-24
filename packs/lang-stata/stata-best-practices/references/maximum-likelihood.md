@@ -64,7 +64,7 @@ ml model method prog_name (eq_name: depvar = indepvars) ///
 | `lf` | ln L_i for each obs | Derivatives numerically | Fastest | Easiest |
 | `lf0` | ln L per observation | Derivatives numerically | Fast | Easy |
 | `lf1` | ln L and scores per observation | Hessian numerically | Medium | Medium |
-| `lf2` | ln L, scores and second derivatives per observation | Nothing | Faster | Hard |
+| `lf2` | ln L and scores per observation, one Hessian matrix via `mlmatsum` | Nothing | Faster | Hard |
 | `d0` | ln L overall | Derivatives numerically | Slow | Easy |
 | `d1` | ln L and gradient | Hessian numerically | Medium | Medium |
 | `d2` | ln L, gradient, Hessian | Nothing | Fast | Hard |
@@ -93,8 +93,8 @@ program define binary0
     mleval `index' = `b', eq(1)
     quietly replace `contribution' = ln(invlogit((2*$ML_y1 - 1)*`index'))
 end
-sysuse auto, clear
-ml model lf0 binary0 (foreign = mpg weight)
+sysuse nlsw88, clear
+ml model lf0 binary0 (union = grade tenure south)
 ml maximize
 ```
 
@@ -112,8 +112,8 @@ program define binary1
     quietly replace `contribution' = ln(invlogit((2*$ML_y1 - 1)*`index'))
     if `todo' quietly replace `score' = $ML_y1 - invlogit(`index')
 end
-sysuse auto, clear
-ml model lf1 binary1 (foreign = mpg weight)
+sysuse nlsw88, clear
+ml model lf1 binary1 (union = grade tenure south)
 ml maximize
 ```
 
@@ -129,8 +129,8 @@ program define binary_d0
     mleval `index' = `b', eq(1)
     mlsum `total' = ln(invlogit((2*$ML_y1 - 1)*`index'))
 end
-sysuse auto, clear
-ml model d0 binary_d0 (foreign = mpg weight)
+sysuse nlsw88, clear
+ml model d0 binary_d0 (union = grade tenure south)
 ml maximize
 ```
 
@@ -240,11 +240,11 @@ ml init b0
 
 * 2. Use sample statistics for variance parameters
 quietly summarize y
-ml init lnsigma:_cons = ln(`r(sd)')
+ml init lnsigma:_cons = `=ln(r(sd))'
 
 * 3. Grid search
 forvalues p = -2(0.5)2 {
-    ml model lf myprog (y = x1 x2)
+    ml model lf myprog (b0: y = x1 x2)
     ml init b0:_cons = `p'
     capture noisily ml maximize
     if _rc == 0 {
@@ -586,10 +586,10 @@ program define mypoisson
 end
 
 webuse dollhill3, clear
-ml model lf mypoisson (deaths = smokes)
+ml model lf mypoisson (deaths = smokes, exposure(pyears))
 ml maximize
 
-* Compare: poisson deaths smokes
+* Compare: poisson deaths smokes, exposure(pyears)
 ```
 
 ### Negative Binomial
@@ -615,11 +615,11 @@ program define mynbreg
 end
 
 webuse dollhill3, clear
-ml model lf mynbreg (deaths = smokes) (lnalpha:)
+ml model lf mynbreg (deaths = smokes, exposure(pyears)) (lnalpha:)
 ml maximize
 nlcom (alpha: exp([lnalpha]_cons))
 
-* Compare: nbreg deaths smokes
+* Compare: nbreg deaths smokes, exposure(pyears)
 ```
 
 ### Heckman Selection Model
