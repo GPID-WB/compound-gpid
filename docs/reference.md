@@ -120,4 +120,4 @@ Show a project's roadmap, add milestones and ideas, link plans and issues, and r
 
 ### Skills
 
-- `roadmap` — Use when the human asks to show a project roadmap, add an idea or milestone, link a plan or issue to a feature, or mark work started or done in roadmap.json.
+- `roadmap` — Use when the human asks to show or change roadmap.json, record an idea under a milestone, list features by status, attach a plan or issue, or mark a feature active or done.

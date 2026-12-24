@@ -17,6 +17,8 @@
     "pandas-analysis": "Explore a dataset in a Jupyter notebook with pandas: describe(), value_counts(), groupby summaries, quick plots and time series resampling. Use for a first look at a CSV file."
   },
   "requests": [
+    {"text": "Add district maps to the roadmap under the publication milestone", "skill": "roadmap"},
+    {"text": "Which items on our roadmap are still active?", "skill": "roadmap"},
     {"text": "Take me into the research track through the Compound GPID shortcut, please", "skill": "cr"},
     {"text": "Use /cr to open the guide for a new study of rural prices", "skill": "cr"},
     {"text": "Where should we keep each part of our research workflow so a new coauthor can follow it?", "skill": "cr-skill-research-workflow"},
@@ -98,6 +100,8 @@
     {"text": "Open this CSV in a notebook and show me what is in it", "skill": "pandas-analysis"}
   ],
   "negatives": [
+    {"text": "Estimate how long next quarter's project will take and who owns each task", "skill": "roadmap", "owner": "project-planning"},
+    {"text": "Think through a few different ways to tackle this idea with me", "skill": "roadmap", "owner": "brainstorming"},
     {"text": "Take me into the research track through the Compound GPID shortcut, please", "skill": "cr-skill-research-workflow", "owner": "cr"},
     {"text": "Use /cr to open the guide for a new study of rural prices", "skill": "cr-skill-research-workflow", "owner": "cr"},
     {"text": "Where should we keep each part of our research workflow so a new coauthor can follow it?", "skill": "cr", "owner": "cr-skill-research-workflow"},
