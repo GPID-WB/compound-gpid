@@ -1,780 +1,25 @@
-# Synthetic Control Methods with synth
-
-## Contents
-
-- [Installation](#installation)
-- [The synth Command Syntax](#the-synth-command-syntax)
-- [Specifying Treated Unit and Predictors](#specifying-treated-unit-and-predictors)
-- [Training and Treatment Periods](#training-and-treatment-periods)
-- [Optimization Options](#optimization-options)
-- [Obtaining Synthetic Weights](#obtaining-synthetic-weights)
-- [Post-Estimation and Gaps](#post-estimation-and-gaps)
-- [synth_runner for Multiple Treated Units](#synth_runner-for-multiple-treated-units)
-- [In-Space Placebos](#in-space-placebos)
-- [In-Time Placebos](#in-time-placebos)
-- [Inference using RMSPE Ratios](#inference-using-rmspe-ratios)
-- [Visualization of Results](#visualization-of-results)
-- [Augmented Synthetic Control](#augmented-synthetic-control)
-- [Complete Workflow Examples](#complete-workflow-examples)
-
----
-
-## Installation
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install synth
-ssc install synth_runner
-
-* Check
-which synth
-which synth_runner
-```
-
-**Note:** Requires Stata 11+. For best performance, Stata 14+.
-
----
-
-## The synth Command Syntax
-
-### Basic Syntax
-
-```stata
-synth outcome_var predictor_vars(time_periods) ///
-    outcome_var(pre_treatment_periods) ///
-    , trunit(#) trperiod(#) ///
-    [options]
-```
-
-### Required Arguments
-
-- **outcome_var**: The dependent variable (e.g., cigarette sales, GDP)
-- **trunit(#)**: Numeric identifier of the treated unit
-- **trperiod(#)**: Time period when treatment begins
-
-### Common Options Example
-
-```stata
-synth cigsale ///
-    cigsale(1980) cigsale(1988) ///    // Outcome in specific years
-    retprice beer age15to24 ///          // Time-varying predictors
-    , trunit(3) trperiod(1989) ///       // California, treatment in 1989
-    xperiod(1980(1)1988) ///             // Period for predictors
-    mspeperiod(1970(1)1988) ///          // Period for MSPE calculation
-    resultsperiod(1970(1)2000) ///       // Period for results
-    keep(synth_results.dta) replace ///  // Save results
-    fig                                   // Generate figure
-```
-
-### Predictor Specification Formats
-
-```stata
-* Format 1: Time-varying predictors averaged over period
-retprice(1980(1)1988)  // Average retail price 1980-1988
-
-* Format 2: Outcome variable in specific years
-cigsale(1975 1980 1988)  // Sales in these specific years
-
-* Format 3: Time-invariant predictors (still need a year)
-population(1980)  // Population in 1980
-```
-
-### Complete Syntax Reference
-
-```stata
-synth depvar [predvar1 predvar2 ...] ///
-    , trunit(#) trperiod(#) ///
-    [counit(numlist) ///           // Specify donor pool
-    xperiod(numlist) ///            // Period for predictor averaging
-    mspeperiod(numlist) ///         // Period for fit calculation
-    resultsperiod(numlist) ///      // Period to display
-    customV(matname) ///            // Custom V matrix
-    margin(#) ///                   // Optimization margin
-    maxiter(#) ///                  // Maximum iterations
-    sigf(#) ///                     // Significance level
-    bound(#) ///                    // Bound on weights
-    keep(filename) ///              // Save results
-    replace ///                     // Overwrite existing file
-    fig ///                         // Generate figure
-    nested ///                      // Nested optimization
-    allopt]                         // Show all optimization output
-```
-
----
-
-## Specifying Treated Unit and Predictors
-
-### Identifying the Treated Unit
-
-Unit identifiers must be numeric. Use `encode` for string identifiers:
-
-```stata
-encode state_name, generate(state_id)
-tab state_name state_id
-```
-
-### Predictor Categories
-
-```stata
-* 1. Pre-treatment outcome values (lagged outcomes)
-cigsale(1975 1980 1988)
-
-* 2. Time-varying covariates (averaged over period)
-retprice(1980(1)1988)
-income(1980(1)1988)
-
-* 3. Time-invariant covariates (need a year anyway)
-population(1985)
-region(1980)
-```
-
-### Example: A hypothetical investment change in 1950
-
-```stata
-webuse grunfeld, clear
-xtset company year
-synth invest invest(1946) invest(1949) kstock(1945(1)1949), ///
-    trperiod(1950) trunit(5) keep(invest_fit.dta) replace
-```
-
-### Choosing Predictors
-
-- Use theory-driven variables known to affect the outcome
-- Include lagged outcomes to match trends
-- Predictors must not be affected by treatment anticipation
-- Must be available for all units (missing data excludes controls)
-- Number of predictors should be less than donor pool size (typical: 3-10)
-
----
-
-## Training and Treatment Periods
-
-### Three Key Periods
-
-- **xperiod**: When to average time-varying predictors
-- **mspeperiod**: When to calculate fit (training period)
-- **resultsperiod**: When to display results
-
-### Period Specification Syntax
-
-```stata
-1970(1)1988        // 1970, 1971, ..., 1988 (increment of 1)
-1970(2)1988        // 1970, 1972, ..., 1988 (increment of 2)
-1975 1980 1988     // Specific years only
-```
-
-### Predictor vs MSPE Period Can Differ
-
-```stata
-* Strategy: MSPE over longer period than predictor averaging
-xperiod(1985(1)1988)      // Recent predictors only
-mspeperiod(1970(1)1988)   // Fit over full history
-
-* Useful when early predictors not available
-* but you want to match long-run trends
-```
-
-### Guidelines
-
-- Minimum: 5-10 pre-treatment periods; recommended 15-20+
-- Avoid structural breaks in pre-period (financial crisis, wars)
-- Longer pre-treatment better for volatile outcomes
-
----
-
-## Optimization Options
-
-### Nested vs Regression Optimization
-
-```stata
-* Regression method (default, faster) - good for most applications
-synth cigsale ..., trunit(3) trperiod(1989)
-
-* Nested method (slower, more accurate) - use when default fit is poor
-synth cigsale ..., trunit(3) trperiod(1989) nested
-
-* Show all optimization output
-synth cigsale ..., trunit(3) trperiod(1989) allopt
-```
-
-### Custom V Matrix
-
-```stata
-* Assign your own predictor importance weights
-matrix V = (1, 2, 1, 3, 5, 5, 5)
-
-synth cigsale ///
-    retprice(1980(1)1988) beer(1980(1)1988) age15to24(1980(1)1988) ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///
-    , trunit(3) trperiod(1989) ///
-    customV(V)
-```
-
-### Iteration and Convergence
-
-```stata
-synth cigsale ..., maxiter(10000)  // Default 1000
-synth cigsale ..., sigf(6)         // Less strict (default 7)
-synth cigsale ..., sigf(8)         // More strict
-synth cigsale ..., margin(0.001)   // Higher precision (default 0.005)
-```
-
-### Weight Bounds
-
-```stata
-* Prevent any single control from dominating
-synth cigsale ..., bound(0.3)  // No unit > 30% weight
-* Warning: Too restrictive bounds can worsen fit
-```
-
-### Troubleshooting
-
-```stata
-* Poor convergence: try nested, more iterations, or relax convergence
-synth cigsale ..., nested maxiter(10000) sigf(5)
-
-* Poor pre-treatment fit: add more lagged outcomes
-synth cigsale cigsale(1988) cigsale(1980) cigsale(1975) cigsale(1970) ...
-
-* Too slow: use default regression method, avoid nested
-```
-
----
-
-## Obtaining Synthetic Weights
-
-### Extracting Weights
-
-```stata
-synth cigsale ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///
-    retprice(1980(1)1988) beer(1980(1)1988) ///
-    , trunit(3) trperiod(1989) ///
-    keep(synth_weights.dta) replace
-
-* Unit weights (W) and predictor weights (V) in return matrices
-matrix list e(W_weights)
-matrix list e(V_matrix)
-```
-
-### Interpreting Weights
-
-- **W (unit weights)**: all between 0 and 1, sum to 1, many exactly 0 (sparse)
-- **V (predictor weights)**: higher = more important for matching
-
-### Creating a Weights Table
-
-```stata
-matrix W = e(W_weights)
-
-preserve
-clear
-* e(W_weights) has two columns: the unit number and the unit's weight (help synth)
-svmat W, names(w)
-rename (w1 w2) (state_id weight)
-
-* Every donor must find its name; stop if one does not
-merge 1:1 state_id using state_names.dta, assert(match using) keep(match) nogenerate
-keep state_name weight
-keep if weight > 0.001
-gsort -weight
-export delimited state_name weight using "table_weights.csv", replace
-restore
-```
-
-### Worked Example: Synthetic Control from Its Weights
-
-```stata
-use smoking.dta, clear
-keep if inlist(state, 2, 6, 8)  // States with non-zero weights
-
-generate weight = .
-replace weight = 0.234 if state == 2
-replace weight = 0.421 if state == 6
-replace weight = 0.345 if state == 8
-
-collapse (mean) synth_cigsale=cigsale [pw=weight], by(year)
-```
-
-### Assessing Weight Quality
-
-```stata
-* Count states in synthetic control
-matrix W = e(W_weights)
-mata: sum(st_matrix("W") :> 0.001)
-
-* Good: 3-5 states with weights 0.1-0.4
-* Warning: one state > 0.7 (too concentrated) or many tiny weights (overfitting)
-```
-
-### Exporting for Publication
-
-```stata
-use results.dta, clear
-keep if _Co_Number != .
-keep _Co_Number _W_Weight
-rename _Co_Number state_id
-rename _W_Weight weight
-
-* Every donor must find its name; stop if one does not
-merge 1:1 state_id using statenames.dta, assert(match using) keep(match) nogenerate
-format weight %9.3f
-keep if weight > 0.001
-gsort -weight
-
-texsave state_name weight using "table_weights.tex", ///
-    replace title("Synthetic Control Weights") ///
-    marker(tab:weights) hlines(0) frag
-```
-
----
-
-## Post-Estimation and Gaps
-
-### Accessing Results
-
-```stata
-synth cigsale ..., trunit(3) trperiod(1989) ///
-    keep(synth_results.dta) replace
-
-use synth_results.dta, clear
-* Key variables: _time, _Y_treated, _Y_synthetic, _Co_Number, _W_Weight
-```
-
-### Calculating Treatment Effects
-
-```stata
-use synth_results.dta, clear
-keep _time _Y_treated _Y_synthetic
-
-generate gap = _Y_treated - _Y_synthetic
-generate post = (_time >= 1989)
-
-summarize gap if post == 0  // Pre-treatment fit (should be small)
-summarize gap if post == 1  // Post-treatment effects
-```
-
-### Pre-Treatment Fit: RMSPE
-
-```stata
-generate gap_sq = gap^2
-
-summarize gap_sq if _time < 1989
-scalar pre_RMSPE = sqrt(r(mean))
-
-summarize gap_sq if _time >= 1989
-scalar post_RMSPE = sqrt(r(mean))
-
-scalar RMSPE_ratio = post_RMSPE / pre_RMSPE
-display "RMSPE ratio: " RMSPE_ratio
-```
-
-### Visualizing the Gap
-
-```stata
-twoway (line gap _time) ///
-    (function y=0, range(_time) lcolor(black) lpattern(dash)), ///
-    xline(1989, lcolor(red) lpattern(dash)) ///
-    xlabel(1970(5)2000) ylabel(, angle(0)) ///
-    ytitle("Gap in Cigarette Sales (Packs per Capita)") ///
-    xtitle("Year") legend(off) ///
-    title("Treatment Effect: California vs Synthetic California")
-```
-
-### Assessing Match Quality
-
-```stata
-* Good fit: pre-treatment RMSPE < 10% of outcome mean
-* Check predictor balance table and visual inspection
-use synth_results.dta, clear
-keep _time _Y_treated _Y_synthetic
-generate pct_gap = 100 * abs(_Y_treated - _Y_synthetic) / _Y_treated
-summarize pct_gap if _time < 1989
-* If > 5%, try more predictors, nested optimization, or different donor pool
-```
-
----
-
-## synth_runner for Multiple Treated Units
-
-### Installation and Syntax
-
-```stata
-* Installed once, interactively, into repado (see stata-shared): synth_runner
-
-synth_runner depvar predvars(period) depvar(years), ///
-    trunit(numlist|varname) trperiod(#|varname) [options]
-```
-
-### Multiple Treatment Units
-
-```stata
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) ///
-    retprice(1980(1)1988) beer(1980(1)1988), ///
-    trunit(3 5 8) ///           // Multiple treated units
-    trperiod(1989 1991 1993) /// // Corresponding treatment years
-    gen_vars                     // Generate synthetic variables
-```
-
-### gen_vars Creates These Variables
-
-- `synth_cigsale` : Synthetic control outcome
-- `effect` : Treatment effect (gap)
-- `pre_rmspe` : Pre-treatment RMSPE
-- `post_rmspe` : Post-treatment RMSPE
-
-### Using Variable Names for Units/Periods
-
-```stata
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) retprice(1980(1)1988), ///
-    trunit(tr_unit) trperiod(tr_period) gen_vars
-```
-
-### Parallel Processing
-
-```stata
-* Installed once, interactively, into repado (see stata-shared): parallel
-parallel initialize 4  // Use 4 cores
-
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) retprice(1980(1)1988), ///
-    trunit(3 5 8 10 12 15) trperiod(1989) ///
-    gen_vars parallel
-```
-
-### Automating Placebo Tests
-
-```stata
-use smoking.dta, clear
-levelsof state, local(all_states)
-
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) retprice(1980(1)1988), ///
-    trunit(`all_states') trperiod(1989) ///
-    gen_vars keep(placebo_results.dta) replace
-```
-
----
-
-## In-Space Placebos
-
-Apply synthetic control to each untreated unit as if it were treated. If many untreated units show similar "effects," the treatment effect may not be real.
-
-### Using synth_runner
-
-```stata
-use smoking.dta, clear
-levelsof state, local(all_states)
-
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///
-    retprice(1980(1)1988) beer(1980(1)1988), ///
-    trunit(`all_states') trperiod(1989) ///
-    mspeperiod(1970(1)1988) resultsperiod(1970(1)2000) ///
-    gen_vars
-```
-
-### Manual Loop Approach
-
-```stata
-levelsof state if state != 3, local(control_states)
-
-foreach s in `control_states' {
-    * Donors: every other control state. California (3), the treated state, is not a donor.
-    * counit() lists the donors to use (at least two); it does not list states to exclude.
-    local donors : list control_states - s
-    capture noisily synth cigsale ///
-        cigsale(1988) cigsale(1980) cigsale(1975) ///
-        retprice(1980(1)1988) beer(1980(1)1988), ///
-        trunit(`s') trperiod(1989) ///
-        counit(`donors') ///
-        keep(placebo_`s'.dta) replace
-    if _rc {
-        display as error "placebo for state `s' failed with r(" _rc ")"
-    }
-}
-```
-
-### Filtering by Pre-Treatment Fit
-
-```stata
-* Keep only placebos with pre-treatment RMSPE < 2x treated unit's
-summarize pre_rmspe if state == 3
-local ca_rmspe = r(mean)
-keep if pre_rmspe < 2 * `ca_rmspe' | state == 3
-```
-
-### Visualizing Placebo Effects
-
-```stata
-keep state year effect
-reshape wide effect, i(year) j(state)
-
-twoway (line effect3 year, lwidth(thick) lcolor(red)) ///
-       (line effect* year, lcolor(gs12) lwidth(thin)), ///
-       legend(off) xline(1989, lpattern(dash)) ///
-       title("California vs Placebo Effects")
-```
-
-### Standardized Effects
-
-```stata
-* Divide by pre-treatment RMSPE to account for different fit quality
-generate std_effect = effect / pre_rmspe
-```
-
----
-
-## In-Time Placebos
-
-Assign a fake treatment date in the pre-treatment period. Should see no effect -- if one appears, suggests pre-existing differential trends.
-
-### Basic In-Time Placebo
-
-```stata
-use smoking.dta, clear
-keep if year <= 1988  // Before actual treatment
-
-synth cigsale ///
-    cigsale(1975) cigsale(1978) ///
-    retprice(1975(1)1982) beer(1975(1)1982), ///
-    trunit(3) trperiod(1983) ///  // Fake treatment in 1983
-    mspeperiod(1970(1)1982) ///
-    resultsperiod(1970(1)1988) ///
-    keep(placebo_time_1983.dta) replace
-
-use placebo_time_1983.dta, clear
-keep _time _Y_treated _Y_synthetic
-generate gap = _Y_treated - _Y_synthetic
-summarize gap if _time >= 1983  // Should be small
-```
-
-### Multiple In-Time Placebos
-
-```stata
-local fake_years 1980 1983 1986
-
-foreach fy in `fake_years' {
-    preserve
-    keep if year <= 1988
-    local pre_end = `fy' - 1
-
-    synth cigsale ///
-        cigsale(1975) cigsale(`pre_end') ///
-        retprice(1975(1)`pre_end') beer(1975(1)`pre_end'), ///
-        trunit(3) trperiod(`fy') ///
-        mspeperiod(1970(1)`pre_end') ///
-        keep(placebo_time_`fy'.dta) replace
-    restore
-}
-```
-
----
-
-## Inference using RMSPE Ratios
-
-**RMSPE Ratio** = Post-treatment RMSPE / Pre-treatment RMSPE. Large ratio suggests treatment caused divergence. Compare treated unit's ratio to placebo distribution.
-
-### Permutation-Based P-Values
-
-```stata
-use smoking.dta, clear
-levelsof state, local(all_states)
-
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///
-    retprice(1980(1)1988) beer(1980(1)1988), ///
-    trunit(`all_states') trperiod(1989) ///
-    mspeperiod(1970(1)1988) gen_vars
-
-generate rmspe_ratio = post_rmspe / pre_rmspe
-
-* Filter by pre-treatment fit
-summarize pre_rmspe if state == 3
-keep if pre_rmspe < 2 * r(mean)
-
-* Calculate p-value
-preserve
-collapse (mean) rmspe_ratio, by(state)
-gsort -rmspe_ratio
-generate rank = _n
-count
-local total = r(N)
-summarize rank if state == 3
-local ca_rank = r(mean)
-display "P-value: " `ca_rank' / `total'
-restore
-```
-
-### RMSPE Ratio Bar Chart
-
-```stata
-collapse (mean) rmspe_ratio pre_rmspe, by(state)
-summarize pre_rmspe if state == 3
-keep if pre_rmspe < 2 * r(mean)
-
-gsort -rmspe_ratio
-generate rank = _n
-generate is_ca = (state == 3)
-
-twoway (bar rmspe_ratio rank if is_ca == 0, barwidth(0.8) color(gs12)) ///
-       (bar rmspe_ratio rank if is_ca == 1, barwidth(0.8) color(red)), ///
-       yline(1, lpattern(dash)) xlabel(none) ///
-       legend(label(1 "Placebos") label(2 "California")) ///
-       ytitle("Post/Pre RMSPE Ratio") title("RMSPE Ratios")
-```
-
-### Confidence Intervals from Placebo Distribution
-
-```stata
-generate std_effect = effect / pre_rmspe
-
-* Percentiles from placebo distribution
-preserve
-keep if state != 3
-bysort year: egen ci_lower = pctile(std_effect), p(<lower_percentile>)
-by year: egen ci_upper = pctile(std_effect), p(<upper_percentile>)
-by year: keep if _n == 1
-save ci_bounds.dta, replace
-restore
-
-keep if state == 3
-merge 1:1 year using ci_bounds.dta
-
-twoway (rarea ci_lower ci_upper year, color(gs14)) ///
-       (line std_effect year, lcolor(red) lwidth(thick)) ///
-       (function y=0, range(year) lpattern(dash)), ///
-       xline(1989, lpattern(dash)) ///
-       legend(label(1 "Interval from placebo percentiles") label(2 "California")) ///
-       title("Standardized Treatment Effect with Placebo-Based CI")
-```
-
----
-
-## Visualization of Results
-
-### Basic Synth Plot
-
-```stata
-synth cigsale ..., trunit(3) trperiod(1989) fig
-```
-
-### Custom Trends Plot
-
-```stata
-use results.dta, clear
-keep _time _Y_treated _Y_synthetic
-
-twoway (line _Y_treated _time, lwidth(medthick) lcolor(black)) ///
-       (line _Y_synthetic _time, lwidth(medthick) lpattern(dash) lcolor(gs8)), ///
-       xline(1989, lpattern(shortdash) lcolor(red)) ///
-       xlabel(1970(5)2000, angle(0)) ylabel(40(20)140, angle(0)) ///
-       xtitle("Year") ytitle("Per-Capita Cigarette Sales (in packs)") ///
-       legend(label(1 "California") label(2 "Synthetic California") ///
-              ring(0) position(11))
-graph export "synth_trends.png", replace width(2000)
-```
-
-### Gap Plot
-
-```stata
-generate gap = _Y_treated - _Y_synthetic
-
-twoway (line gap _time, lwidth(medthick) lcolor(navy)) ///
-       (function y=0, range(_time) lcolor(black) lpattern(dash)), ///
-       xline(1989, lpattern(shortdash) lcolor(red)) ///
-       xlabel(1970(5)2000) ylabel(, angle(0)) ///
-       xtitle("Year") ytitle("Gap in Cigarette Sales") legend(off)
-graph export "synth_gap.png", replace width(2000)
-```
-
-### Multi-Panel Figure
-
-```stata
-* Panel A: Trends
-twoway (line _Y_treated _time) (line _Y_synthetic _time, lpattern(dash)), ///
-       xline(1989, lpattern(dash)) title("(A) Trends") name(trends, replace)
-
-* Panel B: Gap
-twoway (line gap _time) (function y=0, range(_time) lpattern(dash)), ///
-       xline(1989, lpattern(dash)) title("(B) Treatment Effect") name(gap, replace)
-
-* Panel C: Placebos
-twoway (line effect* year, lcolor(gs13 ...) lwidth(thin ...)) ///
-       (line effect3 year, lcolor(red) lwidth(thick)), ///
-       xline(1989, lpattern(dash)) title("(C) Placebo Tests") name(placebos, replace)
-
-graph combine trends gap placebos, rows(3)
-graph export "synth_combined.png", replace width(2000)
-```
-
----
-
-## Augmented Synthetic Control
-
-Combines synthetic control with regression adjustment. Allows for imperfect pre-treatment fit by using regression to adjust for remaining imbalance.
-
-### Installation
-
-`augsynth` comes from GitHub and requires Stata 16 or later. Install it once, interactively, from
-`https://raw.githubusercontent.com/ebenmichael/augsynth-stata/master/` with `net install augsynth, from("<that address>")`,
-into the project's ado folder (see `repkit.md`, `repado`); an analysis do-file does not install it.
-
-### Basic Syntax
-
-```stata
-use smoking.dta, clear
-generate treated = (state == 3 & year >= 1989)
-
-augsynth cigsale retprice beer age15to24, ///
-    unit(state) time(year) ///
-    treated(treated) ///
-    method(ridge)
-```
-
-### Augmentation Methods
-
-```stata
-method(ridge)   // Ridge regression (default)
-method(en)      // Elastic net
-method(lasso)   // LASSO
-method(ols)     // Simple regression
-```
-
-### Sensitivity Analysis
-
-```stata
-local methods "ridge en lasso ols"
-
-foreach m in `methods' {
-    augsynth cigsale retprice beer, ///
-        unit(state) time(year) treated(treated) method(`m')
-    estimates store augsynth_`m'
-}
-
-estimates table augsynth_*, stats(N) star
-```
-
-### When to Use Augsynth vs Standard Synth
-
-- **Standard synth**: good pre-treatment fit achievable, want transparent weights, small sample, non-technical audience
-- **Augsynth**: poor pre-treatment fit with standard synth, many covariates with small donor pool, staggered adoption, need standard errors
-
----
-
-## Complete Workflow Examples
-
-### Example 1: A simulated increase in output
-
-For real data, save a local copy and record its source and download date in the data register.
-Here plant 4 gains three units from month 9. The other plants serve as placebos.
+# Synthetic control with synth
+
+A synthetic control is a weighted average of untreated units chosen to
+resemble the treated unit before an intervention. Each comparison unit is
+a donor. Choose donors that are unaffected by the intervention and exposed
+to comparable shocks. Poor fit before treatment weakens the comparison.
+
+Run the blocks in order with a pinned copy of `synth` and its platform
+component. This example uses one treated plant. For several adoption dates,
+see [staggered comparisons](did.md). Check the separate `synth_runner` help
+before attempting an automated series of synthetic controls.
+
+## Build a panel with a known effect
+
+Plant 4 gains three units from month 9. No other plant gains. The plants
+have different starting values and trends. Use only pre-treatment values
+to construct the comparison.
 
 ```stata
 version 19
 clear
+which synth
 set seed 176
 set obs 128
 generate plant = ceil(_n/16)
@@ -783,78 +28,155 @@ isid plant month
 xtset plant month
 generate double output = 20 + plant + month*plant/10 + rnormal(0,0.15) + 3*(plant==4 & month>=9)
 generate double size = 10 + 2*plant + mod(plant,3)
+```
+
+## Predictors and treatment periods
+
+Use two separate output predictors so that their order in time matters.
+A single `output(2 8)` would use their average. The size predictor uses
+the mean from months 1 through 8. Evaluate fit over those eight months
+and save the paths for all sixteen.
+
+```stata
 local predictors output(2) output(8) size(1(1)8)
-synth output `predictors', trunit(4) trperiod(9) nested ///
-    mspeperiod(1(1)8) resultsperiod(1(1)16) keep(fit.dta) replace
-matrix list e(W_weights)
+tempfile fit
+synth output `predictors', trunit(4) trperiod(9) ///
+    mspeperiod(1(1)8) resultsperiod(1(1)16) keep(`fit') replace
+matrix W = e(W_weights)
+matrix list W
 matrix list e(V_matrix)
+matrix list e(X_balance)
+```
 
+## Obtain and check donor weights
+
+The first column of `W` holds plant identifiers. Only the second column
+holds weights. The predictor weights in `e(V_matrix)` serve a different
+purpose. They determine how much each predictor matters when fitting
+the comparison.
+
+```stata
+mata: sum(st_matrix("W")[.,2] :> 0.001)
 preserve
-use fit.dta, clear
-generate gap = _Y_treated - _Y_synthetic
-generate square = gap^2
-summarize square if _time < 9, meanonly
-display "Pre-treatment RMSPE: " sqrt(r(mean))
-summarize gap if _time >= 9, meanonly
-display "Average effect: " r(mean)
+clear
+svmat double W, names(w)
+rename (w1 w2) (plant weight)
+isid plant
+assert plant != 4 & !missing(weight)
+count if weight > .001
+tempfile weights
+save `weights'
 restore
+```
 
-* Use the same non-nested fit for all eight placebo ranks.
-* Compare each plant's post/pre RMSPE ratio, including ties
+## Reconstruct the comparison
+
+Multiply each donor's output by its weight and add within month. Use
+the saved path to check the calculation. Keep the time series separate
+from the donor columns in the results file. Their rows have different meanings.
+
+```stata
+preserve
+keep if plant != 4
+merge m:1 plant using `weights', assert(match) nogenerate
+assert !missing(output,weight)
+generate double contribution = weight*output
+collapse (sum) rebuilt=contribution, by(month)
+rename month _time
+tempfile path
+save `path'
+use `fit', clear
+keep if !missing(_time)
+isid _time
+merge 1:1 _time using `path', assert(match) nogenerate
+assert abs(rebuilt-_Y_synthetic) < 1e-5
+generate double gap = _Y_treated - _Y_synthetic
+generate double square = gap^2
+assert !missing(gap)
+quietly summarize square if _time < 9, meanonly
+display "Pre-treatment root mean squared error " sqrt(r(mean))
+quietly summarize gap if _time >= 9, meanonly
+display "Average post-treatment gap " r(mean)
+twoway (line _Y_treated _time, sort) (line _Y_synthetic _time, sort), ///
+    xline(8.5) legend(order(1 "Plant 4" 2 "Comparison"))
+twoway line gap _time, sort xline(8.5) yline(0)
+restore
+```
+
+## In-space placebos
+
+Repeat the fit as if each plant had been treated. For a placebo, exclude
+both that plant and the actual recipient from its donor pool. `counit()`
+lists the donors to include. Use the same predictors and fitting method
+for the actual and placebo gaps. A failed fit should stop the comparison.
+
+Compare the root mean squared prediction error (RMSPE) after treatment
+with its value before treatment. A near-zero denominator can give a large
+ratio even for a small change. Inspect the gaps as well.
+
+```stata
 levelsof plant if plant != 4, local(controls)
 matrix ratios = J(8,1,.)
+tempfile placebo
 forvalues j = 1/8 {
     local donors : list controls - j
     quietly synth output `predictors', trunit(`j') trperiod(9) counit(`donors') ///
-        keep(placebo.dta) replace
+        keep(`placebo') replace
     preserve
-    use placebo.dta, clear
-    generate square = (_Y_treated - _Y_synthetic)^2
+    use `placebo', clear
+    keep if !missing(_time)
+    generate double square = (_Y_treated - _Y_synthetic)^2
+    assert !missing(square)
     quietly summarize square if _time < 9, meanonly
     local pre = r(mean)
-    quietly summarize square if _time >= 9, meanonly
     assert `pre' > 0 & !missing(`pre')
+    quietly summarize square if _time >= 9, meanonly
     matrix ratios[`j',1] = sqrt(r(mean)/`pre')
     restore
 }
 preserve
 clear
-svmat ratios
+svmat double ratios
 assert !missing(ratios1)
 count if ratios1 >= ratios1[4]
-display "Placebo p-value: " r(N)/_N
+display "Share at least as large as plant 4 " r(N)/_N
 restore
-
-* Check different predictors, then leave plant 8 out
-synth output output(5) size(8), trunit(4) trperiod(9)
-synth output `predictors', trunit(4) trperiod(9) counit(1/3 5/7)
 ```
 
-### Example 2: Staggered Adoption
+This rank includes ties and the treated plant itself. With eight plants the
+smallest possible share is one eighth. Interpret it as a descriptive comparison.
+A formal randomization test would need a justified assignment mechanism and
+a fitting rule appropriate to every reassignment.
+
+## In-time placebo
+
+Move the start back to month 6. Restrict the exercise to months before
+the real start. Rebuild predictors using months before the fictitious date.
 
 ```stata
-use staggered_minwage.dta, clear
+preserve
+keep if month < 9
+tempfile early
+synth output output(2) output(5) size(1(1)5), trunit(4) trperiod(6) ///
+    mspeperiod(1(1)5) resultsperiod(1(1)8) keep(`early') replace
+use `early', clear
+generate double gap = _Y_treated - _Y_synthetic
+summarize gap if inrange(_time,6,8)
+restore
+```
 
-generate treated = !missing(treatment_year)
-levelsof state if treated, local(treated_units)
+## Sensitivity to donors and predictor weights
 
-foreach s in `treated_units' {
-    summarize treatment_year if state == `s'
-    local tr_year = r(mean)
-    local pre_end = `tr_year' - 1
+Leave plant 8 out, then return to the full pool with explicit predictor
+weights. `customV()` takes one number per predictor. Finally try a nested
+search over predictor weights. With `nested`, `allopt` tries additional
+starting values and can take longer. Report how the fit changes.
 
-    synth employment ///
-        employment(`pre_end') employment(`=`pre_end'-5') ///
-        gdp(1990(1)`pre_end') minwage(1990(1)`pre_end'), ///
-        trunit(`s') trperiod(`tr_year') ///
-        mspeperiod(1990(1)`pre_end') ///
-        keep(results_state`s'.dta) replace
-}
-
-* Combine and aggregate
-clear
-foreach s in `treated_units' {
-    append using results_state`s'.dta
-}
-collapse (mean) avg_effect=gap, by(year_relative_to_treatment)
+```stata
+synth output `predictors', trunit(4) trperiod(9) counit(1/3 5/7)
+matrix list e(RMSPE)
+synth output `predictors', trunit(4) trperiod(9) customV(1 2 1)
+matrix list e(RMSPE)
+synth output `predictors', trunit(4) trperiod(9) nested allopt
+matrix list e(RMSPE)
 ```
