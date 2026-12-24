@@ -2929,20 +2929,20 @@ DATA_SUFFIXES = (".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather",
 MADE_UP_BYTES = 10_000  # a made-up file with a data suffix of this size or more is named as data (#276, D160)
 LFS_POINTER = ("version https://git-lfs.github.com/spec/v1", "version https://hawser.github.com/spec/v1",
                "version http://git-media.io/v/2")  # the first lines git-lfs reads: no made-up file (#278, D182)
-GLUED = (r"gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|AIza[\w-]{35}|"
+GLUED = (r"gh[pousr]_(?:[0-9]+_)?[A-Za-z0-9]{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|AIza[\w-]{35}|"
          r"pk_\d+_[A-Z0-9]{20,}")  # after a digit or an underscore, the same forms as after a space (#281)
 # After a letter, use the fixed lengths or the digit groups of the token forms, so ordinary words do not match.
 STRICT_GLUED = (r"gh[pousr]_(?=[A-Za-z0-9]{0,35}[0-9])[A-Za-z0-9]{36}(?![A-Za-z0-9])|"
                 r"github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}(?![A-Za-z0-9_])|AKIA[0-9A-Z]{16}(?![A-Za-z0-9])|"
-                r"xox[abprs]-(?:[0-9]{10,13}-){2,3}[A-Za-z0-9]{24}(?![A-Za-z0-9-])|"
+                r"xox[abprs]-(?:[0-9]{4,14}-){1,3}[A-Za-z0-9]{6,34}(?![A-Za-z0-9-])|"
                 r"AIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])|pk_[0-9]+_[A-Z0-9]{32}(?![A-Za-z0-9_])")
 # A source escape alone before @ is no local part. Image sizes and numbered versions are no domains (#282).
 PUSHED_LINES = {
-    "email address": (r"(?<![\w.+-])(?!(?<=\\)(?:[abfnrtv]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})@)"
-                      r"[\w.+-]+@(?![0-9]+x\.(?i:avif|bmp|gif|heic|heif|ico|jpe?g|png|svg|tiff?|webp)(?![\w-]|\.[\w-]))"
-                      r"(?![0-9]+(?:\.[0-9]+){2,}(?![\w-]))[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
-    "token": (rf"(?<![^\W\d_])(?:{GLUED})|(?<=[^\W\d_])(?:{STRICT_GLUED})|"
-              r"\bsk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    "email address": (r"(?<![\w.+-])(?!(?<=\\)(?<![\w.+-]\\)(?:[abfnrtv]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})@)"
+                      r"[\w.+-]+@(?![0-9]+(?:\.[0-9]+)?x\.(?i:avif|bmp|gif|heic|heif|ico|jpe?g|png|svg|tiff?|webp)(?![\w-]|\.[\w-]))"
+                      r"(?![0-9]+(?:\.[0-9]+){2,}(?![\w-]|\.[\w-]+\.[\w-]))[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
+    "token": (rf"(?:(?<![^\W\d_])|(?<=\\[nrt]))(?:{GLUED})|(?<=[^\W\d_])(?:{STRICT_GLUED})|"
+              r"(?:\b|(?<=\\[nrt]))sk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 }
 
 
@@ -2956,16 +2956,14 @@ def masked(text: str) -> str:
     return text
 
 
-def pushed_message(project: Path, commit: str):
+def pushed_message(commit: str, message: str, trailers: str):
     """What a commit message holds. Git finds its trailers, the block of fields it reads at the end.
     A trailer like Signed-off-by holds an address by design. A token is named wherever it is."""
-    message, _, trailers = (git(project, "show", "-s", "--no-notes", "--encoding=UTF-8",
-                                "--format=%B%x00%(trailers)", commit, encoding="utf-8") or "").partition("\0")
     addresses = message
     if trailers := trailers.rstrip("\n"):
         before, block, after = message.rpartition(trailers)
         if block:
-            body_trailers = re.sub(r"^[\w-]+-by[ \t]*:[^\n]*(?:\n[ \t]+[^\n]*)*", "", block, flags=re.I | re.M)
+            body_trailers = re.sub(r"^(?:[\w-]+-by|Cc|On-behalf-of)[ \t]*:[^\n]*(?:\n[ \t]+[^\n]*)*", "", block, flags=re.I | re.M)
             addresses = before + body_trailers + after
     return [f"commit {commit[:7]}: {kind} in the message" for kind, rx in PUSHED_LINES.items()
             if re.search(rx, addresses if kind == "email address" else message)]
@@ -3076,11 +3074,13 @@ def cmd_check_push(args) -> int:
     # so a merge names only what it adds itself, and one of a commit before HEAD names that commit (D184). Commits go
     # to git by their full hash, which no tag can hide (review finding 7).
     files, head = set(), git(project, "rev-parse", "HEAD")
-    commits = (git(project, "rev-list", "--parents", f"{against}..HEAD") or "").splitlines()
-    for commit, *parents in (line.split() for line in commits):
-        found += pushed_message(project, commit)
+    fields = (git(project, "log", "--no-show-signature", "--no-notes", "--encoding=UTF-8", "-z",
+                  "--format=%H%x00%P%x00%B%x00%(trailers)", f"{against}..HEAD", "--", encoding="utf-8") or "").split("\0")
+    for i in range(0, len(fields) - 1, 4):
+        commit, parents, message, trailers = fields[i:i + 4]
+        found += pushed_message(commit, message, trailers)
         reads = [pushed_by(project, parent, commit, rules, places, prefix)
-                 for parent in parents or [git(project, "hash-object", "-t", "tree", "/dev/null")]]
+                 for parent in parents.split() or [git(project, "hash-object", "-t", "tree", "/dev/null")]]
         files |= set.intersection(*(set(names) for names, _ in reads))
         found += [f + f" (commit {commit[:7]})" * (commit != head) for f in reads[0][1] if all(
             f in other for _, other in reads[1:])]

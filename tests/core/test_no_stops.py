@@ -9,6 +9,7 @@ import inspect
 import json
 import os
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -108,6 +109,76 @@ def test_check_push_finds_and_masks_a_token_joined_to_a_word(env, lead, value):
     code, out = pushed(env, name, lead + value)
     assert code == 1 and value not in out
     assert out.splitlines() == ["notes/<token>.md: token in the name", "notes/<token>.md:1: token"]
+
+
+@pytest.mark.parametrize("escape", [r"\n", r"\r", r"\t"])
+def test_check_push_finds_tokens_after_a_source_line_escape(env, escape):
+    key = "sk-" + "ant-api03-" + "a1" * 45
+    slack = "xoxp-" + "12345678901-" * 3 + "a1" * 16
+    name = "analysis.ipynb"
+    line = escape + key + "\n" + escape + slack
+    code, out = pushed(env, name, line + "\n" + r"\task-" + "a" * 30 + "\ntask-" + "a" * 30)
+    assert (code, out) == (1, f"{name}:1: token\n{name}:2: token\n")
+
+
+@pytest.mark.parametrize("value", [
+    "xoxp-" + "12345678901-" * 3 + "a1" * 16,
+    "xoxb-" + "1234-" + "a1" * 10,
+    "xoxp-" + "12345-" * 3 + "a1" * 3,
+], ids=["user", "old bot", "short user"])
+def test_check_push_finds_older_and_newer_slack_tokens_after_a_letter(env, value):
+    code, out = pushed(env, "key" + value + ".md", "key" + value)
+    assert (code, out) == (1, "<token>.md: token in the name\n<token>.md:1: token\n")
+
+
+def test_check_push_leaves_survey_names_with_underscored_words_alone(env):
+    name = "raw_ghs_" + "pop_e2020_globe_r2023a_54009_100_v1_0.tif"
+    text = "income_ghs_" + "per_month_adult_equivalent_2017ppp"
+    code, out = pushed(env, name, text)
+    assert code == 0 and out.startswith("ok:")
+    key = "prefix_ghs_" + "123_" + "a1" * 18
+    (env["project"] / name).write_text(key, encoding="utf-8")
+    git(env["project"], "commit", "-qam", "update survey notes")
+    assert env["cg"]("check-push", "--against", "base") == (1, f"{name}:1: token\n")
+
+
+@pytest.mark.parametrize("local, domain", [(r"jos\u00e9", "example.org"), ("some", "1.2.3.example.org")],
+                         ids=["escaped letter", "domain after numbers"])
+def test_check_push_finds_addresses_with_escaped_letters_or_version_like_domains(env, local, domain):
+    assert pushed(env, "notes.py", local + "@" + domain) == (1, "notes.py:1: email address\n")
+
+
+def test_check_push_leaves_decimal_image_sizes_alone(env):
+    name = "logo" + "@1.5x.png"
+    code, out = pushed(env, name, name)
+    assert code == 0 and out.startswith("ok:")
+
+
+@pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="this Git signature test needs ssh-keygen")
+def test_check_push_scans_the_message_without_the_signature(env):
+    assert pushed(env, None, None)[0] == 0
+    project = env["project"]
+    key = project.parent / "test-signing-key"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True, capture_output=True)
+    allowed = project.parent / "allowed-signers"
+    allowed.write_text(f"{EMAIL} {key.with_suffix('.pub').read_text(encoding='utf-8')}", encoding="utf-8")
+    git(project, "config", "gpg.format", "ssh")
+    git(project, "config", "user.signingkey", str(key))
+    git(project, "config", "gpg.ssh.allowedSignersFile", str(allowed))
+    git(project, "commit", "-q", "-S", "--allow-empty", "-m", "clean message")
+    git(project, "config", "log.showSignature", "true")
+    assert EMAIL in load_cg().git(project, "show", "-s", "HEAD")
+    code, out = env["cg"]("check-push", "--against", "base")
+    assert code == 0 and out.startswith("ok:")
+
+
+@pytest.mark.parametrize("trailer", ["cC", "On-behalf-of"])
+def test_check_push_leaves_addresses_in_cc_and_on_behalf_of_trailers_alone(env, trailer):
+    assert pushed(env, None, None)[0] == 0
+    project = env["project"]
+    git(project, "commit", "-q", "--allow-empty", "-m", f"Change\n\n{trailer}: Test Person <{EMAIL}> {TOKEN}")
+    commit = load_cg().git(project, "rev-parse", "HEAD")[:7]
+    assert env["cg"]("check-push", "--against", "base") == (1, f"commit {commit}: token in the message\n")
 
 
 def test_check_push_leaves_non_addresses_and_survey_names_alone(env):
