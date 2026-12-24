@@ -2,13 +2,9 @@
 
 ## summarize
 
-```stata
-summarize [varlist] [if] [in] [weight] [, options]
-```
-
 - Default output: N, mean, SD, min, max
-- `detail`: Adds percentiles (1-99), skewness, kurtosis, smallest/largest values
-- `meanonly`: Suppress display; only store r(mean)
+- `detail`: Adds selected percentiles, skewness, kurtosis, smallest/largest values
+- `meanonly`: Suppress display; keep the count, sum, mean and limits but skip the variance
 - `format`: Use variable's display format
 
 ```stata
@@ -18,28 +14,21 @@ summarize price if foreign == 1
 summarize price [aweight=weight]
 ```
 
-### Stored Results
-```stata
-r(N)  r(mean)  r(Var)  r(sd)  r(min)  r(max)  r(sum)  r(sum_w)
-// With detail:
-r(p1)-r(p99)  r(skewness)  r(kurtosis)
-```
+### Stored results
 
----
+Save results before the next summary replaces them. With several variables the stored numbers describe only the last one.
+
+```stata
+summarize price, detail
+local median = r(p50)
+summarize mpg, meanonly
+return list
+display "Median price = " `median'
+```
 
 ## tabstat
 
 Flexible tables of summary statistics.
-
-```stata
-tabstat varlist [if] [in] [weight] [, statistics(...) by(varname) columns(...) format(...)]
-```
-
-### Available Statistics
-```
-mean  count/n  sum  max  min  range  sd  variance  cv  semean
-skewness  kurtosis  p1 p5 p10 p25 p50 p75 p90 p95 p99  iqr  q
-```
 
 ### Examples
 ```stata
@@ -62,22 +51,14 @@ matrix list r(Stat1)
 ## tabulate
 
 ### One-Way Tables
-```stata
-tabulate varname [, options]
-```
-Options: `missing`, `nolabel`, `sort`, `generate(newvar)`, `matcell(matname)`
 
 ```stata
 tabulate foreign              // Frequency, percent, cumulative
 tabulate occupation, sort     // Sorted by frequency
-tabulate region, generate(reg)  // Creates dummy variables reg1, reg2, ...
+tabulate region, generate(reg)  // Creates dummy variables one per region in sorted order
 ```
 
 ### Two-Way Tables (Cross-tabulation)
-```stata
-tabulate rowvar colvar [, options]
-```
-Options: `chi2`, `exact`, `V`, `gamma`, `lrchi2`, `row`, `col`, `cell`, `nofreq`, `expected`, `all`
 
 ```stata
 tabulate foreign rep78, row col          // Row and column percentages
@@ -93,22 +74,12 @@ tabulate foreign rep78, expected         // Expected frequencies
 More flexible multi-dimensional tables. This is the syntax of Stata 17 and later; the old `contents()` option stops with an error since Stata 17. See [tables-reporting.md](tables-reporting.md) for `collect`.
 
 ```stata
-table (rowvars) (colvars) [, statistic(stat varlist) nformat(%fmt)]
-```
-
-### Statistics
-```
-frequency  mean  sd  sum  count  min  max
-median  p25  p50  p75  iqr
-```
-
-```stata
 table foreign rep78, statistic(mean price)
 table foreign, statistic(frequency) statistic(mean price) statistic(sd price)
 table region, statistic(count income) statistic(mean income) statistic(sd income) ///
     statistic(median income) nformat(%9.2f)
 table foreign, statistic(p25 price) statistic(p50 price) statistic(p75 price)
-table education income, statistic(frequency)       // totals are shown by default
+table education region, statistic(frequency)
 ```
 
 ---
@@ -127,7 +98,7 @@ correlate price mpg weight, means         // Include means and SDs
 pwcorr price mpg weight length, sig             // With p-values
 pwcorr price mpg weight length, star(<significance_level>)      // Star significant
 pwcorr price mpg weight length, obs             // Show N per pair
-pwcorr price mpg weight length, print(0.5)      // Only |r| > 0.5
+pwcorr price mpg weight length, print(0.5)      // Show pairs with p <= 0.5
 pwcorr price mpg weight, sig star(<significance_level>) bonferroni  // Multiple testing adjustment
 ```
 
@@ -138,14 +109,8 @@ Key difference: `correlate` uses casewise deletion; `pwcorr` uses pairwise delet
 ## codebook
 
 ```stata
-codebook [varlist] [, options]
-```
-
-Options: `compact`, `problems`, `mv`, `tabulate(#)`
-
-```stata
-codebook, compact      // Quick overview: type, unique values, missing count
-codebook, problems     // Flag constants, all-missing vars, duplicates
+codebook, compact      // Quick overview: type, nonmissing count, unique values
+codebook, problems     // Look for data and label problems
 codebook income, mv    // Missing value codes
 ```
 
@@ -171,9 +136,9 @@ count if missing(price)
 count if !missing(price)
 
 // Use stored result
-count if mpg > 30
+count if mpg > 30 & mpg < .
 if r(N) > 0 {
-    summarize price if mpg > 30
+    summarize price if mpg > 30 & mpg < .
 }
 ```
 
@@ -249,12 +214,7 @@ matrix list summary
 
 ## Weight Types
 
-```stata
-[fweight=var]   // Frequency weights (integers, duplicated observations)
-[aweight=var]   // Analytic weights (inverse of the variance, e.g. group means)
-[pweight=var]   // Probability (sampling) weights: survey data, robust SEs
-[iweight=var]   // Importance weights (programming use)
-```
+Frequency weights count copies of each observation. Analytic weights can reflect the precision of group means.
 
 Survey data need sampling weights. Use `svy: mean income` after `svyset`, or `mean income [pw=weight]`; `summarize` does not take `pweight`, and an `aweight` gives no standard error that reflects how the sample was drawn.
 
