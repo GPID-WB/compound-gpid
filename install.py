@@ -350,15 +350,15 @@ def v1_clones():
 
 
 def inside_any(path: Path, folders) -> bool:
-    try:
-        real = path.resolve()
-    except OSError:
-        return False
+    real = leads_to(path)
     return any(real == f or f in real.parents for f in folders)
 
 
 def v1_marked(folder: Path) -> bool:
-    return (folder / V1_MARKER).is_symlink() or (folder / V1_MARKER).is_file()
+    try:
+        return (folder / V1_MARKER).is_symlink() or (folder / V1_MARKER).is_file()
+    except OSError:  # a folder this person may not open
+        return False
 
 
 def leads_to(link: Path) -> Path:
@@ -368,27 +368,34 @@ def leads_to(link: Path) -> Path:
         return link
 
 
-def yours_in_v1(project, clones):
-    """Files the user keeps inside version 1's own folders, where a linked tool folder stored them (#252, M1, M2)."""
+def yours_in_v1(project, clones, copies):
+    """Files the user keeps inside version 1's own folders, where a linked tool folder stored them (#252, M1, M2). It
+    helps to find them. It proves no folder empty of them, so nothing advises to delete one (N1)."""
     found, store = [], project / ".compound-gpid" if project else None
-    for base, folders, files in os.walk(store) if store and not is_link(store) else ():
+    if store and is_link(store):
+        found.append(f"{show(store)}, a link that was not looked into")
+        store = None
+    for base, folders, files in os.walk(store, onerror=lambda error: found.append(
+            f"{show(Path(error.filename))}, which could not be opened")) if store and store.is_dir() else ():
         if Path(base) == store:
             folders[:] = [name for name in folders if name not in V1_RECORDS]
             files = [name for name in files if name not in V1_RECORDS]
-        folders[:] = [name for name in folders if not v1_marked(Path(base, name))]
+        folders[:] = [name for name in folders if Path(base, name) not in copies]
         found += [show(Path(base, name)) for name in files + [f for f in folders if is_link(Path(base, f))]]
+    clean = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
     for clone in clones:
         try:
             if not (clone / ".git").exists():  # git would answer for a repository further up
                 raise OSError("not a git clone")
-            done = subprocess.run(["git", "--no-optional-locks", "-C", str(clone), "status", "--porcelain", "-z", "-uall",
-                                   "--ignored", "--no-renames"], capture_output=True, check=True)
+            done = subprocess.run(["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(clone), "status",
+                                   "--porcelain", "-z", "-uall", "--ignored", "--no-renames"],
+                                  capture_output=True, check=True, env=clean)
         except (OSError, subprocess.CalledProcessError):
             found.append(f"{show(clone)}, which git could not check for files of yours")
             continue
         names = [line[3:] for line in done.stdout.decode("utf-8", "replace").split("\0") if line and "D" not in line[:2]]
         found += [show(clone / name) for name in names
-                  if "__pycache__" not in name and Path(name).name not in (".cg-version", ".DS_Store")]
+                  if "__pycache__" not in Path(name).parts and Path(name).name not in (".cg-version", ".DS_Store")]
     return sorted(found)
 
 
@@ -410,13 +417,21 @@ def find_v1(project):
         in_project = folder not in places[:4]
         if in_project and is_link(folder.parent) or any(p in removable for p in (folder, *folder.parents)):
             continue
-        whole = is_link(folder) or v1_marked(folder)
-        for entry in [folder] if whole else sorted(folder.iterdir()) if folder.is_dir() else []:
+        try:
+            entries = [folder] if is_link(folder) or v1_marked(folder) else sorted(folder.iterdir()) if folder.is_dir() else []
+        except OSError as error:
+            notes.append(f"{show(folder)} could not be opened: {error.strerror}")
+            continue
+        for entry in entries:
             if is_link(entry):
                 real = leads_to(entry)
                 # In a copied project this link still leads into the original; to remove it touches no file (#252, M4).
-                if inside_any(entry, clones) or (entry in mirrors and real.parts[-3:] == mirrors[entry]):
+                # Version 1 gives a link the name of what it leads to; a link with another name is the user's (N3).
+                if (inside_any(entry, clones) and real.name == entry.name) or \
+                        (entry in mirrors and real.parts[-3:] == mirrors[entry]):
                     removable.append(entry)
+                elif inside_any(entry, clones):
+                    notes.append(f"{show(entry)} is a link into version 1 with a name of its own; left in place")
                 elif ".compound-gpid" in real.parts and not real.exists():
                     notes.append(f"{show(entry)} is a link into a version 1 folder that is gone; remove the link yourself")
                 elif in_project and entry == folder:
@@ -426,18 +441,20 @@ def find_v1(project):
             elif not in_project and entry.name.startswith(("cg-", "cr-")) and entry not in own:
                 notes.append(f"{show(entry)}: named like a version 1 skill but not provably "
                              f"version 1's; left in place, remove it yourself if it is")
-    notes += [f"look at this before you delete the version 1 folder that holds it, it may be yours: {name}"
-              for name in yours_in_v1(project, clones)]
+    notes += [f"in a version 1 folder and perhaps yours; copy it out if you want to use it: {name}"
+              for name in yours_in_v1(project, clones, removable)]
     for clone in clones:
         uninstall = (f'& "{clone / "install.ps1"}" -Uninstall' if os.name == "nt"
                      else f"bash {show(clone / 'scripts' / 'install.sh')} --uninstall")
         notes.append(f"version 1 is installed at {show(clone)}. To take its commands off PATH, run: "
-                     f"{uninstall}. Then delete {show(clone)} when you no longer need version 1 and no note "
-                     f"here names a file of yours in it.")
+                     f"{uninstall}. Then keep the folder: 2.0 does not read it, and files you added "
+                     f"through a linked folder are stored in it.")
     for name in (".zshrc", ".bashrc", ".zprofile", ".bash_profile"):
         rc = home() / name
         if rc.is_file() and V1_PROFILE_START in rc.read_text(encoding="utf-8", errors="replace"):
-            notes.append(f"{show(rc)} holds the version 1 PATH block; the uninstall command above removes it")
+            how = "delete the lines between its two Compound GPID marks yourself" if is_link(rc) or "profile" in name \
+                else "the uninstall command above removes it"  # it edits only these two, and turns a link into a file (N9)
+            notes.append(f"{show(rc)} holds the version 1 PATH block; {how}")
     kilo = home() / ".config" / "kilo" / "kilo.jsonc"
     if kilo.is_file() and ".compound-gpid" in kilo.read_text(encoding="utf-8", errors="replace"):
         notes.append(f"{show(kilo)} names the version 1 folder in a permission entry; remove that entry")
@@ -451,8 +468,9 @@ def find_v1(project):
         except (OSError, ValueError, KeyError, TypeError):
             continue
         if left:
-            notes.append(f"{len(left)} files that version 1 recorded in .compound-gpid/{name} are still here, such as "
-                         f"{left[0]}; version 1's own cg-unlink removes those you did not edit")
+            notes.append(f"{len(left)} files that version 1 recorded in .compound-gpid/{name} are still here. Version 1's own "
+                         f"cg-unlink removes those you did not edit: {', '.join(left[:20])}"
+                         + (f" and {len(left) - 20} more" if len(left) > 20 else ""))
     unique = sorted(set(removable), key=str)
     return unique, list(dict.fromkeys(notes))
 
@@ -464,7 +482,11 @@ def remove_v1_copy(folder, dry):
     try:
         data = {} if is_link(marker) else json.loads(marker.read_text(encoding="utf-8-sig"))
         files = data.get("files") if isinstance(data, dict) else None
-    except (OSError, ValueError):
+        files = files if data.get("schemaVersion") == 1 else None
+    except OSError as error:
+        print(f"keep {show(folder)}: {error.strerror}")
+        return 1
+    except (ValueError, AttributeError):
         files = None
     files = {name: value.lower() for name, value in files.items()
              if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{64}", value)
@@ -511,8 +533,12 @@ def remove_v1_copy(folder, dry):
     visit(folder)
     if not failed:
         remove(marker)
-        if not dry and not any(folder.iterdir()):
-            folder.rmdir()
+        try:
+            if not dry and not any(folder.iterdir()):
+                folder.rmdir()
+        except OSError as error:
+            failed.append(folder)
+            print(f"keep {show(folder)}, which is empty: {error.strerror}")
     return len(failed)
 
 

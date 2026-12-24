@@ -42,7 +42,7 @@ def env(tmp_path):
                               capture_output=True, text=True, env=environ)
         return done.returncode, done.stdout + done.stderr
 
-    return {"hub": hub, "home": home, "root": root, "install": install}
+    return {"hub": hub, "home": home, "root": root, "install": install, "environ": environ}
 
 
 def add_pack(hub: Path, name="lang-x", skills=("x-one",)):
@@ -320,7 +320,8 @@ def test_v1_keeps_edits_additions_and_links(env):
     assert (outside / "mine").read_bytes() == b"old"
 
 
-@pytest.mark.parametrize("bad", ["{}", "broken", '{"files":{}}', '{"files":{"original":"bad"}}'])
+@pytest.mark.parametrize("bad", ["{}", "broken", "[]", '{"schemaVersion":2,"files":{"original":"%s"}}' % ("0" * 64),
+                                 '{"files":{}}', '{"files":{"original":"bad"}}'])
 def test_v1_missing_proof(env, bad):
     _, project = make_v1(env)
     folder = project / ".kilo/skills"
@@ -400,12 +401,15 @@ def test_remove_v1_names_the_files_only_version_1_can_take_out(env):
     kept = project / ".kilo" / "agents" / "cg-x.md"
     for path in (kept, project / ".compound-gpid" / "projection-ownership.json"):
         path.parent.mkdir(parents=True)
-    path.write_text('{"entries": {".kilo/agents/cg-x.md": {}, ".kilo/agents/gone.md": {}}}')
+    path.write_text('{"entries": {".kilo/agents/cg-x.md": {}, ".kilo/agents/cg-y.md": {}, ".kilo/agents/gone.md": {}}}')
     kept.write_text("x")
+    kept.with_name("cg-y.md").write_text("y")
     (path.parent / "managed-files.json").write_text("not json")
     code, out = env["install"]("--remove-v1", "--project", project)
-    assert code == 0 and "1 files that version 1 recorded" in out and kept.is_file() and path.is_file(), out
+    assert code == 0 and "2 files that version 1 recorded" in out and kept.is_file() and path.is_file(), out
+    assert ".kilo/agents/cg-x.md, .kilo/agents/cg-y.md" in out  # N12: each one is named
     kept.unlink()
+    kept.with_name("cg-y.md").unlink()
     assert "cg-unlink" not in env["install"]("--remove-v1", "--project", project)[1]
 
 
@@ -427,10 +431,38 @@ def test_remove_v1_names_the_files_you_keep_inside_version_1s_folders(env):
         subprocess.run([*git, *command], check=True)
     mine[2].write_text("mine")
     mine[3].write_text("edited")
-    named = [line for line in env["install"](*args)[1].splitlines() if "it may be yours" in line]
+    named = [line for line in env["install"](*args)[1].splitlines() if "perhaps yours" in line]
     assert len(named) == len(mine), named
     for path in mine:
         assert any(line.endswith(path.name) and path.parent.name in line for line in named), path
+    other = env["root"] / "other"
+    subprocess.run(["git", "init", "-q", str(other)], check=True)
+    env["environ"].update(GIT_DIR=str(other / ".git"), GIT_WORK_TREE=str(other))
+    assert [line for line in env["install"](*args)[1].splitlines() if "perhaps yours" in line] == named
+    out = env["install"](*args)[1]
+    assert "Then keep the folder" in out and "elete ~/.compound-gpid" not in out, out  # no list proves it empty (N1)
+    shutil.move(store, env["root"] / "store")
+    store.symlink_to(env["root"] / "store", target_is_directory=True)
+    assert f"{store}, a link that was not looked into" in env["install"](*args)[1]
+
+
+def test_remove_v1_leaves_a_link_with_a_name_of_its_own(env):
+    """#252, N3: version 1 names each link after what it leads to."""
+    clone, project = make_v1(env)
+    mine = project / ".github" / "draft"
+    mine.parent.mkdir()
+    mine.symlink_to(clone / ".github" / "skills" / "cg-plan", target_is_directory=True)
+    code, out = env["install"]("--remove-v1", "--project", project)
+    assert code == 0 and mine.is_symlink() and f"{mine} is a link into version 1 with a name of its own" in out
+
+
+def test_remove_v1_survives_a_link_to_itself(env):
+    """#252, N6: Python 3.9 raises RuntimeError there, not OSError."""
+    _, project = make_v1(env)
+    (project / ".claude").mkdir()
+    (project / ".claude" / "skills").symlink_to("skills")
+    code, out = env["install"]("--remove-v1", "--project", project)
+    assert code == 0 and (project / ".claude" / "skills").is_symlink() and "Traceback" not in out, out
 
 
 def test_remove_v1_goes_on_after_a_file_it_cannot_remove(env, monkeypatch, capsys):
@@ -457,6 +489,19 @@ def test_remove_v1_goes_on_after_a_file_it_cannot_remove(env, monkeypatch, capsy
     assert "b.md: Permission denied" in capsys.readouterr().out
     assert sorted(p.name for p in folder.iterdir()) == [MARKER, "b.md"]
     assert module.remove_v1_copy(folder, False) == 0 and not folder.exists()
+    folder.mkdir()
+    (folder / "a.md").write_bytes(b"old")
+    mark_copy(folder, **{"a.md": hashlib.sha256(b"old").hexdigest()})
+    (folder / "original").unlink()
+
+    def refuse(path, *args, **kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    for name, left in (("read_text", 2), ("rmdir", 0)):  # N5: the list cannot be read; the empty folder stays
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, name, refuse)
+            assert module.remove_v1_copy(folder, False) == 1
+        assert len(list(folder.iterdir())) == left and "Permission denied" in capsys.readouterr().out
     monkeypatch.setattr(module, "find_v1", lambda project: ([folder], []))
     monkeypatch.setattr(module, "remove_v1_copy", lambda path, dry: 1)
     assert module.main(["--remove-v1"]) == 1
