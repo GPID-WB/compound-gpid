@@ -2952,9 +2952,9 @@ STRICT_GLUED = (r"gh[pousr]_(?=[A-Za-z0-9]{0,35}[0-9])[A-Za-z0-9]{36}(?![A-Za-z0
                 r"AIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])|pk_[0-9]+_[A-Z0-9]{32}(?![A-Za-z0-9_])")
 # A source escape alone before @ is no local part. Image sizes and numbered versions are no domains (#282).
 PUSHED_LINES = {
-    "email address": (r"(?<![\w.+-])(?!(?<=\\)(?<![\w.+-]\\)(?:[abfnrtv]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})@)"
+    "email address": (r"(?<![\w.+-])(?!(?<=\\)(?:[abfnrtv]|(?<![\w.+-]\\)(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}))@)"
                       r"[\w.+-]+@(?![0-9]+(?:\.[0-9]+)?x\.(?i:avif|bmp|gif|heic|heif|ico|jpe?g|png|svg|tiff?|webp)(?![\w-]|\.[\w-]))"
-                      r"(?![0-9]+(?:\.[0-9]+){2,}(?![\w-]|\.[\w-]+\.[\w-]))[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
+                      r"(?![0-9]+(?:\.[0-9]+){2,}(?![\w-]|\.(?!tar\.|(?:[a-z]+\.)?min\.)[\w-]+\.[\w-]))[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
     "token": (rf"(?:(?<![^\W\d_])|(?<=\\[nrt]))(?:{GLUED})|(?<=[^\W\d_])(?:{STRICT_GLUED})|"
               r"(?:\b|(?<=\\[nrt]))sk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 }
@@ -2983,10 +2983,34 @@ def pushed_message(commit: str, message: str, trailers: str):
             if re.search(rx, addresses if kind == "email address" else message)]
 
 
+class PushReadError(Exception):
+    """Git could not read a part of the push that the check needs."""
+
+
+def push_git(project: Path, *args, encoding="") -> str:
+    """An empty result is a successful read. A failed read cannot clear a push."""
+    result = git(project, *args, encoding=encoding)
+    if result is None:
+        raise PushReadError
+    return result
+
+
+def push_blob(project: Path, commit: str, name: str):
+    """Keep the unread-file finding for a name git cannot take back, or an entry that is no blob."""
+    blob = git(project, "cat-file", "blob", f"{commit}:{name}", encoding="latin-1")
+    if blob is None:
+        entry = push_git(project, "--literal-pathspecs", "ls-tree", "-z", "--full-tree", commit, "--", name)
+        if entry.partition("\t")[0].split()[1:2] == ["blob"]:
+            raise PushReadError
+    return blob
+
+
 def rules_at(project: Path, commit: str):
     """The data rules and the made-up paths of the config a commit holds, read from the project folder, as data_path
     writes them: none when it holds no JSON object there, and no made-up path when "made-up" is no list of text."""
-    config = json_object(git(project, "show", f"{commit}:./.cg-docs/config.json") or "")
+    name = ".cg-docs/config.json"
+    entry = push_git(project, "ls-tree", "-z", commit, "--", name, encoding="utf-8")
+    config = json_object(push_git(project, "show", f"{commit}:./{name}")) if entry else {}
     places = config.get("made-up")
     return data_rules(project, config), [data_path(project, p) for p in places] if isinstance(places, list) and all(
         isinstance(p, str) for p in places) else []
@@ -2998,8 +3022,8 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     The same patterns find tokens and addresses in names and in added lines."""
     diff = ("-c", "diff.relative=false", "diff")  # names from the root of the repository, whatever the git config says
     # Each answer of git as it prints it, so that a carriage return or a leading space stays in a name or a line (#281).
-    names = [n for n in (git(project, *diff, "-z", "--name-only", "--no-renames", "--diff-filter=d", parent, commit,
-                             encoding="utf-8") or "").split("\0") if n]
+    names = [n for n in push_git(project, *diff, "-z", "--name-only", "--no-renames", "--diff-filter=d", parent, commit,
+                                 encoding="utf-8").split("\0") if n]
     # The data rules match each name from the project folder, the prefix taken off in any case, as macOS and Windows
     # find a folder (#277), and a file outside the project too, as ../data/x (review finding 3). The made-up paths and
     # the approval records match only a file inside the project, the prefix in its own case, the strict side (D170).
@@ -3007,7 +3031,7 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     own = {n: rel[n] for n in names if n.startswith(prefix)}
     ruled = {n for n in names if covers(rules, rel[n])}
     records = {n for n, o in own.items() if re.fullmatch(r"\.cg-docs/approvals/[^/]+\.json", o) and json_object(
-        git(project, "cat-file", "blob", f"{commit}:{n}") or "")}  # read from the commit, never the working tree
+        push_git(project, "cat-file", "blob", f"{commit}:{n}"))}  # read from the commit, never the working tree
     # Made-up when the nearest path over a file is a made-up path, not a data rule (a tie is one path: made-up, D160);
     # never under the root (""), nor a file whose own blob in the commit is binary, a NUL in its first 8,000 bytes as
     # git tests it, read as latin-1, one character a byte (#281), whose bytes are never searched (#276; #278, review
@@ -3016,14 +3040,15 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     # file may be made-up, or when git reads it as binary on either side of the pair and nothing names it anyway.
     made = {n for n, o in own.items() if max((len(p) for p in places if p and within(o, p)), default=-1) >= max(
         (len(r) for r in rules if covers([r], o)), default=0)}
-    pair = {r[4:] for r in (git(project, *diff, "-z", "--numstat", "--no-renames", "--no-textconv", "--diff-filter=d",
-                            parent, commit, encoding="utf-8") or "").split("\0") if r[:4] == "-\t-\t"}  # none deleted
-    blobs = {n: git(project, "cat-file", "blob", f"{commit}:{n}", encoding="latin-1") for n in made | {
+    sizes = push_git(project, *diff, "-z", "--numstat", "--no-renames", "--no-textconv", "--diff-filter=d",
+                     parent, commit, encoding="utf-8")
+    pair = {r[4:] for r in sizes.split("\0") if r[:4] == "-\t-\t"}  # none deleted
+    blobs = {n: push_blob(project, commit, n) for n in made | {
         n for n in pair if not n.lower().endswith(DATA_SUFFIXES) and n not in ruled}}
     binary = {n for n, blob in blobs.items() if blob is None or "\0" in blob[:8000]}  # None: not read, below
     made = {n for n in made - binary if not blobs[n].startswith(LFS_POINTER)}
     found = [f"{n}: data suffix" for n in names if n.lower().endswith(DATA_SUFFIXES) and not (
-        n in made and int(git(project, "cat-file", "-s", f"{commit}:{n}") or MADE_UP_BYTES) < MADE_UP_BYTES)]
+        n in made and int(push_git(project, "cat-file", "-s", f"{commit}:{n}")) < MADE_UP_BYTES)]
     found += [f"{n}: data rule" for n in names if n not in made and n in ruled]
     scanned = {n for n in names if n not in binary and not any(f.startswith(n + ": ") for f in found)}
     found += [f"{n}: {kind} in the name" for n in names for kind, rx in PUSHED_LINES.items() if re.search(rx, n)]
@@ -3034,8 +3059,9 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
     flags = ("-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", "--src-prefix=a/",
              "--dst-prefix=b/", parent, commit)
     text = [f":(top,literal){n}" for n in sorted(scanned & pair)]
-    lines = (git(project, *diff, *flags, encoding="utf-8") or "") + "\n" + (
-        text and git(project, *diff, "--text", *flags, "--", *text, encoding="utf-8") or "")
+    lines = push_git(project, *diff, *flags, encoding="utf-8")
+    if text:
+        lines += "\n" + push_git(project, *diff, "--text", *flags, "--", *text, encoding="utf-8")
     name, at, left = None, 0, 0
     for line in lines.split("\n"):
         hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
@@ -3052,6 +3078,36 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
             name = name[3:-1].encode().decode("unicode_escape").encode("latin-1").decode("utf-8", "replace") if name[:3] == '"b/' \
                 else name[2:] if name[:2] == "b/" else None
     return names, found
+
+
+def push_findings(project: Path, against: str, head: str):
+    """Read the two ends of the push and find what each pushed commit adds."""
+    # The stricter of two configs (D185): the data rules of the remote branch and of HEAD too, and only the made-up
+    # paths both list. A made-up path that the push adds is named, and a remote rule that no rule of HEAD equals or
+    # holds as a folder above it, once folded (D183). The config is named as git names a file: from the root of the
+    # repository, where the project folder is prefix, "" at the root and "proj/" in a subfolder (#280).
+    (theirs, places), (kept, mine) = rules_at(project, against), rules_at(project, head)
+    prefix = push_git(project, "rev-parse", "--show-prefix", encoding="utf-8").rstrip("\r\n")
+    found = [f"{prefix}.cg-docs/config.json: made-up path added"] * any(p not in places for p in mine)
+    found += [f"{prefix}.cg-docs/config.json: data rule dropped"] * any(
+        not any(within(fold(r), fold(k)) for k in kept) for r in theirs)
+    rules, places = data_rules(project) + theirs + kept, [p for p in mine if p in places]
+    # Each commit against each of its parents, or the empty tree: a finding counts when it shows against every parent,
+    # so a merge names only what it adds itself, and one of a commit before HEAD names that commit (D184). Commits go
+    # to git by their full hash, which no tag can hide (review finding 7).
+    files = set()
+    log = push_git(project, "log", "--no-show-signature", "--no-notes", "--encoding=UTF-8", "-z",
+                   "--format=%H%x00%P%x00%B%x00%(trailers)", f"{against}..{head}", "--", encoding="utf-8")
+    fields = log.split("\0")
+    for i in range(0, len(fields) - 1, 4):
+        commit, parents, message, trailers = fields[i:i + 4]
+        found += pushed_message(commit, message, trailers)
+        reads = [pushed_by(project, parent, commit, rules, places, prefix)
+                 for parent in parents.split() or [push_git(project, "hash-object", "-t", "tree", "/dev/null")]]
+        files |= set.intersection(*(set(names) for names, _ in reads))
+        found += [f + f" (commit {commit[:7]})" * (commit != head) for f in reads[0][1] if all(
+            f in other for _, other in reads[1:])]
+    return files, found
 
 
 def cmd_check_push(args) -> int:
@@ -3071,33 +3127,16 @@ def cmd_check_push(args) -> int:
     if project is None:
         return 2
     against = args.against or "@{upstream}"
-    if git(project, "rev-parse", "--verify", "--quiet", against + "^{commit}") is None:
+    base = git(project, "rev-parse", "--verify", "--quiet", against + "^{commit}")
+    if base is None:
         print(f"no branch to compare with ({masked(against)}); give the remote branch with --against, such as origin/v2")
         return 2
-    # The stricter of two configs (D185): the data rules of the remote branch and of HEAD too, and only the made-up
-    # paths both list. A made-up path that the push adds is named, and a remote rule that no rule of HEAD equals or
-    # holds as a folder above it, once folded (D183). The config is named as git names a file: from the root of the
-    # repository, where the project folder is prefix, "" at the root and "proj/" in a subfolder (#280).
-    (theirs, places), (kept, mine) = rules_at(project, against), rules_at(project, "HEAD")
-    prefix = (git(project, "rev-parse", "--show-prefix", encoding="utf-8") or "").rstrip("\r\n")  # a space kept (#281)
-    found = [f"{prefix}.cg-docs/config.json: made-up path added"] * any(p not in places for p in mine)
-    found += [f"{prefix}.cg-docs/config.json: data rule dropped"] * any(
-        not any(within(fold(r), fold(k)) for k in kept) for r in theirs)
-    rules, places = data_rules(project) + theirs + kept, [p for p in mine if p in places]
-    # Each commit against each of its parents, or the empty tree: a finding counts when it shows against every parent,
-    # so a merge names only what it adds itself, and one of a commit before HEAD names that commit (D184). Commits go
-    # to git by their full hash, which no tag can hide (review finding 7).
-    files, head = set(), git(project, "rev-parse", "HEAD")
-    fields = (git(project, "log", "--no-show-signature", "--no-notes", "--encoding=UTF-8", "-z",
-                  "--format=%H%x00%P%x00%B%x00%(trailers)", f"{against}..HEAD", "--", encoding="utf-8") or "").split("\0")
-    for i in range(0, len(fields) - 1, 4):
-        commit, parents, message, trailers = fields[i:i + 4]
-        found += pushed_message(commit, message, trailers)
-        reads = [pushed_by(project, parent, commit, rules, places, prefix)
-                 for parent in parents.split() or [git(project, "hash-object", "-t", "tree", "/dev/null")]]
-        files |= set.intersection(*(set(names) for names, _ in reads))
-        found += [f + f" (commit {commit[:7]})" * (commit != head) for f in reads[0][1] if all(
-            f in other for _, other in reads[1:])]
+    try:
+        head = push_git(project, "rev-parse", "--verify", "HEAD")
+        files, found = push_findings(project, base, head)
+    except PushReadError:
+        print("git could not read the commits or the change")
+        return 2
     # One finding a line: a carriage return or a line feed in a file name prints as \r or \n, the rest as it is (#280).
     print("\n".join(masked(f).replace("\r", "\\r").replace("\n", "\\n") for f in dict.fromkeys(found))
           or f"ok: {len(files)} files the push adds, none of data, no address, no token")

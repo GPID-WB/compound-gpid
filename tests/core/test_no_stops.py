@@ -219,6 +219,37 @@ def test_check_push_reads_every_commit_message_and_only_exempts_address_trailers
     assert f"commit {last_id}: email address in the message" in env["cg"]("check-push", "--against", "base")[1]
 
 
+@pytest.mark.parametrize("decorator", ["import pytest\n\n" + "@pytest.mark", "1\r\n" + "@app.route.x"])
+def test_check_push_leaves_decorators_after_line_breaks_in_json_alone(env, decorator):
+    content = json.dumps({"code": decorator})
+    code, out = pushed(env, "notebook.json", content)
+    assert code == 0 and out.startswith("ok:")
+
+
+def test_check_push_leaves_versioned_archives_and_scripts_alone(env):
+    assets = [name + "@" + version for name, version in (
+        ("dplyr", "1.1.4.tar.gz"), ("jquery", "3.7.1.min.js"), ("bootstrap", "5.3.0.bundle.min.js"))]
+    code, out = pushed(env, assets[0], "\n".join(assets), ("planted",), (assets[1], ""), (assets[2], ""))
+    assert code == 0 and out.startswith("ok:")
+
+
+@pytest.mark.parametrize("setting", ["log.date", "diff.renames"])
+def test_check_push_refuses_when_git_cannot_read_the_commits_or_changes(env, setting):
+    project = env["project"]
+    git(project, "init", "-q")
+    git(project, "commit", "-q", "--allow-empty", "-m", "base with no project config")
+    git(project, "branch", "base")
+    (project / "notes.md").write_text(TOKEN, encoding="utf-8")
+    git(project, "add", "notes.md")
+    git(project, "commit", "-q", "-m", "notes")
+    scan = ("check-push", "--against", "base")
+    assert env["cg"](*scan) == (1, "notes.md:1: token\n")
+    git(project, "config", setting, "invalid")
+    code, out = env["cg"](*scan)
+    assert code == 2 and "git could not read" in out and not out.startswith("ok:")
+    assert TOKEN not in out
+
+
 def test_check_push_searches_a_line_of_5_mb_in_seconds(env):
     """A long run of word characters first, which made the address pattern slow; a slow one fails, at 300 s (#281)."""
     assert pushed(env, "notes/a.md", f"one\n{'x' * 5_000_000} {TOKEN} {EMAIL}\n") == (
