@@ -1,10 +1,13 @@
 """Show or change a version 1 project roadmap without contacting a tracker."""
 import argparse
+import hashlib
 import json
 import os
 import re
 import sys
 import tempfile
+import time
+from contextlib import contextmanager
 from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 
@@ -186,25 +189,87 @@ def encode(data):
     return (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode("utf-8")
 
 
-def replace(path, content):
+def open_lock(path):
+    if os.name != "nt":
+        return os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    # Open the link itself on Windows, never its target.
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    create = ctypes.WinDLL("kernel32", use_last_error=True).CreateFileW
+    create.restype = wintypes.HANDLE
+    create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    handle = create(str(path), 0xC0000000, 3, None, 4, 0x00200000, None)
+    if handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return msvcrt.open_osfhandle(handle, os.O_RDWR)
+
+
+@contextmanager
+def writer(project):
+    key = os.path.normcase(str(project.resolve()))
+    user = os.getuid() if hasattr(os, "getuid") else ""
+    digest = hashlib.sha256(os.fsencode(key)).hexdigest()
+    path = Path(tempfile.gettempdir()) / f"cg-roadmap-{user}-{digest}.lock"
+    with os.fdopen(open_lock(path), "r+b") as lock:
+        require(not path.is_symlink(), "refusing a link for the roadmap lock")
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                require(time.monotonic() < deadline, "another command is saving the roadmap. Try again.")
+                time.sleep(0.05)
+        yield
+
+
+def read(path):
+    require(not path.is_symlink(), "refusing a link")
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def replace(path, content, original):
     out = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     tmp = Path(out.name)
     try:
         with out:
             out.write(content)
+        if original is None:
+            mask = os.umask(0)
+            os.umask(mask)
+            mode = 0o666 & ~mask
+        else:
+            mode = path.stat().st_mode & 0o7777
+            require(mode & 0o222 and os.access(path, os.W_OK), "file is read-only")
+        os.chmod(tmp, mode)
+        require(read(path) == original, "file changed while saving. Check it and try again.")
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
 
 
 def run(args):
+    if args.command == "view":
+        return process(args)
+    with writer(args.project):
+        process(args)
+
+
+def process(args):
     path = args.project / "roadmap.json"
-    require(not path.is_symlink(), "refusing a link")
-    try:
-        raw = path.read_bytes()
-    except FileNotFoundError:
-        require(args.command == "add", "file missing; add a milestone first")
-        raw = None
+    raw = read(path)
+    if raw is None:
+        require(args.command == "add" and args.feature is None, "file missing; add a milestone first")
         data = dict(schemaVersion=VERSION, milestones=[])
     else:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
@@ -220,7 +285,7 @@ def run(args):
         print(f"{name}: no change")
         return
     cascade(data["milestones"])
-    replace(path, encode(data))
+    replace(path, encode(data), raw)
     if raw is not None and before != raw:
         print("Also changed the file layout to two spaces and LF line ends.")
     print(f"{name}: saved")
