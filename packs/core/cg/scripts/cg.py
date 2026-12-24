@@ -3210,11 +3210,14 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
         if earlier or both:
             values["earlier"] = "\nThese files already differed before the first tier record."
             if earlier:
-                values["earlier"] += (f" Outside the change, still as they were then: {json.dumps(earlier)}. "
+                values["earlier"] += (f" Outside the change, still as they were then: {json.dumps(earlier[:30])}. "
                                       "If the work report says the work changed one, review it and flag it.")
+                if len(earlier) > 30:
+                    values["earlier"] += (f" There are {len(earlier) - 30} more. See `git status --short` for these files "
+                                          'and the "Changed" table of the work report for what the work changed.')
             if both:
-                values["earlier"] += (f" Review these files changed again: {json.dumps(both)}. No commit holds the "
-                                      "earlier edits, so git cannot separate them. Say so in a finding.")
+                values["earlier"] += (f" Review these files changed again: {json.dumps(both)}. In any finding on one, "
+                                      "say that git cannot separate the earlier edits from this work.")
         values.update(
             artifact=f"every file that differs from commit {base} (`git diff {base}`), each file that no commit holds "
                      f"(`git status --short`), and the work report {a['path']}",

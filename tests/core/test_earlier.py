@@ -1,4 +1,11 @@
 """Which edits belong to the work (#272)."""
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+from test_adversary_and_simplicity import run_planted
+from test_artifacts import CG, HUB
 from test_work import ALL_NO, CODE, QUICK, REPORT, env, git, load_cg, start
 
 
@@ -30,3 +37,34 @@ def test_before_the_first_commit_the_first_tier_still_counts(env):
     git(project, "add", "-A")
     git(project, "commit", "-m", "first")
     assert cg.work_files(project, report) == ["new.py"]
+
+
+def test_kickoff_limits_only_files_left_alone(env):
+    project, cg = start(env, plan=False), load_cg()
+    for i in reversed(range(65)):
+        (project / f"old-{i:02}.txt").write_text("old")
+    assert env["cg"]("tier", *ALL_NO, *QUICK)[0] == 0
+    for i in range(33, 65):
+        (project / f"old-{i:02}.txt").write_text("new")
+    text = cg.kickoff(project, cg.report_at(project, REPORT), "review",
+                      dict(verifier="scope", principle="P6", name="Scope", reads=[]))
+    assert "3 more" in text and "git status --short" in text and "Changed" in text
+    assert "Say so in a finding" not in text and "cannot separate" in text
+    assert re.findall(r"old-(\d+).txt", text) == [f"{i:02}" for i in range(65) if not 30 <= i < 33]
+
+
+def test_planted_errors_are_never_set_aside_as_earlier_work(env):
+    cg = load_cg()
+
+    def inspect(path):
+        cases, project = json.loads(path.read_text(encoding="utf-8")), env["project"] / path.parent.name
+        run_planted.build(path.parent, project, [sys.executable, str(CG / "scripts/cg.py")], cases)
+        report = cg.report_at(project, run_planted.REPORT)
+        text = cg.kickoff(project, report, "review", dict(verifier="scope", principle="P6", name="Scope", reads=[]))
+        earlier = cg.changes(project, report, cg.base_of(project, report, True))[1]
+        assert set(earlier) <= set(cases.get("data", {})), path
+        for case in cases.get("review", []):
+            assert json.dumps(case["file"]) not in text.partition("Outside the change")[2], path
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(inspect, sorted((HUB / "evals/planted").glob("*/expected.json"))))

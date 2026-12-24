@@ -81,7 +81,7 @@ def build(folder: Path, project: Path, cg, cases):
             raise SystemExit(f"cg.py {args[0]} failed on {project}:\n{out}")
         return out
     python = "python" if os.name == "nt" else "python3"  # a path to the interpreter would be a finding of its own
-    shutil.copytree(folder / "project", project)
+    project.mkdir(parents=True)
     if "generator" in cases:
         GENERATORS[cases["generator"]](project)
     (project / ".cg-docs" / "plans").mkdir(parents=True)
@@ -99,13 +99,10 @@ def build(folder: Path, project: Path, cg, cases):
     (project / ".cg-docs" / "config.json").write_text(json.dumps({"packs": packs, "data": cases.get("data", {})}))
     for args in (["init", "-q"], ["config", "user.name", "Planted case"], ["config", "user.email", "planted@example.org"]):
         subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
-    if cases.get("before"):  # the project as it was, committed, and then the files as the work leaves them
-        for source in (folder / cases["before"], folder / "project"):
-            for path in [path for path in project.rglob("*") if path.is_file() and not {".git", ".cg-docs"} & set(path.parts)]:
-                path.unlink()
-            shutil.copytree(source, project, dirs_exist_ok=True)
-            for args in [["add", "-A", "--", ".", ":!.cg-docs"], ["commit", "-q", "-m", "before the work"]] * (source.name != "project"):
-                subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
+    if cases.get("before"):
+        shutil.copytree(folder / cases["before"], project, dirs_exist_ok=True)
+        for args in (["add", "-A", "--", ".", ":!.cg-docs"], ["commit", "-q", "-m", "before the work"]):
+            subprocess.run(["git", "-C", str(project), *args], check=True, capture_output=True)
     if cases.get("intent"):
         cg_ok("approve", INTENT, "--reply", "Yes.")
         cg_ok("approve", PLAN, "--reply", "Yes.")
@@ -119,20 +116,29 @@ def build(folder: Path, project: Path, cg, cases):
     report.write_text(text[:text.index("\n---\n", 4) + 5] + "\n" + (folder / cases["report"]).read_text(encoding="utf-8")
                       if cases.get("report") else re.sub(r"(## Asked\n\n)<[^<>]+>", lambda m: m.group(1) + ASKED, text),
                       encoding="utf-8")
-    if not cases.get("work"):
+    # The first tier must see the starting files, or the review sets the planted errors aside (#272).
+    if cases.get("work"):
+        cg_ok("tier", *NO, "--slice", cases["work"][0]["slice"], "--reads", "none", "--report", REPORT)
+    else:
         reads = ["--reads", "none"]
         if "generator" in cases:
             reads = ["--agent", "run_planted", *[arg for path in cases["data"] for arg in ("--reads", path)]]
         cg_ok("tier", *NO, "--touches", "pipeline.py", *reads, "--report", REPORT)
+    if cases.get("before"):
+        for path in (folder / cases["before"]).rglob("*"):
+            if path.is_file():
+                (project / path.relative_to(folder / cases["before"])).unlink()
+    shutil.copytree(folder / "project", project, dirs_exist_ok=True)
     if "generator" in cases:
         code, output = run_cg(cg, project, "evidence", "--run", run, "--report", REPORT)
         if code:
             raise SystemExit(output)
-    for step in cases.get("work", []):  # each slice as the work did it, on the files as they were then
+    for index, step in enumerate(cases.get("work", [])):  # each slice as the work did it, on the files as they were then
         kept = {name: (project / name).read_text(encoding="utf-8") for name in step.get("earlier", {})}
         for name, (now, then) in step.get("earlier", {}).items():
             (project / name).write_text(kept[name].replace(now, then), encoding="utf-8")
-        cg_ok("tier", *NO, "--slice", step["slice"], "--reads", "none", "--report", REPORT)
+        if index:
+            cg_ok("tier", *NO, "--slice", step["slice"], "--reads", "none", "--report", REPORT)
         subprocess.run(run, shell=True, cwd=project, capture_output=True)
         for check in step["checks"]:
             cg_ok("evidence", check, "--report", REPORT)

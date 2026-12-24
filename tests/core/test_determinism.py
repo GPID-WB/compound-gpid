@@ -38,12 +38,12 @@ def planted(env):
     """The planted project, with its profile, which runs the pipeline with this interpreter. Its outputs were
     typed and no commit holds them, so the human's yes to writing over them, which names each, is on record (stop
     rule 1, #230)."""
-    project = env["project"]
+    project, report = env["project"], begin(env)
     shutil.copytree(PLANTED / "project", project, dirs_exist_ok=True)
     (project / ".cg-docs").mkdir(exist_ok=True)
     profile = (PLANTED / "verification.md").read_text(encoding="utf-8").replace("\npython ", f"\n{PY} ")
     (project / ".cg-docs" / "verification.md").write_text(profile, encoding="utf-8")
-    overwrite(env, begin(env), f"repro runs the pipeline twice and writes over {OUTPUTS}, which no commit holds.")
+    overwrite(env, report, f"repro runs the pipeline twice and writes over {OUTPUTS}, which no commit holds.")
     return project
 
 
