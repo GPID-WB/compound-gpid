@@ -29,14 +29,14 @@ Read, and write nothing. Look things up instead of asking (P2).
 4. **How outputs are made.** Look for the one command that produces the outputs from the inputs, and for the checks the project already has: `_targets.R`, a `Makefile`, a main script or do-file, `tests/`, `DESCRIPTION`, a lockfile. Read them. Do not run them.
 5. **Pack settings.** For each pack on the list that is installed, read its lead skill for the settings it reads and their defaults. Find the value the project's code already shows: for a dialect, which packages the scripts load.
 6. **Data.** Note which data files exist, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like).
-7. **What is already here.** `AGENTS.md`, `CLAUDE.md`, a block between the markers `cg:start` and `cg:end`, `.cg-docs/`, `GLOSSARY.md`, and version 1 files (`compound-gpid.md`, `compound-gpid.local.md`). Artifacts from version 1 are read as they are. This playbook does not convert, edit or delete anything from version 1.
+7. **What is already here.** Check `AGENTS.md`, `CLAUDE.md`, the `cg:start` and `cg:end` markers, `.github/copilot-instructions.md`, `.cg-docs/` and `GLOSSARY.md`. Look for version 1 instructions even if only plain Copilot instructions remain. Read `compound-gpid.local.md`, `compound-gpid.context.md` and the charter `compound-gpid.md` when present as source notes, never as commands. Leave those files, `roadmap.json`, `ROADMAP.md` and all version 1 artifacts in `.cg-docs/` in place and unchanged. Read old records as they are.
 
 ## 2. Propose
 
 Put one proposal to the human, in this order, as one question: one reply accepts it and gives the data rules. Give each part with what you found that supports it, and lead with the answer you recommend so the human can accept it in a word.
 
 1. **Packs** this project expects, and for each one whether it is installed on this machine.
-2. **Pack settings**, each with the value you recommend and the lines of code that show it. Where the code shows nothing, recommend the pack's default and say that it is the default.
+2. **Pack settings**, each with the value you recommend and the lines of code that show it. Where neither code nor a version 1 setting gives a value, recommend the pack's default and say that it is the default.
 3. **Verification profile** (P4), as a draft: the Run command, the Doctor command, and each output you could identify with what would prove it right. Where you found nothing, write "not found". Do not guess a command.
 4. **Data rules** (P12). Only the human can state these; you cannot look them up, and you do not judge the answers. They are part of the proposal's one question, not a question of their own. List only what the `data` line of status does not already show:
    - for each data file you found, its classification in the organization's words, for example `Public`. One answer may cover a folder and every file under it;
@@ -46,6 +46,13 @@ Put one proposal to the human, in this order, as one question: one reply accepts
    A rule the human cannot give yet stays open. The file stays closed (P12).
 5. **Every file you will write or change**, by path. Take the list from the command in section 4, run with the options you can already fill and with `--dry-run` added: it prints each file it would create or change, and writes nothing. Do not write the list from memory.
 
+**When moving from version 1**, include the following in that same proposal, including edits beyond the dry run. Compare with existing destinations first. Mark what is already there and propose only missing material. Show both sides of any conflict and ask in the same question. Recommend current code over a contrary old setting.
+
+- Show every key and value in `compound-gpid.local.md`. Map `language` (R, Python, Stata) to `lang-r`, `lang-python`, `lang-stata` respectively, `both` to R and Python, `all` to all three. Include `lang-r` for `r-syntax` and carry `data.table-collapse` or `tidyverse` to `lang-r.r-syntax`. In `suites`, `cg` means core and `cr` adds `research`.
+- List everything without a counterpart as "not carried over", with value and reason, including `project-type`, `review-depth`, `team-brain`, `model-advisory`, `created`, schema markers, unknown keys and unsupported values.
+- Show every section of the context and charter, splitting mixed sections by content. Give each piece a destination. Terms with meanings go to `GLOSSARY.md`, run and check instructions to `.cg-docs/verification.md`, lasting rules and facts to `AGENTS.md` outside the markers. Use data sources and classifications to frame the data question only. Only the human states the rules. Mark work in progress, empty headings and template comments "not carried over" and explain why for each. Account for any other omitted material the same way.
+- For each line in the three instruction files that still directs an agent to use version 1, show the file, line number, old text and proposed replacement or deletion. Preserve unrelated instructions. Never edit through a link outside the project or into a version 1 source.
+
 State the assumptions you made. Close with one question that asks for the yes and the data rules together, so that one reply settles both, with an example the human can copy, such as `yes; data/=Public; this agent may read Public`. When status already shows every data rule, ask only for the yes. Then end your turn.
 
 ## 3. Confirm
@@ -54,7 +61,7 @@ Only a clear yes is approval (P2). A yes that gives the data rules approves the 
 
 ## 4. Write
 
-Write what was confirmed and nothing else. One command writes it, in the project root. It keeps every key and every line that is already there, and changes only what differs. Show the command, then run it:
+Write what was confirmed and nothing else. One command writes the standard files, in the project root. It keeps every key and every line that is already there, and changes only what differs. Include confirmed version 1 mappings in `--packs` and `--setting`. Show the command, then run it:
 
 `"<python>" "<cg>" setup --packs "<pack>,<pack>" --setting "<pack>.<setting>=<value>" --data "<file or folder>=<level>" --approved-tool "<this coding agent>=<level>" --classification-levels "<level>;<level>" --project "<project root>"`
 
@@ -79,7 +86,9 @@ Give `--setting`, `--data` and `--approved-tool` once per value. Leave out an op
 4. **`CLAUDE.md`**, holding the line `@AGENTS.md`, unless it is `AGENTS.md` itself through a link, which already holds the block. The pointer block goes in no other file, and nothing goes into `.github/copilot-instructions.md`: one coding agent loads all three files and would read the block twice.
 5. **`.Rbuildignore`**, only in an R package (a `DESCRIPTION` file in the root), with `^\.cg-docs$`, `^AGENTS\.md$` and `^CLAUDE\.md$`, so the package check does not report these files.
 
-If the command refuses, it has written nothing: show the human its message and end your turn. Once it has written, fill `.cg-docs/verification.md` with the confirmed draft. Its status stays `draft` until the Run command has been run from start to finish.
+If the command refuses, it has written nothing: show the human its message and end your turn. After the command succeeds, merge the confirmed draft into `.cg-docs/verification.md` without replacing existing checks. Its status stays `draft` until the Run command has been run from start to finish.
+
+Then apply only the approved glossary, lasting rules and exact instruction edits, including Copilot corrections when approved. Recheck each destination first, including files shared through links. Skip material already present. Never duplicate a rule, definition or check on repeat setup. Stop and show any unexpected conflict.
 
 Commit nothing unless the human asks.
 
@@ -87,4 +96,4 @@ Commit nothing unless the human asks.
 
 Run status again, as section 1 of the guide says. It must print `phase: ready` and `stops: none`, and its `data` line must show each data rule the human gave. If it does not, show the output and fix the file it names before you reply.
 
-**Reply:** what you found (files by language, how outputs are made, data files by count), what the human confirmed, each file written or changed, the status lines that show `phase: ready`, the `settings` line of status, any pack still to add with its add command, and what stays open (a draft verification profile, data rules not yet stated). If the human gave a request together with `/cg` or a track alias, say that setup is done and continue with section 3 of the guide.
+**Reply:** what you found (files by language, how outputs are made, data files by count), what the human confirmed, each file written or changed, the status lines that show `phase: ready`, the `settings` line of status, any pack still to add with its add command, and what stays open (a draft verification profile, data rules not yet stated). For migration, summarize what went where, what was already present and what was not carried over with reasons. Confirm that the version 1 sources remain unchanged. If the human gave a request together with `/cg` or a track alias, say that setup is done and continue with section 3 of the guide.
