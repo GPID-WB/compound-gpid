@@ -1,209 +1,83 @@
-# nprobust: Nonparametric Kernel-Based Estimation and Robust Bias-Corrected Inference
+# nprobust in Stata
 
-## Overview
-
-**nprobust** provides density estimation with a weighting function (the `kernel()` option) and local polynomial regression with robust bias-corrected confidence intervals and automatic bandwidth selection.
-
-"Robust bias-corrected" means the package addresses coverage distortions that arise when standard bias-correction is used -- conventional bias-corrected CIs can have incorrect coverage; nprobust fixes this.
-
-### Main Commands
-
-1. **kdrobust** - Density estimation (weighted by `kernel()`) with robust inference
-2. **kdbwselect** - Bandwidth selection for that density estimation
-3. **lprobust** - Local polynomial regression with robust inference
-4. **lpbwselect** - Bandwidth selection for local polynomial regression
+Use `kdrobust` for a density and `lprobust` for a conditional mean or its derivative. Each uses a weighting function (`kernel()`) to give observations near the evaluation point more influence. The bandwidth controls the size of the neighborhood. A bias correction changes both the estimate and its uncertainty. Pair each corrected estimate with its corresponding standard error.
 
 ## Installation
 
-Install it once, interactively, into the project's ado folder (see `repkit.md`, `repado`):
-`net install nprobust, from(https://raw.githubusercontent.com/nppackages/nprobust/master/stata) replace`.
-An analysis do-file does not install it.
-
----
-
-## kdrobust: Density Estimation with a Weighting Function
-
-### Syntax
+Install the community package once in the project folder as described in [repkit.md](repkit.md). Check the installed commands and record their versions. The examples use fresh copies of the input data.
 
 ```stata
-kdrobust varname [if] [in] [, options]
+which kdrobust
+which kdbwselect
+which lprobust
+which lpbwselect
 ```
 
-### Key Options
+## Density estimation with kdrobust
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `eval(varname)` | Custom evaluation points | 30 quantile-spaced |
-| `neval(#)` | Number of evaluation points | 30 |
-| `h(varname\|#)` | Main bandwidth | Data-driven |
-| `b(varname\|#)` | Bias correction bandwidth | Data-driven |
-| `kernel(type)` | `epanechnikov`, `uniform` | epanechnikov |
-| `bwselect(method)` | Bandwidth selection method | mse-dpi (single), imse-dpi (multiple) |
-| `level(#)` | Confidence level | 95 |
-| `genvars` | Generate result variables (prefix: `kdrobust_`) | -- |
-| `plot` | Produce density plot with CIs | -- |
-| `graph_options(string)` | Pass options to twoway graph | -- |
-
-### Generated Variables (with genvars)
-
-- `kdrobust_eval` - Evaluation points
-- `kdrobust_h`, `kdrobust_b` - Main and bias bandwidths
-- `kdrobust_tau_us` - Conventional density estimate
-- `kdrobust_tau_bc` - Bias-corrected density estimate
-- `kdrobust_se_us`, `kdrobust_se_rb` - Conventional and robust SEs
-- `kdrobust_CI_l_rb`, `kdrobust_CI_r_rb` - Robust CI bounds
-
-### Examples
+For a numerical check, draw a uniform variable between −1 and 1. Its density at zero is one half. A single sample will differ. Inspect the bandwidths actually used and compare the corrected estimate with the known value.
 
 ```stata
-sysuse auto, clear
-
-// Basic estimation
-kdrobust price
-
-// With plot
-kdrobust price, plot graph_options(title("Price Distribution") ///
-    xtitle("Price") ytitle("Density"))
-
-// Custom evaluation grid with saved results
-summarize price
-range price_grid `r(min)' `r(max)' 50
-kdrobust price, eval(price_grid) genvars
-
-// Custom visualization from saved results
-twoway (line kdrobust_tau_bc kdrobust_eval, lcolor(navy)) ///
-       (rarea kdrobust_CI_l_rb kdrobust_CI_r_rb kdrobust_eval, ///
-        fcolor(navy%20) lcolor(none)), ///
-       legend(order(1 "Density" 2 "Confidence interval"))
-
-// Compare weighting functions
-drop kdrobust_*
-kdrobust price, kernel(epanechnikov) genvars
-rename kdrobust_tau_bc f_epa
-drop kdrobust_*
-kdrobust price, kernel(uniform) genvars
-rename kdrobust_tau_bc f_uniform
-
-// Compare all bandwidth methods
-kdbwselect price, bwselect(all)
+version 19
+clear
+set seed 493
+set obs 1000
+generate double x = runiform(-1,1)
+generate double point = 0 in 1
+kdrobust x, eval(point) h(.4) genvars
+matrix list e(Result)
+assert abs(kdrobust_eval[1]) < 1e-10
+display kdrobust_tau_bc[1]
+display kdrobust_se_rb[1]
 ```
 
----
+In the tested version, `kdrobust` with `h(.4) b(.6)` used .4 for both widths. Its default ratio is one. Check the reported widths before relying on a requested value. Sparse neighborhoods can also widen a bandwidth.
 
-## kdbwselect: Bandwidth Selection for Density
+### Density plot
 
-### Syntax
+Use the evaluation coordinates for both layers. The intervals describe uncertainty at individual points. They do not cover the whole curve jointly at the stated level.
 
 ```stata
-kdbwselect varname [if] [in] [, eval() neval() kernel() bwselect()]
+kdrobust price, genvars
+twoway (rarea kdrobust_CI_l_rb kdrobust_CI_r_rb kdrobust_eval, sort fcolor(navy%15)) ///
+       (line kdrobust_tau_bc kdrobust_eval, sort lcolor(navy)), ///
+       legend(order(2 "Density" 1 "Pointwise interval"))
 ```
 
-### Example
+## Bandwidth selection with kdbwselect
+
+`kdbwselect` stores the points separately from its two bandwidth columns. A width from the first row belongs to that point. Avoid applying it to a whole grid by accident.
 
 ```stata
-sysuse auto, clear
-
-kdbwselect price
-matrix list e(bws)   // h and b for each evaluation point
-
-// Compare all methods
-kdbwselect price, bwselect(all)
-
-// Use selected bandwidth in kdrobust
 kdbwselect price, bwselect(mse-dpi)
-matrix bw_result = e(bws)
-local h_opt = bw_result[1,1]
-kdrobust price, h(`h_opt')
+matrix points = e(eval)
+matrix widths = e(bws)
+assert rowsof(points) == rowsof(widths)
+matrix selected = points, widths
+matrix list selected
 ```
 
----
+## Local polynomial regression with lprobust
 
-## lprobust: Local Polynomial Regression
-
-### Syntax
+The default local linear fit estimates the level. Set `deriv(1)` for the slope. Keep track of the unit of the predictor when interpreting a derivative.
 
 ```stata
-lprobust depvar indepvar [if] [in] [, options]
+generate double tonnes = weight / 1000    // Input weight in kilograms
+lprobust mpg tonnes
+lprobust mpg tonnes, deriv(1)
 ```
 
-### Key Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `p(#)` | Polynomial order | 1 (local linear) |
-| `q(#)` | Bias correction polynomial order | p+1 |
-| `deriv(#)` | Derivative order to estimate | 0 (the function) |
-| `eval(varname)` | Custom evaluation points | 30 quantile-spaced |
-| `neval(#)` | Number of evaluation points | 30 |
-| `h(varname\|#)` | Main bandwidth | Data-driven |
-| `b(varname\|#)` | Bias correction bandwidth | Data-driven |
-| `kernel(type)` | `epanechnikov`, `triangular`, `uniform` | epanechnikov |
-| `bwselect(method)` | Bandwidth selection method | mse-dpi / imse-dpi |
-| `vce(type)` | Variance estimator | nn |
-| `level(#)` | Confidence level | 95 |
-| `interior` | Treat all points as interior for bandwidth selection | -- |
-| `genvars` | Generate result variables (prefix: `lprobust_`) | -- |
-| `plot` | Create visualization | -- |
-
-### VCE Options
-
-| VCE Type | Description |
-|----------|-------------|
-| `nn` | Nearest neighbor heteroskedasticity-robust (default) |
-| `hc0`-`hc3` | HC variance estimators (`hc3` most conservative) |
-| `cluster clustvar` | Cluster-robust |
-| `nncluster clustvar` | Nearest neighbor cluster-robust |
-
-### Generated Variables (with genvars)
-
-- `lprobust_eval` - Evaluation points
-- `lprobust_h`, `lprobust_b` - Bandwidths
-- `lprobust_N` - Effective sample size
-- `lprobust_tau_us`, `lprobust_tau_bc` - Conventional and bias-corrected estimates
-- `lprobust_se_us`, `lprobust_se_rb` - Conventional and robust SEs
-- `lprobust_CI_l_rb`, `lprobust_CI_r_rb` - Robust CI bounds
-
-### Examples
+For repeated observations on each person, the following fit allows errors to be correlated within an identifier. Check the variance method and the number of independent clusters.
 
 ```stata
-sysuse auto, clear
-replace weight = weight/1000   // Thousands of pounds for polynomial fits
-
-// Basic local linear regression
-lprobust mpg weight
-lprobust mpg weight, plot
-
-// Custom evaluation grid
-summarize weight
-range weight_grid `r(min)' `r(max)' 50
-lprobust mpg weight, eval(weight_grid) plot ///
-    graph_options(title("MPG vs Weight") xtitle("Weight") ytitle("MPG"))
-
-// Higher-order polynomials
-lprobust mpg weight, p(1) genvars    // local linear
-rename lprobust_tau_bc fit_p1
-drop lprobust_*
-lprobust mpg weight, p(2) genvars    // local quadratic
-rename lprobust_tau_bc fit_p2
-
-// Estimating derivatives
-lprobust mpg weight, deriv(0)   // function
-lprobust mpg weight, deriv(1)   // first derivative (slope)
-
-// Cluster-robust inference
-webuse nlswork, clear
-keep if !missing(ln_wage, tenure)
+assert !missing(ln_wage, tenure, idcode)
 lprobust ln_wage tenure, vce(cluster idcode)
-sysuse auto, clear
-
-// Coverage error optimal bandwidth (better for inference)
-lprobust mpg weight, bwselect(ce-dpi)
+display e(vce_type)
 ```
 
-### Custom Visualization
+### Plotting estimates
 
 ```stata
-sysuse auto, clear
 lprobust mpg weight, genvars
 
 twoway (scatter mpg weight, mcolor(gs12) msize(vsmall)) ///
@@ -213,10 +87,11 @@ twoway (scatter mpg weight, mcolor(gs12) msize(vsmall)) ///
        legend(order(1 "Data" 2 "Fit" 3 "Confidence interval"))
 ```
 
-### Comparing Subgroup Fits
+### Comparing subgroup fits
+
+Separate automatic grids can put different predictor values on the same row. For a visual comparison, keep each fit's own coordinates. For a difference, choose a shared grid where both groups have support.
 
 ```stata
-sysuse auto, clear
 
 lprobust mpg weight if foreign==0, genvars
 rename lprobust_tau_bc fit_domestic
@@ -232,54 +107,26 @@ twoway (line fit_domestic eval_domestic, lcolor(navy)) ///
        legend(order(1 "Domestic" 2 "Foreign"))
 ```
 
----
+## Bandwidth selection with lpbwselect
 
-## lpbwselect: Bandwidth Selection for Local Polynomial
-
-### Syntax
+Unlike the density selector, this command puts the point in the first column. Here the chosen point is 3,000 in the units of weight. Verify it lies inside the sample range. Use the same point and polynomial order when applying the two widths.
 
 ```stata
-lpbwselect depvar indepvar [if] [in] [, p() deriv() eval() neval() kernel() bwselect() vce()]
-```
-
-### Example
-
-```stata
-sysuse auto, clear
-
-lpbwselect mpg weight
-matrix list e(bws)
-
-// All methods
-lpbwselect mpg weight, bwselect(all)
-
-// Derivative estimation needs different bandwidth
-lpbwselect mpg weight, deriv(0)
-lpbwselect mpg weight, deriv(1)   // typically larger bandwidth
-
-// Use in lprobust
-generate point = 3000 in 1
+summarize weight, meanonly
+assert r(min) < 3000 & 3000 < r(max)
+generate double point = 3000 in 1
 lpbwselect mpg weight, eval(point) bwselect(ce-dpi)
-matrix bw_result = e(bws)
-local h_opt = bw_result[1,2]
-local b_opt = bw_result[1,3]
+matrix widths = e(bws)
+assert widths[1,1] == 3000
+local h_opt = widths[1,2]
+local b_opt = widths[1,3]
 lprobust mpg weight, eval(point) h(`h_opt') b(`b_opt')
+matrix list e(Result)
 ```
 
----
+## Bandwidth selection methods
 
-## Bandwidth Selection Methods
-
-| Method | Full Name | Use Case |
-|--------|-----------|----------|
-| `mse-dpi` | MSE-optimal, direct plug-in | Minimizes mean squared error at each point |
-| `imse-dpi` | Integrated MSE-optimal, DPI | Minimizes integrated mean squared error over the grid |
-| `mse-rot` | MSE-optimal, rule-of-thumb | Faster approximation |
-| `imse-rot` | Integrated MSE-optimal, ROT | Faster approximation |
-| `ce-dpi` | Coverage error optimal, DPI | Minimizes interval coverage error |
-| `ce-rot` | Coverage error optimal, ROT | Inference, faster |
-
-On a grid, `lpbwselect` and `kdbwselect` default to `mse-dpi`. The estimators `lprobust` and `kdrobust` default to `imse-dpi` there. For local linear fits, the coverage-error bandwidth typically shrinks faster and is smaller in large samples. There is no fixed ordering.
+On a grid the two selectors default to `mse-dpi`, targeting squared error point by point. The estimators default to `imse-dpi` there, targeting error across the grid. `ce-dpi` targets interval coverage. Check `e(bwselect)` and the returned widths. Do not assume one rule always gives a wider neighborhood.
 
 ```stata
 // Compare methods
@@ -287,30 +134,29 @@ lpbwselect mpg weight, bwselect(all)
 // Compare the bandwidths at each evaluation point.
 ```
 
----
+## Common use cases
 
-## Common Use Cases
-
-### Non-Linear Relationships (vs Parametric)
+### Compare a local fit with a quadratic
 
 ```stata
-webuse nlswork, clear
 
 // Non-parametric age-wage profile
 keep if !missing(ln_wage, age)
 lprobust ln_wage age, genvars
 
 // Compare to quadratic
-gen age2 = age^2
+gen double age2 = age^2
 reg ln_wage age age2
-predict wage_quad
+predict double wage_quad
 
 twoway (line lprobust_tau_bc lprobust_eval, lcolor(navy)) ///
        (line wage_quad age, sort lcolor(maroon) lpattern(dash)), ///
        legend(order(1 "Non-parametric" 2 "Quadratic"))
 ```
 
-### Regression Discontinuity Visualization
+### Plot a discontinuity
+
+Keep separate fits on the two sides. The gap between two plotted endpoints alone does not estimate the jump at the cutoff. See [rdrobust.md](rdrobust.md) for estimation at the threshold.
 
 ```stata
 // Non-parametric fit on each side of cutoff
@@ -319,7 +165,7 @@ rename lprobust_tau_bc fit_left
 rename lprobust_eval eval_left
 drop lprobust_*
 
-lprobust y x if x >= 0, genvars
+lprobust y x if x >= 0 & x < ., genvars
 rename lprobust_tau_bc fit_right
 rename lprobust_eval eval_right
 
@@ -329,59 +175,29 @@ twoway (scatter y x, msize(tiny) mcolor(gs12)) ///
        xline(0, lpattern(dash)) legend(off)
 ```
 
-### Heterogeneous Treatment Effects
+### Compare means at common predictor values
+
+Here `x` ranges from −1 to 1 in both groups. Select an interior grid and verify the returned coordinates before subtracting. This gives conditional differences. A treatment-effect interpretation requires separate identification assumptions.
 
 ```stata
-// Estimate conditional means for treated and control on one shared grid,
-// so that row k of each fit is at the same point x_grid[k]
-summarize x
-range x_grid `r(min)' `r(max)' 30
-
-lprobust y x if treatment==1, eval(x_grid) genvars
-rename lprobust_tau_bc y1_fit
-drop lprobust_*
-
-lprobust y x if treatment==0, eval(x_grid) genvars
-rename lprobust_tau_bc y0_fit
-
-// Treatment effect function
-gen te_estimate = y1_fit - y0_fit
-line te_estimate x_grid
+assert inlist(treatment, 0, 1) & !missing(x,y)
+range x_grid -.7 .7 30
+foreach g in 0 1 {
+    lprobust y x if treatment == `g', eval(x_grid) genvars
+    assert abs(lprobust_eval - x_grid) < 1e-7 in 1/30
+    assert !missing(lprobust_tau_bc) in 1/30
+    rename lprobust_tau_bc fit`g'
+    drop lprobust_*
+}
+generate double difference = fit1 - fit0
+line difference x_grid, sort
 ```
 
-### Distribution Comparison
+### Residual association
+
+A smooth of two residuals describes their association. Removing separate linear predictions does not generally recover a nonlinear conditional mean.
 
 ```stata
-sysuse auto, clear
-
-summarize price, meanonly
-range grid `r(min)' `r(max)' 20
-kdrobust price if foreign==0, eval(grid) genvars
-rename kdrobust_tau_bc density_domestic
-rename kdrobust_se_rb se_domestic
-drop kdrobust_*
-
-kdrobust price if foreign==1, eval(grid) genvars
-rename kdrobust_tau_bc density_foreign
-rename kdrobust_se_rb se_foreign
-
-gen density_diff = density_foreign - density_domestic
-gen se_diff = sqrt(se_domestic^2 + se_foreign^2)
-gen ci_lower = density_diff - <critical_value>*se_diff
-gen ci_upper = density_diff + <critical_value>*se_diff
-
-twoway (rarea ci_lower ci_upper kdrobust_eval, fcolor(gs14) lwidth(none)) ///
-       (line density_diff kdrobust_eval, lcolor(navy)) ///
-       (function y = 0, range(kdrobust_eval) lpattern(dash)), ///
-       legend(order(2 "Difference" 1 "Confidence interval"))
-```
-
-### Plotting residuals against residuals
-
-This plot describes a residual association. With a nonlinear curve, removing linear predictions from both variables generally does not recover the partial linear model.
-
-```stata
-sysuse auto, clear
 
 // Partial out covariates from both Y and X
 keep if !missing(mpg, weight, foreign, rep78)
@@ -394,68 +210,6 @@ predict weight_resid, residuals
 lprobust mpg_resid weight_resid, plot
 ```
 
----
+## Stored results
 
-## Troubleshooting
-
-**Insufficient observations near evaluation point:**
-```stata
-lprobust y x, neval(20)         // fewer eval points
-lprobust y x, interior          // treat all points as interior
-// Or manually increase bandwidth
-lpbwselect y x, bwselect(imse-dpi)
-matrix widths = e(bws)
-local h_opt = widths[1,2]
-lprobust y x, h(`=1.5*`h_opt'')
-```
-
-**Erratic estimates near boundaries:**
-```stata
-lprobust y x, kernel(triangular)   // better boundary properties
-lprobust y x, interior             // keeps boundary points
-// Or trim to interior
-summarize x, detail
-lprobust y x if x >= `r(p5)' & x <= `r(p95)'
-```
-
-**Slow with large N:**
-```stata
-lprobust y x, neval(20)            // fewer evaluation points
-lprobust y x, bwselect(imse-rot)   // ROT faster than DPI
-```
-
----
-
-## Stored Results
-
-All four commands store `e(N)`, `e(kernel)` and `e(bwselect)`.
-
-| Command | Other results |
-|---------|---------------|
-| `kdrobust`, `lprobust` | `e(level)` and `e(Result)` with evaluation point, bandwidths h and b, counts, estimates, standard errors and interval limits |
-| `lpbwselect` | `e(bws)` with evaluation point, h and b |
-| `kdbwselect` | `e(eval)` with points and `e(bws)` with h and b |
-| `lprobust`, `lpbwselect` | `e(vce_type)` with variance estimator |
-
-## Quick Reference
-
-```stata
-// Kernel density
-kdrobust varname [if] [in] [, eval() h() b() kernel() bwselect() level() plot genvars]
-
-// Density bandwidth selection
-kdbwselect varname [if] [in] [, eval() kernel() bwselect()]
-
-// Local polynomial regression
-lprobust depvar indepvar [if] [in] [, eval() p() deriv() h() b() kernel() ///
-    bwselect() vce() level() plot genvars]
-
-// LP bandwidth selection
-lpbwselect depvar indepvar [if] [in] [, eval() p() deriv() kernel() bwselect() vce()]
-```
-
-## References
-
-- Calonico, Cattaneo, & Farrell (2019). "nprobust: Nonparametric Kernel-Based Estimation and Robust Bias-Corrected Inference." *Journal of Statistical Software*, 91(8).
-- Package website: https://nppackages.github.io/nprobust/
-- Related: `rdrobust` (RD designs), `lpdensity` (local polynomial density)
+Use `ereturn list` immediately after a fit. All four commands store `e(N)`, `e(kernel)` and `e(bwselect)`. Both estimators store `e(level)` and `e(Result)`. With `genvars` the corrected estimate ends in `_tau_bc`, its standard error in `_se_rb`, and its interval bounds in `_CI_l_rb` and `_CI_r_rb`. These rows describe the evaluation grid.
