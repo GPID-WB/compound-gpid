@@ -1,14 +1,8 @@
-# Machine Learning in Stata
+# Machine learning in Stata
 
-## Overview
+## Lasso regression
 
-Stata provides built-in lasso, elastic net, and cross-validation, plus user-written packages for trees and random forests.
-
----
-
-## Lasso Regression
-
-### Basic Lasso Commands
+Lasso shrinks coefficients toward zero and can remove predictors. The penalty is called lambda. Cross-validation chooses it by measuring error on rows left out of each fit. For prediction, split off a test set before this step. The first examples assume only training rows are in memory.
 
 ```stata
 version 19
@@ -26,29 +20,7 @@ lasso logit foreign mpg weight length headroom trunk gear_ratio ///
 lasso poisson count_var predictor1 predictor2 predictor3
 ```
 
-### Lambda Selection Methods
-
-```stata
-version 19
-set seed 12345
-
-// Cross-validation (default, usually best)
-lasso linear price mpg weight length headroom, selection(cv)
-
-// Adaptive lasso (data-dependent penalties)
-lasso linear price mpg weight length headroom, selection(adaptive)
-
-// Plugin method (theory-based, faster)
-lasso linear price mpg weight length headroom, selection(plugin)
-
-// Custom number of folds
-lasso linear price mpg weight length headroom, selection(cv, folds(10))
-
-// Manually specify lambda grid
-lasso linear price mpg weight length, lambda(0.1 0.5 1 5 10 50 100)
-```
-
-### Viewing Lasso Results
+### Viewing lasso results
 
 ```stata
 version 19
@@ -63,125 +35,65 @@ cvplot
 predict price_pred                // At the selected penalty
 ```
 
-### Practical Example
+### Choosing a penalty
+
+The first fit uses five folds. The second uses an adaptive penalty and the third a plug-in rule. Inspect the fit before using it. If the minimum lies at the edge of the search grid, examine the path and the range of penalties.
 
 ```stata
 version 19
 set seed 12345
-webuse lbw, clear
-
-// Lasso logistic with factor variables and CV
-lasso logit low age lwt i.race smoke ptl ht ui, selection(cv)
-lassocoef
-cvplot
-predict prob_low, pr
-roctab low prob_low
-```
-
----
-
-## Elastic Net Regression
-
-Elastic net combines lasso (L1) and ridge (L2) penalties. The alpha parameter controls the mix: alpha=1 is pure lasso, alpha=0 is pure ridge.
-
-```stata
-version 19
-set seed 12345
-
-// Default alpha grid
-elasticnet linear price mpg weight length headroom trunk
-
-// Logistic elastic net
-elasticnet logit foreign mpg weight length headroom trunk
-
-// Custom alpha values
-elasticnet linear price mpg weight length, alpha(0.1 0.3 0.5 0.7 0.9)
-
-// With CV over all lambdas
-elasticnet linear price mpg weight length, selection(cv, alllambdas)
-```
-
-**Use elastic net over lasso when:** predictors are highly correlated (lasso arbitrarily picks one from correlated group; elastic net keeps groups together).
-
----
-
-## Cross-Validation
-
-### With Lasso (Built-in)
-
-```stata
-version 19
-set seed 12345
-
-// K-fold CV (default k=10)
-lasso linear price mpg weight length headroom, selection(cv)
 lasso linear price mpg weight length headroom, selection(cv, folds(5))
-
-lassoknots              // CV results
-cvplot                  // CV error curve
-display e(lambda_sel)   // Selected penalty
+display e(lambda_sel)
+cvplot
+lasso linear price mpg weight length headroom, selection(adaptive)
+lasso linear price mpg weight length headroom, selection(plugin)
 ```
 
-### Manual Cross-Validation
+The community command `cvlasso` from `lassopack` has its own stored results. Check the installed command before using its selected penalty.
+
+```stata
+which cvlasso
+cvlasso price mpg weight length, nfolds(5) seed(12345)
+display e(lopt)
+```
+
+## Elastic net regression
+
+Elastic net combines absolute and squared penalties. Moving alpha closer to one puts more weight on the absolute penalty. Compare candidates with the same validation scheme. This example permits a minimum at the boundary of the grid. Check the chosen value.
+
+```stata
+version 19
+set seed 321
+elasticnet linear price mpg weight length, alpha(0.1 0.5 0.9) ///
+    selection(cv, alllambdas gridminok)
+lassocoef
+```
+
+## Cross-validation
+
+For independent rows, assign random folds once. Score each row only when held out. The pooled mean squared error weights rows equally even when fold sizes differ. Split by person for repeated observations, or by time for forecasting.
 
 ```stata
 version 19
 set seed 12345
-// Random folds: mod(_n, 5) would follow the row order, and the seed would do nothing
+assert !missing(price, mpg, weight)
 generate double u = runiform()
 xtile fold = u, nquantiles(5)
-
+generate double squared_error = .
 forvalues k = 1/5 {
     quietly regress price mpg weight if fold != `k'
-    predict temp if fold == `k'
-    // Calculate and accumulate MSE for this fold
-    drop temp
+    predict double pred if fold == `k', xb
+    replace squared_error = (price - pred)^2 if fold == `k'
+    drop pred
 }
+assert !missing(squared_error)
+summarize squared_error, meanonly
+display r(mean)
 ```
 
-### Lasso Goodness-of-Fit
+## Variable selection and inference
 
-```stata
-version 19
-set seed 12345
-lasso linear price mpg weight length headroom trunk
-lassogof                    // In-sample fit
-lassogof, postselection     // Post-selection OLS fit
-lassogof, over(sample) postselection  // By train/test indicator
-```
-
----
-
-## Model Selection Criteria
-
-### AIC and BIC in Stata
-
-```stata
-sysuse auto, clear
-
-regress price mpg weight
-estimates store model1
-estat ic
-
-regress price mpg weight length
-estimates store model2
-estat ic
-
-regress price mpg weight length headroom trunk
-estimates store model3
-estat ic
-
-// Compare all models (lower = better)
-estimates stats model1 model2 model3
-```
-
----
-
-## Variable Selection with Lasso
-
-### Double Selection for Inference
-
-When you want lasso-based variable selection AND valid inference on a treatment variable, use `dsregress` (double selection) or `poregress` (partialing out): the variable of interest goes in the varlist and the candidate controls go in `controls()`. In `lasso` itself, variables in parentheses are not the controls to select from: they are always kept in the model.
+For a prespecified coefficient, `dsregress` selects controls using models for both the outcome and the variable of interest. Valid inference still needs assumptions on the model and sampling. A causal reading needs separate identification assumptions.
 
 ```stata
 // Interested in effect of foreign on price; uncertain about controls
@@ -189,8 +101,6 @@ dsregress price foreign, controls(mpg weight length headroom trunk ///
     gear_ratio turn displacement)
 lassoinfo
 ```
-
-### Post-Selection Inference
 
 ```stata
 version 19
@@ -204,200 +114,76 @@ lassogof, postselection
 regress price `selected'
 ```
 
-### Variable Selection with Interactions
+## Random forests
+
+The community package `rforest` depends on Java. Check compatibility before use. The tested version saves variable importance in `e(importance)` and an error from cases left out of individual trees in `e(OOB_Error)`. Inspect the installed help before interpreting its units.
+
+## Train and test splits
+
+Use the same eligible sample for comparing methods. Fit transformations on the training rows and apply them unchanged to the other rows. Keep the last split separate until the model and tuning choices are fixed.
+
+## Prediction and evaluation
+
+### Continuous outcomes
+
+Here the benchmark for out-of-sample R-squared is the training mean. The score is one minus the ratio of the model's squared error to that benchmark's squared error on the same test rows. It can be negative. A squared correlation misses a constant prediction error.
 
 ```stata
 version 19
-set seed 12345
-webuse lbw, clear
-lasso logit low age lwt i.race smoke ptl ht ui ///
-    c.age#c.lwt c.age#i.race c.lwt#i.race, selection(cv)
-lassocoef
-```
-
----
-
-## Classification and Regression Trees (CART)
-
-Stata does not have built-in CART. The SSC package `tree` is a decision-analysis tool, not CART: do not use it for trees. The user-written `crtrees` (on SSC) fits classification and regression trees, with tree-growing, pruning and an honest tree, and random forests; read `help crtrees` for its syntax before you use it.
-
----
-
-## Random Forests
-
-Requires user-written packages:
-
-```stata
-version 19
-* Installed once, interactively, into repado (see stata-shared): rforest
-set seed 12345
-
-// Classification
-rforest foreign mpg weight length headroom trunk, type(class) iter(500)
-
-// Regression
-rforest price mpg weight length headroom trunk, type(reg) iter(500)
-
-// Key options:
-// iter()     - number of trees
-// mtry()     - predictors randomly sampled per split
-// maxdepth() - maximum tree depth
-```
-
-### Variable Importance and OOB Error
-
-```stata
-version 19
-set seed 12345
-rforest price mpg weight length headroom trunk, type(reg) iter(500)
-
-// Variable importance
-rforest, importance
-
-// Out-of-bag error (built-in validation: ~37% of data unused per tree)
-display "OOB MSE: " e(oob_mse)
-display "OOB R-squared: " e(oob_r2)
-```
-
----
-
-## Train/Test Splits
-
-### Creating Splits
-
-```stata
-version 19
-sysuse auto, clear
-
-// Random 80/20 split
-set seed 12345
-generate train = runiform() <= 0.8
-
-// Stratified split (maintains outcome proportions)
-bysort foreign: generate random2 = runiform()
-by foreign: egen threshold = pctile(random2), p(80)
-generate train_strat = (random2 <= threshold)
-
-// Three-way split: 60/20/20
-set seed 123
-generate random = runiform()
-generate sample = 1 if random <= 0.6
-replace sample = 2 if random > 0.6 & random <= 0.8
-replace sample = 3 if random > 0.8
-label define samplelbl 1 "Train" 2 "Validation" 3 "Test"
-label values sample samplelbl
-```
-
----
-
-## Prediction and Evaluation
-
-### Making Predictions
-
-```stata
-version 19
-set seed 12345
-
-// After lasso
-lasso linear price mpg weight length headroom
-predict price_lasso
-
-// For classification
-lasso logit foreign mpg weight length
-predict prob_foreign, pr      // Probability that foreign == 1 (pr is the default after lasso logit)
-generate byte class_foreign = prob_foreign >= 0.5 if !missing(prob_foreign)   // Class at a 0.5 cut-off
-```
-
-### Evaluation Metrics
-
-**Regression:**
-```stata
-generate squared_error = (price - price_pred)^2
-summarize squared_error
-scalar mse = r(mean)
-scalar rmse = sqrt(mse)
-
-generate abs_error = abs(price - price_pred)
-summarize abs_error
-scalar mae = r(mean)
-
-correlate price price_pred
-scalar r2_oos = r(rho)^2
-```
-
-**Classification:**
-```stata
-tab actual predicted                    // Confusion matrix
-estat classification                    // Sensitivity, specificity, accuracy
-roctab actual predicted_prob, graph     // ROC curve and AUC
-
-// Brier score
-generate brier = (actual - predicted_prob)^2
-summarize brier
-```
-
----
-
-## Complete Workflow Examples
-
-### Workflow 1: Basic Lasso Prediction
-
-```stata
-version 19
-sysuse auto, clear
 set seed 42
-generate train = runiform() <= 0.8
-
-// Fit on training data
-lasso linear price mpg-gear_ratio if train, selection(cv)
-lassocoef
-cvplot
-
-// Evaluate on test set
-predict price_pred if !train
-generate mse = (price - price_pred)^2 if !train
-summarize mse
-correlate price price_pred if !train
+assert !missing(price, mpg, weight, length, headroom, trunk)
+generate byte train = runiform() <= 0.8
+summarize price if train, meanonly
+local baseline = r(mean)
+lasso linear price mpg weight length headroom trunk if train, selection(cv)
+predict double price_pred if !train
+assert !missing(price_pred) if !train
+generate double loss = (price - price_pred)^2 if !train
+generate double benchmark = (price - `baseline')^2 if !train
+summarize loss, meanonly
+scalar mse = r(mean)
+display "Root mean squared error = " sqrt(mse)
+summarize benchmark, meanonly
+assert r(N) > 0 & r(mean) > 0 & r(mean) < .
+display "Test R-squared = " 1 - mse/r(mean)
 ```
 
-### Workflow 2: Classification Model Comparison
+### Binary outcomes
+
+Compare the area under the receiver operating characteristic curve on the validation rows. It measures ranking. Choose the model before scoring the test rows. The Brier score averages squared probability errors, with smaller values indicating better predictions.
 
 ```stata
 version 19
-webuse lbw, clear
 set seed 2024
-generate random = runiform()
-generate sample = cond(random <= 0.6, 1, cond(random <= 0.8, 2, 3))
-
-// Fit candidates on training set
+assert inlist(low,0,1) & !missing(age, lwt, race, smoke, ptl, ht, ui)
+generate double random = runiform()
+generate byte sample = cond(random <= 0.6, 1, cond(random <= 0.8, 2, 3))
 quietly logit low age lwt i.race smoke ptl ht ui if sample == 1
 estimates store logit_full
-
-quietly lasso logit low age lwt i.race smoke ptl ht ui ///
-    if sample == 1, selection(cv)
+quietly lasso logit low age lwt i.race smoke ptl ht ui if sample == 1, selection(cv)
 estimates store lasso_cv
-
-// Evaluate on validation set
 foreach model in logit_full lasso_cv {
     estimates restore `model'
-    predict p_`model' if sample == 2
+    predict double p_`model' if sample == 2, pr
+    assert inrange(p_`model', 0, 1) if sample == 2
     roctab low p_`model' if sample == 2
 }
-
-// Use the model selected on validation data (logit_full or lasso_cv)
 estimates restore <selected_model>
-predict prob_test if sample == 3, pr
+predict double prob_test if sample == 3, pr
+assert inrange(prob_test, 0, 1) if sample == 3
 roctab low prob_test if sample == 3, graph
-generate brier = (low - prob_test)^2 if sample == 3
+generate double brier = (low - prob_test)^2 if sample == 3
 summarize brier
 ```
 
-### Workflow 3: High-Dimensional Variable Selection
+### High-dimensional example
+
+Here only five of the fifty predictors enter the simulated outcome. Compare selection with that known set, then compare test errors on the same fifty observations.
 
 ```stata
 version 19
 // Simulate: 50 predictors, only 5 truly relevant
-clear all
+clear
 set seed 1234
 set obs 200
 generate y = rnormal()
@@ -421,112 +207,5 @@ quietly regress y x1-x50 if train
 predict y_ols if !train
 generate mse_ols = (y - y_ols)^2 if !train
 
-summarize mse_lasso mse_ols   // Lasso should win
+summarize mse_lasso mse_ols
 ```
-
-### Workflow 4: Elastic Net Alpha Tuning
-
-Here and below the search covers the full grid and allows a minimum at its edge. Check the path before interpreting an edge solution.
-
-```stata
-version 19
-sysuse auto, clear
-set seed 555
-generate train = runiform() <= 0.75
-
-local best_mse = .
-foreach a in 0.1 0.3 0.5 0.7 0.9 {
-    quietly elasticnet linear price mpg weight length headroom ///
-        if train, alpha(`a') selection(cv, alllambdas gridminok)
-    predict p if !train
-    quietly generate mse = (price - p)^2 if !train
-    quietly summarize mse
-    display "Alpha = `a', Validation MSE = " r(mean)
-    if r(mean) < `best_mse' {
-        local best_mse = r(mean)
-        local best_alpha = `a'
-        estimates store chosen
-    }
-    drop p mse
-}
-
-display "Best alpha: `best_alpha'"
-estimates restore chosen
-```
-
-### Workflow 5: K-Fold Model Comparison
-
-```stata
-version 19
-sysuse auto, clear
-set seed 100
-local K = 5
-// Random folds, so that the seed above decides them
-generate double u = runiform()
-xtile fold = u, nquantiles(`K')
-matrix results = J(3, `K', .)
-matrix rownames results = OLS Lasso ElasticNet
-
-forvalues k = 1/`K' {
-    // OLS
-    quietly regress price mpg weight length if fold != `k'
-    predict p_ols if fold == `k'
-    quietly generate mse = (price - p_ols)^2 if fold == `k'
-    quietly summarize mse
-    matrix results[1, `k'] = r(mean)
-    drop p_ols mse
-
-    // Lasso
-    quietly lasso linear price mpg weight length headroom trunk ///
-        if fold != `k', selection(cv, alllambdas gridminok)
-    predict p_lasso if fold == `k'
-    quietly generate mse = (price - p_lasso)^2 if fold == `k'
-    quietly summarize mse
-    matrix results[2, `k'] = r(mean)
-    drop p_lasso mse
-
-    // Elastic Net
-    quietly elasticnet linear price mpg weight length headroom trunk ///
-        if fold != `k', selection(cv, alllambdas gridminok)
-    predict p_enet if fold == `k'
-    quietly generate mse = (price - p_enet)^2 if fold == `k'
-    quietly summarize mse
-    matrix results[3, `k'] = r(mean)
-    drop p_enet mse
-}
-
-matrix list results
-mata: st_matrix("cv_means", mean(st_matrix("results")'))
-matrix list cv_means
-```
-
----
-
-## Best Practices and Pitfalls
-
-**General Guidelines:**
-1. Always split data before any analysis; test set must never influence model building
-2. Stata handles standardization automatically for lasso/elastic net
-3. Start with lasso + default CV before elastic net or custom tuning
-4. Check variable selection stability across different seeds
-5. Don't over-tune on validation set
-
-**Common Pitfalls:**
-1. **Data leakage**: Don't standardize or select features using full dataset (including test)
-2. **Training error underestimates true error**: Always report test/CV error
-3. **Post-selection inference**: Refitting OLS ignores selection uncertainty. See `dsregress` for inference on a prespecified effect.
-4. ML needs adequate sample size; use simpler models when n is small
-
-**Key Commands Summary:**
-
-| Command | Purpose |
-|---|---|
-| `lasso linear/logit/poisson` | L1-regularized regression |
-| `elasticnet linear/logit` | L1+L2 regularized regression |
-| `lassocoef` | Show selected terms or coefficient values |
-| `lassoknots` | View lambda path |
-| `cvplot` | Plot CV error curve |
-| `lassogof` | Goodness-of-fit measures |
-| `predict` | Generate predictions |
-| `estimates store/stats` | Compare models via AIC/BIC |
-| `rforest` (user-written) | Random forests |

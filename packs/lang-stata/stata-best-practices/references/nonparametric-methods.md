@@ -1,287 +1,93 @@
-# Nonparametric Methods in Stata
+# Nonparametric methods in Stata
 
-## Table of Contents
-- [Density Estimation with kdensity](#density-estimation-with-kdensity)
-- [Nonparametric Tests for Paired Data](#nonparametric-tests-for-paired-data)
-- [Nonparametric Tests for Independent Samples](#nonparametric-tests-for-independent-samples)
-- [Nonparametric Correlations](#nonparametric-correlations)
-- [Lowess Smoothing](#lowess-smoothing)
-- [Nonparametric Regression](#nonparametric-regression)
-- [Bootstrap Methods](#bootstrap-methods)
-- [Quantile Regression](#quantile-regression)
-- [Median Tests](#median-tests)
-- [Quick Reference](#quick-reference)
+## Density estimation with kdensity
 
----
-
-## Density Estimation with kdensity
-
-### kdensity Command
+A bandwidth specifies the amount of smoothing. Compare two choices in the units of price. Check whether a peak persists. For group comparisons hold the bandwidth and grid fixed.
 
 ```stata
-kdensity varname [if] [in] [weight] [, options]
-```
-
-**Key Options:**
-- `kernel(kernel)` - epanechnikov (default), gaussian, biweight, cosine, parzen, rectangle, triangle
-- `bwidth(#)` - Bandwidth (smoothing parameter); Stata default is usually good
-- `n(#)` - Number of evaluation points (default 300)
-- `generate(newvar)` - Save density estimates
-- `normal` - Overlay normal density
-- `nograph` - Suppress graph
-
-**Examples:**
-```stata
-sysuse auto, clear
-kdensity price                       // Basic density plot
-kdensity price, normal               // Compare to normal
-kdensity price, kernel(gaussian)     // Gaussian kernel
-kdensity price, bwidth(500)          // Narrower bandwidth (less smooth)
-kdensity price, bwidth(2000)         // Wider bandwidth (more smooth)
-```
-
-**Save and plot density estimates:**
-```stata
-kdensity price, generate(x_price density_price) nograph
-twoway line density_price x_price, title("Price Distribution")
-```
-
-**Compare distributions by groups:**
-```stata
-kdensity price if foreign==0, generate(x_dom d_dom) nograph
-kdensity price if foreign==1, generate(x_for d_for) nograph
-twoway (line d_dom x_dom, lcolor(blue)) ///
-       (line d_for x_for, lcolor(red)), ///
-    legend(label(1 "Domestic") label(2 "Foreign"))
-```
-
-**Overlay histogram with density and normal curve:**
-```stata
-histogram price, kdensity normal
-```
-
----
-
-## Nonparametric Tests for Paired Data
-
-### Wilcoxon Signed-Rank Test (signrank)
-
-Nonparametric alternative to the paired t-test. Tests whether median of differences is zero.
-
-```stata
-signrank varname = exp [if] [in]
+kdensity price, bwidth(500) normal
+kdensity price, bwidth(2000) normal
 ```
 
 ```stata
-webuse fuel, clear
-signrank mpg1 = mpg2            // Test paired difference
+summarize price, meanonly
+range grid `r(min)' `r(max)' 100
+kdensity price if foreign == 0, at(grid) bwidth(500) generate(domestic) nograph
+kdensity price if foreign == 1, at(grid) bwidth(500) generate(imported) nograph
+twoway (line domestic grid, sort) (line imported grid, sort)
+```
 
-// Equivalent: create difference first
-generate diff = mpg1 - mpg2
+## Nonparametric tests for paired data
+
+Use paired differences when each row records both measurements. For a signed-rank test of location, check the assumption of symmetry of differences. The sign test uses just the direction of nonzero differences.
+
+```stata
+signrank mpg1 = mpg2
+generate double diff = mpg1 - mpg2
 signrank diff = 0
-
-// Test if median equals a specific value
-sysuse auto, clear
-signrank price = 6000
-```
-
-### Sign Test (signtest)
-
-Simpler than signrank -- only uses the sign of differences (not magnitudes).
-
-```stata
-signtest varname = exp [if] [in]
-```
-
-```stata
-webuse fuel, clear
 signtest mpg1 = mpg2
 ```
 
----
+## Nonparametric tests for independent samples
 
-## Nonparametric Tests for Independent Samples
-
-### Wilcoxon Rank-Sum / Mann-Whitney U Test (ranksum)
-
-Nonparametric alternative to the two-sample t-test.
+A rank-sum test compares distributions. A shift interpretation needs additional assumptions about their shapes. For `porder`, a tie contributes half. For example, one win and nine ties give (1 + 9/2)/10 = 0.55.
 
 ```stata
-ranksum varname [if] [in], by(groupvar) [porder]
-```
-
-- `porder` - Reports P(observation from group 1 > observation from group 2)
-
-```stata
-sysuse auto, clear
 ranksum price, by(foreign)
 ranksum mpg, by(foreign) porder
-```
-
-### Kruskal-Wallis Test (kwallis)
-
-Nonparametric alternative to one-way ANOVA (extends rank-sum to 3+ groups).
-
-```stata
-kwallis varname [if] [in], by(groupvar)
-```
-
-```stata
-sysuse auto, clear
 kwallis price, by(rep78)
-
-// Post-hoc pairwise comparisons (user-written)
-* Installed once, interactively, into repado (see stata-shared): dunntest
-// dunntest price, by(rep78)
 ```
 
----
+## Nonparametric correlations
 
-## Nonparametric Correlations
-
-### Spearman's Rank Correlation
+Use a common sample to compare rank correlations. With `pw`, Spearman correlations can use different rows for different pairs.
 
 ```stata
-spearman varlist [if] [in] [, options]
-```
-
-**Options:** `stats(rho obs p)`, `star(#)`, `bonferroni`, `sidak`, `pw`, `print(#)`, `matrix`
-
-```stata
-sysuse auto, clear
-spearman price mpg                           // Bivariate
-spearman price mpg weight length, star(<significance_level>) matrix  // Matrix with stars
-spearman price mpg weight length, pw star(<significance_level>)      // Pairwise
-```
-
-### Kendall's Tau
-
-Often more robust than Spearman's, especially with small samples or many tied ranks.
-
-```stata
-ktau varlist [if] [in] [, options]
-```
-
-```stata
+spearman price mpg
 ktau price mpg
-ktau price mpg weight length
+spearman price mpg weight length, pw stats(rho obs p)
 ```
 
----
+## Lowess smoothing
 
-## Lowess Smoothing
+Compare two fractions of the sample used in each neighborhood. Sort the plotted line by the predictor so the graph does not trace the input order.
 
 ```stata
-lowess yvar xvar [if] [in] [, options]
+lowess mpg weight, bwidth(0.3) generate(local_fit) nograph
+lowess mpg weight, bwidth(0.9) generate(wide_fit) nograph
+twoway (scatter mpg weight) (line local_fit weight, sort) (line wide_fit weight, sort)
 ```
 
-**Key Options:**
-- `bwidth(#)` - Bandwidth 0 to 1 (default 0.8); smaller = less smooth
-- `mean` - Running-mean smooth instead of running-line
-- `generate(newvar)` - Save smoothed values
-- `nograph` - Suppress graph
+## Nonparametric regression
+
+The first variable from `lpoly, generate()` holds predictor values. The second holds fitted outcomes. The rows form an evaluation grid and may have no connection with the original observation on the same row.
 
 ```stata
-sysuse auto, clear
-lowess mpg weight                          // Basic
-lowess mpg weight, bwidth(0.3)             // Less smooth
-lowess mpg weight, bwidth(0.9)             // More smooth
-lowess mpg weight, generate(mpg_smooth) nograph  // Save values
+lpoly mpg weight, degree(1) generate(weight_fit mpg_fit) nograph
+twoway (scatter mpg weight) (line mpg_fit weight_fit, sort)
 ```
 
-**Custom plot with lowess overlay:**
-```stata
-twoway (scatter mpg weight, msize(small) mcolor(gs10)) ///
-       (line mpg_smooth weight, lcolor(red)), ///
-    legend(label(1 "Observed") label(2 "Lowess smooth"))
-```
-
----
-
-## Nonparametric Regression
-
-### Local Polynomial Regression (lpoly)
+Use `npregress kernel` for predictions on the observed data. Specify `estimator(constant)` for a local constant fit. The default is local linear. These commands give point estimates. For uncertainty see `help npregress kernel` and the bootstrap options.
 
 ```stata
-lpoly yvar xvar [if] [in] [weight] [, options]
-```
-
-**Key Options:**
-- `degree(#)` - Polynomial degree (0, 1, 2, 3; default 0)
-- `kernel(kernel)` - Weighting function, as in `kdensity`
-- `bwidth(#)` - Bandwidth
-- `generate(newvar_y newvar_x)` - Save fitted values
-- `ci` - Add confidence interval
-
-```stata
-sysuse auto, clear
-lpoly mpg weight                              // Basic
-lpoly mpg weight, ci                          // With confidence interval
-lpoly mpg weight, degree(1) title("Local Linear")   // Local linear
-lpoly mpg weight, degree(2) title("Local Quadratic") // Local quadratic
-
-// Save fitted values
-lpoly mpg weight, degree(1) generate(mpg_fit weight_fit) nograph
-```
-
-### npregress (Formal Nonparametric Regression)
-
-Provides nonparametric regression with formal inference and automatic bandwidth selection.
-
-```stata
-npregress kernel depvar indepvars [if] [in] [, options]
-```
-
-- `estimator(mean|gradient)` - Local constant or local linear
-
-```stata
-sysuse auto, clear
 npregress kernel mpg weight
 predict mpg_np
-
-// Multivariate
 npregress kernel mpg weight length
-margins, dydx(weight length)       // Marginal effects
+margins, dydx(weight length)
 ```
 
----
+## Bootstrap methods
 
-## Bootstrap Methods
-
-### Bootstrap Estimation
+For a sample of independent complete pairs, resample pairs together. For clustered observations resample whole clusters. See [bootstrap-simulation.md](bootstrap-simulation.md) for panel identifiers and custom statistics.
 
 ```stata
-set seed #
-bootstrap [exp_list] [, options] : command
-```
-
-**Key Options:**
-- `reps(#)` - Replications (default 50; use 500-1000 for analysis, 5000+ for publication)
-- `seed(#)` - Random seed for reproducibility
-- `saving(filename)` - Save bootstrap dataset
-- `size(#)` - Bootstrap sample size
-- `cluster(varlist)` - Cluster bootstrap
-- `strata(varlist)` - Stratified bootstrap
-- `bca` / `percentile` / `normal` - CI type
-
-```stata
-sysuse auto, clear
-
-// Bootstrap mean
-bootstrap r(mean), reps(1000) seed(12345): summarize price
-
-// Bootstrap regression
-bootstrap, reps(1000) seed(12345): regress mpg weight length
-
-// Percentile CIs
-bootstrap r(mean), reps(1000) seed(12345): summarize price
+version 19
+set seed 12345
+assert !missing(price, mpg)
+bootstrap r(rho), reps(1000): spearman price mpg
 estat bootstrap, percentile
-
-// Bootstrap correlation
-bootstrap r(rho), reps(1000) seed(12345): spearman price mpg
 ```
 
-**Cluster and stratified bootstrap:**
 ```stata
 // Cluster bootstrap
 bootstrap, reps(500) seed(12345) cluster(idcode): regress ln_wage age tenure
@@ -290,192 +96,40 @@ bootstrap, reps(500) seed(12345) cluster(idcode): regress ln_wage age tenure
 bootstrap, reps(1000) seed(12345) strata(foreign): regress mpg weight
 ```
 
-**Bootstrap for custom statistics:**
+## Quantile regression
+
+`qreg` estimates the conditional median by default. Each slope describes a conditional quantile, so a difference in slopes across quantiles need not describe changes for particular people.
+
 ```stata
-program define median_stat, rclass
-    summarize price, detail
-    return scalar median = r(p50)
-end
-bootstrap r(median), reps(1000) seed(12345): median_stat
+qreg price mpg weight
+qreg price mpg weight, quantile(0.25)
+qreg price mpg weight, quantile(0.75) vce(robust)
 ```
 
-**Save and examine bootstrap distribution:**
-```stata
-bootstrap r(mean), reps(1000) seed(12345) saving(boot_means): summarize price
-use boot_means, clear
-histogram _bs_1, normal title("Bootstrap Distribution of Mean Price")
-```
-
-### Jackknife Estimation
+For independent rows, use `bsqreg` to resample one quantile. Use `sqreg` for a joint comparison across quantiles. The number of draws here illustrates the commands.
 
 ```stata
-jackknife [exp_list] [, options] : command
-```
-
-```stata
-sysuse auto, clear
-jackknife: regress mpg weight length
-```
-
----
-
-## Quantile Regression
-
-### Basic Quantile Regression (qreg)
-
-```stata
-qreg depvar indepvars [if] [in] [weight] [, quantile(#) vce(vcetype)]
-```
-
-- `quantile(#)` - Default 0.5 (median); range 0-1
-- `vce(robust)` or `vce(bootstrap)`
-
-```stata
-sysuse auto, clear
-qreg price mpg weight                        // Median regression
-qreg price mpg weight, quantile(0.25)        // 25th percentile
-qreg price mpg weight, quantile(0.75)        // 75th percentile
-qreg price mpg weight, vce(robust)           // Robust SEs
-```
-
-### Bootstrap Quantile Regression (bsqreg)
-
-Automatically uses bootstrap for standard errors.
-
-```stata
-bsqreg depvar indepvars [, quantile(#) reps(#)]
-```
-
-```stata
+version 19
+set seed 195
 bsqreg price mpg weight, quantile(0.25) reps(500)
-```
-
-### Simultaneous Quantile Regression (sqreg)
-
-Estimates multiple quantiles simultaneously; enables cross-quantile coefficient tests.
-
-```stata
-sqreg depvar indepvars [, quantiles(numlist) reps(#)]
-```
-
-```stata
-sqreg price mpg weight, quantiles(0.1 0.25 0.5 0.75 0.9) reps(100)
-
-// Test if coefficient is same across quantiles
-test [q25]mpg = [q50]mpg
+sqreg price mpg weight, quantiles(0.25 0.5 0.75) reps(500)
 test [q25]mpg = [q50]mpg = [q75]mpg
 ```
 
-### Visualizing Quantile Regression
+### Plotting conditional quantiles
 
-**Plot predicted lines at multiple quantiles:**
 ```stata
-sysuse auto, clear
-
-// Estimate at each quantile and store coefficients
-foreach q in 10 25 50 75 90 {
+foreach q in 25 50 75 {
     qreg price weight, quantile(`=`q'/100') vce(robust)
-    matrix b`q' = e(b)
-    generate pred_`q' = b`q'[1,2] + b`q'[1,1] * weight
+    predict double pred_`q', xb
 }
-regress price weight
-predict pred_ols
-
-sort weight
-twoway (scatter price weight, msize(small) mcolor(gs12)) ///
-       (line pred_10 weight, lcolor(blue) lpattern(dash)) ///
-       (line pred_25 weight, lcolor(blue)) ///
-       (line pred_50 weight, lcolor(red) lwidth(medium)) ///
-       (line pred_75 weight, lcolor(blue)) ///
-       (line pred_90 weight, lcolor(blue) lpattern(dash)) ///
-       (line pred_ols weight, lcolor(green) lpattern(shortdash)), ///
-    legend(label(1 "Data") label(2 "Q10") label(3 "Q25") ///
-           label(4 "Q50") label(5 "Q75") label(6 "Q90") label(7 "OLS"))
+twoway (scatter price weight) (line pred_25 pred_50 pred_75 weight, sort)
 ```
 
----
+## Median tests
 
-## Median Tests
-
-```stata
-median varname [if] [in], by(groupvar) [exact] [medianties(below|above|drop|split)]
-```
+Inspect ties at the pooled median. Decide how to count them before running the test.
 
 ```stata
-sysuse auto, clear
-median price, by(foreign)
-median mpg, by(foreign)
-```
-
----
-
-## Quick Reference
-
-### Parametric vs Nonparametric Equivalents
-
-| Parametric | Nonparametric | Stata Commands |
-|---|---|---|
-| Paired t-test | Wilcoxon signed-rank | `ttest x = y` vs `signrank x = y` |
-| Two-sample t-test | Mann-Whitney / Rank-sum | `ttest x, by(g)` vs `ranksum x, by(g)` |
-| One-way ANOVA | Kruskal-Wallis | `oneway x g` vs `kwallis x, by(g)` |
-| Pearson correlation | Spearman / Kendall | `pwcorr` vs `spearman` / `ktau` |
-| OLS regression | Quantile regression | `regress y x` vs `qreg y x` |
-| Parametric SEs | Bootstrap SEs | `regress y x` vs `bootstrap: regress y x` |
-
-### When to Use Nonparametric Methods
-
-- Normality violated (`swilk varname` to test)
-- Small sample size (n < 30)
-- Outliers present
-- Ordinal data
-- Interest in medians or quantiles rather than means
-- Heterogeneous effects across the distribution
-
-### Bandwidth Selection (kdensity, lpoly, lowess)
-
-- Stata defaults are usually good starting points
-- Smaller bandwidth = less smooth (more local detail, more noise)
-- Larger bandwidth = more smooth (loses detail)
-
-### Bootstrap Replications Guide
-
-| Purpose | Reps |
-|---|---|
-| Initial exploration | 100-200 |
-| Standard analysis | 500-1000 |
-| Publication | 2000-5000+ |
-
-### Quantile Selection
-
-```stata
-sqreg y x, quantiles(0.25 0.50 0.75)              // Standard
-sqreg y x, quantiles(0.1 0.25 0.5 0.75 0.9)       // More detailed
-sqreg y x, quantiles(0.05(0.05)0.95)               // Very detailed
-```
-
-### Complete Analysis Workflow
-
-```stata
-sysuse auto, clear
-
-// 1. Descriptive statistics
-tabstat price mpg, by(foreign) statistics(n mean sd p50 iqr)
-
-// 2. Normality assessment
-swilk price
-
-// 3. Group comparisons (parametric + nonparametric)
-ttest price, by(foreign)
-ranksum price, by(foreign)
-
-// 4. Correlations
-pwcorr price mpg, sig
-spearman price mpg
-
-// 5. Regression
-regress price mpg weight foreign
-qreg price mpg weight foreign
-
-// 6. Bootstrap inference
-bootstrap, reps(500) seed(12345): regress price mpg weight
+median price, by(foreign) medianties(drop)
 ```
