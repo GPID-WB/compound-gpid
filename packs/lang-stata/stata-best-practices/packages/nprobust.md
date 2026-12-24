@@ -37,7 +37,7 @@ kdrobust varname [if] [in] [, options]
 | `neval(#)` | Number of evaluation points | 30 |
 | `h(varname\|#)` | Main bandwidth | Data-driven |
 | `b(varname\|#)` | Bias correction bandwidth | Data-driven |
-| `kernel(type)` | `epanechnikov`, `triangular`, `uniform` | epanechnikov |
+| `kernel(type)` | `epanechnikov`, `uniform` | epanechnikov |
 | `bwselect(method)` | Bandwidth selection method | mse-dpi (single), imse-dpi (multiple) |
 | `level(#)` | Confidence level | 95 |
 | `genvars` | Generate result variables (prefix: `kdrobust_`) | -- |
@@ -400,7 +400,8 @@ lprobust y x, neval(20)         // fewer eval points
 lprobust y x, interior          // interior points only
 // Or manually increase bandwidth
 lpbwselect y x
-local h_opt = e(Result)[1,2]
+matrix widths = e(bws)
+local h_opt = widths[1,2]
 lprobust y x, h(`=1.5*`h_opt'')
 ```
 
