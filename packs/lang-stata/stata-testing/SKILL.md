@@ -18,7 +18,7 @@ table below.
 - `stata-shared` —
   the base rules, and `scripts/run_do.py`, the check that runs a do-file and reads its log
 - `stata-best-practices` —
-  coding principles, repkit API docs, all 21 community packages
+  coding principles, package examples, all 21 community packages
 - `r-testing` (pack `lang-r`) —
   R testing patterns for Stata→R migration context
 
@@ -35,7 +35,7 @@ Stata in batch mode exits 0 even when the do-file stops on a failed `assert` or 
 | [`references/assertions-and-error-handling.md`](references/assertions-and-error-handling.md) | `assert`, `capture` with `_rc`, the error line in the log that makes a check fail, soft assertions, structured assertion blocks |
 | [`references/data-validation.md`](references/data-validation.md) | `isid`, `duplicates`, `misstable`, `inrange`, panel structure, survey design, type safety |
 | [`references/result-verification.md`](references/result-verification.md) | `_b[]`, `reldif`, `test`, coefficient bounds, sign checks, FGT index checks |
-| [`references/reproducibility-reprun.md`](references/reproducibility-reprun.md) | `reprun`/`reproot`/`repscan` testing patterns (full repkit API → `stata-best-practices`), `set seed`, result caching |
+| [`references/reproducibility-reprun.md`](references/reproducibility-reprun.md) | `reprun`/`reproot`/`repscan` testing patterns (see `help reprun` and `help reproot`), `set seed`, result caching |
 | [`references/test-scaffolding.md`](references/test-scaffolding.md) | `foreach` loops, `preserve`/`restore`, `tempfile`, test harness, pass/fail reporting |
 | [`references/anti-patterns.md`](references/anti-patterns.md) | 9 testing-specific pitfalls with examples and explanations |
 | [`references/workflow-examples.md`](references/workflow-examples.md) | End-to-end examples: poverty FGT, PPP conversion, survey estimates, DiD testing |

@@ -84,7 +84,7 @@ foreach dir in data raw intermediate final code output tables figures logs {
 }
 ```
 
-Run the master from the project folder. For separate roots, see `packages/repkit.md`.
+Run the master from the project folder. For separate roots, see `help reproot`.
 
 ### Output Versioning
 
@@ -549,20 +549,20 @@ See `stata-testing/references/test-scaffolding.md` for tests with simulated data
 regress income age education experience
 
 * Multicollinearity
-quietly vif
+vif
 * VIF > 10 indicates concern
 
 * Residual normality
 predict resid, residuals
-quietly sktest resid
+sktest resid
 
 * Heteroskedasticity
-quietly estat hettest
+estat hettest
 // Compare with <significance_level> as a diagnostic.
 
 * Influential outliers
 predict cooksd, cooksd
-quietly count if e(sample) & !missing(cooksd) & cooksd > 4/e(N)
+count if e(sample) & !missing(cooksd) & cooksd > 4/e(N)
 
 drop resid cooksd
 ```
