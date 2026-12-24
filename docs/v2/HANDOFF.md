@@ -1,14 +1,14 @@
 # Handoff: where the 2.0 build stands
 
-**22 December 2026 · item 100.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261, #268 and #294 are accepted. The research module carried a whole study on both assistants, so the maintainer can send the pilot's invitations (D574). Next come #252, #253 and #246, which do not wait for the pilot (D543). The pilot runs from 11 to 22 January (D545). Item 100 says where the work stands.
+**23 December 2026 · item 101.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261, #268, #294 and #252 are accepted. The maintainer can send the pilot's invitations (D574); the pilot runs from 11 to 22 January (D545). #253 is in its second review and #246 is being built; neither waits for the pilot (D543). #296, the source of the Stata reference files, waits for the maintainer and blocks the release (D599). Item 101 says where the work stands.
 
 ## Pending ClickUp updates
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `77519525`, and GitHub activity through 22 December 2026 at 23:30 New York time. One entry is waiting.
+**Compared locally** through `f14e6b37`, and GitHub activity through 23 December 2026 at 20:15 New York time. No entry is waiting.
 
-- **#252** `1gar0bknzj0`, and its milestone M7 `1gar0bknzgp`: `in progress` from 23 December 2026, then `in review`. Reason: the build, the trial on a copy of `stdata360` and the first review are done, and the fixes wait for the last check. Evidence: `267c4632..8b940ef7`, and D575 to D587 of the release work report.
+**Verification record.** 23 December 2026, about 20:12 to 20:20 New York time (ClickUp account clock), by the dispatching Claude Code session, for #252's acceptance. *Outside edits:* one listing by update time; none since the round of 22 December. *Written, then read back (status, dates and description):* #252 `1gar0bknzj0` set `done` (its `in progress` and `in review` steps folded into it); #253 `1gar0bknzj1` set `in review`; #246 `1gar0bknzhu` and its milestone M5 `1gar0bknzgm` set `in progress`, M5's start moved to 23 December; #296 created as `1gar0bkq3aw` under M7, `to do`, no dates, with its GitHub link, and #296's body holding the link back; M7 `1gar0bknzgp` and the project task `868hrz0p4`, their summaries. The other dates were kept. No refusal. Comments posted with keys `[host-op:cgpid-round-dec23-<task id>]`; their text was not read back.
 
 **Verification record.** 21 December 2026, 23:59, to 22 December, 00:30, New York time (ClickUp account clock), by the dispatching Claude Code session, for #268's acceptance, one of the prompt exceptions to the daily round; it settles the #268 entry of 21 December (its `in progress` step folded into `done`). *Compared first:* the commits `76452045..701210e1` (all on #268) and GitHub issue activity since the 16:53 round (only #268: the Way, two reviews, the acceptance and the close; #293, filed from its re-check; a note on #256); nothing fell outside the entry and the new #293 subtask. *Outside edits:* one listing of the ClickUp list by update time; the newest edits were the 16:54 round's own. *Verified by reading back the fields and the comments:* #268 `1gar0bkp6ze` set `done`, its planned date 2027-01-27 kept, its description linking the Way and acceptance comments (D537); #293 `1gar0bkq0r8` created under M2, `to do`, no dates, with its GitHub link, and #293's body holding the link back (D536); M2 `1gar0bknzgh`, its summary updated (both C27 dogfood issues closed, #293 outside the release list), status `in progress` and window 2026-11-25 to 2027-01-27 kept (a slip in the window's year was corrected by a second update and read back); the project task `868hrz0p4`, its summary updated (#268 off the remaining work, no task ready until the pilot, #293 may fill the gap, D538). The order field holds no value on any of the four. 24 ClickUp calls, no refusal. Comment keys `[host-op:cgpid-round-dec22-<task id>]`.
 
@@ -383,6 +383,13 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Waiting on the maintainer.** Sending the invitation; R1 and D452, as in item 94. ★ for a second look: D551, D553, D557 (replaced by D564), D561 and D571.
     - **Ideas the maintainer asked to keep in mind.** Gemini 4 Neon, through GitHub Copilot, as a second reader of text with formulas or code: it found an error that two other readers missed (D570). MAI Code 2 is untested here; try it on a small coding task with clear tests.
     - **Lesson.** Run every changed example on a case with a known answer. Two of the coordinator's own fixes were wrong and passed every test (D571).
+
+101. **2026-12-23 · #252 accepted, coordinated by a Claude Code session (Opus 5.6) from the same clean copy as item 96.**
+
+    - **Done.** #252, the migration guide, built the regular way (D575 to D598): `docs/v2/migrate.md`, `install.py --remove-v1` and the setup text, tried on a copy of a real version 1 project with Codex and Claude Code. Four rounds by fresh reviewers; the two P0 were both advice to delete a version 1 folder that can hold the user's own files, so 2.0 advises deleting none (D588). `v2 checks` green on `f14e6b37` (run `51477463991`). The version 1 research pages left the site (D579).
+    - **In work.** #253 in the clone `/Users/acastanedaa/temp/cg-253`, built and fixed after its first review, not pushed; its second review writes `/Users/acastanedaa/temp/recheck-253/review.md`. #246 in the clone `/Users/acastanedaa/temp/cg-246`, which starts from #253's commits. The briefs are in each clone's `.dispatch/`.
+    - **Waiting on the maintainer.** The choice on #296 (D599); sending the pilot's invitation; R1 and D452, as in item 94. ★ for a second look: the starred rows from D575 to D599.
+    - **Lesson.** A link to nowhere resolves to itself on Windows with Python 3.9 (D597). Only `v2 checks` showed it.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
