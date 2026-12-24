@@ -2069,6 +2069,10 @@ Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/253)). A
 
 **At the acceptance of #253: no P0 and no P1 open.** Each finding of the two rounds is fixed, but the remark T4: the site test does not see a dead link written in the reference style, and the source check cannot tell `own work` written over a real source. A reader has to. The reviewer asked for no other round after T1. #296 stays open and blocks #255.
 
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D606 | #253 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of 15 December (D294); `v2 checks` green on `43dfc2eb`, run `51482248209` | Reopen #253 |
+
 ### 2026-12-23 · #246, the roadmap pack
 
 Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/246)). A Codex `gpt-6.3-astra` helper at medium built `packs/roadmap/`, one skill and one script, and fixed the first review. A fresh Opus 5.6 at high reviewed `273d4083` (1 P0, 5 P1, 6 P2, 1 P3), and another read the fixes at `9079c320` (1 P1, 1 P2, 3 P3). The coordinator fixed the last P1 and P2 the way that reviewer had tried out in a clone.
@@ -2089,3 +2093,7 @@ Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/246)). A
 **Limits.** Two computers that write the same file through a synced folder do not take turns; the second check narrows the gap and does not close it. The same holds for two programs on one computer with different temporary folders. An id drops a letter that has no plain form, such as the L with a stroke; the title keeps it.
 
 **At the acceptance of #246: no P0 and no P1 open.** Each finding of the two rounds is fixed, but three remarks of the last one, which are the limits above and a test the reviewer did not ask for.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D615 | #246 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of 15 December (D294); `v2 checks` green on `c3e3e485`, run `51484833608` | Reopen #246 |
