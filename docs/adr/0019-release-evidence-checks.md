@@ -8,3 +8,5 @@ The old programs checked 25 tasks, treated the final name as a pilot prerequisit
 - The pilot and acceptance program adds 336 lines net. It checks the earliest start, dated response and conditions, both assistants' trial results, the change of acceptance rule and the original review, report and run records. An unverified claim of success cannot replace the underlying evidence.
 
 The programs share the date reader. The trial uses the runner's existing check list and scoring rule. The older approval reader stays because six earlier decisions still rely on it. We kept the work in the release tools so it adds nothing to an installed guide. Reverting this change requires checking each amended condition against its evidence before relying on the older programs.
+
+**23 December 2026, #252.** The hub tooling limit rises by 7 lines, to 2,553, under ADR 0016. `install.py --remove-v1` used to delete a copied version 1 folder whole, with any file the user had added or changed in it. It now compares each file with version 1's own checksums (46 lines), and names the files that only version 1's `cg-unlink` can take out (9 lines).

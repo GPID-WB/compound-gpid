@@ -24,8 +24,14 @@ cg-unlink
 Answer `y` to approve removing those entries, version 1 links and unchanged
 copies. Version 1 has the original checksums, numbers that tell it whether
 a copy has changed. Check the removal messages and warnings against the backup.
-Keep edited files. Check that personal ignore rules remain. Repeat for every
-project before step 2. To undo, restore the project copy with version 1 installed.
+Keep edited files. Check that personal ignore rules remain.
+
+The folder `.compound-gpid` may stay behind. It holds version 1's own records
+and spare copies, git no longer skips it, and 2.0 does not read it. Once the
+messages look right, delete that folder.
+
+Repeat for every project before step 2. To undo, restore the project copy
+with version 1 installed.
 
 **If unlink is missing or leaves copies behind**, use the safety check in
 step 3. Keep the old installation folder so the check can recognize its links.

@@ -399,6 +399,15 @@ def find_v1(project):
     if project and (project / ".gitignore").is_file() and \
             "# Compound GPID managed items" in (project / ".gitignore").read_text(encoding="utf-8", errors="replace"):
         notes.append(f"{project / '.gitignore'} holds the version 1 managed block; remove it when the links are gone")
+    for name, key in (("projection-ownership.json", "entries"), ("managed-files.json", "files")) if project else ():
+        try:
+            listed = json.loads((project / ".compound-gpid" / name).read_text(encoding="utf-8-sig"))[key]
+            left = [rel for rel in listed if (project / rel).is_file()]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if left:
+            notes.append(f"{len(left)} files that version 1 recorded in .compound-gpid/{name} are still here, such as "
+                         f"{left[0]}; version 1's own cg-unlink removes those you did not edit")
     unique = sorted(set(removable), key=str)
     return unique, notes
 

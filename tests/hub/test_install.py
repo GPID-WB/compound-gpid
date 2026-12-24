@@ -394,6 +394,21 @@ def test_remove_v1_removes_only_what_version_1_owned(env):
     assert (env["home"] / ".zshrc").read_text() == zshrc
 
 
+def test_remove_v1_names_the_files_only_version_1_can_take_out(env):
+    """#252: the newer version 1 layout records its files apart; leaving them without a word would look finished."""
+    project = env["root"] / "newer"
+    kept = project / ".kilo" / "agents" / "cg-x.md"
+    for path in (kept, project / ".compound-gpid" / "projection-ownership.json"):
+        path.parent.mkdir(parents=True)
+    path.write_text('{"entries": {".kilo/agents/cg-x.md": {}, ".kilo/agents/gone.md": {}}}')
+    kept.write_text("x")
+    (path.parent / "managed-files.json").write_text("not json")
+    code, out = env["install"]("--remove-v1", "--project", project)
+    assert code == 0 and "1 files that version 1 recorded" in out and kept.is_file() and path.is_file(), out
+    kept.unlink()
+    assert "cg-unlink" not in env["install"]("--remove-v1", "--project", project)[1]
+
+
 # ---------------------------------------------------------------- review findings (#220)
 
 def test_a_scratch_install_sees_no_version_1_from_the_machine(env):
