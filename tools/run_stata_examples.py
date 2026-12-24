@@ -1,21 +1,23 @@
 """Run the Stata examples of the pack that load or make their own data, and name each that stops (#297).
 
 It runs text this repository has reviewed: it is no safe place for other code. A block that needs another
-block, a value of the plan (<placeholder>) or something UNSAFE names is counted, not run.
+block, a value of the plan (<placeholder>) or something UNSAFE names is counted, not run, and so is a block of
+Mata alone. A pass says that a block ran to its end, not that its numbers are right.
 """
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
 PACK = Path(__file__).resolve().parents[1] / "packs/lang-stata"
-BLOCK = re.compile(r"^```stata[ \t]*\n(.*?)^```", re.M | re.S)
+BLOCK = re.compile(r"^[ \t]*```(stata|mata)[ \t]*\n(.*?)^[ \t]*```", re.M | re.S)
 # What an example may not do here: read a project's own data, leave its folder, delete, install, or start another
 # program or do-file.
-UNSAFE = re.compile(r"^\s*(?:(?:quietly|capture|noisily)\s+)*!|\"data/|\b(?:sh|shell|winexec|erase|rm|rmdir|unlink|cd|chdir|adopath|sysdir|net|ssc|install|do|run|"
+UNSAFE = re.compile(r"^\s*(?:(?:qui\w*|cap\w*|noi\w*)\s+)*!|\"data/|\b(?:sh|shell|xshell|winexec|era|erase|copy +\"?https?|_unlink|rm|rmdir|unlink|cd|chdir|adopath|sysdir|net|ssc|install|do|run|"
                     r"python|rcall|filewrite|file open)\b|\.\./|~/|[\"(=\s]/\w|\b[A-Za-z]:[/\\]|\$(?!ML_)\{?\w", re.M)
 DONE = "STATA_EXAMPLE_COMPLETE"
 
@@ -42,8 +44,8 @@ def result(log):
 
 
 def run(job):
-    args, path, line, code = job
-    reason = skip_reason(code)
+    args, path, line, language, code = job
+    reason = "Mata block" if language == "mata" else skip_reason(code)
     if reason:
         return path, line, reason
     with tempfile.TemporaryDirectory() as folder:
@@ -76,13 +78,15 @@ def main():
     for path in args.files or sorted(PACK.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
         for block in BLOCK.finditer(text):
-            jobs.append((args, path, text.count("\n", 0, block.start(1)) + 1, block[1]))
+            jobs.append((args, path, text.count("\n", 0, block.start(2)) + 1, *block.groups()))
     counts = Counter()
     failed = False
-    with ThreadPoolExecutor(4) as pool:
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
+        if args.plus:  # a package may write its settings, or install another one, beside itself
+            args.plus = shutil.copytree(args.plus, Path(folder).resolve() / "plus")
         for path, line, status in pool.map(run, jobs):
             counts[status] += 1
-            if status not in ("passed", "needs setup", "placeholder"):
+            if status not in ("passed", "needs setup", "placeholder", "Mata block"):
                 print(f"{path}:{line}: {status}")
                 failed |= status != "left out" and not status.startswith("missing command ")
     for status, n in counts.items():
