@@ -39,6 +39,26 @@ def milestone(path):
     return json.loads(path.read_bytes())["milestones"][0]
 
 
+def test_first_four_files(tmp_path):
+    path = tmp_path / "roadmap.json"
+    (tmp_path / "plan.md").touch()
+    m = dict(id="publish", title="Publish", objective="Share results", status="planned", features=[])
+    expected = dict(schemaVersion="compound-gpid-roadmap-v1", milestones=[m])
+
+    def compare(*args):
+        run(tmp_path, *args)
+        assert path.read_bytes() == (json.dumps(expected, ensure_ascii=False, indent=2) + "\n").encode()
+
+    compare(*MILESTONE)
+    f = dict(id="map", title="Map", status="idea", plan=None, description="Café")
+    m["features"].append(f)
+    compare(*FEATURE)
+    f["github"] = dict(repo="sample/project", issueNumber=12, issueUrl="https://github.com/sample/project/issues/12")
+    compare(*ISSUE)
+    f.update(status="planned", plan="plan.md")
+    compare("link", "map", "--plan", "plan.md")
+
+
 def test_repeat_every_command(tmp_path):
     snapshots = []
     for folder in (tmp_path / "a", tmp_path / "b"):
@@ -84,7 +104,8 @@ def test_cascade_and_view(project):
     assert project.read_bytes() == before
     run(folder, "done", "map-2")
     assert milestone(project)["status"] == "done"
-    run(folder, "start", "map", refuse=True)
+    assert "was done" in run(folder, "start", "map")
+    assert milestone(project)["features"][0]["status"] == "active"
 
 
 def test_links(project):
@@ -197,7 +218,7 @@ def test_skill_sends_all_edits_to_code():
     assert len(text.splitlines()) < 100
 
 
-def test_overlapping_writers(project, module, monkeypatch, capsys):
+def test_overlapping_writers(project, module, monkeypatch):
     # Force a second command between the first read and replace. Its first
     # retry signals contention. Without the lock it finishes instead.
     original = module.replace
@@ -302,3 +323,44 @@ def test_titles_and_ids(project):
     run(project.parent, "add", "--milestone", "publish", "--feature", "Première étape")
     assert "map-2" in run(project.parent, "view", "--milestone", "map-2")
     assert milestone(project)["features"][-1]["id"] == "premiere-etape"
+
+
+def test_stale_milestone(project):
+    data = json.loads(project.read_bytes())
+    data["milestones"].append(dict(id="other", title="Other", objective="Check",
+                                   status="done", features=[]))
+    project.write_bytes(json.dumps(data).encode())
+    original = project.read_bytes()
+    report = run(project.parent, "view")
+    assert "other: out of date, done -> planned" in report
+    assert "(`other`, planned)" in report
+    assert project.read_bytes() == original
+    saved = run(project.parent, "start", "map")
+    assert "publish: changed, planned -> in-progress" in saved
+    assert "other: changed, done -> planned" in saved
+    assert json.loads(project.read_bytes())["milestones"][1]["status"] == "planned"
+    data["milestones"][0]["features"][0]["status"] = "active"
+    project.write_bytes(json.dumps(data).encode())
+    original = project.read_bytes()
+    report = run(project.parent, "start", "map")
+    assert "no change" in report and "other: out of date" in report
+    assert project.read_bytes() == original
+
+
+def test_replaced_links(project):
+    folder = project.parent
+    run(folder, *ISSUE)
+    data = json.loads(project.read_bytes())
+    data["milestones"][0]["features"][0]["github"]["createdAt"] = "2026-01-01"
+    project.write_bytes(json.dumps(data).encode())
+    assert "no change" in run(folder, *ISSUE)
+    link = ("link", "map", "--issue")
+    assert "sample/project/issues/12" in run(folder, *link, "https://www.github.com/o/r/issues/2")
+    github = milestone(project)["features"][0]["github"]
+    assert github["issueUrl"] == "https://github.com/o/r/issues/2" and "createdAt" not in github
+    run(folder, *link, "https://tracker.example/1")
+    assert "tracker.example/1" in run(folder, *link, "https://tracker.example/2")
+    for plan in ("old.md", "new.md"):
+        (folder / plan).touch()
+        report = run(folder, "link", "map", "--plan", plan)
+    assert "old.md" in report

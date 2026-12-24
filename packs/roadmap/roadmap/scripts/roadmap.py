@@ -105,8 +105,10 @@ def check(data):
     return ids["milestones"] | ids["features"]
 
 
-def cascade(milestones):
+def cascade(milestones, saved=False):
+    notices = []
     for m in milestones:
+        old = m["status"]
         states = {f["status"] for f in m["features"]}
         if states == {"done"}:
             m["status"] = "done"
@@ -114,6 +116,10 @@ def cascade(milestones):
             m["status"] = "in-progress"
         else:
             m["status"] = "planned"
+        if old != m["status"]:
+            action = "changed" if saved else "out of date"
+            notices.append(f"{m['id']}: {action}, {old} -> {m['status']} from its features")
+    return notices
 
 
 def find(items, name):
@@ -146,7 +152,7 @@ def add(args, milestones, seen):
     return name
 
 
-def issue(feature, value, default_repo):
+def issue(feature, value, default_repo, notices):
     error = "expected an issue URL or owner/repo#number"
     match = re.fullmatch(rf"({REPO})#([1-9][0-9]*)", value)
     if not match:
@@ -157,21 +163,31 @@ def issue(feature, value, default_repo):
         if ":" not in url.hostname:
             for label in url.hostname.rstrip(".").split("."):
                 require(re.fullmatch(r"[^\W_](?:[\w-]*[^\W_])?", label), error)
-        if url.hostname.rstrip(".") != "github.com":
+        if url.hostname.rstrip(".") not in ("github.com", "www.github.com"):
+            if feature.get("issue") and feature["issue"] != value:
+                notices.append(f"Replaced issue {feature['issue']}")
             feature["issue"] = value
             return
-        match = re.fullmatch(rf"https://github\.com/({REPO})/issues/([1-9][0-9]*)", value)
+        match = re.fullmatch(rf"https://(?:www\.)?github\.com/({REPO})/issues/([1-9][0-9]*)", value)
         require(match, error)
     repo, number = match.groups()
     if feature.get("github") is None:
         feature["github"] = {}
     github = feature["github"]
+    url = f"https://github.com/{repo}/issues/{number}"
+    old_url, old_number = github.get("issueUrl"), github.get("issueNumber")
+    old_repo = github.get("repo") or default_repo
+    if ((old_url and old_url != url) or (old_number and old_number != int(number))
+            or (old_repo and old_repo != repo and old_number)):
+        old = old_url or f"{old_repo or ''}#{old_number}"
+        notices.append(f"Replaced issue {old}")
+        github.pop("createdAt", None)
     if repo != default_repo or "repo" in github:
         github["repo"] = repo
-    github.update(issueNumber=int(number), issueUrl=f"https://github.com/{repo}/issues/{number}")
+    github.update(issueNumber=int(number), issueUrl=url)
 
 
-def change(args, data, seen):
+def change(args, data, seen, notices):
     milestones = data["milestones"]
     if args.command == "add":
         return add(args, milestones, seen)
@@ -183,13 +199,16 @@ def change(args, data, seen):
             require(not PureWindowsPath(args.plan).anchor and ".." not in path.parts
                     and (root / path).resolve().is_relative_to(root) and (root / path).is_file(),
                     "expected an existing plan inside the project")
+            if f.get("plan") and f["plan"] != path.as_posix():
+                notices.append(f"Replaced plan {f['plan']}")
             f["plan"] = path.as_posix()
             if f["status"] == "idea":
                 f["status"] = "planned"
         else:
-            issue(f, args.issue, (data.get("githubIssues") or {}).get("repo"))
+            issue(f, args.issue, (data.get("githubIssues") or {}).get("repo"), notices)
     else:
-        require(args.command != "start" or f["status"] != "done", "feature is already done")
+        if args.command == "start" and f["status"] == "done":
+            notices.append(f"{f['id']}: was done, now active")
         f["status"] = "active" if args.command == "start" else "done"
     return f["id"]
 
@@ -305,20 +324,22 @@ def process(args):
         check_numbers(data)
     seen = check(data)
     if args.command == "view":
-        cascade(data["milestones"])
+        for notice in cascade(data["milestones"]):
+            print(notice)
         view(args, data["milestones"])
         return
     before = encode(data)
-    name = change(args, data, seen)
+    notices = []
+    name = change(args, data, seen, notices)
     check(data)
     if before == encode(data):
-        print(f"{name}: no change")
+        print(f"{name}: no change", *cascade(data["milestones"]), sep="\n")
         return
-    cascade(data["milestones"])
+    notices.extend(cascade(data["milestones"], saved=True))
     replace(path, encode(data), raw)
     if raw is not None and before != raw:
         print("Also changed the file layout to two spaces and LF line ends.")
-    print(f"{name}: saved")
+    print(f"{name}: saved", *notices, sep="\n")
 
 
 def arguments():
