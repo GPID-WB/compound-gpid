@@ -96,6 +96,58 @@ def test_check_push_names_an_address_or_a_token_in_a_file_name_and_never_prints_
         *[f"{shown}: email address in the name"] * 3, f"{shown}:2: token"], out
 
 
+@pytest.mark.parametrize("lead, value", [
+    ("key_", TOKEN), ("2", "ghp_" + "a" * 30), ("key", "ghs_" + "A1b2" * 9),
+    ("key", "github_pat_" + "A1" * 11 + "_" + "Z9" * 29 + "a"),
+    ("key", "AKIA" + "A9" * 8), ("key", "AIza" + "A1b-" * 8 + "A_b"),
+    ("key", "xoxb-" + "12345678901-" * 2 + "a1" * 12),
+    ("key", "pk_" + "12345678_" + "A1" * 16),
+], ids=["underscore", "digit", "classic", "fine-grained", "aws", "google", "slack", "clickup"])
+def test_check_push_finds_and_masks_a_token_joined_to_a_word(env, lead, value):
+    name = f"notes/{lead}{value}.md"
+    code, out = pushed(env, name, lead + value)
+    assert code == 1 and value not in out
+    assert out.splitlines() == ["notes/<token>.md: token in the name", "notes/<token>.md:1: token"]
+
+
+def test_check_push_leaves_non_addresses_and_survey_names_alone(env):
+    picture, package = "logo" + "@2x.png", "pkg" + "@1.2.3.tgz"
+    content = "\\n" + "@pytest.mark.parametrize(\n"
+    content += "coughs_in_the_last_two_weeks_of_the_interview\ntask-" + "a" * 30
+    content += "\n" + "keyghs_" + "a" * 36 + "\n" + "keyghs_" + "a1_" * 12
+    code, out = pushed(env, picture, content, ("planted",), (package, picture + "\n" + package))
+    assert code == 0 and out.startswith("ok:")
+    project = env["project"]
+    (project / picture).write_text(TOKEN, encoding="utf-8")
+    git(project, "commit", "-qam", "update picture")
+    assert env["cg"]("check-push", "--against", "base") == (1, f"{picture}:1: token\n")
+
+
+def test_check_push_names_real_addresses_after_an_escape_and_at_numeric_domains(env):
+    addresses = ["someone" + "@" + domain for domain in ("example.org", "163.com", "2x.com", "2x.png.com")]
+    code, out = pushed(env, "notes.py", "\\n" + "\n".join(addresses))
+    assert code == 1 and out.splitlines() == [f"notes.py:{n}: email address" for n in range(1, 5)]
+    assert not any(address in out for address in addresses)
+
+
+def test_check_push_reads_every_commit_message_and_only_exempts_address_trailers(env):
+    assert pushed(env, None, None)[0] == 0
+    project = env["project"]
+    first = f"Co-authored-by: Test Person <{EMAIL}>"
+    git(project, "commit", "-q", "--allow-empty", "-m", f"Body\n\n{first}\nA line of prose.\n\n{first}")
+    first_id = load_cg().git(project, "rev-parse", "HEAD")[:7]
+    git(project, "commit", "-q", "--allow-empty", "-m", f"Next\n\nsIgNeD-oFf-By: Test Person <{EMAIL}>\n"
+        f"Reviewed-by: Test Reviewer <{EMAIL}>\nCo-authored-by: Test Robot <{EMAIL}> {TOKEN}")
+    next_id = load_cg().git(project, "rev-parse", "HEAD")[:7]
+    code, out = env["cg"]("check-push", "--against", "base")
+    assert code == 1 and EMAIL not in out and TOKEN not in out
+    assert set(out.splitlines()) == {f"commit {first_id}: email address in the message",
+                                     f"commit {next_id}: token in the message"}
+    git(project, "commit", "-q", "--allow-empty", "-m", f"Last\n\nContact: {EMAIL}")
+    last_id = load_cg().git(project, "rev-parse", "HEAD")[:7]
+    assert f"commit {last_id}: email address in the message" in env["cg"]("check-push", "--against", "base")[1]
+
+
 def test_check_push_searches_a_line_of_5_mb_in_seconds(env):
     """A long run of word characters first, which made the address pattern slow; a slow one fails, at 300 s (#281)."""
     assert pushed(env, "notes/a.md", f"one\n{'x' * 5_000_000} {TOKEN} {EMAIL}\n") == (

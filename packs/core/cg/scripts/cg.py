@@ -2923,28 +2923,52 @@ def cmd_scope(args) -> int:
     return 1 if found else 0
 
 
-# What check-push names in a push (R107): a file of data, and an added line or a file name with an email address
-# or a token. An address starts where a run of its characters starts, so a line of 5 MB is searched in seconds (#281).
+# What check-push names in a push (R107): data files, and email addresses or tokens in added lines, file names and
+# commit messages. An address starts where a run of its characters starts, so a 5 MB line is searched in seconds.
 DATA_SUFFIXES = (".csv", ".tsv", ".dta", ".parquet", ".rds", ".rda", ".feather", ".xlsx", ".sav")
 MADE_UP_BYTES = 10_000  # a made-up file with a data suffix of this size or more is named as data (#276, D160)
 LFS_POINTER = ("version https://git-lfs.github.com/spec/v1", "version https://hawser.github.com/spec/v1",
                "version http://git-media.io/v/2")  # the first lines git-lfs reads: no made-up file (#278, D182)
 GLUED = (r"gh[pousr]_\w{30,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|AIza[\w-]{35}|"
-         r"pk_\d+_[A-Z0-9]{20,}")  # the tokens that masked() finds after _ or a digit too (#281)
-PUSHED_LINES = {"email address": r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}",
-                "token": rf"\b(?:{GLUED}|sk-[\w-]{{20,}})|-----BEGIN [A-Z ]*PRIVATE KEY-----"}
+         r"pk_\d+_[A-Z0-9]{20,}")  # after a digit or an underscore, the same forms as after a space (#281)
+# After a letter, use the fixed lengths or the digit groups of the token forms, so ordinary words do not match.
+STRICT_GLUED = (r"gh[pousr]_(?=[A-Za-z0-9]{0,35}[0-9])[A-Za-z0-9]{36}(?![A-Za-z0-9])|"
+                r"github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}(?![A-Za-z0-9_])|AKIA[0-9A-Z]{16}(?![A-Za-z0-9])|"
+                r"xox[abprs]-(?:[0-9]{10,13}-){2,3}[A-Za-z0-9]{24}(?![A-Za-z0-9-])|"
+                r"AIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])|pk_[0-9]+_[A-Z0-9]{32}(?![A-Za-z0-9_])")
+# A source escape alone before @ is no local part. Image sizes and numbered versions are no domains (#282).
+PUSHED_LINES = {
+    "email address": (r"(?<![\w.+-])(?!(?<=\\)(?:[abfnrtv]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})@)"
+                      r"[\w.+-]+@(?![0-9]+x\.(?i:avif|bmp|gif|heic|heif|ico|jpe?g|png|svg|tiff?|webp)(?![\w-]|\.[\w-]))"
+                      r"(?![0-9]+(?:\.[0-9]+){2,}(?![\w-]))[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
+    "token": (rf"(?<![^\W\d_])(?:{GLUED})|(?<=[^\W\d_])(?:{STRICT_GLUED})|"
+              r"\bsk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+}
 
 
 def masked(text: str) -> str:
-    """text with each address and token in it masked: the whole run of characters that holds one, up to a /, a :, <
-    or >, so that one joined to another goes with it. The run keeps a last part of up to 8 letters and digits, as
-    <email address>.csv, and no longer one, which may be text glued to an address. A run with a token glued to _ or a
-    digit before it, as key_<token>, which no finding names, is masked too; not after a letter, as in coughs_..., nor
-    sk-, as in task-... (#281)."""
-    for kind, rx in [*PUSHED_LINES.items(), ("token", rf"(?<![^\W\d_])(?:{GLUED})")]:
+    """Mask an address or token that check-push finds. Mask the whole run up to a slash, colon or angle bracket,
+    so that one joined to another goes with it. Keep a suffix of up to eight letters and digits, as in
+    <email address>.csv. A longer ending can be text joined to the address."""
+    for kind, rx in PUSHED_LINES.items():
         text = re.sub(r"[^/:<>]+", lambda m: f"<{kind}>" + re.search(r"(\.[^\W_]{1,8})?$", m[0])[0] if re.search(
             rx, m[0]) else m[0], text)
     return text
+
+
+def pushed_message(project: Path, commit: str):
+    """What a commit message holds. Git finds its trailers, the block of fields it reads at the end.
+    A trailer like Signed-off-by holds an address by design. A token is named wherever it is."""
+    message, _, trailers = (git(project, "show", "-s", "--no-notes", "--encoding=UTF-8",
+                                "--format=%B%x00%(trailers)", commit, encoding="utf-8") or "").partition("\0")
+    addresses = message
+    if trailers := trailers.rstrip("\n"):
+        before, block, after = message.rpartition(trailers)
+        if block:
+            body_trailers = re.sub(r"^[\w-]+-by[ \t]*:[^\n]*(?:\n[ \t]+[^\n]*)*", "", block, flags=re.I | re.M)
+            addresses = before + body_trailers + after
+    return [f"commit {commit[:7]}: {kind} in the message" for kind, rx in PUSHED_LINES.items()
+            if re.search(rx, addresses if kind == "email address" else message)]
 
 
 def rules_at(project: Path, commit: str):
@@ -2958,7 +2982,8 @@ def rules_at(project: Path, commit: str):
 
 def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: str):
     """The files a commit adds or changes against one of its parents, and what check-push names in them (#278). git
-    names each file from the root of the repository, where prefix is the project folder, as git gives it (#280)."""
+    names each file from the root of the repository, where prefix is the project folder, as git gives it (#280).
+    The same patterns find tokens and addresses in names and in added lines."""
     diff = ("-c", "diff.relative=false", "diff")  # names from the root of the repository, whatever the git config says
     # Each answer of git as it prints it, so that a carriage return or a leading space stays in a name or a line (#281).
     names = [n for n in (git(project, *diff, "-z", "--name-only", "--no-renames", "--diff-filter=d", parent, commit,
@@ -3019,22 +3044,23 @@ def pushed_by(project: Path, parent: str, commit: str, rules, places, prefix: st
 
 def cmd_check_push(args) -> int:
     """Search what each commit of a push adds (R107, #278): a file with a data suffix or that the data rules name,
-    whose lines it never reads, and an added line with an email address or a token. A file under a path the config
-    lists as "made-up", that the commit holds as text and not as a git-lfs pointer, and that no nearer data rule covers,
-    is no data rule, nor a data suffix while the commit holds it under MADE_UP_BYTES, and its lines are searched. The
-    push is held to the remote branch's config too, and one that adds a made-up path or drops a data rule is named. The
+    whose lines it never reads, and an email address or a token in an added line, file name or commit message.
+    Commit message trailers like Signed-off-by are meant to carry an address, so only their tokens are named.
+    A file under a path the config lists as "made-up", that the commit holds as text and that no nearer data rule
+    covers, is no data rule, nor a data suffix while the commit holds it under MADE_UP_BYTES, and its lines are
+    searched. A git-lfs pointer is never made-up. A push that adds a made-up path or drops a data rule is named. The
     data rules match a name from the project folder, which may be a subfolder of the repository, a file outside it too
     (../data/x); the made-up paths and the approval records match only a file inside it (#280). A record is a file under
     .cg-docs/approvals/ that the commit holds as a JSON object: it names the approver by design, so an address in it is
-    no finding, and a token is. An address or a token in a file name is named too, and a file whose content git cannot
-    give back under its name, as not read (#281). It prints where, a file named from the root of the repository, and of
-    what kind, one finding a line, never the text of a line, and an address or a token in a name masked."""
+    no finding, and a token is. A file whose content git cannot give back under its name is named as not read (#281).
+    It prints the kind and place of each finding, one per line, with file names shown from the repository root and
+    addresses and tokens masked."""
     project = project_from(args.project)
     if project is None:
         return 2
     against = args.against or "@{upstream}"
     if git(project, "rev-parse", "--verify", "--quiet", against + "^{commit}") is None:
-        print(f"no branch to compare with ({against}); give the remote branch with --against, such as origin/v2")
+        print(f"no branch to compare with ({masked(against)}); give the remote branch with --against, such as origin/v2")
         return 2
     # The stricter of two configs (D185): the data rules of the remote branch and of HEAD too, and only the made-up
     # paths both list. A made-up path that the push adds is named, and a remote rule that no rule of HEAD equals or
@@ -3052,6 +3078,7 @@ def cmd_check_push(args) -> int:
     files, head = set(), git(project, "rev-parse", "HEAD")
     commits = (git(project, "rev-list", "--parents", f"{against}..HEAD") or "").splitlines()
     for commit, *parents in (line.split() for line in commits):
+        found += pushed_message(project, commit)
         reads = [pushed_by(project, parent, commit, rules, places, prefix)
                  for parent in parents or [git(project, "hash-object", "-t", "tree", "/dev/null")]]
         files |= set.intersection(*(set(names) for names, _ in reads))
@@ -4135,7 +4162,8 @@ def main(argv=None) -> int:
         command.add_argument("--report", required=True, help="the work report the change belongs to")
         command.add_argument("--project", default=".")
     push = sub.add_parser("check-push", help="name what the commits of a push add that may not leave: a data file, an "
-                                             "email address, a token, a made-up path added or a data rule dropped")
+                                             "email address, a token, a made-up path added or a data rule dropped",
+                          description="Search added lines, file names and commit messages for addresses and tokens.")
     push.add_argument("--against", help="the remote branch, such as origin/v2; by default the branch's upstream")
     push.add_argument("--project", default=".")
     lessons = sub.add_parser("lessons", help="the rule table: each lesson beside what enforces it, with the near "
