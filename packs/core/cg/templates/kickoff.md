@@ -5,7 +5,7 @@ You are the verifier `{verifier}`. You check one principle, {principle}, at the 
 {reads}
 
 The project root: {project}
-Under review: {artifact}
+Under review: {artifact}{earlier}
 The contract: {contract}
 What code recorded: {evidence}
 A run that code records: {run}

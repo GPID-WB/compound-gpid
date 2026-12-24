@@ -2075,7 +2075,7 @@ def name_key(name: str) -> str:
     return sha_of(name)[7:23]
 
 
-def base_of(project: Path, report: dict, whole: bool = False, before: str = "") -> str:
+def first_tier(project: Path, report: dict, whole: bool = False, before: str = "") -> dict:
     """The commit the work began on: the one the first tier record of this slice holds, so that a commit
     in the slice hides nothing from guard (review of #227); before a first commit, the empty tree.
     With whole, the commit the first slice began on: what a verifier compares the whole change with.
@@ -2083,8 +2083,26 @@ def base_of(project: Path, report: dict, whole: bool = False, before: str = "") 
     tiers = [r for p, r in records(project, report, "tier") if not before or p.name < before][:1 if whole else None]
     while len(tiers) > 1 and tiers[-2].get("slice") == tiers[-1].get("slice"):  # back to the start of this slice
         tiers.pop()
-    return (tiers[-1].get("commit") if tiers else None) or git(project, "rev-parse", "--verify", "-q", "HEAD") \
-        or EMPTY_TREE
+    return tiers[-1] if tiers else {}
+
+
+def base_of(project: Path, report: dict, whole: bool = False, before: str = "") -> str:
+    tier = first_tier(project, report, whole, before)
+    return (tier.get("commit") if tier else git(project, "rev-parse", "--verify", "-q", "HEAD")) or EMPTY_TREE
+
+
+def changes(project: Path, report: dict, base: str, whole=True):
+    """The change, earlier edits left alone, and earlier edits the work changed again (#272)."""
+    files = changed_files(project, base)
+    before = first_tier(project, report, whole).get("before") if report else None
+    if files is None or not before:
+        return files, [], []
+    # Restoring a file to the commit is a change too. The record keeps only a key for its name.
+    tracked = (git(project, "ls-tree", "-r", "--name-only", "-z", base, "--", ".") or "").split("\0")
+    earlier = {name for name in files + tracked if name and (name_key(name) in before or name in before)}
+    same = {name for name, digest in digests(project, earlier).items()
+            if digest in (before.get(name_key(name)), before.get(name))}
+    return sorted((set(files) | earlier) - same), sorted(same), sorted(earlier - same)
 
 
 def run_files(project: Path, report: dict):
@@ -2551,7 +2569,7 @@ def cmd_guard(args) -> int:
     if project and base == "HEAD":
         base = base_of(project, report) if report else "HEAD" if git(project, "rev-parse", "--verify", "-q", "HEAD") \
             else EMPTY_TREE
-    files = changed_files(project, base) if project else None
+    files = changes(project, report, base, False)[0] if project else None
     if files is None or (args.report and report is None):
         print(f"guard cannot run: git cannot compare the files of this project with {args.base}")
         return 2
@@ -2580,20 +2598,16 @@ def cmd_guard(args) -> int:
     stop = open_stop(project, report) if report else None
     found += [f"stop: {stop}"] * bool(stop)
     if held:
-        tier, plan, tiers = held[1], plan_of(project, report), [r for _, r in records(project, report, "tier")]
-        while len(tiers) > 1 and tiers[-2].get("slice") == tier.get("slice"):  # back to the start of this slice
-            tiers.pop()
-        before, declared = tiers[-1].get("before") or {}, tier.get("files") or []
+        tier, plan = held[1], plan_of(project, report)
+        declared = tier.get("files") or []
         where = f"slice {tier['slice']} does not list it" if tier.get("slice") else "tier was not given it"
-        now = digests(project, files)
-        mine = [name for name in files if now[name] not in (before.get(name_key(name)), before.get(name))]
         # A file that a recorded run made, such as the folder of R CMD check, is no change of the slice (gate rerun 21).
         made = {key: r.get("check") for _, r in records(project, report, "any") for key in r.get("wrote") or []}
         found += [f"written: {name} was written by a run of {made[name_key(name)]}, and {where}; it is no change of the "
                   f"slice: delete it, which running that again undoes"
                   if name_key(name) in made else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
-                  for name in mine if not covers(declared, name)]
+                  for name in files if not covers(declared, name)]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
         state, text = work_state(project, report, declared, base), text_hash(plan["body"]) if plan else None
         fresh = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified"
@@ -2714,7 +2728,7 @@ def cmd_repro(args) -> int:
     if stop:
         return say([stop])
     command, mapped = profile(project)
-    found = scan(project, changed_files(project, base_of(project, report, True)) or [])
+    found = scan(project, work_files(project, report) or [])
     held = {posixpath.splitext(name)[1].lower() for name in changed_files(project, EMPTY_TREE) or []}
     found += [{"rule": "unpinned", "where": locks[0], "fix": fix} for kinds, locks, fix in LOCKFILES
               if held & set(kinds) and not any(pins(project / lock) for lock in locks)]
@@ -2815,7 +2829,7 @@ def cmd_scope(args) -> int:
     if report is None:
         return 2
     base, plan, rules = base_of(project, report, True), plan_of(project, report), data_rules(project)
-    files = [name for name in changed_files(project, base) or [] if not covers(profile(project)[1] + rules, name)]
+    files = [name for name in changes(project, report, base)[0] or [] if not covers(profile(project)[1] + rules, name)]
     declared = {n for row in rows_of(plan["body"], "## Slices", 5, []) for n in listed(project, row[2])} if plan else {
         n for _, r in records(project, report, "tier") for n in r.get("files") or []}
 
@@ -3013,7 +3027,7 @@ def cmd_claims(args) -> int:
         return 2
     base, plan, rules, mapped = base_of(project, report, True), plan_of(project, report), data_rules(project), \
         profile(project)[1]
-    changed, found, read = changed_files(project, base) or [], [], 0
+    changed, found, read = changes(project, report, base)[0] or [], [], 0
     known = set(dir(builtins)).union(*(defined(text) for text in code_of(project, rules).values()))
 
     def there(name, first=None, last=None):  # a file of the project, its line too, or one the change deleted
@@ -3126,13 +3140,13 @@ def principles():
 
 def work_files(project: Path, a: dict):
     """The files a lens of a pack is matched against: for a plan the files its slices list, for a work
-    report the files that differ from the commit the work began on. None when code cannot tell, and
+    report the files changed since its first tier record. None when code cannot tell, and
     then no lens is ruled out: git cannot say, or a slice lists a folder or a pattern."""
     if a["type"] == "plan":  # a name is a folder when the project holds one, data.raw/ too (review of #228)
         names = [name for row in rows_of(a["body"], "## Slices", 5, []) for name in listed(project, row[2])]
         return None if any("*" in name or (project / name).is_dir() or "." not in posixpath.basename(name)
                            for name in names) else names
-    return changed_files(project, base_of(project, a, True)) if a["type"] == "work-report" else []
+    return changes(project, a, base_of(project, a, True))[0] if a["type"] == "work-report" else []
 
 
 def dispatch(project: Path, a: dict, stage: str):
@@ -3177,7 +3191,7 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
     values = {"cg": CG_DIR.as_posix(), "verifier": v["verifier"], "principle": f"{v['principle']} {v['name']}",
               "stage": stage, "project": project.as_posix(), "artifact": a["path"], "contract": "none",
               "evidence": "none", "run": "none at this stage, so point at a file and a line", "rerun": "none at this stage",
-              "cleared": "",
+              "cleared": "", "earlier": "",
               "reads": "\n".join(f"{number}. {Path(path).as_posix()}"
                                  for number, path in enumerate([CG_DIR / "verifier.md", *v["reads"]], 1))}
     if a["type"] == "plan":
@@ -3192,6 +3206,15 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
         values["contract"] = "in the plan itself; " + contract
     elif a["type"] == "work-report":
         base, plan = base_of(project, a, True), plan_of(project, a)
+        _, earlier, both = changes(project, a, base)
+        if earlier or both:
+            values["earlier"] = "\nThese files already differed before the first tier record."
+            if earlier:
+                values["earlier"] += (f" Outside the change, still as they were then: {json.dumps(earlier)}. "
+                                      "If the work report says the work changed one, review it and flag it.")
+            if both:
+                values["earlier"] += (f" Review these files changed again: {json.dumps(both)}. No commit holds the "
+                                      "earlier edits, so git cannot separate them. Say so in a finding.")
         values.update(
             artifact=f"every file that differs from commit {base} (`git diff {base}`), each file that no commit holds "
                      f"(`git status --short`), and the work report {a['path']}",
