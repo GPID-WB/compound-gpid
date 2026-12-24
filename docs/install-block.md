@@ -41,6 +41,8 @@ Windows: the same, with `py -3` (or `python`) in place of `python3`, and `"$env:
 | `developer` | core, lang-r, lang-python |
 | `everything` | every pack in the hub |
 
+Only `everything` includes `roadmap`. To add it separately, run `install.py --add roadmap`. Then ask the agent to add an idea or show the roadmap.
+
 A pack that is not in the hub yet is skipped with a note.
 
 The skills go into `~/.agents/skills` (read by Copilot, Codex and Kilo) with a link from `~/.claude/skills` (read by Claude Code). Where links are not allowed, the second folder gets a copy. Nothing is written into your projects. Restart your coding agent afterwards so it sees the new skills.

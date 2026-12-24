@@ -108,6 +108,8 @@ Read the [original notices](https://github.com/GPID-WB/compound-gpid/blob/v2/THI
 - `packs/research/cr/playbooks/research.md` uses `.github/skills/cr-skill-research-scoping/SKILL.md` at `4e9035eea1a49bac673e548c912a12edd77e4412`
 - `packs/research/cr/playbooks/research.md` uses `.github/skills/cr-skill-research-workflow/SKILL.md` at `4e9035eea1a49bac673e548c912a12edd77e4412`
 - `packs/research/cr/playbooks/research.md` uses `c-research/README.md` at `4e9035eea1a49bac673e548c912a12edd77e4412`
+- `packs/roadmap/roadmap/SKILL.md` uses `.github/agents/cg-roadmap-view.agent.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/roadmap/roadmap/SKILL.md` uses `.github/agents/cg-roadmap.agent.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
 
 ## General practice
 

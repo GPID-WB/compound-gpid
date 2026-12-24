@@ -113,3 +113,11 @@ Use `/cr` (in Codex, `$cr`) in place of `/cg`.
 - `replication-package` — Check whether another researcher can reproduce the results.
 - `research-integrity` — Check that the research record discloses changes to the analysis.
 - `specification-analysis` — Check how modelling choices affect the findings.
+
+## roadmap (1.99.0.9000)
+
+Show a project's roadmap, add milestones and ideas, link plans and issues, and record progress.
+
+### Skills
+
+- `roadmap` — Use when the human asks to show a project roadmap, add an idea or milestone, link a plan or issue to a feature, or mark work started or done in roadmap.json.

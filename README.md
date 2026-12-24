@@ -10,6 +10,8 @@ Compound GPID helps analysts (economists, researchers and data scientists, and t
 
 Version 2 is a hub of packs. Everyone installs the core pack; language, research and other packs are added when needed. Every pack is a set of skill folders in the open Agent Skills format, so the same files work in GitHub Copilot, Claude Code, Codex and Kilo, and no coding agent is the base.
 
+The optional `roadmap` pack lets the human ask to add an idea or show the roadmap. A Python script keeps `roadmap.json` in the project folder.
+
 ## What is here
 
 | Path | What it is |
