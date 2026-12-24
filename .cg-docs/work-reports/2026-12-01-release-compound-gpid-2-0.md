@@ -2148,6 +2148,8 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 |---|---|---|---|
 | D631 | #296: 11 of the 58 files hold passages to write anew, 89 lines; 46 are clear in the sources checked; one is not fully compared. The passages are written anew, as option 1 says | The first list missed the code examples; a fresh review found it, and the list was made again | Revert the commits that name #296 |
 | D632 | ★ #297 is opened and built in the same wave, outside the release list: some examples of the Stata pack stop with an error or teach a wrong pattern | The pilot's users would copy them. Nothing had ever run them | Leave it for after the pilot |
+| D633 | ★ #297 grows from the examples that stop to every example of the Stata pack: each block runs on small made-up data, each claim is checked, and what cannot be proved is cut. A fresh review by sample follows; a file in which it finds a P1 is gone through again in full | The second fresh review found one P1 on a changed line and 17 in older text that runs with no error. About 1,400 of 1,668 blocks need data first, so nobody had run them | Fix only the 18 and name the rest as not checked |
+| D634 | The two tests of #272 that failed on Windows were wrong, not the code: they committed with the machine's line-ending setting and ran `cg.py` without it. The shared test helper now turns it off | The failure was repeated on a Mac with the same settings, and went away with the change (`11f09615`) | Revert `11f09615` |
 
 Both are still in work when this is written.
 
