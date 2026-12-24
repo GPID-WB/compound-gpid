@@ -424,7 +424,7 @@ pstest age education income married, both
 
 // teffects psmatch
 teffects psmatch (earnings) (treatment age education income married), ///
-    att nn(1) caliper(<caliper>)
+    atet nn(1) caliper(<caliper>)
 tebalance summarize
 teffects overlap
 ```

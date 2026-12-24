@@ -179,7 +179,7 @@ pstest age education income, both graph
 foreach bw of numlist 0.02 0.04 0.06 0.08 0.10 {
     display _newline "Bandwidth: `bw'"
     quietly psmatch2 treatment, outcome(earnings) pscore(pscore) ///
-        kernel kerneltype(epan) bwidth(`bw') att common
+        kernel kerneltype(epan) bwidth(`bw') common
 }
 
 * Optimal bandwidth (rule of thumb)
@@ -194,7 +194,7 @@ Better boundary properties and more robust to bandwidth choice than weighted-ave
 
 ```stata
 psmatch2 treatment, outcome(earnings) pscore(pscore) ///
-    llr kerneltype(epan) bwidth(0.06) common att
+    llr kerneltype(epan) bwidth(0.06) common
 ```
 
 ---
@@ -214,7 +214,7 @@ teffects psmatch (outcome_equation) (treatment_equation) [if] [in], ///
 
 ```stata
 sysuse nlsw88, clear
-* Compare union members with workers of similar age and schooling
+* Match on the membership score from age, schooling, region and tenure
 teffects psmatch (wage) (union age grade south tenure), ///
     nneighbor(1) atet caliper(<caliper>)
 tebalance summarize
@@ -341,16 +341,14 @@ pstest age education income married, both graph
 ```stata
 teffects psmatch (earnings) (treatment age education income), atet
 
-tebalance summarize                  // Summary balance table
-tebalance summarize, standardized    // Standardized differences
-tebalance summarize, variances       // Variance ratios (good: 0.5 to 2)
+tebalance summarize   // Standardized differences and variance ratios
 
 * Visual balance
 tebalance density age
-tebalance box age education income
 
 * Multiple covariates
 foreach var of varlist age education income {
+    tebalance box `var', name(box_`var', replace)
     tebalance density `var', name(g_`var', replace)
 }
 graph combine g_age g_education g_income
@@ -443,12 +441,16 @@ forvalues k = 1/5 {
 estimates table nn1 nn2 nn3 nn4 nn5, stats(N) b se
 
 * Vary caliper width
+local j 0
+local fits
 foreach c of numlist <candidate_calipers> {
     quietly teffects psmatch (earnings) (treatment age education income), ///
         atet nn(1) caliper(`c')
-    estimates store cal`c'
+    local ++j
+    estimates store cal`j', title(Caliper `c')
+    local fits `fits' cal`j'
 }
-estimates table cal*, stats(N) b se
+estimates table `fits', stats(N) b se
 ```
 
 ### Compare with Other Methods
@@ -627,14 +629,14 @@ foreach level in "low" "high" {
     restore
 }
 
-* Quantile treatment effects on matched sample
+* Conditional quantile contrasts in the matched sample
 psmatch2 treatment, pscore(pscore) outcome(earnings) neighbor(1) caliper(<caliper>) common
 foreach q of numlist 0.25 0.50 0.75 {
     qreg earnings treatment age education income ///
-        if _support==1 [aweight=_weight], quantile(`q')
-    estimates store qte_`q'
+        if _support==1 [iweight=_weight], quantile(`q')
+    estimates store qte_`=round(100*`q')'
 }
-estimates table qte_0.25 qte_0.50 qte_0.75, stats(N) b(%9.2f) se(%9.2f)
+estimates table qte_25 qte_50 qte_75, stats(N) b(%9.2f) se(%9.2f)
 ```
 
 ### Workflow 3: Multiple Outcomes
@@ -657,7 +659,7 @@ teffects psmatch (wage) (treatment age education income married) ///
     if employment==1, atet nn(1) caliper(<caliper>)
 estimates store wage_te
 
-estimates table earnings_te employment_te wage_te, stats(N) b(%9.2f) se(%9.2f) star
+estimates table earnings_te employment_te wage_te, stats(N) b(%9.2f) se(%9.2f)
 ```
 
 ---

@@ -801,9 +801,11 @@ restore
 
 * Use the same non-nested fit for all eight placebo ranks.
 * Compare each plant's post/pre RMSPE ratio, including ties
+levelsof plant if plant != 4, local(controls)
 matrix ratios = J(8,1,.)
 forvalues j = 1/8 {
-    quietly synth output `predictors', trunit(`j') trperiod(9) ///
+    local donors : list controls - j
+    quietly synth output `predictors', trunit(`j') trperiod(9) counit(`donors') ///
         keep(placebo.dta) replace
     preserve
     use placebo.dta, clear
