@@ -14,14 +14,14 @@ COMMANDS = set("""
 args areg asdoc calculate_winsorized_mean assert binsreg binstest bootstrap clear coefplot correlate count cvplot
 diagnostic_suite display drop egen elasticnet end estadd estat estimates estpost eststo
 esttab etregress eventdd factor forvalues foreach format gcollapse gegen gen generate
-generate_report gettoken graph heckman hettest histogram input isid ivregress jackknife
+generate_report gettoken graph heckman hettest histogram imtest linktest input isid ivregress jackknife
 kdbwselect kdensity kdrobust keep kwallis label lasso lassocoef levelsof loadingplot
 local log logit lowess lpbwselect lpoly lprobust margins marksample matrix mean median mi
 missings ml mleval mlsum nlcom npregress outreg2 ovtest panel_diagnostics pca post
 postclose postfile povdeco predict preserve probit program psmatch2 putdocx putexcel
 pwcorr qreg range rangestat ranksum reg reghdfe regress rename replace restore return
 roctab rreg save scalar scatter screeplot sem set signrank signtest simulate sort
-spearman spset sts stset stsplit summarize svar svydescribe svyset syntax sysuse
+spearman spset sts stset stsplit summarize svmat svar svydescribe svyset syntax sysuse
 simple_byable swilk tab tabout tabstat tebalance teffects tempvar test tsset ttest twoway use var version
 vif webuse winsor winsor2 xtabond xtabond2 xtcsd xtile xtreg xtscc xtserial xtset
 xtsum xttest3 synth
@@ -36,6 +36,13 @@ def skip_reason(code):
         return "needs setup"
     # Keep file names local and literal. Never expand a macro as a command.
     unsafe = "unsafe or unsupported"
+    # A comment or quoted string can contain /// without continuing the command.
+    for physical in code.splitlines():
+        prefix, join, _ = physical.partition("///")
+        if join and ("//" in prefix or prefix.lstrip().startswith("*") or prefix.count('"') % 2):
+            return unsafe
+    if re.search(r"^\s*!", code, re.M):
+        return unsafe
     for raw in re.sub(r"[ \t]+///[^\n]*\n", " ", code).splitlines():
         line = re.split(r"\s+//", raw, maxsplit=1)[0].strip().lower()
         if not line or line.startswith(("*", "//")) or line in ("}", "else {", "quietly {"):
@@ -44,7 +51,9 @@ def skip_reason(code):
             continue
         if re.fullmatch(r"""mata: st_matrix\("\w+", mean\(st_matrix\("\w+"\)'\)\)""", line):
             continue
-        if re.search(r"\.\.|/\*|\*/|~|\\(?![%$])|\b(sh|shell|erase|rm|winexec|install|filewrite|"
+        if re.fullmatch(r"matrix \w+ = \([., \\0-9]+\)", line):
+            continue
+        if re.search(r"(?<!if )!(?!=|missing\()|\.\.|/\*|\*/|~|\\(?![%$])|\b(sh|shell|erase|rm|winexec|install|filewrite|"
                      r"unlink|rmdir|mkdir|chdir|adopath|sysdir|python|plugin|mata|net|ssc|do|run)\b", line):
             return unsafe
         if re.search(r'"/|[(=]/|[a-z]:/|\$[\w{]', line.replace("$ml_y1", "")):
@@ -52,7 +61,7 @@ def skip_reason(code):
         if re.search(r"""\b(?:using|save|saving|export|putexcel set|keep)\s*[( ]+["']?[^ ,)]*[/`$]""", line):
             return unsafe
         line = re.sub(r"^(?:(?:quietly|capture|noisily) +|(?:by|bysort) [^:]+: *)+", "", line)
-        if re.fullmatch(r"if (?:[^!]|!=)+ (?:\{|exit _rc)", line) or re.fullmatch(r"if `todo' (?:quietly )?replace .+", line):
+        if re.fullmatch(r"(?:else )?if (?:[^!]|!=)+ (?:\{|exit _rc)", line) or re.fullmatch(r"if `todo' (?:quietly )?replace .+", line):
             continue
         if re.fullmatch(r'(?:"\w+" +)?[-.\d ]+', line):
             continue
@@ -65,10 +74,10 @@ def skip_reason(code):
             return unsafe
         if cmd == "set" and not re.match(r"set (obs|seed) ", line):
             return unsafe
-        if cmd in ("sysuse", "webuse", "use") and not re.fullmatch(r"\w+ \w+(, clear)?", line):
+        if cmd in ("sysuse", "webuse", "use") and not re.fullmatch(r"\w+ \w+(?:\.dta)?(, clear)?", line):
             return unsafe
         if ":" in line and re.match(r"(bootstrap|simulate|jackknife|eststo)\b", line):
-            if not re.search(r":\s*(areg|regress|summarize|spearman|simreg|sim_power|heckman|reg|xtreg|logit|probit|ivregress|reghdfe)\b", line):
+            if not re.search(r":\s*(?:quietly )?(areg|regress|summarize|spearman|sim_hetero|simreg|sim_power|heckman|reg|xtreg|logit|probit|ivregress|reghdfe)\b", line):
                 return unsafe
     return None
 
@@ -79,7 +88,7 @@ def result(log):
         if error[1] == "199":
             command = re.search(r"command (\w+) is unrecognized", log)
             if command:
-                return f"missing command {command[1]}"
+                return f"missing command {command[1]} (r(199))"
         return f"r({error[1]})"
     return "passed" if DONE in log.splitlines() else "incomplete log"
 
@@ -92,7 +101,7 @@ def run(job):
     with tempfile.TemporaryDirectory() as folder:
         cwd = Path(folder)
         plus = args.plus or cwd
-        (cwd / "profile.do").touch()  # Take precedence over a personal startup file.
+        (cwd / "profile.do").write_text("version 19\n")  # Take precedence over a personal startup file.
         setup = f'version 19\nsysdir set PLUS "{plus}/"\nsysdir set PERSONAL "{cwd}/"\n'
         (cwd / "example.do").write_text(setup + code + f'\ndisplay "{DONE}"\n', encoding="utf-8")
         try:
