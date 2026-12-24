@@ -12,6 +12,8 @@ def test_stata_examples():
     assert reason(start + "summarize <variable>") == "placeholder"
     for line in ("!echo bad", "quietly shell cmd", "capture erase x", "ssc install x",
                  "save ../x", 'graph export "/tmp/x"', "net install x", "cd elsewhere",
+                 "version 19: cd /tmp\nsave elsewhere", "mi xeq: cd /tmp",
+                 'display " // " + filewrite("/tmp/x", "x")', "asdoc cd /tmp",
                  "display 1 // ///\nshell cmd", "cap noi sh cmd", "do other.do", "file open f using x, write"):
         assert reason(start + line) == "unsafe or unsupported"
     assert runner["result"]("r(111); t=0.01\n") == "r(111)"

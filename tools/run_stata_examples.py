@@ -47,6 +47,8 @@ def skip_reason(code):
         line = re.split(r"\s+//", raw, maxsplit=1)[0].strip().lower()
         if not line or line.startswith(("*", "//")) or line in ("}", "else {", "quietly {"):
             continue
+        if line.count('"') % 2:
+            return unsafe
         if re.fullmatch(r"/\*[^*]*\*/", line):
             continue
         if re.fullmatch(r"""mata: st_matrix\("\w+", mean\(st_matrix\("\w+"\)'\)\)""", line):
@@ -67,6 +69,12 @@ def skip_reason(code):
             continue
         cmd = re.split(r"[ ,:]", line)[0]
         if cmd not in COMMANDS:
+            return unsafe
+        if cmd == "version" and not re.fullmatch(r"version [0-9.]+", line):
+            return unsafe
+        if cmd == "mi" and not re.match(r"mi (set |register |impute |estimate: xtreg )", line):
+            return unsafe
+        if cmd == "asdoc" and not re.match(r"asdoc (summarize|correlate|pwcorr|regress|tabstat|xtreg) ", line):
             return unsafe
         if cmd == "log" and not re.fullmatch(r"log (close|using [\w.\"]+, replace)", line):
             return unsafe
