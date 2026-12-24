@@ -16,7 +16,7 @@ SOURCES = {
     "cursor/plugins": "Lauren Tan (MIT for pstack).",
     "posit-dev/skills": "Posit PBC (MIT). The tidyverse patterns come from unmerged pull request 43.",
     "dylantmoore/stata-skill": "Dylan Moore. LICENSE contains a disclaimer and gives no licence.",
-    EVERY: "Every. No licence recorded here.",
+    EVERY: "Every (MIT).",
     "General practice": "No single repository, author or licence.",
 }
 

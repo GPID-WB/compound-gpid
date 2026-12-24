@@ -8,7 +8,7 @@ Read the [original notices](https://github.com/GPID-WB/compound-gpid/blob/v2/THI
 
 ## EveryInc/compound-engineering-plugin
 
-[EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin) — Every. No licence recorded here.
+[EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin) — Every (MIT).
 
 - `packs/core/cg/principles/P09-lessons-become-structure.md` uses EveryInc compound engineering (the compound step)
 

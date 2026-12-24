@@ -2,7 +2,8 @@ Third-party notices
 ===================
 
 Compound GPID adapts ideas, and in places wording, from the projects below.
-Each is distributed under the MIT License. Their notices are reproduced in full.
+Each is distributed under the MIT License, except dylantmoore/stata-skill, whose
+file grants no license (issue #296). Their notices are reproduced in full.
 See docs/adr/0002-sources.md for the pinned commits and docs for what was adapted.
 
 ----------------------------------------------------------------------
@@ -102,6 +103,33 @@ posit-dev/skills@73781cb1124df0b034e399655de77bedf5306c23
 MIT License
 
 Copyright (c) 2025 Posit PBC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+EveryInc/compound-engineering-plugin
+https://github.com/EveryInc/compound-engineering-plugin
+----------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025 Every
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
