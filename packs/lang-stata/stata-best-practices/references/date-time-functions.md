@@ -127,7 +127,7 @@ format current_datetime %tc
 ### Month/Leap Year Functions
 ```stata
 display daysinmonth(mdy(2,15,2023))    // 28
-display isleapyear(mdy(2,15,2024))     // 1
+display isleapyear(2024)             // 1
 ```
 
 ## Date Arithmetic
@@ -237,9 +237,8 @@ format date_var %tdDD.Month.CCYY   // 15.February.2023
 
 ### Age Calculation
 ```stata
-gen age_years = floor((today() - birthdate) / 365.25)
-// Or Stata 17+:
-gen age_exact = age(birthdate, today())
+// Use a fixed reference date for reproducible ages.
+gen age_exact = age(birthdate, mdy(1,1,2024))
 ```
 
 ### Fiscal Years (April start)
@@ -261,9 +260,9 @@ gen quarter_end = dofq(qofd(date_var) + 1) - 1
 gen stata_date = excel_date - 21916
 format stata_date %td
 ```
-**Note:** Excel incorrectly treats 1900 as a leap year; dates before March 1, 1900 may need adjustment.
+Use this offset for whole dates from March 1900 onward in the 1900 date system. Check the workbook’s date system first.
 
-### Fill Missing Dates / Identify Gaps
+### Identify Gaps
 ```stata
 // A missing date cannot establish its own position in time.
 isid id date_var

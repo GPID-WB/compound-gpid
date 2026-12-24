@@ -32,7 +32,7 @@ replace category = "low" if price < 5000
 recode mpg (min/18=1) (19/23=2) (24/max=3)
 recode age (0/17=1 "Child") (18/64=2 "Adult") (65/max=3 "Senior"), gen(age_group)
 recode education (1 2 3 = 1 "Low") (4 5 = 2 "Medium") (6 7 8 = 3 "High"), gen(educ_level)
-recode income (. = 0 "No income") (nonmissing = 1 "Has income"), gen(has_income)
+generate byte positive_income = (income > 0) if !missing(income)
 recode var1 var2 var3 (1=0) (2=1)   // Multiple variables at once
 ```
 
@@ -49,13 +49,13 @@ egen num_missing = rowmiss(test1 test2 test3)
 egen num_nonmiss = rownonmiss(test1 test2 test3)
 ```
 
-`rowtotal()` does not propagate missing: with or without `missing`, a row with `a = 1` and `b = .` sums to 1. Summing consumption or income parts this way counts a missing part as zero, which understates welfare and overstates poverty. For a welfare aggregate, count the missing parts first, and stop or flag:
+`rowtotal()` does not propagate missing: with or without `missing`, a row with `a = 1` and `b = .` sums to 1. Summing consumption or income parts this way counts a missing part as zero, which can understate welfare and overstate poverty. For a welfare aggregate, count the missing parts first, and stop or flag:
 
 ```stata
 egen n_missing_parts = rowmiss(food nonfood housing)
 count if n_missing_parts > 0
 assert n_missing_parts == 0          // or flag these rows and report how many
-egen consumption = rowtotal(food nonfood housing)
+egen double consumption = rowtotal(food nonfood housing)
 ```
 
 #### Group-wise Operations
@@ -131,8 +131,8 @@ bysort patient_id (visit_date): gen days_since_last = visit_date - visit_date[_n
 
 **Merge Types:**
 - `1:1` - Identifier unique in both datasets
-- `m:1` - Identifier unique in using dataset only
-- `1:m` - Identifier unique in master dataset only
+- `m:1` - Identifier unique in using dataset
+- `1:m` - Identifier unique in master dataset
 - `m:m` - Not recommended
 
 **The `_merge` Variable:**
