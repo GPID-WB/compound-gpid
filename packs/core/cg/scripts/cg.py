@@ -2121,12 +2121,12 @@ def declared_files(project: Path, report: dict):
 
 
 def run_files(project: Path, report: dict):
-    """Watch the files declared across slices. A verifier may rerun a check from any slice."""
+    """Watch declared files and untracked files (marked ? by git), including logs left by checks."""
     names = declared_files(project, report)
     names.update(profile(project)[1])
-    paths = git(project, "ls-files", "-z", "--cached", "--others", "--exclude-standard") or ""
-    return digests(project, [name for name in paths.split("\0") if name and not name.startswith(".cg-docs/")
-                              and covers(names, name) and (project / name).is_file()])
+    paths = git(project, "ls-files", "-t", "-z", "--cached", "--others", "--exclude-standard") or ""
+    return digests(project, [name for row in paths.split("\0") if (name := row[2:]) and not name.startswith(".cg-docs/")
+                             and (row[0] == "?" or covers(names, name)) and (project / name).is_file()])
 
 
 def run_writes(project: Path, report: dict, before, approved: bool) -> dict:
@@ -2139,7 +2139,11 @@ def run_writes(project: Path, report: dict, before, approved: bool) -> dict:
 
 def original_run(project: Path, report: dict, command: str) -> bool:
     """An older record cannot vouch for the Run command."""
-    return first_tier(project, report, True).get("run-digest") == sha_of(command)
+    if first_tier(project, report, True).get("run-digest") == sha_of(command):
+        return True
+    print("Cannot confirm this is the Run command the work began with. What it writes does not count. "
+          "Run the checks again.", flush=True)
+    return False
 
 
 def work_state(project: Path, report: dict, declared, base: str, pending=None) -> str:
@@ -2465,11 +2469,11 @@ def cmd_evidence(args) -> int:
     approved = bool(args.check) or command == run and original_run(project, report, command)
     before = run_files(project, report)
     done = shell(command, project)
-    writes = run_writes(project, report, before, approved and not done.returncode)
     printed = done.stdout + done.stderr
     sys.stdout.buffer.write(printed + b"\n" * (printed[-1:] not in (b"", b"\n")))
     sys.stdout.buffer.flush()
     verdict = (args.verdict or ("verified" if done.returncode == 0 else "not verified")).replace("-", " ")
+    writes = run_writes(project, report, before, approved and verdict == "verified")
     sha = "sha256:" + hashlib.sha256(printed).hexdigest()
     record = {"kind": "check", "check": args.check or "ad hoc", "label": "declared" if args.check else "ad hoc",
               **({"plan": plan["path"], "plan-hash": text_hash(plan["body"])} if args.check else {}),

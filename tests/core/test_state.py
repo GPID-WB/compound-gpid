@@ -131,9 +131,27 @@ def test_only_the_original_run_command_counts(env, mode):
         profile.write_text(profile.read_text().replace(command, command + " extra"))
         command += " extra"
         assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
-    if mode == "repro":
-        run("repro")
-    else:
-        assert run("evidence", "--run", command)[0] == 0
+    _, out = run("repro") if mode == "repro" else run("evidence", "--run", command)
+    assert out.count("the Run command the work began with") == 1 and "checks again" in out
     assert (project / "out.dta").read_text() == "5"
+    assert "no-evidence: check C1" in run("guard")[1]
+
+
+def test_unlisted_log_stays_visible_to_guard_without_aging_verdicts(env):
+    project, run = writing(env, "out.dta", "Path('main.log').write_text(str(time.time_ns()))")
+    cg = load_cg()
+    report = cg.report_at(project, REPORT)
+    assert run("evidence", "C2")[0] == 0
+    assert "written: main.log" in run("guard")[1]
+    seen = cg.seen(project, report)
+    run("evidence", "--rerun")
+    assert cg.seen(project, report) == seen
+    (project / "main.log").unlink()
+    run("evidence", "--rerun")
+    assert cg.seen(project, report) == seen
+
+
+def test_lowering_the_verdict_gives_no_credit_for_writes(env):
+    _, run = writing(env, "out.dta", "Path('out.dta').write_text('5')")
+    assert run("evidence", "C2", "--verdict", "not-verified")[0] == 1
     assert "no-evidence: check C1" in run("guard")[1]
