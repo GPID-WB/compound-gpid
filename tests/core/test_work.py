@@ -79,6 +79,14 @@ def fill(path, status="in-progress", risk="filled"):
 
 # ---------------------------------------------------------------- the code
 
+def test_a_work_report_link_to_the_same_plan_blocks_a_second_report(env):
+    project = start(env)
+    report = project / REPORT
+    report.write_text(report.read_text(encoding="utf-8").replace(f"plan: {PLAN}", f"plan: ./{PLAN}"), encoding="utf-8")
+    code, out = env["cg"]("new", "work-report", "Duplicate", "--plan", PLAN)
+    assert code == 1 and REPORT in out
+
+
 def test_evidence_runs_only_the_checks_the_approved_plan_declares_and_labels_anything_else_ad_hoc(env):
     """Done when (#227). A check ID runs the command the approved plan holds for it, and no
     other. Any other command is run only as what it is, ad hoc, and never under a check's name."""

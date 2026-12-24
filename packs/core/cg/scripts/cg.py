@@ -663,7 +663,9 @@ def read_artifact(path: Path, kind: str, project: Path) -> dict:
     state = (V1_STATES.get(status, "closed") if schema == "1"
              else ARTIFACTS[kind]["statuses"].get(status, "open"))
     title = fields.get("title", "")
-    return {"type": kind, "schema": schema, "path": path.relative_to(project).as_posix(), "name": path.name,
+    if kind == "work-report" and isinstance(fields.get("plan"), str):
+        fields["plan"] = link_path(project, fields["plan"])
+    return {"project": project, "type": kind, "schema": schema, "path": path.relative_to(project).as_posix(), "name": path.name,
             "status": status, "state": state, "title": title if isinstance(title, str) else "",
             "fields": fields, "body": body, "problems": problems}
 
@@ -1167,10 +1169,31 @@ def contract_problems(body: str):
     return problems
 
 
+def link_path(project: Path, target: str) -> str:
+    """Use the name on disk for a file in the project. Keep a missing link as written for validate."""
+    spelled = target.replace("\\", "/")
+    if not spelled or posixpath.isabs(spelled) or ntpath.isabs(spelled):
+        return target
+    try:
+        path = (project / spelled).resolve(strict=True)
+        if not path.is_file():
+            return target
+        parent = project
+        for part in path.relative_to(project).parts:
+            names = set(os.listdir(parent))
+            if part not in names:  # some filesystems find the file even with different case
+                part = next(name for name in names if fold(name) == fold(part))
+            parent /= part
+        return parent.relative_to(project).as_posix()
+    except (OSError, ValueError, RuntimeError, StopIteration):
+        return target
+
+
 def plan_intents(plan: dict) -> list[str]:
-    """The paths a plan names under intent, as a single path or a one-line list, each once (Z7 of #268)."""
+    """The paths a plan names under intent, each file once (Z7 of #268 and #293)."""
     named = plan["fields"].get("intent") or []
-    return list(dict.fromkeys([named] if isinstance(named, str) else named))
+    targets = [named] if isinstance(named, str) else named
+    return list(dict.fromkeys(link_path(plan["project"], target) for target in targets))
 
 
 PROPOSED_DATA_SOURCE = "proposed: made only from "
@@ -1470,7 +1493,7 @@ def artifact_problems(project: Path, a: dict, approving: bool = False):
     if a["status"] and a["status"] not in spec["statuses"]:
         errors.append(f"status is {a['status']}; {article(a['type'])} is one of: {', '.join(spec['statuses'])}")
     for key in LINK_KEYS:
-        value = fields.get(key) or []
+        value = plan_intents(a) if key == "intent" else fields.get(key) or []
         for target in [value] if isinstance(value, str) else value:
             if os.path.isabs(target) or not (project / target).is_file():
                 errors.append(f"{key}: no such file from the project root: {target}")

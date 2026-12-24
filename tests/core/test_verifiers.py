@@ -13,7 +13,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from test_artifacts import ALL_NO, CG, IDEA, INTENT_BODY, PLAN, env, front, load_cg  # noqa: F401  (env is a fixture)
+import pytest
+
+from test_artifacts import ALL_NO, CG, IDEA, INTENT_BODY, PLAN, PLAN_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
 from test_plan import lines_run
 from test_work import CODE, FIXED, PY, REPORT, SLICE, fill, git, start
 
@@ -302,6 +304,32 @@ def test_work_on_a_plan_gets_a_work_report_with_no_self_review_table(env):
 
 
 # ---------------------------------------------------------------- the review of #228
+
+WINDOWS_IDEA = IDEA.replace("/", "\\")
+
+
+@pytest.mark.parametrize("link", [
+    f"./{IDEA}", f"[./{IDEA}, {WINDOWS_IDEA}]", IDEA.replace("/", "//"),
+    IDEA.replace("brainstorms/", "brainstorms/../brainstorms/"),
+    WINDOWS_IDEA, IDEA.upper(),
+])
+def test_a_plan_names_each_intent_once_by_its_file(env, link):
+    env["put"]("plan", front("plan", "draft").replace(IDEA, link) + PLAN_BODY)
+    if link == IDEA.upper() and not (env["project"] / link).is_file():
+        pytest.skip("this filesystem distinguishes upper and lower case")
+    kickoff = dispatched(env, PLAN, "plan")[0]["kickoff"]
+    assert f"The contract: in the plan itself; the human decided the intent it is built on, {IDEA}\n" in kickoff
+    assert json.loads(env["cg"]("status", "--json")[1])["ready-to-plan"] == []
+    assert env["cg"]("validate", PLAN)[0] == 0
+
+
+def test_validate_names_a_missing_intent_as_written(env):
+    missing = r".\.cg-docs\brainstorms\absent.md"
+    env["put"]("plan", front("plan", "draft").replace(IDEA, missing) + PLAN_BODY)
+    code, out = env["cg"]("validate", PLAN)
+    assert code == 1 and f"intent: no such file from the project root: {missing}" in out
+
+
 
 def test_a_kickoff_names_a_link_only_when_code_holds_it_and_an_artifact_only_as_new_names_it(env):
     """The frontmatter is the author's, and outside the digest of an approval: a link to a note of the
