@@ -103,7 +103,8 @@ p = &X
 (*p)[2,2]       // Access element: 4
 
 // Function pointers
-fp = &square()
+real scalar square_value(real scalar x) { return(x^2); }
+fp = &square_value()
 (*fp)(5)         // 25
 
 // Practical: generic function application
@@ -111,7 +112,8 @@ real scalar apply_op(real scalar x, real scalar y,
                               pointer(function) scalar op) {
     return((*op)(x, y))
 }
-result = apply_op(5, 3, &add())
+real scalar add_pair(real scalar a, real scalar b) { return(a+b); }
+result = apply_op(5, 3, &add_pair())
 ```
 
 ### Pointer Matrices

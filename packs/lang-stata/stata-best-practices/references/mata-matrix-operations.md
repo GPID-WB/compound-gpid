@@ -226,7 +226,7 @@ XwX = quadcross(X, w, X)
 norm(v, 2)                      // Euclidean (2-norm)
 norm(v, 1)                      // Manhattan (1-norm)
 norm(v, .)                      // Infinity (max absolute)
-norm(A)                         // Frobenius norm
+norm(A, 0)                         // Frobenius norm
 
 // Normalized vector
 v_unit = v / norm(v)
