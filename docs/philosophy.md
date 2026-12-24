@@ -311,7 +311,7 @@ intent, evidence, disagreement, and institutional memory easier to preserve.
 The core loop is:
 
 ```text
-/cg-brainstorm -> /cg-plan -> /cg-work -> /cg-review -> /cg-fix-triage -> /cg-compound
+/cg brainstorm -> /cg plan -> /cg work -> /cg review -> /cg compound
 ```
 
 | Stage | Human responsibility | AI and plugin responsibility | Durable evidence |
@@ -319,7 +319,7 @@ The core loop is:
 | Brainstorm | Define the problem and evaluate approaches | Explore tradeoffs and challenge assumptions | `.cg-docs/brainstorms/` |
 | Plan | Approve the specification and acceptance criteria | Structure tasks and surface missing details | `.cg-docs/plans/` |
 | Work | Supervise, understand the change, and catch scope creep | Implement against the approved plan | Code and tests |
-| Review | Judge findings critically and decide what is acceptable | Search for failures through risk-matched review routes | `.cg-docs/reviews/` |
+| Review | Judge findings critically and decide what is acceptable | Search for failures through fresh checks | Work report |
 | Fix and verify | Confirm the fix and the evidence | Apply bounded changes and report what remains | Verification record |
 | Compound | Check that the lesson is accurate and reusable | Extract a durable pattern from verified work | `.cg-docs/solutions/` |
 
@@ -330,11 +330,11 @@ reasoning into team memory.
 
 ### What the plugin minimizes
 
-- **Wrong-tool risk:** project-linked files, conventions, prompts, skills, and
+- **Wrong-tool risk:** project records, conventions, prompts, skills, and
   artifacts provide a harness instead of relying on copied context.
 - **False progress:** the workflow asks for plans, code, tests, review records,
   and captured lessons rather than treating conversation as the deliverable.
-- **Review illusion:** explicit review stages and risk-based agents make review
+- **Review illusion:** explicit review stages and fresh reviewers make review
   a visible activity with findings and evidence instead of an unrecorded
   feeling that the output looks good.
 - **Unexplainable code:** specifications, acceptance criteria, tests, and review
@@ -351,8 +351,8 @@ reasoning into team memory.
 The current plugin provides meaningful structural support for five of the seven
 principles:
 
-- `/cg-brainstorm` and `/cg-plan` put specification before generation.
-- `/cg-review` creates a separate, explicit critique phase rather than making
+- `/cg brainstorm` and `/cg plan` put specification before generation.
+- `/cg review` creates a separate, explicit critique phase rather than making
   implementation and approval one conversation.
 - Brainstorming and review routes encourage adversarial questions and findings.
 - `.cg-docs/` records decisions, plans, reviews, verification, and solutions.
@@ -478,7 +478,5 @@ This page distills the GPID team's presentation,
 including its account of operational and epistemic risks, seven principles,
 plugin mapping, and human responsibility boundaries.
 
-- [Getting Started](getting-started/index.md)
-- [Why Compound GPID?](why-compound-gpid.md)
-- [Governance and Security](governance/index.md)
-- [Workflow Overview](workflows/index.md)
+- [Start here](v2/start.md)
+- [How it works](how-it-works.md)

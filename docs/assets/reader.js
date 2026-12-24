@@ -15,5 +15,5 @@ function buildReaderContext(config) {
   const previous = group.pages[index - 1];
   const next = group.pages[index + 1];
   const link = (page, label) => page ? `<a href="#page=${page.id}"><small>${label}</small><strong>${escapeHtml(page.title.replace(/`/g, ""))} →</strong></a>` : '<span></span>';
-  document.querySelector("[data-page-footer]").innerHTML = `<p>Continue in ${escapeHtml(group.title)}</p><nav aria-label="Adjacent pages">${link(previous, "Previous")}${link(next, "Next")}</nav><a class="source-link" href="#page=documentation-publishing">How these docs are maintained</a>`;
+  document.querySelector("[data-page-footer]").innerHTML = `<p>Continue in ${escapeHtml(group.title)}</p><nav aria-label="Adjacent pages">${link(previous, "Previous")}${link(next, "Next")}</nav><a class="source-link" href="#page=acknowledgements">Acknowledgements</a>`;
 }

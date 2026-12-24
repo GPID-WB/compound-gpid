@@ -1,7 +1,7 @@
 /* Navigation and discovery share the canonical navigation.json manifest. */
 function buildNavigation(groups) {
   if (document.querySelector("[data-page-count]")) document.querySelector("[data-page-count]").textContent = `${pages.length} guides and references`;
-  if (document.querySelector("[data-doc-map]")) document.querySelector("[data-doc-map]").innerHTML = groups.map(group => `<a href="#page=${group.pages[0].id}"><h3>${escapeHtml(group.title)} <span aria-hidden="true">→</span></h3><p>${escapeHtml(group.description || "Browse this section.")}</p><small>${group.pages.length} pages</small></a>`).join("");
+  if (document.querySelector("[data-doc-map]")) document.querySelector("[data-doc-map]").innerHTML = groups.map(group => `<a href="#page=${group.pages[0].id}"><h3>${escapeHtml(group.title)} <span aria-hidden="true">→</span></h3><p>${escapeHtml(group.description || "Browse this section.")}</p><small>${group.pages.length} ${group.pages.length === 1 ? "page" : "pages"}</small></a>`).join("");
   navigation.innerHTML = '<a href="#home" data-route="home">Documentation home</a>';
   groups.forEach((group, index) => {
     const section = document.createElement("details");
@@ -99,7 +99,7 @@ async function search(query) {
   const status = document.querySelector("[data-search-status]");
   if (!term) {
     status.textContent = "";
-    searchResults.innerHTML = '<p class="search-hint">Try <code>install windows</code>, <code>research review</code>, or <code>cg-skill activate</code>. Results open the matching section.</p>';
+    searchResults.innerHTML = '<p class="search-hint">Try <code>install windows</code>, <code>research review</code>, or <code>/cg help</code>. Results open the matching section.</p>';
     return;
   }
   status.textContent = "Searching documentation…";
@@ -117,6 +117,11 @@ async function search(query) {
   hydrateStaticLinks(searchResults);
 }
 function configureChannel() {
+  if (document.body.dataset.channel === "v2") {
+    document.querySelector("[data-channel-label]").textContent = "2.0 test version";
+    document.querySelector("[data-other-channel]").hidden = true;
+    return;
+  }
   const development = document.body.dataset.channel === "dev" || !!document.querySelector(".dev-preview-banner");
   const current = development ? "Development" : "Stable";
   document.querySelector("[data-channel-label]").textContent = current;
