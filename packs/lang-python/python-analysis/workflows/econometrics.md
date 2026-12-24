@@ -49,7 +49,12 @@ variance is 16/81. Each fit multiplies the variance by
 `G/(G-1) × (N-1)/(N-K)`, here `4/3 × 7/6` for four clusters, eight rows and
 two coefficients. Take the square root for the standard error.
 
-In pyfixest 0.70.1 the two switches are `G_adj` and `k_adj`.
+In pyfixest 0.70.1 the two switches here are `G_adj` and `k_adj`.
+With fixed effects, `k_fixef="nonnested"` (the default) leaves out effects
+nested within clusters when counting parameters. In a separate 200-row
+test keeping the same sample (`fixef_rm="none"`), that gave a standard
+error of 0.09265, while `k_fixef="full"` counted those effects and matched
+Stata's `areg` at 0.09758.
 [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.sandwich_covariance.cov_cluster.html)
 0.15 uses `use_correction` for both. In linearmodels 7.1 the
 [IV covariance](https://bashtage.github.io/linearmodels/iv/iv/linearmodels.iv.covariance.ClusteredCovariance.html)

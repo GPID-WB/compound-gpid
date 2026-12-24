@@ -490,7 +490,9 @@ def test_survey_weight_and_population_in_code(pack_text):
     code = example_code(pack_text, SURVEY)
     assert 'stop_on_missing(df, ["welfare", "weight", "hh_size"])' in code
     assert 'w = weight * size' in code
-    assert 'np.quantile(y, 0.5, method="inverted_cdf", weights=w)' in code
+    assert "order = np.lexsort((w, y))" in code and "cumulative = np.cumsum(w[order])" in code
+    assert 'cutoff = 0.5 * total_weight * (1 - 1e-12)' in code
+    assert 'y[order[np.searchsorted(cumulative, cutoff, side="left")]]' in code
     assert all(f"np.average({v}, weights=w)" in code for v in ("poor", "gap", "gap**2"))
     assert "np.trapezoid" in code and "np.interp" in code
 
@@ -609,3 +611,32 @@ def test_survey_stata_dates_keep_both_missing_codes(pack_text):
     assert 'audit["day"].map(str).tolist()[2:] == [".a", "."]' in code
     assert 'raw["day"].to_list()[2:] == ["a", None]' in code
     assert 'data["day_null"].to_list()[2:] == [".a", None]' in code
+
+
+def test_survey_first_crossing_decimal_weights(pack_text):
+    code = example_code(pack_text, SURVEY)
+    assert "range(1, 15)" in code and '"weight": [0.1] * 14' in code
+    assert '["median"] == pytest.approx(7)' in code
+    assert "np.quantile(" not in code
+
+
+def test_survey_quantile_conventions():
+    text = SURVEY.read_text(encoding="utf-8")
+    assert all(word in text for word in ("_pctile", "2.5", "first crossing", "interpolation", "boundary"))
+
+
+def test_survey_household_headcount_under_design(pack_text):
+    code = example_code(pack_text, SURVEY)
+    assert "stop_on_missing(households," in code
+    assert 'person_weight=pl.col("weight") * pl.col("hh_size")' in code
+    assert 'poor=(pl.col("welfare") < line).cast(pl.Int8)' in code
+    assert 'wgt="person_weight"' in code and 'mean(y="poor")' in code
+    # Two represented people below the line in stratum 2, one in stratum 1.
+    pair = re.search(r"pytest\.approx\(\((0\.\d+), ([0-9.]+)\)\)", code)
+    assert pair and tuple(map(float, pair.groups())) == pytest.approx((3 / 6, 5**0.5 / 6))
+
+
+def test_survey_fixed_effect_parameter_count():
+    text = ECON.read_text(encoding="utf-8")
+    assert all(term in text for term in ('k_fixef="nonnested"', 'k_fixef="full"', 'fixef_rm="none"',
+                                         "areg", "0.09265", "0.09758"))

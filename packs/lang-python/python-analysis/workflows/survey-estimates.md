@@ -13,8 +13,11 @@ preserves a mean but loses the population total.
 
 - Match welfare and <poverty_line> in <ppp_year> PPP dollars per person per day.
   Counting people at the line changes the headcount. Their gap is zero either way.
-- A weighted quantile can take the first value reaching the requested weight
-  share or interpolate between values. At a boundary the two can differ.
+- A first crossing takes the first sorted value whose cumulative weight
+  reaches the requested share. At an exact boundary Stata's `_pctile`
+  averages that value and the next. With equal weights on 1, 2, 3 and 4
+  the two medians are 2 and 2.5. Other rules use interpolation between
+  values and can differ even away from a boundary. Use the plan's rule.
   Neither an ordinary polars quantile nor a row rank accounts for the weights.
 - To measure the income of a bottom group, split the weight at the boundary
   to hit its exact size, or keep ties together and report the actual size.
@@ -31,8 +34,13 @@ preserves a mean but loses the population total.
 
 Only for a plan using a strict line, the first crossing for the median, an
 exact bottom third and a population Gini with zeros kept. Change the method
-and its test together for other plans. NumPy 2 or later takes weighted
-quantiles with `inverted_cdf`. The Lorenz curve traces cumulative income
+and its test together for other plans. Decimal weights can round an exact
+half just below the cutoff. For this test, count a shortfall of at most
+one part in a trillion of the cutoff as equality. This can also treat a
+real difference that small as a tie. Sort equal incomes by weight so a
+change in row order leaves the addition order fixed.
+
+The Lorenz curve traces cumulative income
 against cumulative population. Include its origin. The Gini is one minus
 twice the area beneath it, on a scale from zero to one.
 
@@ -54,23 +62,35 @@ def estimates(df, line: float) -> dict[str, float]:
         raise ValueError("need people and a positive finite line")
     if not np.isfinite(w).all() or (size <= 0).any() or (size % 1 != 0).any():
         raise ValueError("need positive whole household sizes and finite weights")
+    order = np.lexsort((w, y))
+    total_weight = w[order].sum()
     total = np.dot(w, y)
-    if not np.isfinite(total) or total <= 0 or not np.isfinite(w.sum()):
+    if not np.isfinite(total) or total <= 0 or not np.isfinite(total_weight):
         raise ValueError("need finite population and positive finite income for shares")
     poor = y < line
     gap = np.maximum(1 - y / line, 0)
-    order = np.argsort(y)
-    population = np.r_[0, np.cumsum(w[order]) / w.sum()]
+    cumulative = np.cumsum(w[order])
+    cutoff = 0.5 * total_weight * (1 - 1e-12)
+    population = np.r_[0, cumulative / total_weight]
     income = np.r_[0, np.cumsum((w * y)[order]) / total]
     return {
-        "total": total, "mean": total / w.sum(),
-        "median": np.quantile(y, 0.5, method="inverted_cdf", weights=w),
+        "total": total, "mean": total / total_weight,
+        "median": y[order[np.searchsorted(cumulative, cutoff, side="left")]],
         "fgt0": np.average(poor, weights=w),
         "fgt1": np.average(gap, weights=w),
         "fgt2": np.average(gap**2, weights=w),
         "gini": 1 - 2 * np.trapezoid(income, population),
         "bottom_third": np.interp(1 / 3, population, income),
     }
+
+
+def test_decimal_weights():
+    # One row per household of one person. Seven of fourteen reach half the weight.
+    import polars as pl
+
+    df = pl.DataFrame({"welfare": range(1, 15), "weight": [0.1] * 14, "hh_size": [1] * 14})
+    for rows in (df, df.reverse()):
+        assert estimates(rows, line=10)["median"] == pytest.approx(7)
 
 
 def test_household_estimates():
@@ -136,3 +156,34 @@ Degrees of freedom determine how far the interval extends. Python used one,
 Stata used two. Check the plan before reporting intervals. For Stata's
 convention run the full design there with [subpop()](https://www.stata.com/manuals/svysubpopulationestimation.pdf).
 For other designs verify the package against the survey's published example.
+
+## Headcount and standard error from household rows
+
+Use the four households from the first test. The plan for this example
+counts people strictly below the made-up line. Give the design the number
+of people each row represents. The mean of the zero or one indicator is
+the headcount. Keep every household in the design.
+
+```python
+# Continue with polars, svy and pytest above. One row per household.
+households = pl.DataFrame({
+    "stratum": [1, 2, 1, 2], "psu": [1, 2, 3, 4],
+    "welfare": [10, 20, 40, 60], "weight": [1, 2, 1, 1], "hh_size": [1, 1, 1, 2],
+})
+line = 40
+stop_on_missing(households, ["stratum", "psu", "welfare", "weight", "hh_size"])
+if (households["hh_size"] <= 0).any():
+    raise ValueError("household sizes must be positive")
+households = households.with_columns(
+    person_weight=pl.col("weight") * pl.col("hh_size"),
+    poor=(pl.col("welfare") < line).cast(pl.Int8),
+)
+hh_design = svy.Design(stratum="stratum", psu="psu", wgt="person_weight")
+rate = svy.Sample(households, hh_design).estimation.mean(y="poor").to_polars()
+assert rate.select("est", "se").row(0) == pytest.approx((0.5, 0.37267799625))
+```
+
+Three of the six represented people are poor. Stata 19.5 gave the same
+rate and standard error with `svyset psu [pw=person_weight], strata(stratum)`
+and `svy: mean poor`. Using household weights alone would give the share
+of households, 3/5.
