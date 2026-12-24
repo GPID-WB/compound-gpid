@@ -8,6 +8,10 @@ How to read an entry: the term, what it is, then the words not to use for it. An
 
 Format adapted from mattpocock/skills (`skills/engineering/domain-modeling/GLOSSARY-FORMAT.md`).
 
+<!--
+derived-from: mattpocock/skills@d653911:skills/engineering/domain-modeling/GLOSSARY-FORMAT.md
+-->
+
 ## People
 
 **Analyst**:

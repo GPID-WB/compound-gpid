@@ -1,6 +1,8 @@
 ---
 name: r-datatable
 description: "data.table patterns for R data manipulation. Load when the project's r-syntax setting is 'data.table-collapse' (the default), or when writing/reviewing R code using DT[i,j,by] syntax, :=, fread/fwrite, joins, reshaping, or any data.table manipulation. Covers filtering, column creation by reference, joins (equi, non-equi, rolling), melt/dcast reshaping, fifelse/fcase, .SD/.SDcols, set()/setkey(), performance patterns, and data.table anti-patterns. Use alongside r-collapse for statistical computing."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-r-datatable/SKILL.md"
 ---
 
 # data.table Data Manipulation

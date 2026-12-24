@@ -1,6 +1,8 @@
 ---
 name: r-analytical
 description: "R patterns for analytical work: haven for Stata migration, fixest for regressions with fixed effects, modelsummary for tables, ggplot2+wbplot for World Bank visualizations, and welfare measurement patterns. Covers domain knowledge for survey analysis, FGT poverty indices, inequality measures, and econometric workflows."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-r-analytical/SKILL.md"
 ---
 
 # R Analytical Practices

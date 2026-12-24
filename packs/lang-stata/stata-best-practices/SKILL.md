@@ -1,6 +1,8 @@
 ---
 name: stata-best-practices
 description: "Stata reference by topic and by package, for writing correct .do files; read stata-shared first, for the base rules. Covers universal coding principles (compound quotes, macro expansion traps, stored results, survey subpopulations, clustering), data management, econometrics, causal inference, graphics, Mata programming, reproducibility tools (repkit: repado, reprun, reproot, lint, repscan), and 21 community packages (reghdfe, estout, did, rdrobust, etc.). Covers syntax, options, gotchas, and idiomatic patterns. Load it after stata-shared when writing, reviewing, or debugging Stata code that needs a topic or a package."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-stata-best-practices/SKILL.md; dylantmoore/stata-skill@769c111bfac9e7023f30cb2cd1e303f092128bb5:plugins/stata/skills/stata/"
 ---
 
 # Stata Best-Practices Skill

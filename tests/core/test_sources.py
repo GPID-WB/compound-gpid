@@ -1,5 +1,6 @@
 """Tests for #283, the fixes taken from the sources' newer commits (ADR 0002): agent-skills fc5e54c, 98fcd37 and
 3ae8214, and mattpocock dc4eb4d, 72188b2, 1fffdf0 and 6227b3e. One test for each fix in code, one for the wordings."""
+# derived-from: addyosmani/agent-skills@fc5e54c:scripts/lib/skill-lint.js; addyosmani/agent-skills@98fcd37:skills/documentation-and-adrs/SKILL.md; addyosmani/agent-skills@3ae8214:skills/documentation-and-adrs/SKILL.md; mattpocock/skills@dc4eb4d:skills/engineering/setup-matt-pocock-skills/SKILL.md; mattpocock/skills@72188b2:skills/productivity/grilling/SKILL.md; mattpocock/skills@1fffdf0:skills/productivity/grilling/SKILL.md; mattpocock/skills@6227b3e:skills/productivity/teach/SKILL.md
 import os
 import shutil
 import subprocess

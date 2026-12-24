@@ -1,6 +1,8 @@
 ---
 name: stata-testing
 description: "Testing and reproducibility best practices for Stata. Covers inline assertions (assert, and capture only with a test of _rc), the Stata log check (batch Stata exits 0 on an error), data validation patterns (isid, duplicates, misstable), econometric result verification (reldif, _b[], test), reprun/repkit reproducibility workflows, test scaffolding (foreach loops, preserve/restore), and testing anti-patterns with fixes. Load when writing, reviewing, or debugging assertion blocks, data validation, result verification, test scaffolding, or reproducibility checks in .do/.ado files. Use alongside stata-shared for the base rules and the log check, and stata-best-practices for coding principles and package reference."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-stata-testing/SKILL.md"
 ---
 
 # Stata Testing & Reproducibility Skill

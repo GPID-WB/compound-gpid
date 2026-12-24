@@ -27,6 +27,7 @@ Pattern from addyosmani/agent-skills@57d90c8:scripts/lib/skill-lint.js
 (spec-only top-level keys, the narrow YAML rules, name equals folder); the
 code is our own.
 """
+# derived-from: addyosmani/agent-skills@57d90c8:scripts/lib/skill-lint.js; addyosmani/agent-skills@fc5e54c:scripts/lib/skill-lint.js
 import re
 import sys
 from pathlib import Path

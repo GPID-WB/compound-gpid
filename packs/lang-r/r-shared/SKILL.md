@@ -1,6 +1,8 @@
 ---
 name: r-shared
 description: "Read first for any R work: before writing, reviewing or debugging R code in .R, .Rmd or .qmd files. Says which R skills to load for the project's dialect (the r-syntax setting: data.table-collapse or tidyverse) and for the kind of work, and holds the base R rules every dialect shares: assignment and naming style, line length, TRUE/FALSE, and rlang/cli error handling."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-r-shared/SKILL.md"
 ---
 
 # R: Where to Start, and Base Style

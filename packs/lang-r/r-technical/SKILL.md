@@ -1,6 +1,8 @@
 ---
 name: r-technical
 description: "R patterns for technical work: roxygen2, package development, plumber APIs (with API testing in references/testing-apis.md), Shiny apps, targets pipelines that re-run only what changed, httr2 HTTP clients, and renv/pak environment management."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-r-technical/SKILL.md"
 ---
 
 # R Technical Practices

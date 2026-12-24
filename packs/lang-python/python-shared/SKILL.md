@@ -1,6 +1,8 @@
 ---
 name: python-shared
 description: "Read first for any Python work: before writing, reviewing or debugging .py or .ipynb code. Gives the pack's data frame setting (polars by default, pandas as a setting), which Python skill to load for analysis, tests or APIs, the base rules every script follows (missing values, weights, seeds, logging, no data rows printed), and the uv commands that run and check a project."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/instructions/python.instructions.md; GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-python-best-practices/SKILL.md"
 ---
 
 # Python: Where to Start, and Base Rules

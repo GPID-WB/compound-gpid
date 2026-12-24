@@ -1,6 +1,8 @@
 ---
 name: r-tidyverse
 description: "Modern tidyverse patterns for R. Load when the project's r-syntax setting is 'tidyverse', or when writing/reviewing R code using dplyr, tidyr, readr, stringr, or purrr. Covers dplyr 1.2+ patterns (.by grouping, join_by, pick/across/reframe), native pipe |>, pivot_longer/pivot_wider, stringr, readr I/O, and GPID-specific patterns in tidyverse style. Note: even in tidyverse mode, collapse functions (fmean, fsum, etc.) are used for weighted statistics since they work natively on tibbles."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-r-tidyverse/SKILL.md; posit-dev/skills@416ab0c22ef4ad173d7e3a1c5aba04ffdb448c4b:tidyverse/tidy-r/"
 ---
 
 # tidyverse Data Manipulation

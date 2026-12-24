@@ -6,6 +6,10 @@ Version 1 grew until it was hard to install, hard to debug and hard to trust. Th
 
 Policy adapted from mattpocock/skills (`SCOPE.md`).
 
+<!--
+derived-from: mattpocock/skills@d653911:SCOPE.md
+-->
+
 ## The bar for a change
 
 A proposed change to core stays open only if it clears both parts.

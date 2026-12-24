@@ -42,6 +42,7 @@ Standard library only, Python 3.9 or later, one implementation for every
 operating system. Every write is atomic, and each record is its own file; a
 verdict is one line added to the conformance record of its artifact.
 """
+# derived-from: addyosmani/agent-skills@e997ac5:skills/constraint-driven-development/SKILL.md; addyosmani/agent-skills@e997ac5:skills/doubt-driven-development/SKILL.md; addyosmani/agent-skills@e997ac5:skills/code-review-and-quality/SKILL.md; addyosmani/agent-skills@e997ac5:skills/code-simplification/SKILL.md; addyosmani/agent-skills@e997ac5:skills/documentation-and-adrs/SKILL.md; mattpocock/skills@d653911:skills/engineering/domain-modeling/SKILL.md; mattpocock/skills@d653911:skills/engineering/code-review/SKILL.md; addyosmani/agent-skills@fc5e54c:scripts/lib/skill-lint.js; addyosmani/agent-skills@98fcd37:skills/documentation-and-adrs/SKILL.md; addyosmani/agent-skills@3ae8214:skills/documentation-and-adrs/SKILL.md; mattpocock/skills@dc4eb4d:skills/engineering/setup-matt-pocock-skills/SKILL.md
 import argparse
 import builtins
 import datetime

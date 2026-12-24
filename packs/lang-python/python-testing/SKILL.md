@@ -1,6 +1,8 @@
 ---
 name: python-testing
 description: "Python testing with pytest: test layout, fixtures, parametrize and tmp_path, checks of polars frames, estimates compared through pytest.approx with a worked example, tests that expect an error on a missing weight or a duplicate key, API tests with httpx, and mocks. Load alongside python-analysis for estimates and python-technical for APIs."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-python-best-practices/workflows/testing-pytest.md"
 ---
 
 # Testing Python Code with pytest

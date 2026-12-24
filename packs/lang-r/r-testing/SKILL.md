@@ -1,6 +1,8 @@
 ---
 name: r-testing
 description: "Best practices for testing R code with testthat 3+. Use when writing, reviewing, debugging, or improving tests in .R or .Rmd files -- including test_that(), describe()/it(), expect_*() calls, test fixtures, mocking, and snapshot tests. Covers test structure, core expectations, design principles, test data construction (data.table for data.table-collapse projects, tibble for tidyverse projects), collapse for statistical assertions in both dialects, fixtures, mocking with local_mocked_bindings(), snapshots, and BDD-style testing. Load alongside r-technical for plumber/httr2 API testing and r-analytical for welfare/survey testing patterns."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-r-testing/SKILL.md; posit-dev/skills@73781cb1124df0b034e399655de77bedf5306c23:r-lib/testing-r-packages/"
 ---
 
 # Testing R Code with testthat

@@ -1,6 +1,8 @@
 ---
 name: stata-shared
 description: "Read first for any Stata work: before writing, reviewing or debugging Stata code in .do and .ado files. Gives the pack's version setting (default 19), the first lines every do-file starts with, the base rules every do-file follows (storage types, missing values, merges, sorts and seeds, survey weights, pinned packages, no data rows printed), which Stata skill to load next, and the check that runs a do-file and reads the Stata log, since Stata in batch mode exits 0 on an error."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/instructions/stata.instructions.md"
 ---
 
 # Stata: Where to Start, and Base Rules

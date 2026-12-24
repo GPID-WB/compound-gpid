@@ -1,6 +1,8 @@
 ---
 name: python-analysis
 description: "Python patterns for analytical work on survey data: reading files with their types, cleaning, merges that count unmatched rows, reshaping, weighted estimates that stop on missing values, and the choice of a package (polars, numpy, plotnine, pydantic, httpx). polars by default, with the pandas forms for the pandas setting."
+metadata:
+  derived-from: "GPID-WB/compound-gpid@29b7a8720507c6a1a83686a6012004b79671ffd0:.github/skills/cg-skill-python-best-practices/workflows/polars-patterns.md"
 ---
 
 # Python Analytical Practices
