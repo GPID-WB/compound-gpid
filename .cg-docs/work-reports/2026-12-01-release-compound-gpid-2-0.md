@@ -2018,3 +2018,16 @@ Data register of S24, as the plan asks, before any helper opens the project:
 | D587 | The hub tooling limit rises from 2,546 to 2,631 lines, with its record in ADR 0019 | ADR 0016: a limit is a signal. 7 lines came with the build and 78 with the fixes of the review | Take the checks of D582 to D584 out |
 
 The coordinator wrote these fixes, so the last check goes to the other provider: a fresh Codex `gpt-6.3-astra` at high. As agreed before the review, it is the last round.
+
+**The second review.** A fresh Codex `gpt-6.3-astra` at high read `a9ca51bf` and said fix first: one P0, seven P1, four P2 (N1 to N12). M4, M5, M8 to M11 were closed; the others were partly closed. The root cause of the P0 is wider than the coordinator saw the first time: the guide used the installer's list of files as permission to delete version 1's folders, and no list can give that. A command that a user had saved in the git history of the old folder was not named.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D588 | ★ 2.0 never advises deleting version 1's folders. The guide's step 5 now says to keep them, and so does the installer's note (N1, and it takes the weight off N2 and N7). This replaces the deletion in D582 | They do no harm once the links are gone, they can hold the only copy of a user's file, and the undo of step 2 needs the one at home | Write the deletion step again, with a check that can prove a folder empty |
+| D589 | The installer removes a link only when its name is that of what it leads to, as version 1 makes them; any other is named and left (N3). It accepts only version 1's own list format (N4), says what it could not open (N2), ends with exit code 1 when a list cannot be read or an emptied folder cannot be removed (N5), stands a link to itself on Python 3.9 (N6), asks git about the old folder only, with no helper program (N7), and names up to 20 leftover files, not one (N12) | Each case was repeated on the fixed code with the reviewer's own scripts | Revert the commit |
+| D590 | The guide has the reader save the personal skill folders and the printed lines, says what to do when version 1 sits in another folder or when the settings file is a link, and what to do when the old command still answers (N8, N9) | The undo of step 3 brought back the commands, not the personal links | Revert the commit |
+| D591 | Setup accounts for the notes below the settings of `compound-gpid.local.md`, and looks where each destination leads before its command runs, not only before an edit (N10, N11). The command itself still follows links, as decided earlier | Version 1's own template puts lasting rules there | Revert the commit |
+| D592 | A user's note typed into version 1's own list file is not protected (part of N4) | Only a made-up folder shows it, and version 1 removes that file too | Compare the list file's keys |
+| D593 | The hub tooling limit is 2,657 lines, 26 more than D587 | The fixes of D589. ADR 0019 holds the record | Take the checks out |
+
+The last round had a P0, so the fixes get one narrow check more, by Codex, on N1 to N12 only.
