@@ -493,43 +493,44 @@ nlcom (rho: tanh([athrho]_cons))
 ### Example 1: Heckman Wage Model
 
 ```stata
-sysuse nlsw88, clear
-generate experience = age - grade - 6
+webuse womenwk, clear
+generate byte working = !missing(wage)
+generate experience = age - education - 6
 generate experience2 = experience^2
 
-* Step 1: OLS on the selected sample (married women)
-regress wage grade experience experience2 if married == 1 & !missing(wage)
+* Step 1: OLS on the selected sample (observed wages)
+regress wage education experience experience2 if working
 estimates store ols_naive
 
 * Step 2: Heckman two-step
-heckman wage grade experience experience2, ///
-    select(married = grade south age ttl_exp) twostep nolog
+heckman wage education experience experience2, ///
+    select(working = education age married children) twostep nolog
 estimates store heckman_2step
 
 test lambda
 
 * Step 3: Heckman MLE
-heckman wage grade experience experience2, ///
-    select(married = grade south age ttl_exp) nolog
+heckman wage education experience experience2, ///
+    select(working = education age married children) nolog
 estimates store heckman_mle
 
 * Step 4: Compare
 estimates table ols_naive heckman_2step heckman_mle, ///
     b(%9.4f) se stats(N ll aic) ///
-    keep(grade experience experience2)
+    keep(education experience experience2)
 
 * Step 5: Test rho = 0
 estimates restore heckman_mle
 test _b[/athrho] = 0
 
 * Step 6: Marginal effects
-margins, dydx(grade) predict(ycond)      // on wage
-margins, dydx(grade) predict(psel)       // on selection
-margins, dydx(grade) predict(yexpected)  // unconditional
+margins, dydx(education) predict(ycond)      // on wage
+margins, dydx(education) predict(psel)       // on selection
+margins, dydx(education) predict(yexpected)  // unconditional
 
 * Step 7: Predictions
 predict wage_fitted, yc
-predict prob_married, psel
+predict prob_working, psel
 predict lambda, mills
 summarize lambda, detail
 ```
