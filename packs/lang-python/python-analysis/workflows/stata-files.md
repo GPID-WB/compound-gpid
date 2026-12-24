@@ -53,7 +53,7 @@ assert data["cost"].null_count() == 3 and not data["cost"].is_nan().any()
 assert data["day_null"].to_list()[2:] == [".a", None]
 assert data["day"].to_list()[2:] == [None, None]
 assert str(data["day"][0]) == "1960-01-01"
-assert len(data["note"][0]) == 3000
+assert len(data["note"][0]) == len(raw["note"][0]) == 3000
 ```
 
 - [pandas](https://pandas.pydata.org/docs/reference/api/pandas.read_stata.html)
@@ -89,7 +89,9 @@ assert len(data["note"][0]) == 3000
   `%td` counts days and `%tc` counts milliseconds from 1960. Monthly dates
   count months. Check known dates and the unit. With pandas,
   `convert_dates=False` keeps the numbers for inspection.
-- `strL` can hold long text or binary content. All three reads preserved
-  the test text. Verify lengths, encoding and empty strings. Treat binary
-  content separately in Stata before transfer. Text success proves nothing
-  about binary round trips.
+- `strL` can hold long text or binary content. In this test polars-readstat
+  0.27.2 kept the text in format 118 but returned empty strings in format
+  119, which [Stata/MP](https://www.stata.com/manuals/dsave.pdf) writes above
+  32,767 variables and `pyreadstat.write_dta` 1.3.9 writes by default.
+  Compare lengths with pyreadstat or pandas before using the text.
+  Check encoding and handle binary content separately in Stata.

@@ -650,3 +650,29 @@ def test_survey_api_registers_errors_on_each_app(pack_text):
     handlers = code.split("def register_handlers(app: FastAPI)", 1)[1]
     for error, status in (("DataNotFoundError", 404), ("DataQualityError", 422), ("InsufficientSampleError", 422)):
         assert re.search(rf"    @app.exception_handler\({error}\)\n    async def .*\n        return JSONResponse\(status_code={status},", handlers)
+
+
+@pytest.mark.parametrize("path,numeric,infinite", [
+    (shared() / "SKILL.md", "col.dtype.is_numeric()", "col.is_infinite().any()"),
+    (ANALYSIS / "references/pandas-reference.md", "is_integer_dtype(col.dtype)", "np.isinf(col).any()"),
+])
+def test_survey_guard_checks_all_float_columns_but_allows_text_ids(pack_text, path, numeric, infinite):
+    body = example_code(pack_text, path).split("def stop_on_missing(", 1)[1].split("    if welfare in columns", 1)[0]
+    loop = body.split("    for name in columns:", 1)[1]
+    assert infinite in loop and numeric in loop
+    assert re.search(r"if name in \(welfare, weight\) and not .*:\n +raise ValueError", loop)
+    assert "infinite" in loop and "numeric" in loop
+
+
+def test_survey_guard_examples_include_invalid_inputs_and_valid_psu(pack_text):
+    code = example_code(pack_text, TESTING)
+    assert '["welfare", "weight", "x"]' in code and 'float("inf")' in code
+    assert '["welfare", "weight"]' in code and '["a", "b"]' in code
+    assert '"psu": ["A", "B"]' in code
+    assert 'stop_on_missing(df, ["welfare", "weight", "x", "psu"])' in code
+
+
+def test_survey_stata_string_lengths_across_formats(pack_text):
+    text = STATA.read_text(encoding="utf-8")
+    assert all(word in text for word in ("118", "119", "32,767", "write_dta", "empty strings"))
+    assert 'len(data["note"][0]) == len(raw["note"][0]) == 3000' in example_code(pack_text, STATA)

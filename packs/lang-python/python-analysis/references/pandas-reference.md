@@ -16,23 +16,31 @@ For a project whose `dataframes` setting is `pandas`. The rules of `python-share
 
 ## Missing Values Stop the Estimate
 
-The pandas form of `stop_on_missing` in `python-shared`:
+Use the same check as in `python-shared`. Welfare and weight must be
+numeric. Check every listed float column for infinity, including
+regressors. Text identifiers such as PSU codes are allowed.
 
 ```python
 import logging
 
+import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)
 
 
 def stop_on_missing(df: pd.DataFrame, columns: list[str], welfare: str = "welfare", weight: str = "weight") -> None:
-    """Raise when a column holds a missing value (isna() finds None, NaN and pd.NA alike); then when the welfare,
-    if listed, is negative, or the weight, if listed, is zero or negative."""
+    """Reject missing or infinite inputs. Require numeric welfare >= 0 and weight > 0 when listed."""
     for name in columns:
-        missing = int(df[name].isna().sum())
+        col = df[name]
+        missing = int(col.isna().sum())
         if missing:
             raise ValueError(f"{name}: {missing} missing or NaN values; an estimate needs none")
+        floating = pd.api.types.is_float_dtype(col.dtype)
+        if floating and np.isinf(col).any():
+            raise ValueError(f"{name}: infinite values")
+        if name in (welfare, weight) and not (floating or pd.api.types.is_integer_dtype(col.dtype)):
+            raise ValueError(f"{name}: expected a numeric column")
     if welfare in columns and (negative := int((df[welfare] < 0).sum())):
         raise ValueError(f"{welfare}: {negative} negative values; an estimate needs welfare >= 0")
     if weight in columns and (not_positive := int((df[weight] <= 0).sum())):

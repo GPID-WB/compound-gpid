@@ -277,3 +277,30 @@ def test_database_headcount(monkeypatch):
     monkeypatch.setattr(service, "load_from_database", lambda country, year: data)
     assert service.compute_poverty_rate_for_country("ETH", 2022, line) == pytest.approx(3 / 5)
 ```
+
+## Test the input check before estimation
+
+One row per person. Run these cases with the project's `stop_on_missing`.
+For its pandas form use `pd.DataFrame` in place of `pl.DataFrame`.
+A text PSU code is a valid identifier. A text weight or welfare is unsafe
+even when the text looks like a number.
+
+```python
+def test_text_psu():
+    df = pl.DataFrame({"welfare": [1, 2], "weight": [2, 1], "x": [0, 1], "psu": ["A", "B"]})
+    stop_on_missing(df, ["welfare", "weight", "x", "psu"])
+
+
+@pytest.mark.parametrize("name", ["welfare", "weight", "x"])
+def test_infinite_input(name):
+    df = pl.DataFrame({name: [1.0, float("inf")]})
+    with pytest.raises(ValueError, match="infinite"):
+        stop_on_missing(df, [name])
+
+
+@pytest.mark.parametrize("name", ["welfare", "weight"])
+def test_text_measure(name):
+    df = pl.DataFrame({name: ["a", "b"]})
+    with pytest.raises(ValueError, match="numeric"):
+        stop_on_missing(df, [name])
+```

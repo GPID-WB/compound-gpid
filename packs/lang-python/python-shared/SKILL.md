@@ -38,6 +38,8 @@ These are the traps that give a wrong number with no error. Each holds in every 
 
 ### Missing values stop the estimate
 
+- Require numeric welfare and weights. Reject infinity in every listed float column, including regressors. Keep text identifiers such as PSU codes. Check before fitting a model because a package can silently change the sample or give only a warning.
+
 - An estimate stops with an error (`raise`) when a welfare or a weight it uses is missing, null or NaN, and when a welfare is negative or a weight is zero or negative. polars keeps the two apart: `is_null()` finds a null and `is_nan()` a NaN, `drop_nulls()` keeps NaN rows, and a NaN turns a sum into NaN. pandas `sum()` and `mean()` skip both without a word. So check both before each estimate, with `stop_on_missing` or its pandas form.
 - Rows are dropped only where the user's own plan names the rule. Then the code first logs a warning with their count and their share of the weight; on rows of households, the weight times the household size, so that the share is a share of people. Never `fill_null(0)` on a welfare: it makes households with zero welfare.
 
@@ -50,13 +52,16 @@ logger = logging.getLogger(__name__)
 
 
 def stop_on_missing(df: pl.DataFrame, columns: list[str], welfare: str = "welfare", weight: str = "weight") -> None:
-    """Raise when a column holds a null or, in a float column, a NaN; then when the welfare, if listed, is
-    negative, or the weight, if listed, is zero or negative."""
+    """Reject missing or infinite inputs. Require numeric welfare >= 0 and weight > 0 when listed."""
     for name in columns:
         col = df.get_column(name)
         nans = col.is_nan().sum() if col.dtype.is_float() else 0
         if col.null_count() or nans:
             raise ValueError(f"{name}: {col.null_count()} null and {nans} NaN values; an estimate needs none")
+        if col.dtype.is_float() and col.is_infinite().any():
+            raise ValueError(f"{name}: infinite values")
+        if name in (welfare, weight) and not col.dtype.is_numeric():
+            raise ValueError(f"{name}: expected a numeric column")
     if welfare in columns and (negative := (df.get_column(welfare) < 0).sum()):
         raise ValueError(f"{welfare}: {negative} negative values; an estimate needs welfare >= 0")
     if weight in columns and (not_positive := (df.get_column(weight) <= 0).sum()):
