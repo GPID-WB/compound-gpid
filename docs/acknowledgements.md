@@ -48,6 +48,9 @@ Read the [original notices](https://github.com/GPID-WB/compound-gpid/blob/v2/THI
 - `packs/core/cg/principles/P10-correct-in-the-domain.md` uses `docs/philosophy.md (competence asymmetry and gaps not yet covered)`
 - `packs/core/cg/principles/P12-governed-data.md` uses `compound-gpid.md (constraints)`
 - `packs/core/cg/principles/P12-governed-data.md` uses `docs/philosophy.md (organizational risks)`
+- `packs/core/cg/scripts/cg.py` uses `v1:.agents/commands/cg-fix-triage.md`
+- `packs/core/cg/scripts/cg.py` uses `v1:.agents/commands/cg-review.md`
+- `packs/core/cg/scripts/cg.py` uses `v1:.agents/skills/cg-learnings-researcher.md`
 - `packs/lang-python/python-analysis/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/workflows/polars-patterns.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
 - `packs/lang-python/python-shared/SKILL.md` uses `.github/instructions/python.instructions.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
 - `packs/lang-python/python-shared/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
@@ -253,6 +256,12 @@ No single repository, author or licence.
 - `packs/core/cg/principles/P09-lessons-become-structure.md` uses `pstack/skills/reflect/SKILL.md` at `ca782ed`
 - `packs/core/cg/principles/P10-correct-in-the-domain.md` uses `pstack/skills/principle-boundary-discipline/SKILL.md` at `ca782ed`
 - `packs/core/cg/principles/P10-correct-in-the-domain.md` uses `pstack/skills/principle-explain-the-number/SKILL.md` at `ca782ed`
+- `packs/core/cg/scripts/cg.py` uses `pstack/skills/correct/SKILL.md` at `ca782ed`
+- `packs/core/cg/scripts/cg.py` uses `pstack/skills/create-verification-skill/SKILL.md` at `ca782ed`
+- `packs/core/cg/scripts/cg.py` uses `pstack/skills/interrogate/SKILL.md` at `ca782ed`
+- `packs/core/cg/scripts/cg.py` uses `pstack/skills/maintain-verification-skill/SKILL.md` at `ca782ed`
+- `packs/core/cg/scripts/cg.py` uses `pstack/skills/reflect/SKILL.md` at `ca782ed`
+- `packs/core/cg/scripts/cg.py` uses `pstack/skills/show-me-your-work/SKILL.md` at `ca782ed`
 - `packs/core/cg/verifier.md` uses `pstack/agents/comment-sicko.md` at `ca782ed`
 - `packs/core/cg/verifier.md` uses `pstack/skills/interrogate/SKILL.md` at `ca782ed`
 - `packs/core/cg/worker.md` uses `pstack/skills/poteto-mode/worker.md` at `ca782ed`

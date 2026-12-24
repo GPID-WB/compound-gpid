@@ -8,7 +8,7 @@ On first use, the guide proposes a setup and waits for your approval. Say which 
 
 Nothing on the computer enforces this instruction. What the coding agent reads goes to the company that runs its model. Keep data the company may not receive outside the project.
 
-The checks certify neither compliance nor security, statistical validity or organizational approval. A person must check the evidence and answer for the result.
+The checks do not certify compliance, security, statistical validity or organizational approval. A person must check the evidence and answer for the result.
 
 ## Agree on the work
 
@@ -18,7 +18,7 @@ For a larger change, try these steps.
 
 1. Type `/cg brainstorm` and describe the question. Answer the guide's questions and confirm its record of what you want.
 2. Type `/cg plan`. Check the proposed work, the tests and what remains outside the plan. Record what results you expect or say when you have no prediction. The guide waits for a clear yes.
-3. Type `/cg work`. The guide works through the approved plan in small steps and checks each one. It stops before actions that cannot be undone, such as publishing results, and asks before reading data without permission. The guide then runs the review with fresh reviewers. The guide fixes serious problems and explains its decisions on the rest. The guide ends with a final report and one question. Compare predictions with results and confirm or change the decisions in one reply.
+3. Type `/cg work`. The guide works through the approved plan in small steps and checks each one. It stops before actions that cannot be undone, such as publishing results, and asks before reading data without permission. Fresh reviewers then check the work. The guide fixes serious problems, explains its decisions on the rest and ends with a final report and one question. Compare predictions with results and confirm or change the decisions in one reply.
 
 For a separate review of completed work, type `/cg review`.
 
