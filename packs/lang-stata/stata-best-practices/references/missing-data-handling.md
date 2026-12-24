@@ -597,19 +597,20 @@ mi estimate: svy, subpop(if sex==1): mean bpsystol
 ```stata
 webuse nlswork, clear
 xtset idcode year
+keep if !missing(age, grade, tenure, ln_wage)
 
 * Include person-level means to capture panel structure
 by idcode: egen mean_wage = mean(ln_wage)
 
 mi set mlong
-mi register imputed ln_wage hours
-mi register regular age grade tenure mean_wage
+mi register imputed hours
+mi register regular ln_wage age grade tenure mean_wage
 
 mi impute chained ///
-    (pmm) ln_wage hours ///
-    = age grade tenure mean_wage i.year, ///
-    add(20) rseed(123) by(idcode)
-* by(idcode) imputes within person
+    (pmm, knn(<donors>)) hours ///
+    = ln_wage age grade tenure mean_wage i.year, ///
+    add(20) rseed(123)
+* Pool donors across people. Short panels cannot supply enough matches.
 
 mi estimate: xtreg ln_wage age grade hours, fe
 mi estimate: xtreg ln_wage age grade hours, re

@@ -369,7 +369,7 @@ putexcel A2 = "Variable" B2 = "Mean" C2 = "SD"
 
 sysuse auto, clear
 summarize price
-putexcel A3 = "Price" B3 = r(mean) C3 = r(sd)
+putexcel A3 = "Price" B3 = (r(mean)) C3 = (r(sd))
 ```
 
 ### Exporting Matrices

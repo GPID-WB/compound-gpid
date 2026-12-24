@@ -92,7 +92,7 @@ webuse cattaneo2, clear
 teffects ra (mbsmoke mmarried mage fbaby) (prenatal), ate
 
 * Display potential outcomes means
-teffects ra (mbsmoke mmarried mage fbaby) (prenatal), ate pomeans
+teffects ra (mbsmoke mmarried mage fbaby) (prenatal), pomeans
 ```
 
 ### Specifying Outcome Models
@@ -181,7 +181,7 @@ webuse cattaneo2, clear
 
 * ATET with flexible propensity score model
 teffects psmatch (bweight) ///
-    (mbsmoke mmarried c.mage##c.mage fbaby i.medu prenatal1), ///
+    (mbsmoke mmarried c.mage##c.mage fbaby medu prenatal1), ///
     atet
 
 * With caliper to ensure close matches
@@ -483,7 +483,7 @@ teffects ra (wage age education experience i.region) (training), ate
 estimates store spec4
 
 estimates table spec1 spec2 spec3 spec4, ///
-    star stats(N) b(%7.2f) se(%7.2f)
+    stats(N) b(%7.2f) se(%7.2f)
 
 coefplot spec1 spec2 spec3 spec4, ///
     drop(_cons) xline(0) ///
@@ -623,11 +623,11 @@ estimates store atet_ra
 teffects ipw (wage) (training age grade hours tenure i.south), atet
 estimates store atet_ipw
 estimates table atet_ra atet_ipw atet_aipw, ///
-    star stats(N) b(%7.2f) se(%7.2f)
+    stats(N) b(%7.2f) se(%7.2f)
 
 * 8. Effect size as percentage of control mean
 teffects aipw (wage age grade hours tenure i.south) ///
-    (training age grade hours tenure i.south), atet pomeans
+    (training age grade hours tenure i.south), atet
 nlcom (pct: _b[ATET:r1vs0.training] / _b[POmean:0.training] * 100)
 
 * 9. Visualization
@@ -643,35 +643,35 @@ graph export "training_effect.png", replace
 webuse cattaneo2, clear
 
 * Estimate ATE using multiple methods
-teffects aipw (bweight mbsmoke mmarried c.mage##c.mage fbaby i.medu) ///
-    (prenatal1 mbsmoke mmarried c.mage##c.mage fbaby i.medu, probit), ///
+teffects aipw (bweight mbsmoke mmarried c.mage##c.mage fbaby medu) ///
+    (prenatal1 mbsmoke mmarried c.mage##c.mage fbaby medu, probit), ///
     ate vce(robust)
 estimates store ate_aipw
 
-teffects ra (bweight mbsmoke mmarried c.mage##c.mage fbaby i.medu) ///
+teffects ra (bweight mbsmoke mmarried c.mage##c.mage fbaby medu) ///
     (prenatal1), ate
 estimates store ate_ra
 
 teffects ipw (bweight) ///
-    (prenatal1 mbsmoke mmarried c.mage##c.mage fbaby i.medu, probit), ate
+    (prenatal1 mbsmoke mmarried c.mage##c.mage fbaby medu, probit), ate
 estimates store ate_ipw
 
 teffects psmatch (bweight) ///
-    (prenatal1 mbsmoke mmarried mage fbaby i.medu), ate nn(3)
+    (prenatal1 mbsmoke mmarried mage fbaby medu), ate nn(3)
 estimates store ate_psm
 
 * Compare
 estimates table ate_ra ate_ipw ate_aipw ate_psm, ///
-    star stats(N) b(%7.1f) se(%7.1f)
+    stats(N) b(%7.1f) se(%7.1f)
 
 * Diagnostics and balance
 tebalance summarize
 tebalance density mage
 
 * Effect as percentage
-teffects aipw (bweight mbsmoke mmarried c.mage##c.mage fbaby i.medu) ///
-    (prenatal1 mbsmoke mmarried c.mage##c.mage fbaby i.medu, probit), ///
-    ate pomeans
+teffects aipw (bweight mbsmoke mmarried c.mage##c.mage fbaby medu) ///
+    (prenatal1 mbsmoke mmarried c.mage##c.mage fbaby medu, probit), ///
+    ate
 nlcom (pct: _b[ATE:r1vs0.prenatal1] / _b[POmean:0.prenatal1] * 100)
 
 * Publication table

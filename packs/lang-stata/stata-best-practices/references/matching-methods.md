@@ -218,7 +218,7 @@ webuse cattaneo2, clear
 * ATT with nearest neighbor
 teffects psmatch (bweight) ///
     (mbsmoke mmarried c.mage##c.mage fbaby medu), ///
-    att nn(1) caliper(<caliper>)
+    atet nn(1) caliper(<caliper>)
 
 * Post-estimation
 teffects overlap          // Overlap plot
@@ -617,7 +617,7 @@ predict pscore, pr
 
 * Overall ATT
 teffects psmatch (earnings) (treatment age education income married urban), ///
-    att nn(1) caliper(<caliper>)
+    atet nn(1) caliper(<caliper>)
 estimates store att_overall
 
 * Subgroup by education
@@ -626,7 +626,7 @@ foreach level in "low" "high" {
     if "`level'" == "low" keep if education < 12
     if "`level'" == "high" keep if education >= 12
     teffects psmatch (earnings) (treatment age income married urban), ///
-        att nn(1) caliper(<caliper>)
+        atet nn(1) caliper(<caliper>)
     estimates store att_`level'_ed
     restore
 }

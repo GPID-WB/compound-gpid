@@ -81,6 +81,7 @@ generate diff = mpg1 - mpg2
 signrank diff = 0
 
 // Test if median equals a specific value
+sysuse auto, clear
 signrank price = 6000
 ```
 
@@ -273,7 +274,8 @@ bootstrap r(mean), reps(1000) seed(12345): summarize price
 bootstrap, reps(1000) seed(12345): regress mpg weight length
 
 // Percentile CIs
-bootstrap r(mean), reps(1000) seed(12345) percentile: summarize price
+bootstrap r(mean), reps(1000) seed(12345): summarize price
+estat bootstrap, percentile
 
 // Bootstrap correlation
 bootstrap r(rho), reps(1000) seed(12345): spearman price mpg
@@ -372,7 +374,7 @@ sysuse auto, clear
 
 // Estimate at each quantile and store coefficients
 foreach q in 10 25 50 75 90 {
-    qreg price weight, quantile(`q'/100) vce(robust)
+    qreg price weight, quantile(`=`q'/100') vce(robust)
     matrix b`q' = e(b)
     generate pred_`q' = b`q'[1,2] + b`q'[1,1] * weight
 }
@@ -396,13 +398,13 @@ twoway (scatter price weight, msize(small) mcolor(gs12)) ///
 ## Median Tests
 
 ```stata
-median varname [if] [in], by(groupvar) [continuity] [exact] [medianties(below|above|drop|split)]
+median varname [if] [in], by(groupvar) [exact] [medianties(below|above|drop|split)]
 ```
 
 ```stata
 sysuse auto, clear
 median price, by(foreign)
-median mpg, by(foreign) continuity
+median mpg, by(foreign)
 ```
 
 ---

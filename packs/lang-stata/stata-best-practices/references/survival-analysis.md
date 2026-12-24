@@ -266,20 +266,22 @@ Splits each subject's record into multiple time intervals for time-varying analy
 
 ```stata
 webuse drugtr, clear
-stset studytime, failure(died)
+generate long patient = _n
+isid patient
+stset studytime, failure(died) id(patient)
 
 // Split at specific times
-stsplit period, at(0 100 200 300)
+stsplit period, at(0 6 12 18)
 
 // Split into equal intervals
-stsplit interval, every(50)
+stsplit interval, every(3)
 
 // Inspect split data: the number of records and the ranges of the intervals
 count
 summarize _t0 _t period
 
 // Create time-varying covariate
-gen age_current = age + _t/365.25
+gen age_current = age + _t0/12   // Age at interval start, in years
 ```
 
 ### Cox Model with Time-Varying Covariates

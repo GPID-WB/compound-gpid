@@ -212,7 +212,7 @@ heckman wage grade experience, ///
 
 * Reported automatically in output as Wald or LR test of rho=0
 * Manual Wald test:
-test [athrho]_cons = 0
+test _b[/athrho] = 0
 ```
 
 ### Test 2: Lambda Significance (two-step)
@@ -264,7 +264,7 @@ heckman wage grade experience, ///
     select(employed = grade experience children otherinc)
 estimates store heckman_model
 
-test [athrho]_cons = 0
+test _b[/athrho] = 0
 local pvalue_rho = r(p)
 
 estimates table ols_model heckman_model, b(%9.4f) se(%9.4f) stats(N r2)
@@ -497,8 +497,8 @@ sysuse nlsw88, clear
 generate experience = age - grade - 6
 generate experience2 = experience^2
 
-* Step 1: Naive OLS (biased -- only employed women)
-regress wage grade experience experience2 if !missing(wage)
+* Step 1: OLS on the selected sample (married women)
+regress wage grade experience experience2 if married == 1 & !missing(wage)
 estimates store ols_naive
 
 * Step 2: Heckman two-step
@@ -520,11 +520,11 @@ estimates table ols_naive heckman_2step heckman_mle, ///
 
 * Step 5: Test rho = 0
 estimates restore heckman_mle
-test [athrho]_cons = 0
+test _b[/athrho] = 0
 
 * Step 6: Marginal effects
 margins, dydx(grade) predict(ycond)      // on wage
-margins, dydx(grade) predict(psel)       // on employment
+margins, dydx(grade) predict(psel)       // on selection
 margins, dydx(grade) predict(yexpected)  // unconditional
 
 * Step 7: Predictions
@@ -543,7 +543,7 @@ etregress wage education age urban, ///
 estimates store te_mle
 
 * Test for endogenous treatment
-test [athrho]_cons = 0
+test _b[/athrho] = 0
 
 * Treatment effects
 margins, predict(te)                         // ATE

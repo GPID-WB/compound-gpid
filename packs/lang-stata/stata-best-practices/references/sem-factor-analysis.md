@@ -88,17 +88,17 @@ estimates restore mymodel
 
 ```stata
 webuse sem_2fmm, clear
-sem (Ability -> x1 x2 x3 x4), standardized
+sem (Ability -> a1 a2 a3 a4), standardized
 estat gof, stats(all)
 ```
 
 **Identification -- need at least 3 indicators per single factor. Fix either factor variance to 1 OR one loading to 1:**
 ```stata
-// Method 1: Fix factor variance to 1 (default)
-sem (Ability -> x1 x2 x3 x4), latent(Ability 1)
+// Method 1: Fix factor variance to 1
+sem (Ability -> a1 a2 a3 a4), variance(Ability@1)
 
-// Method 2: Fix first loading to 1
-sem (Ability -> x1@1 x2 x3 x4)
+// Method 2: Fix first loading to 1 (default)
+sem (Ability -> a1@1 a2 a3 a4)
 ```
 
 ### Multiple Factor CFA
@@ -107,11 +107,11 @@ sem (Ability -> x1@1 x2 x3 x4)
 webuse sem_2fmm, clear
 
 // Two correlated factors (default: factors covary freely)
-sem (Visual -> x1 x2 x3) (Textual -> x4 x5 x6)
+sem (Affect -> a1 a2 a3) (Cognition -> c1 c2 c3)
 
 // Uncorrelated factors
-sem (Visual -> x1 x2 x3) (Textual -> x4 x5 x6), ///
-    cov(Visual*Textual@0)
+sem (Affect -> a1 a2 a3) (Cognition -> c1 c2 c3), ///
+    cov(Affect*Cognition@0)
 ```
 
 ### Higher-Order Factor Models
@@ -316,9 +316,6 @@ loadingplot, factors(2)
 **PCA vs FA:** PCA explains total variance with linear combinations; FA explains common variance with latent constructs.
 
 ```stata
-pca varlist
-
-// Example
 sysuse auto, clear
 foreach v of varlist price mpg weight length {
     egen z_`v' = std(`v')

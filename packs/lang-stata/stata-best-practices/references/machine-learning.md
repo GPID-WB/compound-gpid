@@ -56,7 +56,7 @@ set seed 12345
 lasso linear price mpg weight length headroom trunk gear_ratio
 
 lassocoef                        // Coefficients at selected lambda
-lassocoef, display(nonzero)      // Only nonzero coefficients
+lassocoef      // Only nonzero coefficients
 lassocoef, display(all)          // All lambdas tried
 lassocoef, standardized          // Standardized coefficients
 lassoknots, display(nonzero)     // Coefficient path (which vars enter when)
@@ -76,8 +76,8 @@ webuse lbw, clear
 lasso logit low age lwt i.race smoke ptl ht ui, selection(cv)
 lassocoef
 cvplot
-predict prob_low
-estat classification
+predict prob_low, pr
+roctab low prob_low
 ```
 
 ---
@@ -200,7 +200,7 @@ set seed 12345
 
 // After lasso, refit with OLS for valid standard errors
 lasso linear price mpg weight length headroom trunk
-lassocoef, display(nonzero)
+lassocoef
 // Refit with only selected variables
 regress price mpg weight length
 
@@ -216,7 +216,7 @@ set seed 12345
 webuse lbw, clear
 lasso logit low age lwt i.race smoke ptl ht ui ///
     c.age#c.lwt c.age#i.race c.lwt#i.race, selection(cv)
-lassocoef, display(nonzero)
+lassocoef
 ```
 
 ---
@@ -354,7 +354,7 @@ generate train = runiform() <= 0.8
 
 // Fit on training data
 lasso linear price mpg-gear_ratio if train, selection(cv)
-lassocoef, display(nonzero)
+lassocoef
 cvplot
 
 // Evaluate on test set
@@ -388,11 +388,12 @@ foreach model in logit_full lasso_cv {
     roctab low p_`model' if sample == 2
 }
 
-// Final evaluation on test set with best model
+// Test evaluation if validation favors lasso
 estimates restore lasso_cv
-predict prob_test if sample == 3
+predict prob_test if sample == 3, pr
 roctab low prob_test if sample == 3, graph
-estat classification if sample == 3
+generate brier = (low - prob_test)^2 if sample == 3
+summarize brier
 ```
 
 ### Workflow 3: High-Dimensional Variable Selection
@@ -414,7 +415,7 @@ forvalues i = 6/50 {
 
 generate train = (_n <= 150)
 lasso linear y x1-x50 if train, selection(cv)
-lassocoef, display(nonzero)   // Should select x1-x5
+lassocoef   // Compare selected variables with x1-x5
 
 // Compare to OLS on test set
 predict y_lasso if !train
@@ -429,6 +430,8 @@ summarize mse_lasso mse_ols   // Lasso should win
 
 ### Workflow 4: Elastic Net Alpha Tuning
 
+Here and below the search covers the full grid and allows a minimum at its edge. Check the path before interpreting an edge solution.
+
 ```stata
 version 19
 sysuse auto, clear
@@ -438,11 +441,11 @@ generate train = runiform() <= 0.75
 local best_mse = 999999999
 foreach a in 0.1 0.3 0.5 0.7 0.9 {
     quietly elasticnet linear price mpg weight length headroom ///
-        if train, alpha(`a') selection(cv)
+        if train, alpha(`a') selection(cv, alllambdas gridminok)
     predict p if !train
     quietly generate mse = (price - p)^2 if !train
     quietly summarize mse
-    display "Alpha = `a', Test MSE = " r(mean)
+    display "Alpha = `a', Validation MSE = " r(mean)
     if r(mean) < `best_mse' {
         local best_mse = r(mean)
         local best_alpha = `a'
@@ -452,7 +455,7 @@ foreach a in 0.1 0.3 0.5 0.7 0.9 {
 
 display "Best alpha: `best_alpha'"
 elasticnet linear price mpg weight length headroom ///
-    if train, alpha(`best_alpha') selection(cv)
+    if train, alpha(`best_alpha') selection(cv, alllambdas gridminok)
 ```
 
 ### Workflow 5: K-Fold Model Comparison
@@ -479,7 +482,7 @@ forvalues k = 1/`K' {
 
     // Lasso
     quietly lasso linear price mpg weight length headroom trunk ///
-        if fold != `k', selection(cv)
+        if fold != `k', selection(cv, alllambdas gridminok)
     predict p_lasso if fold == `k'
     quietly generate mse = (price - p_lasso)^2 if fold == `k'
     quietly summarize mse
@@ -488,7 +491,7 @@ forvalues k = 1/`K' {
 
     // Elastic Net
     quietly elasticnet linear price mpg weight length headroom trunk ///
-        if fold != `k', selection(cv)
+        if fold != `k', selection(cv, alllambdas gridminok)
     predict p_enet if fold == `k'
     quietly generate mse = (price - p_enet)^2 if fold == `k'
     quietly summarize mse
