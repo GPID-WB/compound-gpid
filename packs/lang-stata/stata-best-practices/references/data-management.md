@@ -185,7 +185,7 @@ append using dataset2
 replace source = 2 if missing(source)
 ```
 
-When a variable is a string in one file and numeric in the other, `append` stops. Do not add `force`: it turns the string values into missing with only a note. Harmonise the type first:
+Check the storage type in both files before appending. If one holds text and the other numbers, Stata refuses the append. With `force`, a note may be the only warning that text became missing. Convert the values to a common type first.
 
 ```stata
 use dataset2, clear

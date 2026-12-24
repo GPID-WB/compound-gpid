@@ -462,14 +462,12 @@ esttab logit_model ame mem, ///
 ### Multiple Equation Models
 
 ```stata
-* Heckman selection model
-webuse womenwk, clear
+* Illustrate selection by observing wages only for union members
+sysuse nlsw88, clear
+replace wage = . if union != 1
 eststo clear
-eststo: heckman wage education age, ///
-    select(married children education age)
-
-esttab, label b(3) se(3) ///
-    eqlabels("Wage Equation" "Selection Equation")
+eststo member: heckman wage grade tenure, select(union = grade tenure south age)
+esttab member, label b(3) se(3) eqlabels("Wage" "Membership")
 ```
 
 ### Instrumental Variables

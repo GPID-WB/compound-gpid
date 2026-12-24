@@ -2,7 +2,7 @@
 
 ## Overview
 
-`reghdfe` estimates linear regressions with multiple levels of fixed effects. It absorbs FEs using iterative algorithms (conjugate gradient, alternating projections) without creating dummy variables.
+For a linear model with, say, firm and year effects, `reghdfe` removes both sets of group effects from the variables before fitting the slopes. It can iterate by alternating projections or conjugate gradients, avoiding a column of indicators for each group.
 
 **Key advantages:**
 - Handles multiple high-dimensional fixed effects efficiently

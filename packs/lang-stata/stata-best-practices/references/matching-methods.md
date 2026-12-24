@@ -213,17 +213,13 @@ teffects psmatch (outcome_equation) (treatment_equation) [if] [in], ///
 ### Examples
 
 ```stata
-webuse cattaneo2, clear
-
-* ATT with nearest neighbor
-teffects psmatch (bweight) ///
-    (mbsmoke mmarried c.mage##c.mage fbaby medu), ///
-    atet nn(1) caliper(<caliper>)
-
-* Post-estimation
-teffects overlap          // Overlap plot
-tebalance summarize       // Balance check
-tebalance density mage    // Density plot
+sysuse nlsw88, clear
+* Compare union members with workers of similar age and schooling
+teffects psmatch (wage) (union age grade south tenure), ///
+    nneighbor(1) atet caliper(<caliper>)
+tebalance summarize
+tebalance density tenure
+teffects overlap
 ```
 
 ### Generate Variables After Estimation

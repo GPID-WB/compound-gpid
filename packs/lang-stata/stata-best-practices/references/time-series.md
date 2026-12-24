@@ -145,12 +145,21 @@ fcast graph f_inv f_inc f_cons, observed
 ### VAR with Exogenous Variables and SVAR
 
 ```stata
-var inv inc cons, lags(1/2) exog(L.oil_price)
+version 19
+clear
+set obs 160
+set seed 184
+generate quarter = _n
+tsset quarter
+generate weather = rnormal()
+generate supply = rnormal() + weather
+generate sales = 0.6*supply + rnormal()
+var supply sales, lags(1) exog(weather)
 
-// Structural VAR with short-run restrictions
-matrix A = (1, 0, 0 \ ., 1, 0 \ ., ., 1)
-matrix B = (., 0, 0 \ 0, ., 0 \ 0, 0, .)
-svar inv inc cons, lags(1/2) aeq(A) beq(B)
+// A sales shock has no immediate effect on supply
+matrix A = (1, 0 \ ., 1)
+matrix B = (., 0 \ 0, .)
+svar supply sales, lags(1) exog(weather) aeq(A) beq(B)
 ```
 
 ---

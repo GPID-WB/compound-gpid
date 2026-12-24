@@ -35,27 +35,21 @@ stsum       // Summary statistics (median survival, etc.)
 ### Survival Curves (sts graph)
 
 ```stata
-webuse drug2, clear
-stset studytime, failure(died)
-
-// Basic survival curve
+* Made-up repairs followed for up to 24 months
+clear
+set obs 96
+generate byte plan = mod(_n, 2)
+generate months = 1 + mod(7*_n, 31) + 3*plan
+generate byte failed = months <= 24
+replace months = 24 if !failed
+stset months, failure(failed)
 sts graph
-
-// By group
-sts graph, by(drug)
-
-// Customized with risk table
-sts graph, by(drug) ///
-    title("Survival by Treatment Group") ///
-    xtitle("Time (days)") ytitle("Survival Probability") ///
-    legend(label(1 "Placebo") label(2 "Drug A")) ///
-    risktable
-
-// Cumulative hazard plot
-sts graph, cumhaz by(drug)
-
-// Hazard function (smoothed)
-sts graph, hazard by(drug) kernel(epan2)
+sts graph, by(plan)
+sts graph, by(plan) risktable ///
+    title("Time until another repair") xtitle("Months") ///
+    ytitle("Share without a failure") legend(order(1 "Standard" 2 "Extended"))
+sts graph, by(plan) cumhaz
+sts graph, by(plan) hazard kernel(epan2)
 ```
 
 ### Survival Tables (sts list)

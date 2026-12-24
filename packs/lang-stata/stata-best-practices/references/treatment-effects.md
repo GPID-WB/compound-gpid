@@ -278,7 +278,7 @@ teffects ipw (wage) (training age education) if inrange(pscore, 0.1, 0.9), ate
 
 ## Doubly Robust Estimation
 
-Consistent if either the outcome model OR the treatment model is correctly specified (not necessarily both).
+Under the identification assumptions, a correct model for treatment assignment suffices for consistency even if the outcome model is wrong. The reverse also holds.
 
 ### AIPW (Augmented IPW)
 

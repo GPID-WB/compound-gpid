@@ -302,8 +302,8 @@ factor varlist [, options]
 - `paf`: Principal axis factoring
 
 ```stata
-webuse bg2, clear
-factor bg2cost1-bg2cost6, factors(2) pcf blanks(0.3)
+sysuse auto, clear
+factor length weight turn mpg trunk headroom, pcf factors(2) mineigen(0) blanks(0.3)
 
 // Communalities
 estat common

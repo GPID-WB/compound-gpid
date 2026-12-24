@@ -93,6 +93,9 @@ program define binary0
     mleval `index' = `b', eq(1)
     quietly replace `contribution' = ln(invlogit((2*$ML_y1 - 1)*`index'))
 end
+sysuse auto, clear
+ml model lf0 binary0 (foreign = mpg weight)
+ml maximize
 ```
 
 ### Method lf1
@@ -109,11 +112,14 @@ program define binary1
     quietly replace `contribution' = ln(invlogit((2*$ML_y1 - 1)*`index'))
     if `todo' quietly replace `score' = $ML_y1 - invlogit(`index')
 end
+sysuse auto, clear
+ml model lf1 binary1 (foreign = mpg weight)
+ml maximize
 ```
 
 ### Method d0, d1, d2 (General Form)
 
-These methods return a total. For example, the same logit with d0:
+These methods use the total log likelihood. They can also handle dependent observations, such as repeated measurements. Here is the same logit with d0.
 
 ```stata
 program define binary_d0
@@ -123,6 +129,9 @@ program define binary_d0
     mleval `index' = `b', eq(1)
     mlsum `total' = ln(invlogit((2*$ML_y1 - 1)*`index'))
 end
+sysuse auto, clear
+ml model d0 binary_d0 (foreign = mpg weight)
+ml maximize
 ```
 
 ---

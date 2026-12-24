@@ -46,10 +46,10 @@ ssc install rbounds   // sensitivity analysis
 ### Testing the Installation
 
 ```stata
-webuse cattaneo2, clear
-logit mbsmoke mmarried c.mage##c.mage fbaby medu
-predict pscore, pr
-psmatch2 mbsmoke, outcome(bweight) pscore(pscore) neighbor(1)
+webuse lbw, clear
+logit smoke age lwt i.race
+predict double chance, pr
+psmatch2 smoke, pscore(chance) outcome(bwt) neighbor(1) ties
 ```
 
 ## Syntax
@@ -466,7 +466,7 @@ export delimited using "matched_data.csv", replace
 
 psmatch2's default standard errors treat the matching weights as fixed and do not account for the estimation of the propensity score. Do not bootstrap them for nearest-neighbour matching: the bootstrap is not valid for nearest-neighbour matching estimators (Abadie and Imbens 2008), and `help psmatch2` advises against it. Instead:
 
-- use psmatch2's `ai(#)` option, where # is the number of neighbours used to estimate the conditional outcome variance. When psmatch2 estimates the propensity score itself (not with `pscore()`), `ai(#)` also applies the Abadie-Imbens (2016) correction for the estimated score, unless `caliper`, `ties`, `noreplacement`, `samplevar` or `altvariance` is given; or
+- for nearest neighbours, `ai(#)` estimates the outcome variance at a given covariate value from # neighbours. To include the Abadie–Imbens (2016) adjustment for fitting the score, let `psmatch2` fit it. A supplied `pscore()` rules out that adjustment, as do `caliper`, `ties`, `noreplacement`, `samplevar` and `altvariance`. Check for exclusions such as `common`, trimming or matching on the index or odds, too. Alternatively,
 - use `teffects psmatch`, whose standard errors account for the estimated propensity score.
 
 ## Complete Analysis Template

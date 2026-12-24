@@ -129,19 +129,13 @@ population(1985)
 region(1980)
 ```
 
-### Example: California Proposition 99
+### Example: A hypothetical investment change in 1950
 
 ```stata
-use smoking.dta, clear
-xtset state year
-
-synth cigsale ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///  // Pre-treatment sales
-    retprice(1980(1)1988) ///                       // Average price
-    beer(1980(1)1988) ///                           // Beer consumption
-    age15to24(1980(1)1988) ///                      // Youth population
-    , trunit(3) trperiod(1989) ///
-    keep(synth_ca.dta) replace
+webuse grunfeld, clear
+xtset company year
+synth invest invest(1946) invest(1949) kstock(1945(1)1949), ///
+    trperiod(1950) trunit(5) keep(invest_fit.dta) replace
 ```
 
 ### Choosing Predictors
@@ -773,77 +767,65 @@ estimates table augsynth_*, stats(N) star
 
 ## Complete Workflow Examples
 
-### Example 1: California Proposition 99
+### Example 1: A simulated increase in output
 
-The data, `smoking.dta`, is published at `http://web.stanford.edu/~jhain/synthdata/smoking.dta`. Download it once,
-save it in the project, and record its date and source in the data register; the do-file reads that copy.
+For real data, save a local copy and record its source and download date in the data register.
+Here plant 4 gains three units from month 9. The other plants serve as placebos.
 
 ```stata
-* Load data: a copy of smoking.dta saved in the project (see the note above this block)
-use "smoking.dta", clear
-xtset state year
-
-* Step 1: Run Synthetic Control
-synth cigsale ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///
-    retprice(1980(1)1988) beer(1980(1)1988) age15to24(1980(1)1988), ///
-    trunit(3) trperiod(1989) ///
-    mspeperiod(1970(1)1988) resultsperiod(1970(1)2000) ///
-    keep(results_ca.dta) replace nested
-
+version 19
+clear
+set seed 176
+set obs 128
+generate plant = ceil(_n/16)
+generate month = mod(_n-1,16)+1
+isid plant month
+xtset plant month
+generate double output = 20 + plant + month*plant/10 + rnormal(0,0.15) + 3*(plant==4 & month>=9)
+generate double size = 10 + 2*plant + mod(plant,3)
+local predictors output(2) output(8) size(1(1)8)
+synth output `predictors', trunit(4) trperiod(9) nested ///
+    mspeperiod(1(1)8) resultsperiod(1(1)16) keep(fit.dta) replace
 matrix list e(W_weights)
 matrix list e(V_matrix)
 
-* Step 2: Pre-Treatment Fit
-use results_ca.dta, clear
-keep _time _Y_treated _Y_synthetic
-generate gap = _Y_treated - _Y_synthetic
-generate gap_sq = gap^2
-summarize gap_sq if _time < 1989
-scalar pre_rmspe = sqrt(r(mean))
-display "Pre-treatment RMSPE: " pre_rmspe
-
-* Step 3: Treatment Effects
-summarize gap if _time >= 1989
-display "Average treatment effect: " r(mean) " packs per capita"
-
-* Step 4: Placebo Tests
-use smoking.dta, clear
-levelsof state, local(all_states)
-
-synth_runner cigsale ///
-    cigsale(1988) cigsale(1980) cigsale(1975) ///
-    retprice(1980(1)1988) beer(1980(1)1988) age15to24(1980(1)1988), ///
-    trunit(`all_states') trperiod(1989) ///
-    mspeperiod(1970(1)1988) resultsperiod(1970(1)2000) gen_vars
-
-summarize pre_rmspe if state == 3
-keep if pre_rmspe < 2 * r(mean)
-generate rmspe_ratio = post_rmspe / pre_rmspe
-
-* Step 5: P-value
 preserve
-collapse (mean) rmspe_ratio, by(state)
-gsort -rmspe_ratio
-generate rank = _n
-count
-local total = r(N)
-summarize rank if state == 3
-display "P-value: " r(mean) / `total'
+use fit.dta, clear
+generate gap = _Y_treated - _Y_synthetic
+generate square = gap^2
+summarize square if _time < 9, meanonly
+display "Pre-treatment RMSPE: " sqrt(r(mean))
+summarize gap if _time >= 9, meanonly
+display "Average effect: " r(mean)
 restore
 
-* Step 6: Robustness - different predictors
-use smoking.dta, clear
-synth cigsale ///
-    cigsale(1988) cigsale(1985) cigsale(1980) ///
-    retprice(1985(1)1988) beer(1985(1)1988), ///
-    trunit(3) trperiod(1989) keep(robust1.dta) replace
+* Use the same non-nested fit for all eight placebo ranks.
+* Compare each plant's post/pre RMSPE ratio, including ties
+matrix ratios = J(8,1,.)
+forvalues j = 1/8 {
+    quietly synth output `predictors', trunit(`j') trperiod(9) ///
+        keep(placebo.dta) replace
+    preserve
+    use placebo.dta, clear
+    generate square = (_Y_treated - _Y_synthetic)^2
+    quietly summarize square if _time < 9, meanonly
+    local pre = r(mean)
+    quietly summarize square if _time >= 9, meanonly
+    assert `pre' > 0 & !missing(`pre')
+    matrix ratios[`j',1] = sqrt(r(mean)/`pre')
+    restore
+}
+preserve
+clear
+svmat ratios
+assert !missing(ratios1)
+count if ratios1 >= ratios1[4]
+display "Placebo p-value: " r(N)/_N
+restore
 
-* Robustness - exclude specific donors
-synth cigsale ///
-    cigsale(1988) cigsale(1980) retprice(1980(1)1988), ///
-    trunit(3) trperiod(1989) ///
-    counit(1/2 4/39) keep(robust3.dta) replace
+* Check different predictors, then leave plant 8 out
+synth output output(5) size(8), trunit(4) trperiod(9)
+synth output `predictors', trunit(4) trperiod(9) counit(1/3 5/7)
 ```
 
 ### Example 2: Staggered Adoption
