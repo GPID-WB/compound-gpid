@@ -1120,7 +1120,7 @@ Open points found while building (each is in its issue, and none was changed):
 - Decided by the maintainer on 2026-11-24: the glossary stays strict. `suite` and `manually` remain unconditional, and pack content is reworded to pass, as in the `lang-r` port (#221).
 - Decided 2026-11-24: hub tooling (`tools/`, `install.py`) is capped at 2,000 lines in `SCOPE.md`, checked in CI (#222).
 - `LICENSE` (MIT) added on 2026-11-24, holder as in `GPID-WB/global-poverty-map`.
-- The documentation pages in `docs/` other than `adr/`, `v2/` and `install-block.md` still describe version 1 (task 7.5).
+- The version 1 pages left `docs/` with #253 (D600). `docs/navigation.json` lists the eight pages of the site.
 
 - The plan's body predates the glossary and uses some avoided words. The amendments and the glossary govern.
 - Issue texts say "Spec verifier"; it is now the `contract` verifier. Issue texts say ten principles; there are twelve.
