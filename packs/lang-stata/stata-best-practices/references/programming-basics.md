@@ -31,7 +31,7 @@ Ado-files extend Stata's functionality and are auto-loaded when called.
 program define mysumm
     version 19
     syntax varlist [if] [in]
-    marksample touse
+    marksample touse, novarlist
     foreach var of local varlist {
         quietly summarize `var' if `touse'
         display as text "`var': " as result %9.2f r(mean) ///
@@ -138,7 +138,7 @@ forvalues year = 2000(5)2020 {
 }
 
 forvalues i = 1/5 {
-    generate category`i' = (category == `i')
+    generate category`i' = (category == `i') if !missing(category)
 }
 ```
 
