@@ -148,7 +148,7 @@ def test_invalid_file(project, bad, where):
     elif bad == b"wrong status":
         m["features"][0]["status"] = "pending"
     elif bad == b"bad settings":
-        data["githubIssues"] = None
+        data["githubIssues"] = []
     elif bad == b"bad milestone":
         m["status"] = "active"
     else:
@@ -264,3 +264,41 @@ def test_read_only(project):
         assert "read-only" in run(project.parent, "start", "map", refuse=True)
     finally:
         project.chmod(0o644)
+
+
+@pytest.mark.parametrize("settings,github", [
+    (None, None), ({"repo": None, "enabled": None}, {"repo": None, "issueUrl": None}),
+    ({"repo": "octo_corp/project"}, {"issueNumber": None, "createdAt": None}),
+])
+def test_legacy_settings_and_ids(project, settings, github):
+    data = json.loads(project.read_bytes())
+    data["githubIssues"] = settings
+    m = data["milestones"][0]
+    m["id"] = "map"
+    m["features"][0]["github"] = github
+    project.write_bytes(json.dumps(data).encode("utf-8-sig"))
+    assert "Map" in run(project.parent, "view", "--milestone", "map")
+    assert "layout" in run(project.parent, "start", "map")
+    assert milestone(project)["features"][0]["github"] == github
+    run(project.parent, "link", "map", "--issue", "octo_corp/project#1")
+    saved = json.loads(project.read_bytes())
+    assert saved["githubIssues"] == settings
+    link = milestone(project)["features"][0]["github"]
+    assert link["issueNumber"] == 1
+    if settings and settings.get("repo"):
+        assert "repo" not in link
+    assert "https://github.com/octo_corp/project/issues/1" in run(project.parent, "view")
+
+
+@pytest.mark.parametrize("value", ["1.10", "1e5", "-0", "0.12345678901234567890", "1e999"])
+def test_number_spelling(project, value):
+    project.write_bytes(b'{"extra":[' + value.encode() + b'],' + project.read_bytes()[1:])
+    assert "extra[0]" in run(project.parent, *ISSUE, refuse=True)
+
+
+def test_titles_and_ids(project):
+    assert "already added as map" in run(project.parent, *FEATURE[:4], " MAP ", refuse=True)
+    run(project.parent, "add", "--milestone", "Map", "--objective", "Other")
+    run(project.parent, "add", "--milestone", "publish", "--feature", "Première étape")
+    assert "map-2" in run(project.parent, "view", "--milestone", "map-2")
+    assert milestone(project)["features"][-1]["id"] == "premiere-etape"

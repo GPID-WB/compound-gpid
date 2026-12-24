@@ -7,13 +7,14 @@ import re
 import sys
 import tempfile
 import time
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 
 VERSION = "compound-gpid-roadmap-v1"
 STATES = ("idea", "planned", "active", "done")
-REPO = r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/(?!\.{1,2}(?:/|#|$))[A-Za-z0-9_.-]+"
+REPO = r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
 
 
 def require(ok, message):
@@ -29,25 +30,49 @@ def unique(pairs):
     return obj
 
 
-def invalid(number):
-    raise ValueError(f"invalid number {number}")
+class InvalidNumber(str):
+    """Keep the spelling until the containing key or list index is known."""
+
+
+def number(text):
+    try:
+        value = float(text) if any(c in text for c in ".eE") else int(text)
+        if json.dumps(value, allow_nan=False) == text:
+            return value
+    except ValueError:
+        pass
+    return InvalidNumber(text)
+
+
+def check_numbers(value, place="roadmap"):
+    if isinstance(value, InvalidNumber):
+        raise ValueError(f"invalid number at {place}: {value} would change when saved")
+    if isinstance(value, dict):
+        for key, item in value.items():
+            check_numbers(item, f"{place}.{key}")
+    elif isinstance(value, list):
+        for i, item in enumerate(value):
+            check_numbers(item, f"{place}[{i}]")
 
 
 def check_repo(block, place):
     require(isinstance(block, dict), f"invalid {place}")
-    if "repo" in block:
+    if block.get("repo") is not None:
         require(isinstance(block["repo"], str) and re.fullmatch(REPO, block["repo"]), f"invalid {place}.repo")
 
 
 def check(data):
     require(isinstance(data, dict) and data.get("schemaVersion") == VERSION, "unknown schemaVersion")
-    settings = data.get("githubIssues", {})
+    settings = data.get("githubIssues")
+    if settings is None:
+        settings = {}
     check_repo(settings, "githubIssues")
     for key in ("enabled", "autoCreate"):
-        require(key not in settings or isinstance(settings[key], bool), f"invalid githubIssues.{key}")
-    seen = set()
+        require(settings.get(key) is None or isinstance(settings[key], bool), f"invalid githubIssues.{key}")
+    ids = {"milestones": set(), "features": set()}
 
     def items(parent, key, where, states):
+        seen = ids[key]
         require(isinstance(parent.get(key), list), f"{where}{key} must be a list")
         for i, item in enumerate(parent[key]):
             place = f"{where}{key}[{i}]"
@@ -64,20 +89,20 @@ def check(data):
     for m, path in items(data, "milestones", "", ("planned", "in-progress", "done")):
         for f, place in items(m, "features", path + ".", STATES):
             require(f.get("plan") is None or isinstance(f["plan"], str), f"invalid {place}.plan")
-            if "github" in f:
+            if f.get("github") is not None:
                 g = f["github"]
                 check_repo(g, place + ".github")
-                if "createdAt" in g:
+                if g.get("createdAt") is not None:
                     require(isinstance(g["createdAt"], str) and re.fullmatch(
                         r"\d{4}-\d{2}-\d{2}", g["createdAt"]), f"invalid {place}.github.createdAt")
-                if "issueNumber" in g:
+                if g.get("issueNumber") is not None:
                     n = g["issueNumber"]
                     require(type(n) is int and n > 0, f"invalid {place}.github.issueNumber")
-                if "issueUrl" in g:
+                if g.get("issueUrl") is not None:
                     require(isinstance(g["issueUrl"], str) and re.fullmatch(
                         rf"https://github\.com/{REPO}/issues/[1-9][0-9]*", g["issueUrl"]),
                         f"invalid {place}.github.issueUrl")
-    return seen
+    return ids["milestones"] | ids["features"]
 
 
 def cascade(milestones):
@@ -111,7 +136,8 @@ def add(args, milestones, seen):
     for item in group:
         require(item["title"].strip().casefold() != title.strip().casefold(),
                 f"already added as {item['id']}")
-    base = re.sub("[^a-z0-9]+", "-", title.lower()).strip("-") or "item"
+    folded = "".join(c for c in unicodedata.normalize("NFD", title.lower()) if not unicodedata.combining(c))
+    base = re.sub("[^a-z0-9]+", "-", folded).strip("-") or "item"
     name, number = base, 2
     while name in seen:
         name = f"{base}-{number}"
@@ -137,7 +163,9 @@ def issue(feature, value, default_repo):
         match = re.fullmatch(rf"https://github\.com/({REPO})/issues/([1-9][0-9]*)", value)
         require(match, error)
     repo, number = match.groups()
-    github = feature.setdefault("github", {})
+    if feature.get("github") is None:
+        feature["github"] = {}
+    github = feature["github"]
     if repo != default_repo or "repo" in github:
         github["repo"] = repo
     github.update(issueNumber=int(number), issueUrl=f"https://github.com/{repo}/issues/{number}")
@@ -159,7 +187,7 @@ def change(args, data, seen):
             if f["status"] == "idea":
                 f["status"] = "planned"
         else:
-            issue(f, args.issue, data.get("githubIssues", {}).get("repo"))
+            issue(f, args.issue, (data.get("githubIssues") or {}).get("repo"))
     else:
         require(args.command != "start" or f["status"] != "done", "feature is already done")
         f["status"] = "active" if args.command == "start" else "done"
@@ -180,7 +208,7 @@ def view(args, milestones):
         print(f"\n## {m['title']} (`{m['id']}`, {m['status']})\n\n{m['objective']}\n")
         for f in features:
             print(f"- **{f['title']}** (`{f['id']}`, {f['status']})")
-            for text in (f.get("description"), f.get("plan"), f.get("github", {}).get("issueUrl"), f.get("issue")):
+            for text in (f.get("description"), f.get("plan"), (f.get("github") or {}).get("issueUrl"), f.get("issue")):
                 if text:
                     print(f"  - {text}")
 
@@ -272,7 +300,9 @@ def process(args):
         require(args.command == "add" and args.feature is None, "file missing; add a milestone first")
         data = dict(schemaVersion=VERSION, milestones=[])
     else:
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique,
+                          parse_constant=InvalidNumber, parse_float=number, parse_int=number)
+        check_numbers(data)
     seen = check(data)
     if args.command == "view":
         cascade(data["milestones"])
