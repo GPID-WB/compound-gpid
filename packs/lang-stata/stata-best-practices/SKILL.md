@@ -20,7 +20,7 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 ### Data Operations
 | File | Topics & Key Commands |
 |------|----------------------|
-| `references/basics-getting-started.md` | `use`, `save`, `describe`, `browse`, `sysuse`, basic workflow |
+| `references/basics-getting-started.md` | `use`, `save`, `describe`, `summarize`, `tabulate`, basic workflow |
 | `references/data-import-export.md` | `import delimited`, `import excel`, ODBC, `export`, web data |
 | `references/data-management.md` | `generate`, `replace`, `merge`, `append`, `reshape`, `collapse`, `recode`, `egen`, `encode`/`decode` |
 | `references/variables-operators.md` | Variable types, `byte`/`int`/`long`/`float`/`double`, arithmetic, comparison and logical symbols, missing values (`.<.a`), `if`/`in` qualifiers |
@@ -69,10 +69,10 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | File | Topics & Key Commands |
 |------|----------------------|
 | `references/programming-basics.md` | `local`, `global`, `foreach`, `forvalues`, `program define`, `syntax`, `return` |
-| `references/advanced-programming.md` | `syntax`, `mata`, classes, `_prefix`, dialog boxes, `tempfile`/`tempvar` |
+| `references/advanced-programming.md` | `syntax`, `gettoken`, matrix regression, debugging, return values |
 | `references/mata-introduction.md` | Mata basics, when to use Mata vs ado, data types |
 | `references/mata-programming.md` | Mata functions, flow control, structures, pointers |
-| `references/mata-matrix-operations.md` | Matrix creation, decompositions, solvers, `st_matrix()` |
+| `references/mata-matrix-operations.md` | Matrix creation, decompositions, solvers, cross products |
 | `references/mata-data-access.md` | `st_data()`, `st_view()`, `st_store()`, performance tips |
 
 ### Output & Workflow

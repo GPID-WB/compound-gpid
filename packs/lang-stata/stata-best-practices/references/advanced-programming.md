@@ -200,11 +200,6 @@ See `help class` for class definitions.
 
 See `help dialog_programming` for dialog files.
 
-### Dialog Controls
-
-- `TEXT`, `EDIT`, `CHECKBOX`, `RADIO`, `COMBOBOX`, `LISTBOX`
-- `VARNAME` (single), `VARLIST` (multiple), `FILE`, `SPINNER`, `BUTTON`
-
 ---
 
 ## Debugging
@@ -321,4 +316,3 @@ return list
 See `help smcl` for formatting help files.
 
 See `help net` for package structure.
-
