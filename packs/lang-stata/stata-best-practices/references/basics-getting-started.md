@@ -213,7 +213,7 @@ restore
 | Code | Meaning |
 |------|---------|
 | `.` | Generic missing |
-| `.a` to `.z` | Extended missing (27 types) |
+| `.a` to `.z` | Extended missing (26 types) |
 | `""` | String missing |
 
 ### Symbols Reference
@@ -223,6 +223,6 @@ restore
 | `!=` or `~=` | Not equal |
 | `>`, `<`, `>=`, `<=` | Comparisons |
 | `&` | And |
-| `|` | Or |
+| `\|` | Or |
 | `!` | Not |
 | `+`, `-`, `*`, `/`, `^` | Arithmetic |

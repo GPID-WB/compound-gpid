@@ -135,8 +135,8 @@ misstable summarize              // Overview of missing data
 misstable patterns               // Missing patterns
 count if missing(age)
 
-replace income = . if income == 999 | income == -99
-mvdecode _all, mv(999=. \ -99=.)    // Batch recode to missing
+// Only if the income codebook specifies these codes
+mvdecode income, mv(999=.a \ -99=.b)
 
 // Forward fill
 bysort id (date): replace value = value[_n-1] if missing(value)
