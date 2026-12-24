@@ -1,493 +1,136 @@
-# Regression Discontinuity Design in Stata
+# Regression discontinuity
 
-## Key Concepts
+A rule grants a benefit at a score of 70. Compare outcomes just above and
+below that cutoff. The causal argument requires the potential outcomes to
+vary smoothly through 70 without the rule. Look for sorting, other policies
+using 70 and changes in who is observed. The result is local to the cutoff.
 
-**Sharp RD**: Treatment probability jumps from 0 to 1 at the cutoff. Treatment is a deterministic function of the running variable.
+Run the blocks in order with pinned copies of `rdrobust` and `rddensity`.
+See [package examples](../packages/rdrobust.md) for bandwidths, inference
+and multiple cutoffs.
 
-**Fuzzy RD**: Treatment probability changes discontinuously but not from 0 to 1 (imperfect compliance). Estimates a LATE for compliers via IV-like estimation: Effect = Discontinuity in outcome / Discontinuity in treatment.
+## Sharp design
 
-## Installing Required Packages
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+In a sharp design crossing the threshold determines treatment. Here the
+outcome rises smoothly with the score and jumps by two at 70.
+Center the score once so that every subsequent cutoff is in the same units.
 
 ```stata
-// rdrobust suite (Calonico, Cattaneo, Titiunik)
-ssc install rdrobust, replace    // Main estimation
-ssc install rddensity, replace   // Manipulation testing
-ssc install rdlocrand, replace   // Local randomization
-ssc install rdmulti, replace     // Multiple cutoffs/scores
-ssc install rdpower, replace     // Power calculations
+version 19
+clear
+set seed 30592
+set obs 2400
+generate double test_score = 50 + 40*runiform()
+generate double x = test_score - 70
+assert !missing(x)
+generate byte eligible = x >= 0
+generate double baseline = rnormal() + .03*x
+generate double y = .05*x + 2*eligible + rnormal(0,.25)
+rdplot y x, p(1) nbins(20 20) ///
+    graph_options(xtitle("Score minus 70") ytitle("Outcome"))
+rdrobust y x, p(1) q(2) all
+display "Estimated jump " e(tau_bc) "  Robust interval " e(ci_l_rb) " to " e(ci_r_rb)
 ```
 
-## Basic RD Estimation with `rdrobust`
+The graph shows averages within bins and separate fitted curves.
+For the estimate, use observations near the threshold. The bandwidth is the
+distance from the cutoff used in the local fit. A wider window draws on
+more observations but can mask curvature.
 
-### Sharp RD
+## Check a local fit directly
+
+In a window of five points, give more weight to observations closer to
+the cutoff. Fit separate slopes with a score-by-eligibility interaction.
+At zero the coefficient on eligibility is the fitted jump. Compare this
+with the conventional local linear estimate, before bias correction.
 
 ```stata
-// Basic syntax
-rdrobust outcome runvar [if] [in] [, options]
-
-// Example: Effect of scholarship on test scores (cutoff at GPA 3.0)
-gen gpa_centered = gpa - 3.0
-rdrobust test_score gpa_centered
+generate double w = 1 - abs(x)/5 if abs(x) < 5
+regress y i.eligible##c.x [aw=w] if abs(x) < 5
+local manual = _b[1.eligible]
+rdrobust y x, h(5) p(1) kernel(triangular)
+assert abs(e(tau_cl)-`manual') < 1e-6
 ```
 
-### Understanding Output
+## Check the design
 
-Three rows of estimates:
-- **Conventional**: Standard local polynomial estimate
-- **Bias-Corrected**: Corrected for polynomial approximation bias (preferred point estimate)
-- **Robust**: Robust confidence intervals and p-values (preferred for inference)
-
-Also reports: the weighting function (`kernel()`), bandwidth (h for estimation, b for bias correction), effective N left/right of cutoff.
-
-### Key Options
+The density test asks whether the distribution of the score jumps at zero.
+A jump can have several causes, including rounding. Look for changes in
+pre-treatment characteristics as well. A large p-value cannot establish
+that people on the two sides are comparable.
 
 ```stata
-// Polynomial order (default p=1 = local linear, recommended)
-rdrobust y x, p(1)          // Local linear
-rdrobust y x, p(2)          // Local quadratic
-
-// Kernel function
-rdrobust y x, kernel(triangular)    // Default
-rdrobust y x, kernel(uniform)
-rdrobust y x, kernel(epanechnikov)
-
-// Covariates (for precision, not identification)
-rdrobust y x, covs(age gender income)
-
-// Cluster standard errors
-rdrobust y x, vce(cluster school_id)
-
-// Show all three estimation rows
-rdrobust y x, all
-
-// Access stored results
-rdrobust y x
-scalar rd_effect = e(tau_bc)       // Bias-corrected estimate
-scalar rd_se = e(se_tau_rb)        // Robust SE
-scalar rd_p = e(pv_rb)             // Robust p-value
-scalar rd_ci_l = e(ci_l_rb)        // Robust CI lower
-scalar rd_ci_r = e(ci_r_rb)        // Robust CI upper
-// e(tau_cl) and e(se_tau_cl) are the conventional estimate and its SE: do not report them for inference
-scalar bw = e(h_l)                 // Left bandwidth
-scalar n_l = e(N_h_l)             // Effective N left
-scalar n_r = e(N_h_r)             // Effective N right
-matrix list e(b)                   // Coefficient vector
+histogram x, width(1) fraction xline(0)
+rddensity x
+rdrobust baseline x
+rdrobust y x, covs(baseline)
 ```
 
-## Bandwidth Selection
-
-### Automatic Selection Methods
-
-```stata
-// Default: MSE-optimal, one common bandwidth
-rdrobust y x, bwselect(mserd)
-
-// MSE-optimal, different bandwidths each side
-rdrobust y x, bwselect(msetwo)
-
-// CER-optimal (coverage error rate), one common bandwidth
-rdrobust y x, bwselect(cerrd)
-
-// CER-optimal, different bandwidths each side
-rdrobust y x, bwselect(certwo)
-```
-
-### Manual Bandwidth
+Check fictitious cutoffs separately on each side. A fit across the real jump
+could produce a misleading placebo result. Plan the locations in advance
+and report all of them.
 
 ```stata
-rdrobust y x, h(0.5)              // Single bandwidth
-rdrobust y x, h(0.4 0.6)          // Different left/right
-rdrobust y x, h(0.5) b(0.7)       // Main and bias bandwidth
-```
-
-### Compare Selectors with `rdbwselect`
-
-```stata
-rdbwselect y x                     // Shows all bandwidth methods
-rdbwselect y x, covs(age gender)   // With covariates
-rdbwselect y x, kernel(uniform)    // Different kernel
-```
-
-## Polynomial Order and Bias Correction
-
-```stata
-// Compare polynomial orders
-forvalues p = 1/3 {
-    display as text _n "Polynomial order: `p'"
-    rdrobust y x, p(`p')
-}
-// Rule of thumb: p=1 (local linear) for estimation, higher orders for bias correction
-
-// Derivative estimation (kink RD: slope change instead of level change)
-rdrobust y x, deriv(1)
-
-// Bias correction order (default q = p+1)
-rdrobust y x, p(1) q(2)           // Default
-rdrobust y x, p(1) q(1)           // Disable bias correction
-```
-
-## Fuzzy RD Design
-
-```stata
-// Fuzzy RD estimation (IV-like)
-rdrobust outcome score_centered, fuzzy(treatment)
-
-// Examine first stage (should show substantial jump)
-rdrobust treatment score_centered
-
-// With covariates and clustering
-rdrobust outcome score_centered, fuzzy(treatment) covs(age male)
-rdrobust outcome score_centered, fuzzy(treatment) vce(cluster cluster_id)
-```
-
-## Manipulation Testing with `rddensity`
-
-Tests for sorting/bunching at the cutoff. H0: density is continuous at cutoff.
-
-```stata
-rddensity score_centered
-// p > <significance_level> → no evidence of manipulation (good)
-
-// With density plot
-rddensity score_centered, plot ///
-    graph_opt(title("Density Test") ///
-    xtitle("Running Variable") ytitle("Density"))
-
-// Options
-rddensity score_centered, h(0.5)                  // Manual bandwidth
-rddensity score_centered, fitselect(restricted)    // Restricted model
-```
-
-## Covariate Balance Tests
-
-Run `rdrobust` with each predetermined covariate as the outcome. Large p-values indicate balance (good).
-
-```stata
-// Individual balance tests
-foreach var in age female income baseline_score {
-    display as text _n "Balance test for: `var'"
-    rdrobust `var' running
-}
-
-// Build balance table with postfile
-preserve
-    tempname balance_results
-    postfile `balance_results' str30 variable coef se pval using balance_table, replace
-
-    foreach var in age female income baseline_score {
-        quietly rdrobust `var' running
-        local coef = e(tau_bc)
-        local se = e(se_tau_rb)
-        local pval = e(pv_rb)
-        post `balance_results' ("`var'") (`coef') (`se') (`pval')
-    }
-    postclose `balance_results'
-restore
-
-use balance_table, clear
-format coef se pval %6.3f
-export delimited using "balance_table.csv", replace
-```
-
-### Joint Balance Test
-
-```stata
-// Using seemingly unrelated estimation within bandwidth
-preserve
-    keep if abs(running) < 0.5
-
-    reg age treatment running
-    estimates store age_eq
-    reg female treatment running
-    estimates store female_eq
-    reg income treatment running
-    estimates store income_eq
-
-    suest age_eq female_eq income_eq
-    test [age_eq]treatment [female_eq]treatment [income_eq]treatment
-restore
-// Want to fail to reject (p > <significance_level>)
-```
-
-## Bandwidth Sensitivity Analysis
-
-```stata
-// Systematic sweep
-matrix results = J(20, 4, .)
-local row = 0
-
-forvalues h = 0.2(0.1)2.0 {
-    local ++row
-    quietly rdrobust y x, h(`h') level(<confidence_level>)
-    matrix results[`row', 1] = `h'
-    matrix results[`row', 2] = e(tau_bc)
-    matrix results[`row', 3] = e(ci_l_rb)
-    matrix results[`row', 4] = e(ci_r_rb)
-}
-
-// Plot sensitivity
-preserve
-    clear
-    svmat results, names(col)
-    rename (c1 c2 c3 c4) (bandwidth estimate ci_lower ci_upper)
-
-    twoway (rarea ci_lower ci_upper bandwidth, color(gs12)) ///
-           (line estimate bandwidth, lcolor(navy) lwidth(medium)), ///
-        title("RD Estimate Sensitivity to Bandwidth") ///
-        xtitle("Bandwidth") ytitle("Treatment Effect") ///
-        legend(order(2 "Point Estimate" 1 "<confidence_level>% CI")) ///
-        yline(0, lpattern(dash) lcolor(red))
-restore
-```
-
-### Half/Double Optimal Bandwidth
-
-```stata
-rdrobust y x
-local h_opt = e(h_l)
-
-rdrobust y x, h(`=`h_opt'*0.5')
-estimates store half_bw
-
-rdrobust y x, h(`h_opt')
-estimates store opt_bw
-
-rdrobust y x, h(`=`h_opt'*2')
-estimates store double_bw
-
-estimates table half_bw opt_bw double_bw, ///
-    keep(Robust) se stats(N_h_l N_h_r)
-```
-
-## Graphical Presentation
-
-### RD Plot with `rdplot`
-
-```stata
-// Basic (automatic binning and polynomial fit)
-rdplot outcome score
-
-// Control bins and polynomial
-rdplot outcome score, nbins(20 20) p(1)
-
-// Bin selection methods:
-//   es:   IMSE-optimal evenly-spaced
-//   espr: IMSE-optimal evenly-spaced using polynomial regression
-//   esmv: mimicking variance evenly-spaced (default)
-//   qs:   IMSE-optimal quantile-spaced
-rdplot outcome score, binselect(esmv)
-
-// Publication-quality
-rdplot outcome score, p(1) nbins(20 20) ///
-    graph_options(title("RD Effect of Program on Outcomes") ///
-                  xtitle("Distance from Cutoff") ///
-                  ytitle("Outcome") ///
-                  graphregion(color(white)) legend(off) ///
-                  name(rdplot1, replace))
-```
-
-### Manual RD Plot
-
-```stata
-preserve
-    gen bin = .
-    xtile bin_temp = score if score < 0, nq(15)
-    replace bin = bin_temp if score < 0
-    xtile bin_temp2 = score if score >= 0, nq(15)
-    replace bin = bin_temp2 + 15 if score >= 0
-
-    collapse (mean) outcome score, by(bin treatment)
-
-    twoway (scatter outcome score if treatment==0, mcolor(navy)) ///
-           (scatter outcome score if treatment==1, mcolor(maroon)) ///
-           (lfit outcome score if treatment==0, lcolor(navy)) ///
-           (lfit outcome score if treatment==1, lcolor(maroon)), ///
-        xline(0, lcolor(black) lpattern(dash)) ///
-        legend(order(1 "Control" 2 "Treatment") position(6) row(1))
-restore
-```
-
-## Complete RD Analysis Workflow
-
-### Step 1: Descriptive Statistics
-
-```stata
-table () (treatment), ///
-    statistic(mean outcome parent_income female) ///
-    statistic(sd outcome parent_income female) ///
-    statistic(count outcome)
-
-histogram running_centered, width(0.1) fraction ///
-    xline(0, lcolor(red) lpattern(dash))
-```
-
-### Step 2: Graphical Analysis
-
-```stata
-rdplot college_gpa hs_gpa_centered, p(1) nbins(20 20) ///
-    graph_options(title("RD Plot") xtitle("Running Variable") ytitle("Outcome"))
-
-// Compare polynomial orders
-forvalues p = 1/4 {
-    rdplot y x, p(`p') graph_options(title("p=`p'") name(rdplot_p`p', replace) nodraw)
-}
-graph combine rdplot_p1 rdplot_p2 rdplot_p3 rdplot_p4
-```
-
-### Step 3: Manipulation Test
-
-```stata
-rddensity hs_gpa_centered
-rddensity hs_gpa_centered, plot ///
-    graph_opt(title("McCrary Density Test") xtitle("Running Variable"))
-```
-
-### Step 4: Covariate Balance Tests
-
-```stata
-local covariates "parent_income female age sat_score"
-foreach var of local covariates {
-    quietly rdrobust `var' hs_gpa_centered
-    local coef_`var' = string(e(tau_bc), "%6.3f")
-    local se_`var' = string(e(se_tau_rb), "%6.3f")
-    local pval_`var' = string(e(pv_rb), "%6.3f")
+foreach c in -10 -5 5 10 {
+    quietly rdrobust y x if (x < 0) == (`c' < 0), c(`c')
+    display "False cutoff " `c' "  Jump " e(tau_bc) "  p " e(pv_rb)
 }
 ```
 
-### Step 5: Main Estimation
+In this simulation the p-value near +5 is about .044 even though the only
+real jump is at zero. Looking at several tests creates several chances
+to find an apparently unusual result.
+
+Dropping a small interval around zero checks sensitivity to observations
+very near the threshold. The fit then extrapolates across the resulting gap.
+This cannot by itself resolve deliberate sorting.
 
 ```stata
-rdrobust college_gpa hs_gpa_centered, all
-
-scalar te_main = e(tau_bc)
-scalar se_main = e(se_tau_rb)
-scalar p_main = e(pv_rb)
-scalar bw_main = e(h_l)
-```
-
-### Step 6: Specification Robustness
-
-```stata
-// Polynomial orders
-forvalues p = 1/3 {
-    quietly rdrobust y x, p(`p')
-    display "p=`p': Effect=" %6.3f e(tau_bc) " SE=" %6.3f e(se_tau_rb)
-}
-
-// Bandwidth selectors
-foreach bw in mserd msetwo cerrd certwo {
-    quietly rdrobust y x, bwselect(`bw')
-    display "`bw': Effect=" %6.3f e(tau_bc) " h=" %6.3f e(h_l)
-}
-
-// Kernel functions
-foreach kern in triangular epanechnikov uniform {
-    quietly rdrobust y x, kernel(`kern')
-    display "`kern': Effect=" %6.3f e(tau_bc)
+foreach hole in 0 .25 .5 {
+    quietly rdrobust y x if abs(x) >= `hole', h(5) b(8)
+    display "Excluded radius " `hole' "  Jump " e(tau_bc)
 }
 ```
 
-### Step 7: Covariate-Adjusted Estimation
+## Fuzzy design
+
+Now eligibility raises the probability of receipt from .2 to .8.
+Receipt adds two to the outcome. The expected jump in the outcome is
+therefore 1.2. For a local effect among those induced to participate,
+assume eligibility affects the outcome only through receipt, nobody
+switches away from treatment because of eligibility and the first stage
+(the jump in receipt) is nonzero.
 
 ```stata
-rdrobust college_gpa hs_gpa_centered, covs(parent_income female sat_score)
-// Compare SE with unadjusted — covariates should improve precision
+set seed 8722
+generate byte received = runiform() < .2 + .6*eligible
+generate double outcome = .05*x + 2*received + rnormal(0,.25)
+rdrobust received x, h(5) b(8)
+local first = e(tau_cl)
+rdrobust outcome x, h(5) b(8)
+local reduced = e(tau_cl)
+rdrobust outcome x, h(5) b(8) fuzzy(received)
+assert abs(e(tau_cl)-`reduced'/`first') < 1e-6
+display "Receipt jump " `first' "  Outcome jump " `reduced' "  Ratio " e(tau_cl)
 ```
 
-### Step 8: Placebo Tests
+The ratio check uses identical windows and the conventional estimates.
+Use the joint fuzzy fit for uncertainty. A small or imprecise first stage
+makes a ratio hard to interpret.
+
+## Change in slope
+
+A kink is a change in slope. Here the slope rises from .1 to .4 without
+a jump in the level. `deriv(1)` estimates the difference in first derivatives.
 
 ```stata
-// Placebo cutoffs (test fake cutoffs on each side)
-foreach cutoff in -0.5 -0.25 {
-    preserve
-        keep if hs_gpa_centered < 0
-        quietly rdrobust college_gpa hs_gpa_centered, c(`cutoff')
-        display "Placebo cutoff `cutoff': p=" %6.3f e(pv_rb)
-    restore
-}
-
-// Placebo outcomes (predetermined variables should show no effect)
-foreach var in parent_income sat_score {
-    quietly rdrobust `var' hs_gpa_centered
-    display "Placebo outcome `var': p=" %6.3f e(pv_rb)
-}
+set seed 6749
+generate double kink = .1*x + .3*max(x,0) + rnormal(0,.1)
+rdrobust kink x, deriv(1) p(2) q(3)
+rdplot kink x, p(2) nbins(20 20)
 ```
 
-### Step 9: Donut RD
-
-```stata
-// Exclude observations near cutoff to address manipulation concerns
-foreach donut in 0 0.05 0.10 0.15 {
-    preserve
-        if `donut' > 0 drop if abs(hs_gpa_centered) < `donut'
-        quietly rdrobust college_gpa hs_gpa_centered
-        display "Donut=`donut': Effect=" %6.3f e(tau_bc) " SE=" %6.3f e(se_tau_rb)
-    restore
-}
-```
-
-## Advanced Topics
-
-### RD with Discrete Running Variable
-
-```stata
-// Standard rdrobust may not work well; consider local randomization
-preserve
-    keep if inrange(test_score, 65, 75)    // Narrow window
-    ttest outcome, by(treatment)            // Simple comparison
-    reg outcome treatment                   // Or regression
-restore
-
-// rdrobust can still be used but interpret with caution
-rdrobust outcome test_score
-```
-
-### Geographic/Spatial RD
-
-```stata
-// Distance from border as running variable
-rdrobust outcome distance_from_border
-// May need: vce(cluster geo_id) for spatial correlation
-```
-
-### Kink RD Design
-
-```stata
-// Estimates change in slope (not level) at cutoff
-rdrobust y x, deriv(1)
-rdplot y x, p(2)       // Quadratic fit to visualize kink
-```
-
-### Power Calculations
-
-```stata
-* Installed once, interactively, into repado (see stata-shared): rdpower
-// rdpower y x, tau(0.3) sampsi    // Required sample size
-// rdpower y x, tau(0.3) samph     // Power for given sample
-```
-
-## Gotchas and Best Practices
-
-1. **Use p=1 (local linear) as default.** Higher-order polynomials (p > 2) overfit and are unreliable.
-2. **Use data-driven bandwidth selection** (rdrobust default). Always report sensitivity.
-3. **Report bias-corrected estimates** with robust inference, not conventional: `e(tau_bc)` with `e(se_tau_rb)`, `e(pv_rb)`, `e(ci_l_rb)` and `e(ci_r_rb)`. `e(tau_cl)` and `e(se_tau_cl)` are the conventional results. `packages/rdrobust.md` uses the same names.
-4. **Always run manipulation tests** (`rddensity`) and covariate balance checks.
-5. **RD effects are local** to the cutoff neighborhood -- they may not generalize.
-6. **Always include an RD plot** -- visual evidence of the discontinuity is essential for credibility.
-7. **Covariates in `rdrobust`** improve precision but are not needed for identification.
-
-### Reporting Checklist
-
-```
-Essential elements:
-1. RD plot showing discontinuity
-2. Density test results (manipulation check)
-3. Covariate balance table
-4. Main estimates with multiple specifications
-5. Bandwidth sensitivity analysis
-6. Polynomial order robustness
-7. Placebo tests (fake cutoffs + predetermined outcomes)
-8. Clear statement that effect is local to cutoff
-```
+For a score with few distinct values, check how many values support each
+fit. More observations at the same value do not fill a gap in the score.
+For a geographic boundary, check that nearby points on opposite sides
+are comparable along the boundary as well as in their distance from it.

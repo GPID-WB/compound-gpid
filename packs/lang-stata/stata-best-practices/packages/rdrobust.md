@@ -1,498 +1,146 @@
-# rdrobust and Related Packages: Regression Discontinuity Design Analysis
+# Working with rdrobust and related packages
 
-## Overview
+Run the blocks in order. Pin `rdrobust` for estimation, bandwidth selection
+and plots. The later examples also use `rddensity`, `lpdensity` for the density
+plot, `rdlocrand` for randomization inference and `rdmulti` for multiple cutoffs.
+See [regression discontinuity](../references/regression-discontinuity.md)
+for the design assumptions and a check of the fuzzy estimator.
 
-The **rdrobust** packages (Calonico, Cattaneo, Titiunik) provide tools for RD estimation, bandwidth selection, visualization, and manipulation testing using local polynomial methods with robust bias-corrected inference.
+## A known jump
 
-### The Packages
-
-- **rdrobust**: RD treatment effect estimation with robust bias-corrected inference
-- **rdbwselect**: MSE-optimal and CER-optimal bandwidth selection
-- **rdplot**: RD plots with binned scatter plots and polynomial fits
-- **rddensity**: Manipulation testing (McCrary-style) using local polynomial density estimation
-- **rdlocrand**: Randomization inference for RD designs
-- **rdmulti**: Multi-cutoff and multi-score RD designs
-- **rdpower**: Power and sample size calculations for RD designs
-
----
-
-## Installation
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
+The running variable measures distance from the cutoff. School-level shocks
+affect everyone at a school. Treatment adds two points.
 
 ```stata
-* Install all packages from SSC
-ssc install rdrobust
-ssc install rddensity
-ssc install rdlocrand
-ssc install rdmulti
-ssc install rdpower
-
-
-* Verify
-which rdrobust
-```
-
-The development versions are on GitHub, from the rdpackages website (see References); install from there with `net install` only when you need a fix that SSC does not have yet.
-
----
-
-## 1. rdrobust: RD Estimation with Robust Inference
-
-### Syntax
-
-```stata
-rdrobust depvar runvar [if] [in] [, options]
-```
-
-### Main Options
-
-| Option | Description |
-|--------|-------------|
-| `h(# [#])` | Main bandwidth (left [right]) |
-| `b(# [#])` | Bias bandwidth |
-| `rho(#)` | Ratio of bias to main bandwidth |
-| `p(#)` | Polynomial order for estimation (default: 1) |
-| `q(#)` | Polynomial order for bias estimation (default: p+1) |
-| `deriv(#)` | Order of derivative to estimate (default: 0) |
-| `bwselect(method)` | `mserd` (default, MSE-optimal), `msetwo`, `cerrd` (CER-optimal), `certwo`, plus `msesum`, `msecomb1/2`, `cersum`, `cercomb1/2` |
-| `kernel(fn)` | `triangular` (default), `epanechnikov`, `uniform` |
-| `covs(varlist)` | Covariates for adjustment |
-| `covs_drop(on\|off)` | Drop collinear covariates |
-| `fuzzy(treatvar)` | Treatment variable for fuzzy RD |
-| `vce(type)` | `nn` (default), `hc0`, `hc1`, `hc2`, `hc3`; clustered: `vce(cluster clustervar)` (or `cr1`, `cr2`, `cr3` with the cluster variable); clustering is set only inside `vce()` |
-| `nnmatch(#)` | Nearest neighbors for variance estimation |
-| `level(#)` | Confidence level (default: 95) |
-| `masspoints(check\|adjust\|off)` | Mass points handling |
-| `all` | Report three rows: the conventional estimate with the conventional variance, the bias-corrected estimate with the conventional variance, and the bias-corrected estimate with the robust variance |
-
-### Basic Usage
-
-```stata
-* Simple sharp RD with automatic bandwidth
-rdrobust outcome running_var
-
-* Specify bandwidth manually
-rdrobust outcome running_var, h(10)
-
-* MSE-optimal (best for point estimation) vs CER-optimal (best for inference)
-rdrobust outcome running_var, bwselect(mserd)
-rdrobust outcome running_var, bwselect(cerrd)
-
-* Two different bandwidths on each side
-rdrobust outcome running_var, bwselect(msetwo)
-
-* Different polynomial orders / weighting functions
-rdrobust outcome running_var, p(2) q(3)
-rdrobust outcome running_var, kernel(epanechnikov)
-```
-
-### Fuzzy RD Designs
-
-```stata
-* Fuzzy RD: treatment is discontinuous but not deterministic
-rdrobust outcome running_var, fuzzy(treatment_var)
-
-* First stage, reduced form, and IV estimate
-rdrobust treatment_var running_var                     // First stage
-rdrobust outcome running_var                           // Reduced form
-rdrobust outcome running_var, fuzzy(treatment_var)     // IV/Fuzzy RD
-```
-
-### Covariate-Adjusted Estimation
-
-```stata
-rdrobust outcome running_var, covs(age income education)
-
-* Check covariate balance at cutoff
-foreach var of varlist age income education {
-    rdrobust `var' running_var
-}
-```
-
-### Cluster-Robust Inference
-
-```stata
-rdrobust outcome running_var, vce(cluster cluster_id)
-rdrobust outcome running_var, covs(x1 x2) vce(cluster cluster_id)
-```
-
-### Extracting Results
-
-```stata
-rdrobust outcome running_var
+version 19
+clear
+set seed 10854
+set obs 160
+generate long school_id = _n
+generate double shock = rnormal(0,.2)
+expand 20
+bysort school_id: generate pupil = _n
+isid school_id pupil
+generate double running_var = 40*runiform()-20
+generate double baseline = rnormal()
+generate byte eligible = running_var >= 0
+generate double outcome = shock + .1*baseline + .05*running_var + 2*eligible + rnormal(0,.25)
+rdrobust outcome running_var, p(1) q(2) vce(cluster school_id) all
 ereturn list
-
-local tau_bc = e(tau_bc)     // Bias-corrected estimate
-local se_rb = e(se_tau_rb)   // Robust SE
-local pval = e(pv_rb)        // Robust p-value
-local ci_l = e(ci_l_rb)      // Robust CI lower
-local ci_u = e(ci_r_rb)      // Robust CI upper
-local bw = e(h_l)            // Bandwidth (left)
-local N = e(N_h_l)           // N within bandwidth (left)
 ```
 
----
+## Extract the estimate and its uncertainty
 
-## 2. rdbwselect: Bandwidth Selection
-
-### Syntax
+Pair the bias-corrected jump with the robust interval. The conventional
+estimate can differ from the center of that interval. Here the interval is
+symmetric. Check the center and the number of observations used on each side.
 
 ```stata
-rdbwselect depvar runvar [if] [in] [, options]
+local jump = e(tau_bc)
+local se = e(se_tau_rb)
+local lower = e(ci_l_rb)
+local upper = e(ci_r_rb)
+assert !missing(`jump', `se', `lower', `upper', e(pv_rb))
+assert abs((`lower'+`upper')/2 - `jump') < 1e-6
+display "Jump " `jump' "  Robust standard error " `se' "  p " e(pv_rb)
+display "Observations on each side " e(N_h_l) " and " e(N_h_r)
 ```
 
-Options are the same as rdrobust bandwidth-related options. Use `all` to show all selectors.
+## Bandwidth selection
 
-### Usage
+The main bandwidth `h` fits the jump. A second bandwidth `b` estimates
+bias. The option `rho()` sets the ratio `h/b`. Supplying only `h()`
+sets the two widths equal here. Keep both selected values to reproduce
+the automatic fit. Use the same clustering throughout.
 
 ```stata
-rdbwselect outcome running_var, all
-matrix list r(bws)
-
-* Extract specific bandwidths
-local h_mse = r(h_mserd)
-local h_cer = r(h_cerrd)
-
-* Feed into rdrobust
-rdrobust outcome running_var, h(`h_mse')
+rdbwselect outcome running_var, vce(cluster school_id) all
+local h = e(h_mserd)
+local b = e(b_mserd)
+local cer = e(h_cerrd)
+assert !missing(`h', `b', `cer')
+display "Point estimation width " `h' "  Coverage error width " `cer'
+rdrobust outcome running_var, h(`h') b(`b') vce(cluster school_id)
+assert abs(e(tau_bc)-`jump') < 1e-6
 ```
 
----
-
-## 3. rdplot: RD Visualization
-
-### Syntax
+`mserd` targets mean squared error in the point estimate. `cerrd` targets
+coverage error in the interval. `msetwo` selects widths separately by side.
+Report both widths. Try scaling the estimation and bias widths together.
 
 ```stata
-rdplot depvar runvar [if] [in] [, options]
-```
-
-### Main Options
-
-| Option | Description |
-|--------|-------------|
-| `nbins(# [#])` | Number of bins (left [right]) |
-| `binselect(method)` | `esmv` (default), `espr`, `esmvpr`, `qsmv`, `qspr`, `qsmvpr` |
-| `p(#)` | Polynomial order (default: 4) |
-| `h(# [#])` | Bandwidth for local polynomial fit |
-| `ci(#)` | Confidence level for plot |
-| `shade` | Shade confidence region |
-| `covs(varlist)` | Covariates for residualized plot |
-| `hide` | Hide scatter points (show only fit) |
-| `support(# [#])` | Lower/upper bounds for support |
-| `graph_options(string)` | Pass-through Stata graph options |
-
-### Examples
-
-```stata
-* Basic RD plot with CI
-rdplot outcome running_var, ci(<confidence_level>) shade
-
-* Custom bins and polynomial
-rdplot outcome running_var, nbins(15 25) binselect(qsmv) p(2)
-
-* Publication-quality
-rdplot outcome running_var, ci(<confidence_level>) shade nbins(20) p(4) ///
-    graph_options( ///
-        title("Regression Discontinuity Plot") ///
-        xtitle("Running Variable") ytitle("Outcome") ///
-        graphregion(color(white)) bgcolor(white) legend(off) ///
-    )
-
-* Use bandwidth from rdrobust
-rdrobust outcome running_var
-local h = e(h_l)
-rdplot outcome running_var, h(`h') kernel(triangular)
-
-* Export
-graph export "rd_plot.png", replace width(2400) height(1800)
-```
-
----
-
-## 4. rddensity: Manipulation Testing
-
-Tests whether the density of the running variable is continuous at the cutoff (McCrary-style test). Rejection suggests agents may be manipulating the running variable to sort around the threshold.
-
-### Syntax
-
-```stata
-rddensity runvar [if] [in] [, options]
-```
-
-### Options
-
-| Option | Description |
-|--------|-------------|
-| `c(#)` | RD cutoff (default: 0) |
-| `p(#)` | Polynomial order (default: 2) |
-| `q(#)` | Bias correction order (default: p+1) |
-| `fitselect(method)` | `unrestricted` (default) or `restricted` |
-| `h(# [#])` | Bandwidth (left [right]) |
-| `bwselect(method)` | `each`, `diff`, `sum`, `comb` |
-
-### Usage
-
-```stata
-rddensity running_var
-* p-value < <significance_level> => evidence of manipulation
-
-* Store results
-local T_stat = r(T)
-local pvalue = r(pv)
-
-* Plot density discontinuity
-rdplotdensity rddensity running_var, ///
-    graph_options( ///
-        title("Density Test for Manipulation") ///
-        xtitle("Running Variable") ytitle("Density") ///
-        graphregion(color(white)) ///
-    )
-```
-
----
-
-## 5. rdlocrand: Randomization Inference
-
-Implements randomization inference for RD designs under local randomization assumptions (useful when bandwidth is very small and observations near the cutoff can be treated as near-random).
-
-### Syntax
-
-```stata
-rdlocrand depvar runvar [if] [in] [, options]
-```
-
-### Key Options
-
-- `wl(#)` / `wr(#)`: Left/right window length
-- `cutoff(#)`: RD cutoff (default: 0)
-- `reps(#)`: Randomization replications (default: 1000)
-- `seed(#)`: Random seed
-- `stat(statistic)`: `diffmeans` (default), `ksmirnov`, `ranksum`
-
-### Usage
-
-```stata
-* Window selection
-rdwinselect running_var, wmin(0.5) wstep(0.5) nwindows(20)
-local wl_opt = r(wl_opt)
-local wr_opt = r(wr_opt)
-
-* Randomization inference
-rdlocrand outcome running_var, wl(`wl_opt') wr(`wr_opt') reps(5000) seed(12345)
-
-* Binomial test for discrete outcomes
-rdbinomial outcome running_var, wl(5) wr(5)
-```
-
----
-
-## 6. rdmulti: Multi-Cutoff and Multi-Score RD
-
-### Multi-Cutoff RD
-
-```stata
-rdmc depvar runvar [if] [in], c(numlist) [options]
-
-* Example: three cutoffs
-rdmc outcome running_var, c(0 50 100)
-rdmc outcome running_var, c(0 50 100) covs(x1 x2 x3)
-rdmc outcome running_var, c(0 50 100) pooled_opt(p(1) kernel(triangular))
-
-* Plot
-rdmcplot outcome running_var, c(0 50 100) ci(<confidence_level>) shade
-```
-
-### Multi-Score RD
-
-```stata
-rdms depvar runvar1 runvar2 [if] [in], c1(#) c2(#) [options]
-
-* Two-dimensional RD
-rdms outcome score1 score2, c1(50) c2(60)
-rdms outcome score1 score2, c1(50) c2(60) range1(30 70) range2(40 80)
-```
-
----
-
-## 7. Complete RD Workflow
-
-### Step 1: Data Preparation
-
-```stata
-use "rd_data.dta", clear
-gen running_var = test_score - 50  // Center at cutoff
-gen treatment = (running_var >= 0)
-bysort treatment: summarize outcome running_var
-```
-
-### Step 2: Visual Inspection
-
-```stata
-rdplot outcome running_var, c(0) ci(<confidence_level>) shade nbins(20) p(4) ///
-    graph_options(title("RD Plot") graphregion(color(white)) legend(off))
-```
-
-### Step 3: Manipulation Testing
-
-```stata
-rddensity running_var, c(0)
-local mccrary_pval = r(pv)
-
-rdplotdensity rddensity running_var, ///
-    graph_options(title("Density Test") subtitle("p = `: display %5.3f `mccrary_pval''"))
-```
-
-### Step 4: Covariate Balance
-
-```stata
-local covariates "age female education income"
-foreach var of local covariates {
-    quietly rdrobust `var' running_var, c(0)
-    display "`var'" _col(20) %8.4f e(tau_bc) _col(35) %8.4f e(se_tau_rb) _col(50) %6.4f e(pv_rb)
+foreach factor in .75 1 1.25 {
+    quietly rdrobust outcome running_var, h(`=`h'*`factor'') b(`=`b'*`factor'') ///
+        vce(cluster school_id)
+    display "Scale " `factor' "  Jump " e(tau_bc) "  Interval " e(ci_l_rb) " to " e(ci_r_rb)
 }
-* p-values should be > <significance_level> for balanced covariates
-```
-
-### Step 5: Bandwidth Selection
-
-```stata
-rdbwselect outcome running_var, c(0) all
-local h_mse = r(h_mserd)
-local h_cer = r(h_cerrd)
-matrix list r(bws)
-```
-
-### Step 6: Main Estimation
-
-```stata
-* MSE-optimal (point estimation)
-rdrobust outcome running_var, c(0) p(1) bwselect(mserd)
-estimates store rd_mse
-
-* CER-optimal (preferred for inference)
-rdrobust outcome running_var, c(0) p(1) bwselect(cerrd)
-estimates store rd_cer
-
-* With covariates
-rdrobust outcome running_var, c(0) p(1) covs(age female education income)
-estimates store rd_cov
-
-estimates table rd_mse rd_cer rd_cov, ///
-    b(%9.3f) se(%9.3f) stats(N N_h_l N_h_r h_l h_r)
-```
-
-### Step 7: Sensitivity Analysis
-
-```stata
-* Bandwidth sensitivity
-local bw_multipliers "0.5 0.75 1 1.25 1.5"
-foreach mult of local bw_multipliers {
-    local h_test = `h_mse' * `mult'
-    quietly rdrobust outcome running_var, h(`h_test')
-    display "BW x " %4.2f `mult' _col(20) "Est: " %8.4f e(tau_bc) _col(40) "SE: " %8.4f e(se_tau_rb)
-}
-
-* Polynomial order sensitivity
-forvalues p = 1/4 {
-    quietly rdrobust outcome running_var, p(`p')
-    display "p = `p'" _col(20) "Est: " %8.4f e(tau_bc) _col(40) "SE: " %8.4f e(se_tau_rb)
-}
-
-* Donut hole (exclude obs very close to cutoff)
-foreach hole in 0 0.5 1 2 {
-    quietly rdrobust outcome running_var if abs(running_var) >= `hole'
-    display "Hole = `hole'" _col(20) "Est: " %8.4f e(tau_bc) _col(40) "SE: " %8.4f e(se_tau_rb)
+foreach method in mserd cerrd msetwo {
+    quietly rdrobust outcome running_var, bwselect(`method') vce(cluster school_id)
+    display "`method'  Left " e(h_l) "  Right " e(h_r) "  Jump " e(tau_bc)
 }
 ```
 
-### Step 8: Placebo Tests
+## Visual checks
+
+Plot averages in score bins with a local linear fit near the threshold.
+A change in a baseline variable deserves investigation. Compare the estimate
+with adjustment for that variable on the same sample.
 
 ```stata
-* Placebo cutoffs (should show no effect)
-foreach c in -10 -5 5 10 {
-    quietly rdrobust outcome running_var if running_var < 0, c(`c')
-    display "Cutoff = `c'" _col(20) "Est: " %8.4f e(tau_bc) _col(40) "p: " %6.4f e(pv_rb)
-}
-
-* Placebo outcomes (pre-treatment vars should show no effect)
-foreach var in age education {
-    quietly rdrobust `var' running_var
-    display "`var'" _col(20) "Est: " %8.4f e(tau_bc) _col(40) "p: " %6.4f e(pv_rb)
-}
+rdplot outcome running_var if abs(running_var) <= `h', h(`h') p(1) ///
+    kernel(triangular) nbins(12 12) graph_options(xtitle("Distance from cutoff"))
+rdrobust baseline running_var, vce(cluster school_id)
+rdrobust outcome running_var, covs(baseline) vce(cluster school_id)
 ```
 
-### Step 9: Fuzzy RD (if applicable)
+## Density at the threshold
+
+Check whether the score density jumps. Investigate rounding or strategic
+reporting before drawing conclusions about manipulation. The score draws in
+this example are independent even within schools.
 
 ```stata
-* First stage
-rdrobust treatment_received running_var
-local first_stage = e(tau_bc)
-local first_stage_F = (e(tau_bc)/e(se_tau_rb))^2
-
-* Reduced form (ITT)
-rdrobust outcome running_var
-
-* Fuzzy RD (LATE)
-rdrobust outcome running_var, fuzzy(treatment_received)
+rddensity running_var, plot graph_opt(title("Score density around eligibility"))
+local z = e(T_q)
+local p = e(pv_q)
+assert !missing(`z', `p')
+assert abs(`p'-2*normal(-abs(`z'))) < 1e-6
+display "Density test " `z' "  p " `p'
 ```
 
----
+## Local randomization
 
-## Common Issues and Solutions
-
-**Insufficient observations within bandwidth:**
-```stata
-histogram running_var, width(1) freq   // Check data density
-rdrobust outcome running_var, h(20)    // Try larger bandwidth
-```
-
-**Mass points warning:**
-```stata
-rdrobust outcome running_var, masspoints(adjust)
-```
-
-**Different left/right bandwidths:**
-```stata
-rdrobust outcome running_var, h(10 15)  // h_left=10, h_right=15
-```
-
-**Clustering with few clusters:**
-```stata
-rdrobust outcome running_var, vce(cluster cluster_id)
-* Rule of thumb: need at least 20-30 clusters
-```
-
----
-
-## Quick Reference
+A randomization test needs a defensible assignment mechanism within a
+chosen window. Here use a separate outcome whose untreated value is
+independent of the score. Fix the window in advance. Conditional on the
+number eligible inside it, the random score draws make the assignments
+exchangeable. Test the sharp null of no effect for any pupil.
 
 ```stata
-rdrobust outcome running_var                          // Basic sharp RD
-rdrobust outcome running_var, h(10)                   // Manual bandwidth
-rdrobust outcome running_var, covs(x1 x2 x3)         // With covariates
-rdrobust outcome running_var, fuzzy(treatment_var)    // Fuzzy RD
-rdbwselect outcome running_var                        // Select bandwidth
-rdplot outcome running_var, ci(<confidence_level>) shade              // RD plot
-rddensity running_var                                 // Manipulation test
-rdlocrand outcome running_var, wl(5) wr(5)            // Randomization inference
-rdmc outcome running_var, c(0 50 100)                 // Multi-cutoff
+generate double experimental = baseline + 2*eligible
+rdrandinf experimental running_var, wl(-1) wr(1) reps(999) seed(3421)
+local observed = r(obs_stat)
+local p = r(randpval)
+quietly summarize experimental if inrange(running_var,0,1), meanonly
+local right = r(mean)
+quietly summarize experimental if running_var >= -1 & running_var < 0, meanonly
+assert abs(`observed'-(`right'-r(mean))) < 1e-6
+display "Difference " `observed' "  Simulated tail share " `p'
 ```
 
-### Key Options
+A zero simulated share means that no draw reached the observed statistic.
+It does not imply that the exact probability is zero.
 
-- `p(#)`: Polynomial order (default: 1)
-- `bwselect()`: `mserd` (MSE-optimal) or `cerrd` (CER-optimal)
-- `kernel()`: `triangular`, `epanechnikov`, `uniform`
-- `vce(cluster clustervar)`: Cluster-robust SE
-- `covs()`: Covariate adjustment
-- `fuzzy()`: Fuzzy RD treatment variable
+## Multiple cutoffs
 
----
+Suppose two regions use different thresholds. Reconstruct the uncentered
+score, retaining one numeric cutoff per observation. Compare the separate
+jumps before interpreting the pooled result. Here use the independent
+experimental outcome so that the school shock does not enter the comparison.
 
-### References
-
-- Calonico, Cattaneo, & Titiunik (2014). "Robust Nonparametric Confidence Intervals for RD Designs." *Econometrica*.
-- Cattaneo, Jansson, & Ma (2020). "Simple Local Polynomial Density Estimators." *JASA*.
-- **rdpackages website**: [https://rdpackages.github.io](https://rdpackages.github.io)
+```stata
+generate cutoff = cond(school_id <= 80,50,60)
+generate double score = running_var + cutoff
+assert eligible == (score >= cutoff)
+rdmc experimental score, c(cutoff)
+```
