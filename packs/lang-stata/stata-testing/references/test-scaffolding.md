@@ -181,14 +181,11 @@ version 19
    Run: do "${root_code}/tests/run_all_tests.do"
    ============================================================ */
 
-local test_files ///
+local total_failed = 0
+foreach f in ///
     "tests/test_data_validation.do" ///
     "tests/test_poverty_indices.do" ///
-    "tests/test_ppp_conversion.do"
-
-local total_failed = 0
-
-foreach f of local test_files {
+    "tests/test_ppp_conversion.do" {
     display as text _n "Running: `f'"
     capture do "`f'"
     local rc = _rc
