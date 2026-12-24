@@ -111,7 +111,7 @@ Forward orthogonal deviations use future observations within each unit to remove
 
 ```stata
 xtabond2 y L.y x, ///
-    gmm(L.y, lag(1 .) collapse) ///
+    gmm(y, lag(2 3) collapse) ///
     iv(x) ///
     robust twostep orthogonal small
 ```
