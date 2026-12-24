@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from test_adversary_and_simplicity import run_planted
 from test_artifacts import CG, HUB
-from test_work import ALL_NO, CODE, QUICK, REPORT, SLICE, TEST, env, git, load_cg, start
+from test_work import ALL_NO, BODY, CODE, PLAN, QUICK, REPORT, SLICE, TEST, env, front, git, load_cg, start
 
 
 def test_the_first_tier_separates_earlier_work(env):
@@ -40,7 +40,7 @@ def test_before_the_first_commit_the_first_tier_still_counts(env):
     assert cg.work_files(project, report) == ["new.py"]
 
 
-def test_kickoff_limits_only_files_left_alone(env):
+def test_kickoff_limits_both_lists(env):
     project, cg = start(env, plan=False), load_cg()
     for i in reversed(range(65)):
         (project / f"old-{i:02}.txt").write_text("old")
@@ -49,9 +49,9 @@ def test_kickoff_limits_only_files_left_alone(env):
         (project / f"old-{i:02}.txt").write_text("new")
     text = cg.kickoff(project, cg.report_at(project, REPORT), "review",
                       dict(verifier="scope", principle="P6", name="Scope", reads=[]))
-    assert "3 more" in text and "git status --short" in text and "Changed" in text
+    assert "3 more" in text and "2 more" in text and text.count("git status --short") == 3 and "Changed" in text
     assert "Say so in a finding" not in text and "cannot separate" in text
-    assert re.findall(r"old-(\d+).txt", text) == [f"{i:02}" for i in range(65) if not 30 <= i < 33]
+    assert re.findall(r"old-(\d+).txt", text) == [f"{i:02}" for i in range(63) if not 30 <= i < 33]
 
 
 def test_planted_errors_are_never_set_aside_as_earlier_work(env):
@@ -108,3 +108,16 @@ def test_kickoff_accounts_for_earlier_files_even_if_gone(env, removed):
         assert "cannot find 1" in text
     else:
         assert "except the files named below" in text and '"Changed" table' in text
+
+
+def test_review_keeps_a_later_slice_before_its_tier(env):
+    project, cg = start(env, plan=False, report=False), load_cg()
+    row = next(line for line in BODY.splitlines() if line.startswith("| S1"))
+    second = row.replace("S1", "S2").replace(CODE, "later.do").replace("C1, C2", "C2")
+    env["put"]("plan", front("plan", "draft") + BODY.replace(row, row.replace("C1, C2", "C1") + "\n" + second))
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert env["cg"]("new", "work-report", "Headcount", "--date", "2026-11-26", "--plan", PLAN)[0] == 0
+    (project / "later.do").write_text("display 1")
+    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
+    assert cg.work_files(project, cg.report_at(project, REPORT)) == ["later.do"]
+    assert "change: 1 files" in env["cg"]("scope", "--report", REPORT)[1]

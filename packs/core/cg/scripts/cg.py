@@ -2093,10 +2093,10 @@ def base_of(project: Path, report: dict, whole: bool = False, before: str = "") 
     return (tier.get("commit") if tier else git(project, "rev-parse", "--verify", "-q", "HEAD")) or EMPTY_TREE
 
 
-def changes(project: Path, report: dict, base: str, slice_files=None):
+def changes(project: Path, report: dict, base: str, boundary=None):
     """The change, earlier edits left alone, and earlier edits the work changed again (#272)."""
-    whole = slice_files is None
-    files = changed_files(project, base) if whole else slice_files
+    whole = boundary is None
+    files = changed_files(project, base) if whole else boundary
     before = first_tier(project, report, whole).get("before")
     if files is None or not before:
         return files, [], [], 0
@@ -2110,8 +2110,14 @@ def changes(project: Path, report: dict, base: str, slice_files=None):
     return sorted((set(files) | earlier) - same), sorted(same), sorted(earlier - same), len(before) - len(earlier)
 
 
+def slice_files(project: Path, plan: dict):
+    return [name for row in rows_of(plan["body"], "## Slices", 5, []) for name in listed(project, row[2])]
+
+
 def declared_files(project: Path, report: dict):
-    return {name for _, tier in records(project, report, "tier") for name in tier.get("files") or []}
+    names = {name for _, tier in records(project, report, "tier") for name in tier.get("files") or []}
+    plan = plan_of(project, report)
+    return names.union(slice_files(project, plan)) if plan else names
 
 
 def run_files(project: Path, report: dict):
@@ -2846,8 +2852,7 @@ def cmd_scope(args) -> int:
         return 2
     base, plan, rules = base_of(project, report, True), plan_of(project, report), data_rules(project)
     files = [name for name in changes(project, report, base)[0] or [] if not covers(profile(project)[1] + rules, name)]
-    declared = {n for row in rows_of(plan["body"], "## Slices", 5, []) for n in listed(project, row[2])} if plan else {
-        n for _, r in records(project, report, "tier") for n in r.get("files") or []}
+    declared = set(slice_files(project, plan)) if plan else declared_files(project, report)
 
     def numstat(*more):  # (added, removed) of each file git holds that the change touched
         return {name: (a, r) for a, r, name in (line.split("\t", 2) for line in (git(
@@ -3159,7 +3164,7 @@ def work_files(project: Path, a: dict):
     report the files changed since its first tier record. None when code cannot tell, and
     then no lens is ruled out: git cannot say, or a slice lists a folder or a pattern."""
     if a["type"] == "plan":  # a name is a folder when the project holds one, data.raw/ too (review of #228)
-        names = [name for row in rows_of(a["body"], "## Slices", 5, []) for name in listed(project, row[2])]
+        names = slice_files(project, a)
         return None if any("*" in name or (project / name).is_dir() or "." not in posixpath.basename(name)
                            for name in names) else names
     return changes(project, a, base_of(project, a, True))[0] if a["type"] == "work-report" else []
@@ -3200,6 +3205,10 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
     """The text that starts one verifier: templates/kickoff.md, with nothing filled in but paths and
     IDs that code computes. No line of an artifact and no word of the agent that did the work goes
     into it, and the command takes none, so no kickoff holds the author's explanation (P5)."""
+    def names(files):
+        more = f" There are {len(files) - 30} more. See `git status --short`." if len(files) > 30 else ""
+        return json.dumps(files[:30]) + "." + more
+
     def approval_link(artifact):  # a link of the frontmatter, which the author can edit, is passed on only when code
         value = str(artifact["fields"].get("approval") or "")  # holds it as what it names (review of #228)
         held = record_at(project / value) if posixpath.normpath(value).startswith(".cg-docs/approvals/") else {}
@@ -3227,16 +3236,14 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
         if earlier or both or missing:
             values["earlier"] = "\nThese files already differed before the first tier record."
             if earlier:
-                values["earlier"] += f" Outside the change, still as they were then: {json.dumps(earlier[:30])}."
-                if len(earlier) > 30:
-                    values["earlier"] += f" There are {len(earlier) - 30} more. See `git status --short`."
+                values["earlier"] += f" Outside the change, still as they were then: {names(earlier)}"
             if missing:
                 values["earlier"] += f" Git cannot find {missing} earlier files by their recorded keys."
             if earlier or missing:
                 values["earlier"] += (' Read the "Changed" table of the work report to check these exclusions. '
                                       'If it lists one of these files, review it and flag it.')
             if both:
-                values["earlier"] += (f" Review these files declared or changed again: {json.dumps(both)}. In any finding "
+                values["earlier"] += (f" Review these files declared or changed again: {names(both)} In any finding "
                                       "on one, say that git cannot separate the earlier edits from this work.")
         values.update(
             artifact=f"every file that differs from commit {base} (`git diff {base}`), each file that no commit holds "
