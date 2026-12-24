@@ -67,7 +67,7 @@ lpoly mpg weight, degree(1) generate(weight_fit mpg_fit) nograph
 twoway (scatter mpg weight) (line mpg_fit weight_fit, sort)
 ```
 
-Use `npregress kernel` for predictions on the observed data. Specify `estimator(constant)` for a local constant fit. The default is local linear. These commands give point estimates. For uncertainty see `help npregress kernel` and the bootstrap options.
+Use `npregress kernel` for predictions on the observed data. Use `estimator(constant) noderivative` for a local constant fit. With derivatives Stata switches to local linear. The default is local linear. These commands give point estimates. For uncertainty see `help npregress kernel` and the bootstrap options.
 
 ```stata
 npregress kernel mpg weight

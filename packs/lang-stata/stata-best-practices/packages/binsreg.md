@@ -13,6 +13,8 @@ help binsreg
 
 `binsreg` groups observations along a predictor and fits a function across those bins. The default chooses a bin count from the data. Choose the polynomial degree and number of smoothness constraints for each layer. A piecewise constant uses `dots(0,0)`. A pointwise interval (`ci`) and a simultaneous band (`cb`) answer different questions.
 
+Use a continuous predictor with many distinct values. Whole years of education can leave too few values for bin selection. A test can stop without an error code. Check that the output reports a test statistic and a p-value. Here education includes fractions of a year.
+
 ### Covariate adjustment
 
 List controls after the horizontal variable. Binning residuals from two preliminary regressions generally targets a different relationship. Here the controls enter the fit and the plotted values use their means.
