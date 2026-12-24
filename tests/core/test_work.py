@@ -38,8 +38,8 @@ def yes(fact):
     return [arg.replace(f"{fact}=no", f"{fact}=yes") for arg in ALL_NO]
 
 
-def git(project, *args):
-    subprocess.run(["git", "-C", str(project), "-c", "user.name=T", "-c", "user.email=t@example.org",
+def git(project, *args):  # cg.py runs without the system's git settings, where Windows turns core.autocrlf on
+    subprocess.run(["git", "-C", str(project), "-c", "core.autocrlf=false", "-c", "user.name=T", "-c", "user.email=t@example.org",
                     "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
 
 
