@@ -4,10 +4,10 @@
 
 ```stata
 * Basic assertion — halts with error if condition is false
-assert condition
+assert condition==1
 
 * Assertion with qualifier
-assert condition if in_sample
+assert condition==1 if in_sample==1
 
 * Assert on stored result
 count if missing(welfare)
@@ -19,11 +19,9 @@ assert r(N) == 0
 `capture` suppresses the error display and stores the return code in `_rc`. Use it to implement soft assertions — ones that warn without halting.
 
 ```stata
-capture assert condition
-if _rc {
-    display as error "FAIL: condition not met"
-    // optionally: error _rc  // re-throw to halt
-}
+capture assert condition==1
+local rc = _rc
+if `rc' display as error "FAIL: code `rc'"
 ```
 
 Key distinction:
@@ -39,15 +37,13 @@ Stata stores the exit code of the last `capture`d command in `_rc`:
 - Other values indicate specific command errors
 
 ```stata
-capture assert age >= 0
-if _rc == 9 {
-    count if age < 0
-    display as error "FAIL: `r(N)' observations have negative age"
+capture assert age>=0 & !missing(age)
+local rc = _rc
+if `rc' == 9 {
+    count if age<0 | missing(age)
+    display as error "FAIL: `r(N)' invalid ages"
 }
-else if _rc != 0 {
-    display as error "UNEXPECTED ERROR: _rc = `_rc'"
-    error _rc
-}
+if `rc' exit `rc'
 ```
 
 ## Stopping on a Failed Check
@@ -66,7 +62,7 @@ if r(N) > 0 {
 }
 ```
 
-Prefer `error N` (uses Stata's error catalog) over `exit N` (silent exit). For custom messages, pair `display as error` + `error 198` (generic user error).
+Use `error 459` for a failed data check and `error 198` for invalid syntax.
 
 ## Structured Assertion Blocks
 
@@ -133,4 +129,4 @@ display as result "PASS: description of what passed"       // default — succes
 display as text "INFO: supplementary information"          // plain text — context
 ```
 
-Use `as error` for failures even in soft assertions — it ensures failures are visible regardless of log settings.
+Use `as error` for failures. A message alone does not stop a run.
