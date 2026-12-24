@@ -251,20 +251,20 @@ A shock that hits every place in the same year looks like a spillover between pl
 
 ```stata
 * One indicator for each year after the first
-tabulate year, generate(year_)
-drop year_1
+tabulate year, generate(yr_fe_)
+drop yr_fe_1
 
 * Spatial lag with place and year fixed effects
-spxtregress income education unemployment year_*, fe dvarlag(W)
+spxtregress income education unemployment yr_fe_*, fe dvarlag(W)
 
 * Random effects spatial lag: i.year is allowed
 spxtregress income education unemployment i.year, re dvarlag(W)
 
 * Spatial error with place and year fixed effects
-spxtregress income education unemployment year_*, fe errorlag(W)
+spxtregress income education unemployment yr_fe_*, fe errorlag(W)
 
 * Spatial Durbin panel
-spxtregress income education unemployment year_*, ///
+spxtregress income education unemployment yr_fe_*, ///
     fe dvarlag(W) ivarlag(W: education unemployment)
 ```
 
