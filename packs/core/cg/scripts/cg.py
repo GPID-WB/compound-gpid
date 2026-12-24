@@ -2087,11 +2087,31 @@ def base_of(project: Path, report: dict, whole: bool = False, before: str = "") 
         or EMPTY_TREE
 
 
-def work_state(project: Path, declared, base: str = "HEAD") -> str:
-    """One digest of the declared files that differ from the commit the work began on. Evidence holds for this
-    state of them. A .log that the outputs map does not name is left out: Stata writes it anew on each run (#294)."""
-    held = digests(project, [name for name in changed_files(project, base) or [] if covers(declared, name)
-                             and (not name.lower().endswith(".log") or name in profile(project)[1])])
+def run_files(project: Path, report: dict):
+    """Watch the files declared across slices. A verifier may rerun a check from any slice."""
+    names = {name for _, tier in records(project, report, "tier") for name in tier.get("files") or []}
+    names.update(profile(project)[1])
+    paths = git(project, "ls-files", "-z", "--cached", "--others", "--exclude-standard") or ""
+    return snapshot(project, [name for name in paths.split("\0") if name and not name.startswith(".cg-docs/")
+                              and covers(names, name) and (project / name).is_file()])
+
+
+def run_writes(project: Path, report: dict, before, approved: bool) -> dict:
+    """A write with the same bytes still changes the time. A deletion, failure or other command
+    cancels the last writer's claim. Keep even a declared name by its key."""
+    after = run_files(project, report)
+    return {name_key(name): after[name][1] if approved and after.get(name) else None
+            for name in sorted(before.keys() | after.keys()) if before.get(name) != after.get(name)}
+
+
+def work_state(project: Path, report: dict, declared, base: str, pending=None) -> str:
+    """Count an output again as soon as it differs from the last approved write (#295).
+    Include writes of the command whose record is still being built."""
+    writes = {key: value for _, r in records(project, report, "any") for key, value in (r.get("writes") or {}).items()}
+    writes.update(pending or {})
+    changed = digests(project, [name for name in changed_files(project, base) or [] if covers(declared, name)])
+    held = {name: digest for name, digest in changed.items() if digest != writes.get(name_key(name))
+            or name.lower().endswith(CODE_FILES) or re.search(TEST_FILE, name, re.I)}
     return "sha256:" + hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()
 
 
@@ -2403,12 +2423,15 @@ def cmd_evidence(args) -> int:
         return rerun(project, report, plan, {cid: command_of(checks[cid]) for cid in wanted})
     command = args.run or command_of(checks[args.check])  # the command is what the plan holds in backticks
     made = new_files(project) or set()  # the files a run makes are kept by a digest of their names, for guard
+    run, mapped = profile(project)
+    before = run_files(project, report)
     done = shell(command, project)
+    writes = run_writes(project, report, before, not done.returncode and bool(args.check or command == run))
     printed = done.stdout + done.stderr
     sys.stdout.buffer.write(printed + b"\n" * (printed[-1:] not in (b"", b"\n")))
     sys.stdout.buffer.flush()
     verdict = (args.verdict or ("verified" if done.returncode == 0 else "not verified")).replace("-", " ")
-    sha, mapped = "sha256:" + hashlib.sha256(printed).hexdigest(), profile(project)[1]
+    sha = "sha256:" + hashlib.sha256(printed).hexdigest()
     record = {"kind": "check", "check": args.check or "ad hoc", "label": "declared" if args.check else "ad hoc",
               **({"plan": plan["path"], "plan-hash": text_hash(plan["body"])} if args.check else {}),
               "command": command[:300], "command-digest": sha_of(command),
@@ -2418,7 +2441,8 @@ def cmd_evidence(args) -> int:
               # each output of the map as the run left it, so that repro need not guard what a run wrote (#230)
               "outputs": {output_key(name, mapped): held[1] for name, held in snapshot(project, mapped).items() if held},
               "commit": git(project, "rev-parse", "--short", "HEAD") or "none",
-              "state": work_state(project, tier_of(project, report)[1].get("files") or [], base_of(project, report))}
+              "writes": writes, "state": work_state(project, report, tier_of(project, report)[1].get("files") or [],
+                                                     base_of(project, report), writes)}
     print(f"check: {record['check']} ({record['label']})\nexit: {done.returncode}\nverdict: {verdict}\n"
           f"output: {record['output']['lines']} lines, {len(printed)} bytes, {sha}\n"
           f"record: {add_record(project, report, args.check or 'ad-hoc', record)}")
@@ -2447,13 +2471,14 @@ def line_at(text: str, pattern: str) -> int:
     return next((n for n, line in enumerate(text.splitlines(), 1) if re.search(pattern, line)), 1)
 
 
-def current(project: Path, report: dict, path: Path, record: dict) -> bool:
+def current(project: Path, report: dict, path: Path, record: dict, pending=None) -> bool:
     """True when the record of a run holds the files as they now are: the files of the slice in force when it ran, from
     the commit that slice began on (#230); for repro, the whole change. A run on another state proves nothing now."""
     if record.get("kind") == "repro":
         return record.get("state") == seen(project, report)
     tier = ([r for p, r in records(project, report, "tier") if p.name < path.name] or [{}])[-1]
-    return record.get("state") == work_state(project, tier.get("files") or [], base_of(project, report, before=path.name))
+    return record.get("state") == work_state(project, report, tier.get("files") or [],
+                                             base_of(project, report, before=path.name), pending)
 
 
 def rerun(project: Path, report: dict, plan: dict, wanted: dict) -> int:
@@ -2467,16 +2492,18 @@ def rerun(project: Path, report: dict, plan: dict, wanted: dict) -> int:
     rules = {rule: (pattern, fix) for rule, _, pattern, fix in VERIFY}
     newest = {r.get("check"): (p, r) for p, r in records(project, report, "check") if r.get("label") == "declared"
               and r.get("plan") == plan["path"] and r.get("command-digest") == sha_of(wanted.get(r.get("check")) or "")}
-    results, found = {}, []
+    results, found, writes = {}, [], {}
     for cid, command in wanted.items():
+        before = run_files(project, report)
         done = shell(command, project)
+        writes.update(run_writes(project, report, before, not done.returncode))
         printed, (path, work) = done.stdout + done.stderr, newest.get(cid, (None, None))
         sha, row = "sha256:" + hashlib.sha256(printed).hexdigest(), line_at(texts[plan["path"]], f"^[|] *{cid} *[|]")
         at = f"{plan['path']}:{row}"
         results[cid] = {"exit": done.returncode, "output": {"digest": sha, "lines": printed.count(b"\n"),
                                                             "bytes": len(printed)}, "work": None}
         if work:
-            now = current(project, report, path, work)
+            now = current(project, report, path, work, writes)
             results[cid]["work"] = {"record": path.relative_to(project).as_posix(), "exit": work.get("exit"),
                                     "verdict": work.get("verdict"), "same-output": (work.get("output") or {}).get(
                                         "digest") == sha, "on": "the files as they now are" if now else
@@ -2500,7 +2527,7 @@ def rerun(project: Path, report: dict, plan: dict, wanted: dict) -> int:
               "plan-hash": text_hash(plan["body"]), "command": ", ".join(wanted), "exits": exits, "verdict": verdict,
               "checks": results, "findings": found, "commit": git(project, "rev-parse", "--short", "HEAD") or "none",
               "wrote": [name_key(name) for name in sorted((new_files(project) or set()) - made)],
-              "state": seen(project, report)}
+              "writes": writes, "state": seen(project, report, writes)}
     shown = {cid: f"the work's run: exit {w['exit']}, {w['verdict']}, on {w['on']}" + ", and it printed other bytes"
              * (not w["same-output"]) if w else "the work has no run of it"
              for cid, w in ((cid, r["work"]) for cid, r in results.items())}
@@ -2568,7 +2595,7 @@ def cmd_guard(args) -> int:
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
                   for name in mine if not covers(declared, name)]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
-        state, text = work_state(project, declared, base), text_hash(plan["body"]) if plan else None
+        state, text = work_state(project, report, declared, base), text_hash(plan["body"]) if plan else None
         fresh = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified"
                  and run.get("state") == state and run.get("plan-hash") in (None, text)}
         wanted = re.findall(r"C\d+", rows.get(tier.get("slice"), ""))
@@ -2691,7 +2718,7 @@ def cmd_repro(args) -> int:
     held = {posixpath.splitext(name)[1].lower() for name in changed_files(project, EMPTY_TREE) or []}
     found += [{"rule": "unpinned", "where": locks[0], "fix": fix} for kinds, locks, fix in LOCKFILES
               if held & set(kinds) and not any(pins(project / lock) for lock in locks)]
-    exits, outputs, wrote, unmapped = [], {}, [], []
+    exits, outputs, wrote, unmapped, writes = [], {}, [], [], {}
     kinds = [r.get("kind") for _, r in records(project, report, "any")]
     now = {name: held[1] for name, held in snapshot(project, mapped).items() if held}
     recorded = {}  # what a recorded run of this work wrote: the second run of the newest repro, and each evidence (#230)
@@ -2719,7 +2746,9 @@ def cmd_repro(args) -> int:
     else:
         before, states = new_files(project) or set(), [snapshot(project, mapped)]
         for _ in range(2):
+            prior = run_files(project, report)
             exits.append(shell(command, project).returncode)
+            writes.update(run_writes(project, report, prior, not exits[-1]))
             states.append(snapshot(project, mapped))
         wrote = sorted((new_files(project) or set()) - before)
         for name in sorted(name for name in set().union(*states) if not (project / name).is_dir()):  # a folder they made
@@ -2742,7 +2771,7 @@ def cmd_repro(args) -> int:
               "exits": exits, "verdict": verdict, "outputs": {kept[name]: o for name, o in outputs.items()},
               "findings": [{**f, "where": kept.get(f["where"], f["where"])} for f in found],
               "wrote": [name_key(name) for name in wrote], "commit": git(project, "rev-parse", "--short", "HEAD") or "none",
-              "state": seen(project, report)}
+              "writes": writes, "state": seen(project, report, writes)}
     print(f"run: {command or 'none: .cg-docs/verification.md declares no Run command on one line'}"
           + "".join(f"\nrun {number}: exit {code}" for number, code in enumerate(exits, 1))
           + "".join(f"\noutput: {name}: {o['verdict']}" for name, o in outputs.items())
@@ -3245,10 +3274,12 @@ def verdicts(project: Path, a: dict):
                   and v.get("review") in REVIEWS and v.get("verdict") in given]
 
 
-def seen(project: Path, a: dict) -> str:
+def seen(project: Path, a: dict, pending=None) -> str:
     """What a verdict is given on: the text of a plan or a solution; for a work report, which changes as it
     is filled in, the state of each file the work changed since it began (review of #228)."""
-    return work_state(project, [""], base_of(project, a, True)) if a["type"] == "work-report" else text_hash(a["body"])
+    if a["type"] == "work-report":
+        return work_state(project, a, [""], base_of(project, a, True), pending)
+    return text_hash(a["body"])
 
 
 def standing(project: Path, a: dict, stage: str):

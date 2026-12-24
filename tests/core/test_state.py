@@ -1,0 +1,70 @@
+"""What the work changed, what a run wrote and what was already there (#295, #272)."""
+import pytest
+from test_work import ALL_NO, BODY, CODE, PLAN, PY, REPORT, SLICE, env, front, held, load_cg, start
+
+
+def writing(env, name, command):
+    project = start(env, plan=False, report=False)
+    env["put"]("plan", front("plan", "draft") + BODY.replace(f"| {CODE} | C1", f"| {CODE}, {name} | C1"))
+    run = env["cg"]
+    assert run("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert run("new", "work-report", "Headcount", "--date", "2026-11-26", "--plan", PLAN)[0] == 0
+    (project / "check2.py").write_text("from pathlib import Path\nimport time\n" + command)
+    (project / ".cg-docs/verification.md").write_text(
+        f"---\ntype: x\n---\n## Run\n\n```\n{PY} check2.py\n```\n\n## Outputs map\n\n"
+        "| Output | Where | Proof |\n|---|---|---|\n| result | `out.dta` | C1 |\n")
+    assert run("tier", *ALL_NO, *SLICE)[0] == 0
+    assert name in held(env, "tier")[0]["files"]
+    assert run("evidence", "C1", "--report", REPORT)[0] == 0
+    return project, lambda *args: run(*args, "--report", REPORT)
+
+
+@pytest.mark.parametrize("name", ["out.dta", "main.log", "out.smcl", "out.Rout"])
+def test_only_the_last_approved_write_counts(env, name):
+    project, run = writing(env, name, f"Path('{name}').write_text(str(time.time_ns()))")
+    cg = load_cg()
+    for _ in range(2):
+        assert run("evidence", "C2")[0] == 0
+        assert run("guard")[0] == 0
+    report = cg.report_at(project, REPORT)
+    seen = cg.seen(project, report)
+    assert "earlier state" not in run("evidence", "--rerun")[1]
+    assert cg.seen(project, report) == seen
+    assert run("evidence", "--run", f"{PY} check2.py")[0] == 0
+    run("repro")
+    assert held(env, "repro")[-1]["exits"] == [0, 0]
+    assert run("guard")[0] == 0
+    (project / name).write_text("edited")
+    assert "no-evidence: check C1" in run("guard")[1]
+    assert run("evidence", "C2")[0] == 0
+    run("evidence", "--run", f"{PY} check2.py extra")
+    assert "no-evidence: check C1" in run("guard")[1]
+
+
+@pytest.mark.parametrize("name", ["tests/expected.csv", "source.qmd", "source.ipynb"])
+def test_a_check_cannot_replace_code_or_expected_values(env, name):
+    _, run = writing(env, name, f"Path('{name}').write_text('changed')")
+    assert run("evidence", "C2")[0] == 0
+    assert load_cg().name_key(name) in held(env, "check")[-1]["writes"]
+    assert "no-evidence: check C1" in run("guard")[1]
+
+
+def test_same_bytes_failure_and_deletion(env):
+    project, run = writing(env, "out.dta", """p = Path('out.dta')
+if p.exists() and p.read_text() == 'delete':
+    p.unlink()
+else:
+    p.write_text('same')
+    raise SystemExit(int(Path('fail').exists()))""")
+    out = project / "out.dta"
+    out.write_text("same")
+    assert run("evidence", "C2")[0] == 0
+    assert run("guard")[0] == 0
+    (project / "fail").touch()
+    assert run("evidence", "C2")[0] == 1
+    assert "no-evidence: check C1" in run("guard")[1]
+    out.write_text("delete")
+    assert run("evidence", "C2")[0] == 0
+    assert not out.exists()
+    out.write_text("same")
+    assert "no-evidence: check C1" in run("guard")[1]
