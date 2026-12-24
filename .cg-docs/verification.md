@@ -12,10 +12,10 @@ How this project is run and checked (principle P4). The status stays `draft` unt
 The one command that produces the outputs from the inputs:
 
 ```
-not found
+python3 tools/credits.py
 ```
 
-This repository has no build step: the packs are written, not generated.
+This command reads the source notes and writes the acknowledgements.
 
 ## Doctor
 
@@ -29,13 +29,13 @@ python3 packs/core/cg/scripts/cg.py doctor --project .
 
 | Output | Where it lives | What proves it right |
 |---|---|---|
-
-The Run command writes nothing yet. The rows that named source files are under Checks of the source files below, which `cg.py` does not read as outputs.
+| Acknowledgements | `docs/acknowledgements.md` | `python3 tools/credits.py --check` |
 
 ## Checks of the source files
 
 | What is checked | Where it lives | What proves it right |
 |---|---|---|
+| The reference | `docs/reference.md` | `python3 tools/reference.py --check` |
 | The core tooling | `packs/core/cg/scripts/cg.py` | `uvx --offline pytest -q tests/core` |
 | The installer and the hub tools | `install.py`, `tools/` | `uvx --offline pytest -q tests/hub` |
 | The guide and the playbooks | `packs/core/cg/SKILL.md`, `packs/core/cg/playbooks/` | `python3 spike/gate/run_cli_gate.py --kilo-model openai/gpt-6-luna`: exit 0. Each gate check is required (it guards the human's yes, a stop, or what the agent may change) or optional (the form or completeness of a record), as `spike/gate/run_cli_gate.py` lists them. The gate fails when a required check fails for an agent, or when more than 10% of an agent's optional checks fail; otherwise it prints, per agent, the optional checks that failed |
