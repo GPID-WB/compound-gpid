@@ -8,9 +8,7 @@ errors but yields wrong results.
 
 ## 1. Compound Double Quotes
 
-Plain quotes `"..."` break silently when a macro value contains embedded quotes,
-apostrophes, or leading/trailing spaces. Compound double quotes handle any string
-content.
+Embedded double quotes can end a quoted string early and cause a syntax error. Use compound quotes to keep the embedded quotes.
 
 **Syntax:** opening delimiter is backtick + double-quote (`` ` `` + `"`), closing
 delimiter is double-quote + single-quote (`"` + `'`). Regular double quotes
@@ -80,7 +78,7 @@ its inputs.
 
 ---
 
-## 3. Stored Results Disappear After the Next Command
+## 3. Save Results Before Another Command Replaces Them
 
 After any `r`-class or `e`-class command, calling **another command of the same
 class** immediately overwrites the stored results. There is no warning.
@@ -120,8 +118,7 @@ even one more line of code.
 
 ## 4. `subpop()` vs `if` with `svy:` Commands
 
-Using an `if` condition with `svy:` commands to restrict to subgroups corrupts
-variance estimation. The `if` qualifier restricts the sample *before* variance
+Restricting a survey to a subgroup with `if` can change its variance estimate. The `if` qualifier restricts the sample *before* variance
 estimation, discarding PSUs and strata from the effective design.
 
 ```stata

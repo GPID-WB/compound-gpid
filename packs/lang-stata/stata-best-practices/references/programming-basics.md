@@ -40,7 +40,7 @@ program define mysumm
 end
 ```
 
-**Where to save:** `adopath` shows directories. Use PLUS directory for user-installed programs.
+Use `adopath` to inspect the search path. Pin community packages in the project folder.
 
 ---
 
@@ -103,6 +103,7 @@ foreach country in "USA" "Canada" "Mexico" {
 }
 
 // Over a local macro
+local controls "age gender"
 local outcomes "income health education"
 foreach outcome of local outcomes {
     regress `outcome' `controls'
@@ -196,9 +197,10 @@ else {
 ```stata
 program define programname
     version 19
-    syntax [varlist] [if] [in] [, options]
-    // Program code
+    syntax varlist(numeric) [if] [in] [, Detail]
+    summarize `varlist' `if' `in', `detail'
 end
+programname price, detail
 ```
 
 ### Program with syntax
