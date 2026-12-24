@@ -114,14 +114,14 @@ n = strtoreal(st_local("count"))
 
 // Write
 st_local("result", "success")
-st_local("mean_mpg", strofreal(mean(st_data(., "mpg"))))
+st_local("mean_mpg", strofreal(mean(st_data(., "mpg")), "%24.17g"))
 ```
 
 ### Global Macros
 
 ```mata
 ds = st_global("dataset")
-st_global("obs_count", strofreal(st_nobs()))
+st_global("obs_count", strofreal(st_nobs(), "%16.0f"))
 ```
 
 ### Parameter Passing Pattern
@@ -134,8 +134,8 @@ void myprog_stats(string scalar varname)
 {
     real colvector data
     data = st_data(., varname)
-    st_local("mean", strofreal(mean(data)))
-    st_local("sd", strofreal(sqrt(variance(data))))
+    st_local("mean", strofreal(mean(data), "%24.17g"))
+    st_local("sd", strofreal(sqrt(variance(data)), "%24.17g"))
 }
 end
 
@@ -257,7 +257,7 @@ sum = 0
 for (i=1; i<=st_nobs(); i++) sum = sum + st_data(i, var)
 
 // Fast: all at once
-sum = sum(st_data(., var))
+sum = sum(st_data(., var), 1)    // Propagate missing values as in the loop
 ```
 
 ### 4. Minimize Context Switches

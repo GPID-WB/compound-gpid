@@ -281,7 +281,7 @@ st_store(., idx, vardata :- result)
 
 // Macros
 value = st_global("mymacro")
-st_global("result_macro", strofreal(result))
+st_global("result_macro", strofreal(result, "%24.17g"))
 
 // Scalars
 n = st_numscalar("r(N)")
