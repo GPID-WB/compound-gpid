@@ -62,9 +62,9 @@ ml model method prog_name (eq_name: depvar = indepvars) ///
 | Method | You Provide | Stata Computes | Speed | Difficulty |
 |--------|-------------|----------------|-------|------------|
 | `lf` | ln L_i for each obs | Derivatives numerically | Fastest | Easiest |
-| `lf0` | ln L overall | Derivatives numerically | Fast | Easy |
-| `lf1` | ln L and gradient | Hessian numerically | Medium | Medium |
-| `lf2` | ln L, gradient, Hessian | Nothing | Faster | Hard |
+| `lf0` | ln L per observation | Derivatives numerically | Fast | Easy |
+| `lf1` | ln L and scores per observation | Hessian numerically | Medium | Medium |
+| `lf2` | ln L, scores and second derivatives per observation | Nothing | Faster | Hard |
 | `d0` | ln L overall | Derivatives numerically | Slow | Easy |
 | `d1` | ln L and gradient | Hessian numerically | Medium | Medium |
 | `d2` | ln L, gradient, Hessian | Nothing | Fast | Hard |
@@ -81,52 +81,47 @@ program define myprog
 end
 ```
 
-### Method lf0 (Linear Form, Scalar)
+### Method lf0
 
-Returns a single scalar; uses `mleval` and `mlsum` utilities.
+Fill one log likelihood per observation. For a binary outcome with a logit link:
 
 ```stata
-program define myprog
+program define binary0
     version 19
-    args todo b lnf
-    tempvar theta1 theta2
-    mleval `theta1' = `b', eq(1)
-    mleval `theta2' = `b', eq(2)
-    mlsum `lnf' = log-likelihood expression
+    args todo b contribution
+    tempvar index
+    mleval `index' = `b', eq(1)
+    quietly replace `contribution' = ln(invlogit((2*$ML_y1 - 1)*`index'))
 end
 ```
 
-### Method lf1 (With Gradient)
+### Method lf1
+
+Also fill one score per observation for each equation when requested. The score
+is the derivative with respect to that equation's linear prediction.
 
 ```stata
-program define myprog
+program define binary1
     version 19
-    args todo b lnf g
-    mlsum `lnf' = log-likelihood expression
-    if (`todo' == 0) exit
-    tempname d1 d2
-    mlvecsum `lnf' `d1' = derivative w.r.t. theta1
-    mlvecsum `lnf' `d2' = derivative w.r.t. theta2
-    matrix `g' = (`d1', `d2')
+    args todo b contribution score
+    tempvar index
+    mleval `index' = `b', eq(1)
+    quietly replace `contribution' = ln(invlogit((2*$ML_y1 - 1)*`index'))
+    if `todo' quietly replace `score' = $ML_y1 - invlogit(`index')
 end
 ```
 
 ### Method d0, d1, d2 (General Form)
 
-More general than lf -- allows panel data, time series, observation interdependence.
+These methods return a total. For example, the same logit with d0:
 
 ```stata
-program define myprog
+program define binary_d0
     version 19
-    args todo b lnf
-    tempvar theta1 theta2
-    mleval `theta1' = `b', eq(1)
-    mleval `theta2' = `b', eq(2)
-    quietly {
-        tempvar lnf_i
-        generate double `lnf_i' = log-likelihood expression
-        mlsum `lnf' = `lnf_i'
-    }
+    args todo b total
+    tempvar index
+    mleval `index' = `b', eq(1)
+    mlsum `total' = ln(invlogit((2*$ML_y1 - 1)*`index'))
 end
 ```
 
@@ -473,12 +468,10 @@ sysuse auto, clear
 
 * Use OLS for starting values
 quietly regress price mpg weight foreign
-matrix b_start = e(b)
-summarize price
-scalar sigma_start = r(sd)
+matrix b_start = e(b), ln(sqrt(e(rss)/e(N)))
 
 ml model lf myols (price = mpg weight foreign) (lnsigma:)
-ml init lnsigma:_cons = ln(`=sigma_start')
+ml init b_start, copy
 ml maximize
 
 * Transform sigma back from log scale
@@ -521,27 +514,19 @@ capture program drop myprobit_d1
 if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define myprobit_d1
     version 19
-    args todo b lnf g
-    tempvar y xb p phi
-    mleval `xb' = `b'
+    args todo b lnf score
+    tempvar xb sign z
+    mleval `xb' = `b', eq(1)
     quietly {
-        generate double `y' = $ML_y1
-        generate double `p' = normal(`xb')
-        generate double `phi' = normalden(`xb')
-
-        tempvar lnf_i
-        generate double `lnf_i' = `y' * ln(`p') + (1 - `y') * ln(1 - `p')
-        mlsum `lnf' = `lnf_i'
-
-        if (`todo' == 0) exit
-
-        tempvar g_i
-        generate double `g_i' = `y' * (`phi'/`p') - ///
-                                (1 - `y') * (`phi'/(1 - `p'))
-        mlvecsum `lnf' `g' = `g_i'
+        generate double `sign' = 2*$ML_y1 - 1
+        generate double `z' = `sign' * `xb'
+        replace `lnf' = lnnormal(`z')
+        if `todo' replace `score' = `sign' * exp(lnnormalden(`z') - `lnf')
     }
 end
 
+sysuse auto, clear
+generate byte expensive = price > 6000 if !missing(price)
 ml model lf1 myprobit_d1 (expensive = mpg weight foreign)
 ml maximize
 ```
@@ -620,12 +605,12 @@ program define mynbreg
     }
 end
 
-webuse recid, clear
-ml model lf mynbreg (arrests = property person male) (lnalpha:)
+webuse dollhill3, clear
+ml model lf mynbreg (deaths = smokes) (lnalpha:)
 ml maximize
 nlcom (alpha: exp([lnalpha]_cons))
 
-* Compare: nbreg arrests property person male
+* Compare: nbreg deaths smokes
 ```
 
 ### Heckman Selection Model
