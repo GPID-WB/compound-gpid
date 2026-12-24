@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -361,17 +362,24 @@ def find_v1(project):
     own = {root / skill for skill in record["skills"] for root in (agents_root(), claude_root())
            if not not_owned_any_more([skill], record) and not changed_since_install([skill], record)}
     places = [agents_root(), claude_root(), *other_roots()]
+    mirrors = {}
     if project:
         places += [project / d / sub for d in (".github", ".claude", ".agents", ".kilo", ".opencode")
                    for sub in ("", "skills", "prompts", "agents", "commands", "instructions", "shared")]
+        root = project / ".compound-gpid/kilo-compat-skills"
+        if not is_link(root.parent) and not is_link(root):
+            places.append(root)
+            mirrors = {project / host / "skills": root / name for host, name in
+                       ((".claude", "claude-code"), (".agents", "codex"), (".opencode", "opencode"))}
     for folder in places:
-        if not folder.is_dir() or is_link(folder) and not inside_any(folder, clones):
+        if is_link(folder.parent) or folder in removable or not folder.is_dir():
             continue
-        entries = [folder] if is_link(folder) else sorted(folder.iterdir())
+        entries = [folder] if is_link(folder) or (folder / V1_MARKER).exists() else sorted(folder.iterdir())
         for entry in entries:
-            if is_link(entry) and inside_any(entry, clones):
-                removable.append(entry)
-            elif entry.is_dir() and not is_link(entry) and (entry / V1_MARKER).is_file():
+            if is_link(entry):
+                if inside_any(entry, clones) or (entry in mirrors and entry.resolve() == mirrors[entry]):
+                    removable.append(entry)
+            elif entry.is_dir() and ((entry / V1_MARKER).is_symlink() or (entry / V1_MARKER).is_file()):
                 removable.append(entry)
             elif folder in places[:4] and entry.name.startswith(("cg-", "cr-")) and entry not in own:
                 notes.append(f"{show(entry)}: named like a version 1 skill but not provably "
@@ -395,13 +403,51 @@ def find_v1(project):
     return unique, notes
 
 
+def remove_v1_copy(folder, dry):
+    """Walk real entries only. Marker keys are lookup strings, never paths to open."""
+    marker = folder / V1_MARKER
+    try:
+        data = {} if is_link(marker) else json.loads(marker.read_text(encoding="utf-8-sig"))
+        files = data.get("files") if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        files = None
+    files = {name: value.lower() for name, value in files.items()
+             if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{64}", value)
+             and not set(name.split("/")) & {"", ".", "..", V1_MARKER}
+             and ":" not in name and "\\" not in name} if isinstance(files, dict) else {}
+    if not files:
+        print(f"keep {show(folder)}: no usable version 1 files list")
+        return
+
+    def visit(directory):
+        for path in sorted(directory.iterdir()):
+            if is_link(path):
+                print(f"keep {show(path)}")
+            elif path.is_dir():
+                visit(path)
+            elif path == marker or (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()
+                                    == files.get(path.relative_to(folder).as_posix())):
+                print(f"remove version 1: {show(path)}")
+                if not dry:
+                    path.unlink()
+            else:
+                print(f"keep {show(path)}")
+        if not dry and not any(directory.iterdir()):
+            directory.rmdir()
+
+    visit(folder)
+
+
 def report_v1(project, remove, dry):
     removable, notes = find_v1(project)
     for path in removable:
         if remove:
-            print(f"remove version 1: {show(path)}")
-            if not dry:
-                remove_link(path) if is_link(path) else remove_tree(path)
+            if is_link(path):
+                print(f"remove version 1: {show(path)}")
+                if not dry:
+                    remove_link(path)
+            else:
+                remove_v1_copy(path, dry)
         else:
             print(f"version 1 left {show(path)}; install.py --remove-v1 removes it")
     for note in notes:

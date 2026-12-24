@@ -4,6 +4,7 @@ The hub is copied to a folder named like a Windows OneDrive folder, with
 spaces, and HOME (USERPROFILE on Windows) points at a temporary folder that
 also has spaces. The real home is never touched.
 """
+import hashlib
 import importlib.util
 import json
 import os
@@ -287,6 +288,66 @@ def test_update_refuses_a_folder_that_replaced_its_link(env, monkeypatch):
 
 # ---------------------------------------------------------------- version 1
 
+MARKER = ".compound-gpid-managed-copy.json"
+
+
+def mark_copy(folder, **extra):
+    (folder / "original").write_bytes(b"old")
+    files = {"original": hashlib.sha256(b"old").hexdigest(), **extra}
+    (folder / MARKER).write_text(json.dumps({"schemaVersion": 1, "files": files}))
+
+
+def test_v1_keeps_edits_additions_and_links(env):
+    _, project = make_v1(env)
+    folder = project / ".kilo/skills"
+    outside = project / "outside"
+    outside.mkdir()
+    (outside / "mine").write_bytes(b"old")
+    (folder / "jump").symlink_to(outside, target_is_directory=True)
+    (folder / "mine").write_bytes(b"old")
+    (folder / "edited").write_bytes(b"new")
+    digest = hashlib.sha256(b"old").hexdigest()
+    mark_copy(folder, **dict.fromkeys(["edited", "jump/mine", "../../outside/mine"], digest))
+    args = ("--remove-v1", "--project", project)
+    before = snapshot(env["root"])
+    preview = env["install"](*args, "--dry-run")
+    assert snapshot(env["root"]) == before
+    code, out = env["install"](*args)
+    assert (code, out) == preview and code == 0
+    assert not (folder / "original").exists()
+    for name in ("mine", "edited", "jump"):
+        assert (folder / name).exists() and str(folder / name) in out
+    assert (outside / "mine").read_bytes() == b"old"
+
+
+@pytest.mark.parametrize("bad", ["{}", "broken", '{"files":{}}', '{"files":{"original":"bad"}}'])
+def test_v1_missing_proof(env, bad):
+    _, project = make_v1(env)
+    folder = project / ".kilo/skills"
+    (folder / MARKER).write_text(bad)
+    before = snapshot(project)
+    code, out = env["install"]("--remove-v1", "--project", project)
+    assert code == 0 and snapshot(project) == before and "no usable" in out
+
+
+def test_v1_mirrors_and_foreign_parent(env):
+    _, project = make_v1(env)
+    for host, name in zip((".claude", ".agents", ".opencode"), ("claude-code", "codex", "opencode")):
+        mirror = project / ".compound-gpid/kilo-compat-skills" / name
+        mirror.mkdir(parents=True)
+        mark_copy(mirror)
+        (project / host).mkdir()
+        (project / host / "skills").symlink_to(mirror, target_is_directory=True)
+    outside = env["root"] / "foreign"
+    (outside / "skills/unit").mkdir(parents=True)
+    mark_copy(outside / "skills/unit")
+    (project / ".github").symlink_to(outside, target_is_directory=True)
+    assert env["install"]("--remove-v1", "--project", project)[0] == 0
+    assert (outside / "skills/unit/original").exists()
+    assert not any(mirror.parent.glob("*"))
+    assert all(not (project / host / "skills").is_symlink() for host in (".claude", ".agents", ".opencode"))
+
+
 def make_v1(env):
     clone = env["home"] / ".compound-gpid"
     (clone / "bin").mkdir(parents=True)
@@ -303,7 +364,7 @@ def make_v1(env):
     project = env["root"] / "my project"
     managed = project / ".kilo" / "skills"
     managed.mkdir(parents=True)
-    (managed / ".compound-gpid-managed-copy.json").write_text('{"source": ".kilo/skills"}')
+    mark_copy(managed)
     (project / ".kilo" / "notes.md").write_text("mine")
     return clone, project
 
