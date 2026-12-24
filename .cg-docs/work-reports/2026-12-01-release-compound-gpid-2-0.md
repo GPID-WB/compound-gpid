@@ -2018,3 +2018,29 @@ Data register of S24, as the plan asks, before any helper opens the project:
 | D587 | The hub tooling limit rises from 2,546 to 2,631 lines, with its record in ADR 0019 | ADR 0016: a limit is a signal. 7 lines came with the build and 78 with the fixes of the review | Take the checks of D582 to D584 out |
 
 The coordinator wrote these fixes, so the last check goes to the other provider: a fresh Codex `gpt-6.3-astra` at high. As agreed before the review, it is the last round.
+
+**The second review.** A fresh Codex `gpt-6.3-astra` at high read `a9ca51bf` and said fix first: one P0, seven P1, four P2 (N1 to N12). M4, M5, M8 to M11 were closed; the others were partly closed. The root cause of the P0 is wider than the coordinator saw the first time: the guide used the installer's list of files as permission to delete version 1's folders, and no list can give that. A command that a user had saved in the git history of the old folder was not named.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D588 | ★ 2.0 never advises deleting version 1's folders. The guide's step 5 now says to keep them, and so does the installer's note (N1, and it takes the weight off N2 and N7). This replaces the deletion in D582 | They do no harm once the links are gone, they can hold the only copy of a user's file, and the undo of step 2 needs the one at home | Write the deletion step again, with a check that can prove a folder empty |
+| D589 | The installer removes a link only when its name is that of what it leads to, as version 1 makes them; any other is named and left (N3). It accepts only version 1's own list format (N4), says what it could not open (N2), ends with exit code 1 when a list cannot be read or an emptied folder cannot be removed (N5), stands a link to itself on Python 3.9 (N6), asks git about the old folder only, with no helper program (N7), and names up to 20 leftover files, not one (N12) | Each case was repeated on the fixed code with the reviewer's own scripts | Revert the commit |
+| D590 | The guide has the reader save the personal skill folders and the printed lines, says what to do when version 1 sits in another folder or when the settings file is a link, and what to do when the old command still answers (N8, N9) | The undo of step 3 brought back the commands, not the personal links | Revert the commit |
+| D591 | Setup accounts for the notes below the settings of `compound-gpid.local.md`, and looks where each destination leads before its command runs, not only before an edit (N10, N11). The command itself still follows links, as decided earlier | Version 1's own template puts lasting rules there | Revert the commit |
+| D592 | A user's note typed into version 1's own list file is not protected (part of N4) | Only a made-up folder shows it, and version 1 removes that file too | Compare the list file's keys |
+| D593 | The hub tooling limit is 2,657 lines, 26 more than D587 | The fixes of D589. ADR 0019 holds the record | Take the checks out |
+
+The last round had a P0, so the fixes get one narrow check more, by Codex, on N1 to N12 only.
+
+**The setup trial again.** On two fresh copies of `stdata360`, with the text of D585 and D591, Codex and Claude Code each showed the exact words for each file, accounted for the note in the settings file, and wrote nothing before the yes. This time Claude Code ran with read access to the guide's folders and the guide's own command only, and needed nothing more.
+
+**The narrow check.** A fresh Codex `gpt-6.2-sol` at high read `143f1044`: no P0; N1, N5, N10 and N11 closed; four P1 (N2, N3, N8, N9) and five P2 left. In each P1 the guide or the installer promised more than it can prove.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D594 | In a project, the installer removes a link only when it leads to the same place in version 1's folder, which is how version 1 makes them; a link of the user's with a matching name now stays (N3). In the home folders, where version 1 made none itself, the matching name still decides, and the guide has the reader save the four folders first (N8) | A name alone is no proof | Revert the commit |
+| D595 | The guide says the preview names the files it can find, and where to look for one that is missing (N2). For the settings files, neither the guide nor the installer says any more that the old command takes the lines out everywhere: they say what to do when lines are left, with one command that finds them (N9). All leftover files are named, one per line (N12), and "2.0 does not read the old folders" became "does not use" (N13) | An honest limit is worth more than a promise that fails for some | Revert the commit |
+| D596 | Two P2 findings stay as they are. A copied folder with version 1's list inside a place version 1 never used is still cleaned (N4), and git may run a filter program that the user has set up in the old folder (N7) | The first needs a person to copy version 1's hidden list by choice, and only unchanged version 1 files go. The second happens with every `git status` in that folder | Compare the list's `source` with its place; leave git out |
+| D597 | A link into a version 1 folder that is gone is now recognized on Windows with Python 3.9 | `v2 checks` failed there on `a9ca51bf`: that Python gives back such a link as it is | Revert `9ad4fed6` |
+
+GitHub had no Mac machine for several runs (`not acquired by Runner`). Run 51248277372, left red on 22 December for that reason alone, was rerun until each job had a machine, and is green.

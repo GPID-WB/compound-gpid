@@ -40,7 +40,7 @@ Checked in CI. Going over fails the build.
 | Any other skill's `SKILL.md` | 500 lines, with longer material in files beside it |
 | Core tooling, excluding tests | 4,070 lines (ADR 0007, ADR 0015: #283, #268, #294) |
 | One pack's tooling, excluding tests | 1,500 lines |
-| Hub tooling (`tools/`, `install.py`), excluding tests | 2,760 lines (ADR 0019 and #253 below) |
+| Hub tooling (`tools/`, `install.py`), excluding tests | 2,659 lines (ADR 0019) |
 | Tests | at most 1.5 times the code they cover; `tests/core` 417 lines more (ADR 0015, ADR 0017, #273, #281, #237, #283, #238, #261, #268, #294) |
 | `pack.json` | six keys |
 | User-invoked skills in core | one: the guide |
@@ -51,16 +51,6 @@ A limit is a signal to look, not a wall (ADR 0016). Going over fails the build. 
 - **Every other limit** (`SKILL.md`, playbooks, principles, lenses, `pack.json` keys, user-invoked skills, and a text length a test holds, such as `grilling.md`'s): only the human raises one. A text is read each time its part of the loop runs, so its length costs attention every time.
 
 Splitting a playbook, a principle or a lens into files read together is no way round its limit, and a code limit counts all the lines of a pack, so a split changes nothing. The files beside a `SKILL.md` are the place for longer material, read only when needed.
-
-### Documentation tools (#253, 23 December 2026)
-
-Under ADR 0016, the hub limit rises from 2,631 to 2,760 lines. The 76 lines of
-`tools/credits.py` read and group source notes, reject unreadable entries and
-write or check a page. The 53 lines of `tools/reference.py` read the packs,
-skills, playbooks and review lenses. Both use the same code to write and
-compare bytes. The existing pack checker validates the files but does not
-build pages. Keeping the commands separate lets the project's Run command
-produce just the acknowledgements. Neither tool goes into an installed pack.
 
 ## Rules for the tooling
 

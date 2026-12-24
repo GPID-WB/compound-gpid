@@ -5,7 +5,7 @@ Usage: python tools/check_budgets.py [--pack PACK_FOLDER] [--root PATH]
 Checked here (line budgets of skill files are in tools/lint_skills.py):
 - a pack's tooling, excluding tests: core at most 4,070 lines (ADR 0007; #283, #268, #294), any other
   pack at most 1,500;
-- hub tooling (tools/ and install.py), excluding tests: at most 2,760 (ADR 0019);
+- hub tooling (tools/ and install.py), excluding tests: at most 2,659 (ADR 0019);
 - tests at most 1.5 times the code they cover, and the lines TEST_RAISE grants a group
   by name (ADR 0015), per group: tests/<pack>/ covers packs/<pack>/, tests/hub/ covers
   tools/ and install.py;
@@ -23,7 +23,7 @@ from pathlib import Path
 CODE_SUFFIXES = {".py", ".sh", ".ps1", ".cmd", ".bat", ".js", ".ts"}
 PACK_BUDGET = {"core": 4070}  # ADR 0007; raised for #283 (ADR 0015), #268 and #294
 DEFAULT_PACK_BUDGET = 1500
-HUB_BUDGET = 2760
+HUB_BUDGET = 2659
 TEST_RATIO = 1.5
 TEST_RAISE = {"core": 417}  # lines over TEST_RATIO, by name: D24, ADR 0015; ADR 0017 (three times); #273 (D125); #281; #237; #283; #238 (D428, D449, Q4, Q5, G20 three times); #261; #261 K1-K6; #268; #268 Z7; #294
 PACK_KEYS_MAX = 6
