@@ -11,7 +11,7 @@ preserve
 
     // Test: FGT0 at one line is a proportion
     // <poverty_line>: <ppp_year> PPP dollars per person per day
-    povdeco welfare [aw=weight], pline(<poverty_line>)
+    povdeco welfare [pw=weight], pline(<poverty_line>)
     assert !missing(r(fgt0))
     assert inrange(r(fgt0), 0, 1)
 
@@ -33,7 +33,7 @@ preserve
 
 * <line_1>, <line_2>, <line_3>: <ppp_year> PPP dollars per person per day, in any order (each is checked alone)
 foreach z in <line_1> <line_2> <line_3> {
-    quietly povdeco welfare [aw=weight], pline(`z')
+    quietly povdeco welfare [pw=weight], pline(`z')
     local fgt0 = r(fgt0)
     local fgt1 = r(fgt1)
 
@@ -121,7 +121,7 @@ preserve
 
 // --- Test 1: FGT0 is a proportion ---
 // <lower_line>: <ppp_year> PPP dollars per person per day
-povdeco welfare [aw=weight], pline(<lower_line>)
+povdeco welfare [pw=weight], pline(<lower_line>)
 local fgt0_lower = r(fgt0)
 local fgt1_lower = r(fgt1)
 capture assert !missing(`fgt0_lower') & inrange(`fgt0_lower', 0, 1)
@@ -147,7 +147,7 @@ else {
 
 // --- Test 3: FGT0 rises with the line ---
 // <upper_line>, above <lower_line>: <ppp_year> PPP dollars per person per day
-povdeco welfare [aw=weight], pline(<upper_line>)
+povdeco welfare [pw=weight], pline(<upper_line>)
 local fgt0_upper = r(fgt0)
 capture assert !missing(`fgt0_upper') & `fgt0_upper' >= `fgt0_lower'
 if _rc {
@@ -222,7 +222,7 @@ gen weight  = runiform() + 0.1   // strictly positive
 gen urban   = (runiform() > 0.5)
 
 * Run and assert on synthetic data; 10 is a made-up line inside the made-up welfare (0 to 100)
-povdeco welfare [aw=weight], pline(10)
+povdeco welfare [pw=weight], pline(10)
 assert !missing(r(fgt0))
 assert inrange(r(fgt0), 0, 1)
 ```
