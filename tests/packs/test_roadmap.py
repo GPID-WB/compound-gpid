@@ -223,6 +223,8 @@ def test_overlapping_writers(project, module, monkeypatch):
     # retry signals contention. Without the lock it finishes instead.
     original = module.replace
     child = None
+    other = project.parent.with_name(project.parent.name.upper())  # One folder, where case does not count.
+    other = other if other.exists() else project.parent
 
     def overlap(*args):
         nonlocal child
@@ -240,7 +242,7 @@ time.sleep = waiting
 roadmap.run(roadmap.arguments())
 """
         child = subprocess.Popen([sys.executable, "-c", code, str(SCRIPT.parent), "add",
-                                  "--project", str(project.parent), "--milestone", "publish",
+                                  "--project", str(other), "--milestone", "publish",
                                   "--feature", "Second"], stdout=subprocess.PIPE, text=True)
         assert child.stdout.readline().strip() == "waiting"
         original(*args)

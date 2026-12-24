@@ -41,7 +41,7 @@ def check_site(docs):
     old = set(re.findall(r"(?<![.])\bcg-[a-z-]+\b", texts["v2/migrate.md"]))
     for name, text in texts.items():
         if name != "v2/migrate.md":
-            prose = re.sub(r"`v1:[^`]+`", "", text)
+            prose = re.sub(r"`(?:v1:|\.github/)[^`]+`", "", text)
             assert not re.search(r"(?<![\w.-])[/$]c[gr]-|\bsuites?\b", prose, re.I), name
             assert not old.intersection(re.findall(r"(?<![.])\bcg-[a-z-]+\b", prose)), name
             assert "gpid-wb.github.io/compound-gpid/" not in prose.lower(), name

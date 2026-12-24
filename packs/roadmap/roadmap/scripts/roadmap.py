@@ -1,6 +1,5 @@
 """Show or change a version 1 project roadmap without contacting a tracker."""
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -238,10 +237,9 @@ def encode(data):
 
 @contextmanager
 def writer(project):
-    key = os.path.normcase(str(project.resolve()))
+    folder = project.stat()  # One folder can have several spellings, but one device and number.
     user = os.getuid() if hasattr(os, "getuid") else ""
-    digest = hashlib.sha256(os.fsencode(key)).hexdigest()
-    path = Path(tempfile.gettempdir()) / f"cg-roadmap-{user}-{digest}.lock"
+    path = Path(tempfile.gettempdir()) / f"cg-roadmap-{user}-{folder.st_dev}-{folder.st_ino}.lock"
     # Windows keeps this folder for one user. Elsewhere others may write there, so never follow a link.
     with os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600), "r+b") as lock:
         deadline = time.monotonic() + 5
