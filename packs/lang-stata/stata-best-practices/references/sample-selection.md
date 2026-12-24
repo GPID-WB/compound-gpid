@@ -93,7 +93,8 @@ heckman wage grade experience, ///
 ```stata
 * Step 1: Probit on full sample
 probit married grade south children
-predict imr, mills
+predict double z, xb
+generate double imr = exp(lnnormalden(z) - lnnormal(z)) if married == 1
 
 * Step 2: OLS on selected sample including IMR
 regress wage grade experience imr if married == 1
@@ -161,7 +162,7 @@ heckman wage grade south, ///
 ### Constraining rho
 
 ```stata
-constraint define 1 [athrho]_cons = 0
+constraint define 1 [/]athrho = 0
 heckman wage grade south, ///
     select(married = grade south children) ///
     constraints(1)
@@ -176,28 +177,22 @@ heckman wage grade south, ///
 ```stata
 * After probit
 probit employed grade experience children
-predict z_hat, xb
-
-generate phi = normalden(z_hat)      // density
-generate Phi = normal(z_hat)          // CDF
-generate lambda = phi / Phi           // IMR manually
-
-* Or use mills option directly
-predict lambda2, mills
+predict double z_hat, xb
+* Work in logs to avoid division by a probability rounded to zero.
+generate double lambda = exp(lnnormalden(z_hat) - lnnormal(z_hat)) if employed == 1
 ```
 
 ### IMR in Two-Step
 
 ```stata
 probit employed grade experience children
-predict imr, mills
+predict double z, xb
+generate double imr = exp(lnnormalden(z) - lnnormal(z)) if employed == 1
 
 regress wage grade experience imr if employed == 1
 
-* Coefficient on IMR:
-*   Positive & significant → positive selection (workers earn more than random)
-*   Negative & significant → negative selection
-*   Insignificant → no selection bias, OLS likely fine
+* For inference, heckman with twostep accounts for estimating the IMR.
+* A failure to reject zero does not rule out selection.
 ```
 
 ---
@@ -228,7 +223,7 @@ heckman wage grade experience, ///
 ### Test 3: LR Test via Constraint
 
 ```stata
-constraint define 1 [athrho]_cons = 0
+constraint define 1 [/]athrho = 0
 heckman wage grade experience, ///
     select(employed = grade experience children) constraints(1)
 estimates store restricted
@@ -326,35 +321,18 @@ etregress wage age i.race, treat(college = age i.race south)
 margins, dydx(college)
 margins, dydx(age)
 
-* Treatment effects
-margins, predict(te)                           // ATE
-margins, predict(te) subpop(if college==1)     // ATT
-margins, predict(te) subpop(if college==0)     // ATU
-
-* Potential outcomes
-margins, predict(yc0)    // outcome if untreated
-margins, predict(yc1)    // outcome if treated
-
-* Heterogeneous treatment effects
-margins race, predict(te)
-marginsplot
-
-margins, at(age=(25(5)55)) predict(te)
-marginsplot, title("Treatment Effect by Age")
+* Without interactions the fitted effect is constant across groups.
+margins, predict(cte)
+margins if college == 1, predict(cte)
+margins if college == 0, predict(cte)
 ```
 
-### Calculating Individual Treatment Effects
+### Predicted Treatment Effects
 
 ```stata
-treatreg wage education age, treat(training = education age)
-
-predict wage1, yc1      // wage if treated
-predict wage0, yc0      // wage if untreated
-generate ite = wage1 - wage0
-
-summarize ite                       // ATE
-summarize ite if training == 1      // ATT
-summarize ite if training == 0      // ATU
+etregress wage education age, treat(training = education age distance)
+predict double effect, cte
+summarize effect
 ```
 
 ### Heterogeneous Treatment Effects with Interactions
@@ -363,11 +341,9 @@ summarize ite if training == 0      // ATU
 etregress wage c.age##i.college i.race, ///
     treat(college = age i.race south c.age#c.age)
 
-margins, at(age=(25(5)55)) predict(te)
+margins, at(age=(25(5)55)) predict(cte)
 marginsplot, title("Treatment Effect of College by Age")
 
-margins race, predict(te)
-marginsplot, title("Treatment Effect of College by Race")
 ```
 
 ---
@@ -472,74 +448,57 @@ predict stdp, stdp           // SE of prediction
 predict imr, mills           // inverse Mills ratio
 
 * After etregress:
-predict te, te               // treatment effect
-predict yc0, yc0             // potential outcome if untreated
-predict yc1, yc1             // potential outcome if treated
-predict ycond, ycond         // conditional mean
+predict effect, cte          // conditional treatment effect
+predict treated, yctrt       // conditional mean among treated
+predict untreated, ycntrt    // conditional mean among untreated
 ```
 
 ### Recovering rho from athrho
 
 ```stata
 * Stata parameterizes rho as athrho (inverse hyperbolic tangent)
-nlcom (rho: tanh([athrho]_cons))
-* Or: scalar rho = tanh(b[1, "athrho:_cons"])
+nlcom (rho: tanh(_b[/athrho]))
 ```
 
 ---
 
 ## Complete Examples
 
-### Example 1: Heckman Wage Model
+### Example 1: Test Scores Observed Only for Respondents
 
 ```stata
-webuse womenwk, clear
-generate byte working = !missing(wage)
-generate experience = age - education - 6
-generate experience2 = experience^2
+version 19
+clear
+set seed 283
+set obs 1500
+generate double skill = rnormal()
+generate double distance = runiform()
+generate double shock = rnormal()
+generate byte responded = 0.5 + 0.4*skill - distance + shock > 0
+generate double score = 12 + 2*skill + 0.6*shock + rnormal() if responded
 
-* Step 1: OLS on the selected sample (observed wages)
-regress wage education experience experience2 if working
-estimates store ols_naive
-
-* Step 2: Heckman two-step
-heckman wage education experience experience2, ///
-    select(working = education age married children) twostep nolog
-estimates store heckman_2step
-
+* Distance affects response only. The shared shock also affects scores.
+regress score skill if responded
+estimates store observed
+heckman score skill, select(responded = skill distance) twostep nolog
+estimates store two_step
 test lambda
+heckman score skill, select(responded = skill distance) nolog
+estimates store full_ml
 
-* Step 3: Heckman MLE
-heckman wage education experience experience2, ///
-    select(working = education age married children) nolog
-estimates store heckman_mle
-
-* Step 4: Compare
-estimates table ols_naive heckman_2step heckman_mle, ///
-    b(%9.4f) se stats(N ll aic) ///
-    keep(education experience experience2)
-
-* Step 5: Test rho = 0
-estimates restore heckman_mle
+* Compare the estimated slopes with the known slope of 2.
+estimates table observed two_step full_ml, equations(1) keep(skill) b(%9.4f) se
 test _b[/athrho] = 0
-
-* Step 6: Marginal effects
-margins, dydx(education) predict(ycond)      // on wage
-margins, dydx(education) predict(psel)       // on selection
-margins, dydx(education) predict(yexpected)  // unconditional
-
-* Step 7: Predictions
-predict wage_fitted, yc
-predict prob_working, psel
-predict lambda, mills
-summarize lambda, detail
+margins, dydx(skill) predict(ycond)      // among respondents
+margins, dydx(skill) predict(psel)       // response probability
+margins, dydx(skill) predict(yexpected)  // score with nonresponses set to zero
 ```
 
 ### Example 2: Treatment Effects (Job Training)
 
 ```stata
 * etregress with exclusion restrictions
-etregress wage education age urban, ///
+etregress wage c.education##i.training age urban, ///
     treat(training = education age urban distance eligible)
 estimates store te_mle
 
@@ -547,19 +506,16 @@ estimates store te_mle
 test _b[/athrho] = 0
 
 * Treatment effects
-margins, predict(te)                         // ATE
-margins if training==1, predict(te)          // ATT
-margins if training==0, predict(te)          // ATU
+margins, predict(cte)                         // ATE
+margins if training==1, predict(cte)          // ATT
+margins if training==0, predict(cte)          // ATU
 
 * Heterogeneity
-margins, at(education=(8(2)20)) predict(te)
+margins, at(education=(8(2)20)) predict(cte)
 marginsplot, title("Training Effect by Education Level")
 
-* Potential outcomes
-predict wage_if_treated, yc1
-predict wage_if_untreated, yc0
-generate individual_te = wage_if_treated - wage_if_untreated
-summarize individual_te
+predict double training_effect, cte
+summarize training_effect
 ```
 
 ### Example 3: Count Outcome with Selection (Workaround)
@@ -570,9 +526,10 @@ summarize individual_te
 
 * Approach 1: Manual two-step with Poisson
 probit academic phd_quality experience
-predict imr if academic == 1, mills
+predict double z, xb
+generate double imr = exp(lnnormalden(z) - lnnormal(z)) if academic == 1
 poisson publications phd_quality experience imr if academic == 1
-* Significant IMR → selection matters
+* Naive Poisson standard errors ignore the first stage.
 
 * Approach 2: Heckman with log transform (approximate)
 generate log_pubs = ln(publications + 1) if academic == 1
