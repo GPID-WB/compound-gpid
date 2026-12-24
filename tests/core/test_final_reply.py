@@ -127,6 +127,36 @@ def test_explicit_stop_approval_only_applies_to_a_work_report(env):
     assert code == 0 and "nothing stops this work" in out
 
 
+def test_stop_reply_names_an_unanswered_earlier_action_when_the_latest_tier_has_no_stop(env):
+    project = working(env)
+    fill(project / REPORT, risk="Tag v2.0 and publish it.")
+    earlier = stop(env)
+    assert env["cg"]("tier", *ALL_NO, "--slice", "S1", "--reads", "none", "--report", REPORT)[0] == 0
+    before = set((project / ".cg-docs" / "approvals").iterdir())
+    code, out = env["cg"]("approve", REPORT, "--stop", "--reply", "Yes.")
+    assert code == 1 and earlier in out and "run tier again" in out and "ask again" in out
+    assert set((project / ".cg-docs" / "approvals").iterdir()) == before
+
+
+def test_stop_reply_refuses_a_no_after_a_yes_and_keeps_the_old_record(env):
+    project = working(env)
+    fill(project / REPORT, risk="Tag v2.0 and publish it.")
+    stop(env)
+    args = ("approve", REPORT, "--stop", "--reply")
+    code, out = env["cg"](*args, "Yes.")
+    assert code == 0
+    saved = project / out.split("record: ")[1].splitlines()[0]
+    before = saved.read_bytes()
+    code, out = env["cg"](*args, "No, do not do it.")
+    assert code == 1 and "now says no" in out and "do not take the action" in out.lower()
+    assert saved.read_bytes() == before and "record:" not in out
+
+
+def test_the_tier_decision_record_shows_the_explicit_stop_reply_command():
+    note = (CG.parents[2] / "docs" / "adr" / "0006-evidence.md").read_text(encoding="utf-8")
+    assert 'approve <work report> --stop --reply' in note
+
+
 def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_clears_a_data_stop(env):
     """R100 (C125): "confirm all", a change or a no leaves the stop open, an action no part names waits, and a plain yes,
     alone or after the action's name, lets it go ahead; a data file is opened only by approve --reads."""

@@ -2250,13 +2250,27 @@ def approve_stop(project: Path, report: dict, reply: str) -> int:
     """Record the human's yes to go on past a stop of tier: their reply word for word, who gave it, when, the tier record
     it answers, and what the work report said under Risk. The yes holds for that record alone: the next stop asks again."""
     held = tier_of(project, report)
-    if held is None or not held[1].get("stop") or held[3]:
-        print("already recorded: the human's yes to this stop" if held and held[3] else
-              "nothing stops this work: its newest tier record names no reason that needs the human's yes, so "
+    if held is None or not held[1].get("stop"):
+        found = approvals(project, report)
+        for earlier, tier in reversed(records(project, report, "tier")[:-1]):
+            if any(str(s).startswith("irreversible") for s in tier.get("stop") or []):
+                name = earlier.relative_to(project).as_posix()
+                digest = text_hash(earlier.read_text(encoding="utf-8"))
+                if answer_to(found, name, digest) is None:
+                    return say([f"the earlier stop in {name} still needs a reply for an action that cannot be undone. "
+                                "To proceed, run tier again and ask again."])
+        print("nothing stops this work: its newest tier record names no reason that needs the human's yes, so "
               "there is nothing to record")
         return 0
-    path, tier, digest, _ = held
     refused, name, email = the_yes(project, reply)
+    if held[3]:
+        if re.match(SAYS_NO, reply.strip().lower()):
+            return say(["the human now says no. Do not take the action."])
+        if refused:
+            return say(refused)
+        print("already recorded: the human's yes to this stop")
+        return 0
+    path, tier, digest, _ = held
     if any(reason.startswith("data: ") for reason in tier["stop"]):  # a yes to the contract opens no file (P12)
         refused.append("a data file that is not cleared stops this work, and a yes to the contract does not open it; "
                        "record the human's decision to read it with approve --reads, or leave the file out, and run "
