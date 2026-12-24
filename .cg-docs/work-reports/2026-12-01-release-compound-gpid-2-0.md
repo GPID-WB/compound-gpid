@@ -2068,3 +2068,24 @@ Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/253)). A
 | D605 | No page says that a data file "stays closed": the agent is told so, and nothing on the computer enforces it. A test holds it | The second review found the promise on the research page after it had left the others. The coordinator found it in the migration guide too | Remove the line of the test |
 
 **At the acceptance of #253: no P0 and no P1 open.** Each finding of the two rounds is fixed, but the remark T4: the site test does not see a dead link written in the reference style, and the source check cannot tell `own work` written over a real source. A reader has to. The reviewer asked for no other round after T1. #296 stays open and blocks #255.
+
+### 2026-12-23 · #246, the roadmap pack
+
+Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/246)). A Codex `gpt-6.3-astra` helper at medium built `packs/roadmap/`, one skill and one script, and fixed the first review. A fresh Opus 5.6 at high reviewed `273d4083` (1 P0, 5 P1, 6 P2, 1 P3), and another read the fixes at `9079c320` (1 P1, 1 P2, 3 P3). The coordinator fixed the last P1 and P2 the way that reviewer had tried out in a clone.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D607 | The pack keeps version 1's `roadmap.json` and its format. A version 1 roadmap works as it is | Nothing to convert, and no one's roadmap to lose | A new format with its converter |
+| D608 | ★ No profile includes the pack but `everything`: a person adds it by name | Most projects have no roadmap, and each installed skill takes the agent's attention | Add it to a profile in `install.py` |
+| D609 | The script never contacts a tracker. It stores the link to an issue, and the agent uses the project's own tool when the human asks | "Tracker as verbs" in the issue, without a second copy of GitHub's rules in the pack | Add a command to the pack |
+| D610 | Commands on one roadmap take turns, by a lock in the computer's temporary folder. A file changed by an editor or another machine in the meantime is refused, not replaced | The P0: two commands at one moment lost an item, and both said "saved" | Revert `e52bcd60` |
+| D611 | `start` on a finished feature opens it again, on the human's word, and says so. The script cannot rename, move or remove: the human edits the file, and `view` checks it | A wrong `done` could not be taken back. The other three are rare, and a person can do them in the file | Restore the refusal |
+| D612 | A milestone's status is always computed from its features, and the output names each one that changes | Version 1's statuses drifted because a model wrote them. The first review found one changed without a word | none needed |
+| D613 | #87, the quick add, is what `add` does. #79, a first roadmap from the charter, is not built: the human can ask for the items one at a time | Outside the issue's deliverables | Open an issue for after 2.0 |
+| D614 | The script is `packs/roadmap/roadmap/scripts/roadmap.py`. Slice S22 of the plan gives a shorter path | ADR 0003 puts a script in its skill's folder. The approved text of the plan stays as it is | none needed |
+
+**Method choices, as #266 asks before the documentation closes.** The first review looked for them: the pack chooses no method and no value for the human.
+
+**Limits.** Two computers that write the same file through a synced folder do not take turns; the second check narrows the gap and does not close it. The same holds for two programs on one computer with different temporary folders. An id drops a letter that has no plain form, such as the L with a stroke; the title keeps it.
+
+**At the acceptance of #246: no P0 and no P1 open.** Each finding of the two rounds is fixed, but three remarks of the last one, which are the limits above and a test the reviewer did not ask for.
