@@ -12,7 +12,7 @@ Usage, with the interpreter that ~/.cg/launcher.json records as <python>:
   "<python>" cg.py validate [FILE...] [--strict] [--json] [--project PATH]
   "<python>" cg.py approve PLAN|INTENT|SOLUTION --reply "the human's reply, word for word" [--project PATH]
   "<python>" cg.py approve --reads FILE... --agent NAME --reply "..." [--project PATH]
-  "<python>" cg.py approve REPORT --reply "..." [--project PATH]
+  "<python>" cg.py approve REPORT [--stop] --reply "..." [--project PATH]
   "<python>" cg.py tier --fact NAME=yes|no... --touches FILE...|--slice ID --reads FILE|none... [--agent NAME]
                       [--report REPORT] [--json] [--project PATH]
   "<python>" cg.py evidence [CHECK-ID | --run COMMAND] [--verdict not-verified|inconclusive] --report REPORT
@@ -1739,17 +1739,30 @@ def cmd_approve(args) -> int:
     project = project_from(args.project)
     if project is None:
         return 2
+    if args.stop and (args.reads or not args.artifact):
+        print("--stop goes with a work report")
+        return 2
     if bool(args.artifact) == bool(args.reads):
         print("give a plan or an intent, or --reads with the data the human decided on, and not both")
         return 2
     if args.reads:
         return approve_reads(project, args)
     at = artifact_at(project, args.artifact)
-    if at and at[1] == "work-report":  # a final report that is written takes the one reply; else a stop its yes
+    if args.stop and (not at or at[1] != "work-report"):
+        print("--stop goes with a work report")
+        return 2
+    if at and at[1] == "work-report":
         report = read_artifact(at[0], "work-report", project)
-        final = final_of(project, report)
-        return approve_final(project, report, final, args.reply) if final and final["written"] else \
-            approve_stop(project, report, args.reply)
+        final = None if args.stop else final_of(project, report)
+        if not final or not final["written"]:
+            return approve_stop(project, report, args.reply)
+        code = approve_final(project, report, final, args.reply)
+        if code:
+            held = tier_of(project, report)
+            if held and not held[3] and any(s.startswith("irreversible") for s in held[1].get("stop", [])):
+                print(f"If the human answered the stop, record that reply with: approve {report['path']} --stop --reply. "
+                      "In that case, leave '## Final report' as it is.")
+        return code
     if at is None or at[1] not in APPROVED:
         print(f"not a plan, an intent, a solution or a work report of this project: {args.artifact}")
         return 2
@@ -2229,7 +2242,7 @@ def open_stop(project: Path, report: dict):
     if held[1].get("stop") and not held[3]:
         return (f"this work stops for the human's yes ({'; '.join(held[1]['stop'])}). Write under '## Risk' in the "
                 f"work report what will be done, show it as the file reads, with the path of the work report, ask, "
-                f"and end your turn. Record their reply with: approve {report['path']} --reply")
+                f"and end your turn. Record their reply with: approve {report['path']} --stop --reply")
     return None
 
 
@@ -4085,6 +4098,7 @@ def main(argv=None) -> int:
     approve.add_argument("--reads", action="append", help="a data file or folder the human lets --agent read "
                                                           "though it is not cleared")
     approve.add_argument("--agent", help="with --reads: this coding agent, as tier takes it")
+    approve.add_argument("--stop", action="store_true", help="record the reply to the newest tier record of a work report")
     approve.add_argument("--reply", required=True, help="the human's reply, word for word")
     approve.add_argument("--project", default=".")
     tier = sub.add_parser("tier", help="compute the risk level of a piece of work from declared facts")

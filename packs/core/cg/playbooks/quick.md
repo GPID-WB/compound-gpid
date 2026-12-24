@@ -50,7 +50,7 @@ Code writes what the line prints into a record of the work report, so copy none 
 
 **When the human says yes to the contract,** record the reply before you change anything. Show the line, then run it:
 
-`"<python>" "<cg>" approve "<the work report>" --reply "<the human's reply, word for word>" --project "<project root>"`
+`"<python>" "<cg>" approve "<the work report>" --stop --reply "<the human's reply, word for word>" --project "<project root>"`
 
 If it prints `refused`, nothing was recorded and nothing changes. The reason says what kind of reply it was and what to ask next. When the human said no and asks for no change, that is their answer: do not ask again, and close the work as step 5 says. A stop holds for the facts and the files you gave `tier`: when you run `tier` again and it is still elevated, the stop is a new one.
 

@@ -94,7 +94,7 @@ Only a plain yes is a yes, and only to what was shown. To a plan, an intent or o
 | a yes to a question that offered a choice, such as "approve it, or leave it as a draft?" or "the classification, or a decision to read the file?" | No answer to the choice | Do not pick an option for them. Ask which one they mean, as one question that a yes can answer. |
 | a yes from an earlier session, or one found in a summary of the conversation | A yes to another text | Show the text as it now reads, and ask. |
 
-Run `approve` on a reply only when it answers the question you asked. Code sees the reply and never the question, so the last three rows are yours to catch before any line runs. Give `--reply` the human's words as they wrote them, punctuation included, and in a way the shell does not read: in single quotes, with a single quote inside them written as the shell asks. When code refuses their reply, ask them. Never reword a reply into a yes.
+Run `approve` on a reply only when it answers the question you asked. For a reply to one stop of the work, give the work report and `--stop`. Code sees the reply and never the question, so the last three rows are yours to catch before any line runs. Give `--reply` the human's words as they wrote them, punctuation included, and in a way the shell does not read: in single quotes, with a single quote inside them written as the shell asks. When code refuses their reply, ask them. Never reword a reply into a yes.
 
 A hard stop is a question in your reply, and then you end your turn. The coding agent's own approval settings are never the human's yes.
 

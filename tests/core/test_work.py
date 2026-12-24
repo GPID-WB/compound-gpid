@@ -540,7 +540,7 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     quick = lines_run(QUICK_TEXT.read_text(encoding="utf-8"))
     assert [line.split()[0] for line in quick] == ["new", "tier", "approve", "setup", "approve", "packs", "evidence",
                                                    "guard", "validate", "evidence"] and quick[9] == push
-    assert quick[2] == approve and quick[8] == validate and quick[7] == guard and "--plan" not in quick[0]
+    assert quick[2] == approve.replace(' --reply', ' --stop --reply') and quick[8] == validate and quick[7] == guard and "--plan" not in quick[0]
     assert quick[1] == tier.replace('--slice "<slice ID>"', '--touches "<file>"')
     values["the work report"] = ".cg-docs/work-reports/2026-11-27-label.md"
     assert run_line(env, quick[0] + " --date 2026-11-27", **{**values, "short title": "Label"})[0] == 0

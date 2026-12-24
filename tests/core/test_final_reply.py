@@ -4,7 +4,9 @@ waits (R77), and grilling.md lists the replies (R93). The decisions list is the 
 import json
 import re
 
-from test_artifacts import ALL_NO, CG, env, load_cg
+import pytest
+
+from test_artifacts import ALL_NO, CG, PLAN, env, load_cg
 from test_review import review
 from test_verifiers import give, held, working
 from test_work import CODE, REPORT, STOPS, fill, yes
@@ -90,6 +92,39 @@ def test_approve_refuses_any_other_reply_to_a_final_report_and_records_nothing(e
         code, out = env["cg"]("approve", REPORT, "--reply", said)
         assert code == 1 and "refused" in out, (said, out)
     assert not replies(env)
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_a_reply_to_a_stop_when_the_final_report_has_text(env, explicit):
+    project = working(env)
+    report = project / REPORT
+    fill(report, risk="Tag v2.0 and publish it.")
+    stop(env)
+    newest = stop(env)
+    decide(env, D1)
+    before = report.read_text(encoding="utf-8")
+    assert load_cg().section(before, "## Final report").strip()
+    args = ["--stop"] if explicit else []
+    code, out = env["cg"]("approve", REPORT, *args, "--reply", "Yes.")
+    if explicit:
+        assert code == 0 and "yes to irreversible" in out
+        record = json.loads((project / out.split("record: ")[1].splitlines()[0]).read_text(encoding="utf-8"))
+        assert record["tier"].endswith("/" + newest) and record["reply"] == "Yes." and "confirms" not in record
+        assert "already recorded" in env["cg"]("approve", REPORT, "--stop", "--reply", "Yes.")[1]
+    else:
+        assert code == 1 and f"approve {REPORT} --stop --reply" in out and "leave '## Final report' as it is" in out
+        out = env["cg"]("evidence", "C1", "--report", REPORT)[1]
+        assert STOPS in out and f"approve {REPORT} --stop --reply" in out
+    assert not replies(env) and report.read_text(encoding="utf-8") == before
+
+
+def test_explicit_stop_approval_only_applies_to_a_work_report(env):
+    working(env)
+    for subject in ([PLAN], ["--reads", "example.csv", "--agent", "claude"]):
+        code, out = env["cg"]("approve", *subject, "--stop", "--reply", "Yes.")
+        assert code == 2 and "--stop goes with a work report" in out
+    code, out = env["cg"]("approve", REPORT, "--stop", "--reply", "Yes.")
+    assert code == 0 and "nothing stops this work" in out
 
 
 def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_clears_a_data_stop(env):
