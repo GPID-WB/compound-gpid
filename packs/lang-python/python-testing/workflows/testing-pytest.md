@@ -100,6 +100,15 @@ def test_write_output(tmp_path):
     assert result.shape[0] == expected_rows
 ```
 
+## Before restructuring an analysis
+
+Save the current outputs, inputs and package versions. Run the new code
+on the same inputs. Compare keys, row counts, weights and estimates in
+a fixed order. Investigate differences before replacing the saved files.
+Matching old code can repeat an old error. Check an independent answer
+too, such as a hand calculation, Stata or R, or a published PIP figure
+for the same population, release, weights, units and line.
+
 ## Testing polars DataFrames
 
 ```python
@@ -113,7 +122,21 @@ def test_transformation():
     result = add_squared_column(input_df)
 
     assert_frame_equal(result, expected)
+
+
+def test_weighted_mean(sample_data):
+    # One row per person. The two SSA incomes have weights 1 and 3.
+    result = aggregate_by_region(sample_data).sort("region")
+    expected = pl.DataFrame({"region": ["EAP", "SSA"], "mean_income": [2000.0, 2500.0]})
+    assert_frame_equal(result.select("region", "mean_income"), expected, rel_tol=1e-10, abs_tol=1e-12)
 ```
+
+The tolerances here allow numerical noise in this test. Pick tolerances
+from the precision needed in the output. A relative tolerance scales with
+the expected value. An absolute tolerance matters near zero. Use `rel=`
+and `abs=` with `pytest.approx`. For polars 2.2 use `rel_tol=` and
+`abs_tol=`. The pandas equivalents are `rtol=` and `atol=`.
+Check keys, counts and categories exactly.
 
 When the order of the rows is not part of the result, such as after a `group_by` without `maintain_order=True`, compare with `assert_frame_equal(result, expected, check_row_order=False)`, or sort both on their keys first.
 
@@ -191,10 +214,16 @@ def test_drop_rule_warns_with_the_share(caplog):
     df = pl.DataFrame({"welfare": [12.0, None, 55.0], "weight": [1.0, 1.0, 2.0]})
     with caplog.at_level(logging.WARNING):
         apply_drop_rule(df)
-    assert "share of the weight" in caplog.text
+    # One row per person. The one dropped row represents 1/4 of the weight.
+    assert any(r.levelno == logging.WARNING and
+               r.getMessage() == "dropping 1 row, share of the weight 0.2500"
+               for r in caplog.records)
 ```
 
-`caplog` does not see loguru; `python-technical`'s Logging and Errors says what to do in an application that uses loguru.
+`caplog` does not see loguru by default. In a test fixture, add
+`caplog.handler` with `sink = logger.add(caplog.handler, format="{message}")`.
+Remove that sink in a `finally` block with `logger.remove(sink)`.
+See the [loguru pytest example](https://loguru.readthedocs.io/en/stable/resources/migration.html#replacing-caplog-fixture-from-pytest-library).
 
 ## Running Tests
 
@@ -216,32 +245,35 @@ The tests of a FastAPI app, with the `client` fixture over `TestClient`, the key
 
 ## Mocking Dependencies
 
-### Mocking external HTTP calls with `httpx.MockTransport`
+### Replace only the source of the rows
+
+The service takes one row per person in the units of the test line.
+Keep the real headcount calculation in both tests. Use the project's
+`headcount` function that calls `stop_on_missing` as above. The first
+test uses httpx's in-memory transport. The second replaces the database
+reader where the service looks it up, with pytest's `monkeypatch`.
 
 ```python
 import httpx
 
 
-def mock_handler(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(200, json={"ETH": 1.23})
+def test_http_headcount():
+    # Made-up line in the units of welfare. One row per person.
+    line = 40
+    rows = {"welfare": [12.0, 30.0, 55.0, 80.0], "weight": [1.0, 2.0, 1.0, 1.0]}
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=rows))
+    with httpx.Client(transport=transport) as client:
+        response = client.get(test_url)
+        response.raise_for_status()
+        df = pl.DataFrame(response.json())
+    # The two people below the line weigh 1 + 2 out of 5.
+    assert headcount(df, "welfare", "weight", line) == pytest.approx(3 / 5)
 
 
-def test_compute_with_mock_ppp():
-    transport = httpx.MockTransport(mock_handler)
-    client = httpx.Client(transport=transport)
-    result = poverty_calc.compute_fgt(country="ETH", ppp_client=client)
-    assert result["headcount_ratio"] >= 0
-```
-
-### Patching functions with `pytest-mock`
-
-```python
-def test_service_calls_db_once(mocker):
-    mock_load = mocker.patch("myapp.services.load_from_database")
-    mock_load.return_value = pl.DataFrame({"welfare": [1.0, 3.0], "weight": [1.0, 1.0]})
-
-    result = compute_poverty_rate_for_country("ETH", 2022)
-
-    mock_load.assert_called_once_with("ETH", 2022)
-    assert 0 <= result <= 1
+def test_database_headcount(monkeypatch):
+    # One row per person. The same made-up line and weights, with the rows reversed.
+    line = 40
+    data = pl.DataFrame({"welfare": [80.0, 55.0, 30.0, 12.0], "weight": [1.0, 1.0, 2.0, 1.0]})
+    monkeypatch.setattr(service, "load_from_database", lambda country, year: data)
+    assert service.compute_poverty_rate_for_country("ETH", 2022, line) == pytest.approx(3 / 5)
 ```

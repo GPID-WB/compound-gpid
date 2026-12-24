@@ -71,3 +71,31 @@ headcount = (poor * person_weight).sum() / person_weight.sum()
 
 - A draw takes a seed: `df.sample(n=100, random_state=20261204)`; for numpy, `rng = np.random.default_rng(20261204)` and each draw from `rng`.
 - Sort on the key before writing: `df.sort_values(["hhid"]).to_parquet(path, index=False)`.
+
+## Check the weight after grouping and merging
+
+By default `groupby` drops missing keys, even with `observed=False`.
+Keep them with `dropna=False` and show the weight needing review.
+Unlike a SQL join, pandas can match two missing keys. Reject missing
+lookup keys first. In this test the missing survey key stays unmatched.
+
+```python
+# One row per person. The missing region carries half the person weight.
+df = pd.DataFrame({"region": ["n", "S", None], "weight": [1, 2, 3]})
+regions = pd.DataFrame({"region": ["N", "S"], "label": ["North", "South"]})
+stop_on_missing(df, ["weight"])
+assert pd.api.types.is_string_dtype(df["region"])
+df.loc[df["region"] == "n", "region"] = "N"
+groups = df.groupby("region", dropna=False)["weight"].sum()
+assert groups.sum() == 6 and groups[groups.index.isna()].item() == 3
+
+if regions["region"].isna().any():
+    raise ValueError("missing lookup key")
+joined = df.merge(regions, on="region", how="left", validate="m:1", indicator=True)
+unmatched = joined["_merge"] == "left_only"
+assert unmatched.sum() == 1 and joined.loc[unmatched, "weight"].sum() == 3
+```
+
+Check the [pandas merge rules](https://pandas.pydata.org/docs/reference/api/pandas.merge.html).
+In production stop on unexpected unmatched rows. Keep their count and
+weight in the audit even if the plan permits them.

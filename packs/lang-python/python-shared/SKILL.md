@@ -95,7 +95,7 @@ These are the forms that `cg.py repro` looks for.
 
 - A package or a script uses the standard `logging` module: `logger = logging.getLogger(__name__)`, with the values in the message (`logger.info("read %d rows", n)`). A script sets `logging.basicConfig` once, in its entry point.
 - loguru is allowed in an application, such as an API or a command-line tool; `python-technical` shows both.
-- `print()` only for a command-line tool's output. Never print or log data rows (`print(df)`, `.head()`): log counts and shares.
+- `print()` only for a command-line tool's output. Never print or log data rows (`print(df)`, `.head()`): log counts and shares. Keep microdata rows out of error messages and test output too. Use made-up rows in tests. Check failure reports for values copied from local variables.
 - Raise a specific exception with what was found and what was expected; never a bare `except:` or an `except` that passes, and no comment that silences a linter or a type check.
 
 ### Code

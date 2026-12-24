@@ -522,3 +522,72 @@ def test_survey_weighted_cluster_comparison(pack_text):
     for word in ('stop_on_missing(', 'weights_type="aweights"', '"CRV1": "psu"', "k_adj=True", "G_adj=True",
                  '"use_correction": True', 'debiased=True', '0.5543196128554'):
         assert word in code
+
+
+def test_survey_pandas_missing_key_and_merge(pack_text):
+    path = ANALYSIS / "references/pandas-reference.md"
+    code = example_code(pack_text, path)
+    assert "dropna=False" in code and "stop_on_missing(" in code
+    assert 'validate="m:1"' in code and 'indicator=True' in code and '"left_only"' in code
+    assert ".loc[" in code and "is_string_dtype" in code
+
+
+@pytest.mark.parametrize("path", [API, TESTING])
+def test_survey_mocks_check_a_worked_headcount(pack_text, path):
+    code = example_code(pack_text, path)
+    assert not re.search(r"assert (?:0 <= .* <= 1|.*headcount.* >= 0)", code)
+    assert 'pytest.approx(3 / 5)' in code and '"weight": [1.0, 2.0, 1.0, 1.0]' in code
+
+
+def test_survey_test_guidance(pack_text):
+    code = example_code(pack_text, TESTING)
+    assert "rel_tol=" in code and "abs_tol=" in code and "pytest.approx" in code
+    assert "caplog.records" in code
+    text = TESTING.read_text(encoding="utf-8")
+    assert all(word in text for word in ("Before restructuring", "independent", "Stata", "loguru"))
+
+
+def test_survey_rebuild():
+    text = (PACK / "python-technical/workflows/project-setup.md").read_text(encoding="utf-8")
+    assert all(word in text for word in (".python-version", "uv sync --locked", "uv run python scripts/run_analysis.py",
+                                         "nbconvert --execute", "cg.py repro", "clock", "fixed order"))
+
+
+def test_survey_read_saved_pip_copy(pack_text):
+    code = example_code(pack_text, PACKAGES)
+    assert "timeout=" in code
+    assert code.index("raise_for_status()") < code.index('open("xb")') < code.index("read_bytes()")
+    assert "retrieved.isoformat()" in code
+
+
+def test_survey_chart_uses_source_and_prepared_series(pack_text):
+    code = example_code(pack_text, PACKAGES)
+    assert "theme_minimal" not in code
+    assert all(word in code for word in ("caption=", "dpi=300", 'lineend="round"', "scale_color_manual"))
+
+
+def test_survey_privacy_includes_errors_and_test_output():
+    assert all(word in shared_text() for word in ("Never print or log data rows", "error messages", "test output"))
+
+
+def test_survey_blocking_calls_stay_off_the_event_loop(pack_text):
+    code = example_code(pack_text, API)
+    assert "def get_data_sync" not in code and "time.sleep(" not in code
+    assert "async def estimate_poverty" not in code and "def estimate_poverty(" in code
+    assert "await client.get(" in code and "await run_in_threadpool(" in code
+    text = API.read_text(encoding="utf-8")
+    assert "thread pool" in text and "https://fastapi.tiangolo.com/async/" in text
+
+
+def test_survey_minimum_comes_from_the_plan(pack_text):
+    folder = PACK / "python-technical/workflows"
+    for name in ("project-setup", "logging-and-errors"):
+        code = example_code(pack_text, folder / f"{name}.md")
+        assert not re.search(r"df.height < \d+|minimum=\d+|fewer than \d+", code, re.I)
+        assert "minimum: int," in code
+    assert "if df.height < minimum:" in example_code(pack_text, folder / "logging-and-errors.md")
+
+
+def test_survey_grouped_example_uses_shared_check(pack_text):
+    code = example_code(pack_text, PACKAGES)
+    assert 'stop_on_missing(df, ["welfare", "weight"])' in code

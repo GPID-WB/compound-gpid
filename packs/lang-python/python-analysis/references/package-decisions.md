@@ -28,13 +28,9 @@ import polars as pl
 gram = X.T @ X
 
 # polars: a table grouped by region; one row per person, the weight counts people
-missing = df.select(pl.col("welfare", "weight").fill_nan(None).null_count()).sum_horizontal().item()
-if missing:
-    raise ValueError(f"{missing} missing or NaN values of welfare or weight; an estimate needs none")
-if negative := df.select((pl.col("welfare") < 0).sum()).item():
-    raise ValueError(f"welfare: {negative} negative values; an estimate needs welfare >= 0")
-if not_positive := df.select((pl.col("weight") <= 0).sum()).item():
-    raise ValueError(f"weight: {not_positive} values <= 0; an estimate needs weight > 0")
+stop_on_missing(df, ["welfare", "weight"])
+if df.is_empty():
+    raise ValueError("a regional mean needs at least one person")
 mean_by_region = (
     df.group_by("region")
     .agg(((pl.col("welfare") * pl.col("weight")).sum() / pl.col("weight").sum()).alias("mean_welfare"))
@@ -56,26 +52,28 @@ A missing welfare or weight, a negative welfare and a weight that is not positiv
 | Full layout control, custom figure assembly | `matplotlib` |
 | Interactive charts (notebooks) | `plotly` (if needed — not default) |
 
-**`plotnine` is the default** because the team knows ggplot2 from R. The
-grammar is identical: `ggplot() + geom_*() + scale_*() + theme()`.
+The R skill `r-visualization` asks for `theme_wb` by chart type, named
+WBCOLORS or World Bank scales, a source in the caption, round line ends,
+bar width 0.66 and 300 dpi. Aggregate before plotting. No public Python
+equivalent was verified. The [PyPI package called wbplot](https://pypi.org/project/wbplot/)
+draws brain surfaces. This plotnine example approximates the style.
+Pass the project's approved region colors and the actual source. Use
+the R package when exact theme output is required.
 
 ```python
-# plotnine — publication quality, ggplot2-identical grammar
-from plotnine import ggplot, aes, geom_line, geom_ribbon, scale_x_continuous, labs, theme_minimal
+from plotnine import aes, element_blank, geom_line, ggplot, labs, scale_color_manual, theme, theme_bw
 
+# One aggregate per region and year. The rate is a share from zero to one.
 chart = (
-    ggplot(df, aes(x="year", y="poverty_rate", color="region"))
-    + geom_line(size=1)
-    + geom_ribbon(aes(ymin="lower", ymax="upper", fill="region"), alpha=0.2)
-    + scale_x_continuous(breaks=range(2010, 2024, 2))
-    + labs(title="Poverty trends by region", y="Headcount ratio", x=None)
-    + theme_minimal()
+    ggplot(series, aes(x="year", y="poverty_rate", color="region"))
+    + geom_line(size=1, lineend="round")
+    + scale_color_manual(values=region_colors)
+    + labs(title="Poverty by region", y="Share of people below the line", x="Year", caption=source)
+    + theme_bw()
+    + theme(panel_border=element_blank(), panel_grid_minor=element_blank(),
+            panel_grid_major_x=element_blank(), legend_position="bottom")
 )
-chart.save("output/poverty_trends.pdf", width=8, height=5, dpi=300)
-
-# seaborn — quick EDA
-import seaborn as sns
-sns.histplot(df.to_pandas(), x="welfare", hue="region", bins=50)
+chart.save("poverty_trends.png", width=8, height=5, dpi=300)
 ```
 
 ---
@@ -182,15 +180,40 @@ an error page stops the run instead of being read as data. A download is saved
 once in the project, with its date and source in the data register, and the
 analysis reads that copy.
 
+### A dated copy of World Bank data
+
+For the [Poverty and Inequality Platform](https://pip.worldbank.org/api)
+(PIP), try the public list of releases at
+`https://api.worldbank.org/pip/v1/versions`. Supply that URL and the
+retrieval date as inputs to a separate download step. Keep the complete
+query, source, date and release in the data register. A release and a
+retrieval date are different. For estimates also record the population,
+unit, line and PPP vintage from the plan. Do not rely on service defaults.
+
 ```python
+import json
+from datetime import date
 from pathlib import Path
 
 import httpx
 
 
-def download(url: str, target: Path) -> None:
-    with httpx.Client(follow_redirects=True, timeout=60) as client:
+def save_versions(url: str, folder: Path, retrieved: date) -> Path:
+    """Save one dated list of releases. Refuse to overwrite a copy."""
+    target = folder / f"pip-versions-{retrieved.isoformat()}.json"
+    with httpx.Client(timeout=30, headers={"User-Agent": "example-client"}) as client:
         response = client.get(url)
         response.raise_for_status()
-    target.write_bytes(response.content)
+        versions = response.json()
+        if not isinstance(versions, list) or not versions or not all(
+            isinstance(row, dict) and "version" in row for row in versions
+        ):
+            raise ValueError("expected a list of PIP releases")
+        with target.open("xb") as out:
+            out.write(response.content)
+    return target
+
+
+# Analysis step. Supply the saved path as an input and run offline.
+versions = json.loads(saved_path.read_bytes())
 ```

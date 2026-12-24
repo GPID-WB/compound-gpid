@@ -184,9 +184,21 @@ include = ["src"]
 
 ## Lockfile and Reproducibility
 
-**Always commit `uv.lock` to version control.** This ensures every team member
-and CI pipeline uses identical package versions. Never add `uv.lock` to
-`.gitignore`.
+Commit `.python-version`, `pyproject.toml` and `uv.lock` together. Record
+the Python version used. Run `uv sync --locked` in a clean checkout.
+If it fails, reconcile the package declarations and lock file first.
+
+Give the analysis one command, `uv run python scripts/run_analysis.py`,
+that reads saved inputs and rebuilds every table and chart. Have it run
+each notebook in a fresh Python session, top to bottom, for example with
+`uv run jupyter nbconvert --execute --to notebook analysis.ipynb --output executed.ipynb`.
+Lock the notebook tools and ipykernel with the analysis packages. Stop on
+a cell error. Keep execution times out of published outputs.
+
+Use input dates instead of the clock. Read files in a fixed order and
+sort output rows on a unique key. Run the command twice from clean
+inputs and compare the files. `cg.py repro` also scans `.ipynb` files.
+A scan alone cannot establish that the notebook runs from a fresh start.
 
 Each draw takes a seed, set once at the entry point of the script and recorded
 in the work report. Seeding `random` or numpy does not seed polars:
@@ -292,6 +304,7 @@ def compute_poverty_rate(
     welfare_col: str,
     poverty_line: float,
     weight_col: str,
+    minimum: int,
 ) -> float:
     """Compute the share of people whose welfare is below the poverty line.
 
@@ -304,6 +317,7 @@ def compute_poverty_rate(
         poverty_line: <poverty_line>, per person per day, in <ppp_year> PPP
             dollars. No default: the user's plan names the line and its <ppp_year>.
         weight_col: Survey weight that counts people.
+        minimum: Minimum number of rows in the plan for this survey round.
 
     Returns:
         Headcount poverty rate in [0, 1].
@@ -311,6 +325,6 @@ def compute_poverty_rate(
     Raises:
         ValueError: If welfare_col or weight_col is not in df, holds a null or
             a NaN, or poverty_line <= 0.
-        InsufficientSampleError: If df has fewer than 100 observations.
+        InsufficientSampleError: If df has fewer rows than the plan requires.
     """
 ```

@@ -186,7 +186,7 @@ router = APIRouter()
     status_code=status.HTTP_200_OK,
     summary="Compute FGT poverty estimates",
 )
-async def estimate_poverty(
+def estimate_poverty(
     request: PovertyRequest,
     ppp_data: dict = Depends(get_ppp_data),
     _: None = Depends(require_api_key),   # auth dependency
@@ -212,7 +212,7 @@ async def estimate_poverty(
 
 
 @router.get("/countries", summary="List available countries")
-async def list_countries() -> list[str]:
+def list_countries() -> list[str]:
     return poverty_calc.available_countries()
 ```
 
@@ -289,8 +289,13 @@ which reads the environment and `.env`.
 
 ## 7. Async Patterns
 
-Use `async def` for endpoints. Use `asyncio` for concurrent I/O. Do not block
-the event loop with CPU-bound or synchronous I/O operations.
+FastAPI runs a plain `def` endpoint in a thread pool, a set of workers
+that can wait for a file or database without holding up the event loop.
+The loop schedules other requests while an `async def` endpoint awaits
+a result. Calling a blocking function directly inside `async def` stops
+that loop. Ordinary helper calls do not move to a worker automatically.
+Use `def` for a blocking service as in section 4. Use `async def` with
+awaitable calls. See FastAPI's [Concurrency and async / await](https://fastapi.tiangolo.com/async/).
 
 httpx follows no redirect by default, and `raise_for_status()` raises on a
 redirect, a 4xx or a 5xx (measured, httpx 0.28.1). Call it on every response
@@ -299,9 +304,12 @@ upstream API redirects.
 
 ```python
 import asyncio
-import httpx
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 
 from gpid_api.config import settings
 
@@ -310,23 +318,21 @@ from gpid_api.config import settings
 # The address comes from settings (UPSTREAM_URL), so the code holds none.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.http_client = httpx.AsyncClient(base_url=settings.upstream_url, timeout=10.0)
-    yield
-    await app.state.http_client.aclose()
+    async with httpx.AsyncClient(base_url=settings.upstream_url, timeout=10.0) as client:
+        app.state.http_client = client
+        yield
 
 
 router = APIRouter()
 
 
-# WRONG — blocks the event loop for the duration of the request
-@router.get("/data")
-def get_data_sync():
-    import time
-    time.sleep(1)           # blocks all other requests during this sleep
-    return {"data": "..."}
+# File reads can wait in a worker. This route counts text records.
+@router.get("/records")
+def count_records():
+    return {"lines": len(Path("records.txt").read_text(encoding="utf-8").splitlines())}
 
 
-# RIGHT — async endpoint, non-blocking; reuses shared client from app.state
+# The shared client lets this endpoint yield while waiting.
 @router.get("/data")
 async def get_data(request: Request):
     client: httpx.AsyncClient = request.app.state.http_client
@@ -354,35 +360,17 @@ async def get_combined(country: str, year: int, request: Request):
     }
 
 
-# Blocking I/O in a sync function — offload to thread pool
-from fastapi.concurrency import run_in_threadpool
-
-
+# An async endpoint can also send a blocking step to a worker explicitly.
 @router.get("/read")
 async def read_file():
-    # run_in_threadpool is for blocking I/O only (file reads, sync DB calls)
-    # It releases the event loop during the wait — but does NOT bypass the GIL
-    from pathlib import Path
-    data = await run_in_threadpool(Path("large_file.csv").read_text)
-    return {"lines": data.count("\n")}
-
-
-# CPU-bound work — use ProcessPoolExecutor (bypasses GIL via separate processes)
-# run_in_threadpool is WRONG for CPU-bound work: threads still share the GIL
-import asyncio
-from concurrent.futures import ProcessPoolExecutor
-
-_process_pool = ProcessPoolExecutor()   # create once at module level, reuse
-
-
-@router.post("/compute-heavy")
-async def compute_heavy(request: HeavyRequest):
-    loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(_process_pool, heavy_cpu_computation, request.data)
-    return {"result": result}
-    # NOTE: for sustained heavy workloads, prefer a task queue (Celery, RQ)
-    # over in-process ProcessPoolExecutor — better crash isolation and scalability
+    data = await run_in_threadpool(Path("records.txt").read_text, encoding="utf-8")
+    return {"lines": len(data.splitlines())}
 ```
+
+For sustained CPU work in pure Python consider a separate process or a
+task queue. A worker thread alone does not guarantee parallel execution.
+Include the router when creating the app. When combining with section 2,
+manage both resources in one lifespan.
 
 ---
 
@@ -418,6 +406,12 @@ async def insufficient_sample_handler(request: Request, exc: InsufficientSampleE
 
 ## 9. Testing FastAPI Endpoints
 
+Use a test app with made-up factors and a test data source. Here the
+service reads one row per person with `load_survey(country, year)` in
+the requested units. Replace the reader in the service, leaving its
+weight checks and headcount calculation in place. Adapt that name to
+the project. The unknown country must be absent from the test source.
+
 ```python
 # tests/conftest.py
 import pytest
@@ -442,9 +436,11 @@ def auth_headers():
 # tests/test_poverty.py
 import pytest
 from fastapi import status
+import polars as pl
+from gpid_api.services import poverty_calc
 
 # made-up line 40, in the welfare's own units (in real code <poverty_line> in <ppp_year> PPP dollars per person per day);
-# a person exactly at the line is not poor (poor means strictly below). These tests check the API's answers, not an estimate.
+# a person exactly at the line is not poor (poor means strictly below). The first test also checks the estimate.
 LINE = 40
 
 
@@ -455,11 +451,15 @@ def body(client):
     return request | {"ppp_year": client.app.state.ppp_factors["ppp_year"]}
 
 
-def test_poverty_estimate_succeeds(client, auth_headers, body):
+def test_poverty_estimate_succeeds(client, auth_headers, body, monkeypatch):
+    # One row per person. Welfare is already in the units of the made-up line.
+    survey = pl.DataFrame({"welfare": [12.0, 30.0, 55.0, 80.0], "weight": [1.0, 2.0, 1.0, 1.0]})
+    monkeypatch.setattr(poverty_calc, "load_survey", lambda country, year: survey)
     response = client.post("/poverty/estimate", json=body, headers=auth_headers)
     assert response.status_code == status.HTTP_200_OK
     data = response.json()["data"]
-    assert 0 <= data["headcount_ratio"] <= 1
+    # The first two people weigh 1 + 2 out of 5.
+    assert data["headcount_ratio"] == pytest.approx(3 / 5)
 
 
 def test_unknown_country_returns_404(client, auth_headers, body):

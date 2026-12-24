@@ -157,6 +157,7 @@ logger = logging.getLogger(__name__)
 def compute_poverty_rate(
     df: pl.DataFrame,
     poverty_line: float,
+    minimum: int,
     welfare_col: str = "welfare",
     weight_col: str = "weight",
     size_col: str = "hh_size",
@@ -168,12 +169,13 @@ def compute_poverty_rate(
 
     Args:
         df: One row per household: welfare per person, weight and household size.
+        minimum: Minimum number of households from the plan for this survey round.
         poverty_line: In the unit of welfare, such as <ppp_year> PPP dollars per person per day.
 
     Raises:
         ValueError: A column is absent or holds a null or NaN, a welfare is negative, a weight is
             not positive, or poverty_line <= 0.
-        InsufficientSampleError: Fewer than 100 households.
+        InsufficientSampleError: Fewer households than the plan requires.
         DataQualityError: A household size that is not positive.
     """
     absent = [c for c in (welfare_col, weight_col, size_col) if c not in df.columns]
@@ -181,8 +183,10 @@ def compute_poverty_rate(
         raise ValueError(f"missing columns: {absent}; the frame has {df.columns}")
     if poverty_line <= 0:
         raise ValueError(f"poverty_line must be positive, got {poverty_line}")
-    if df.height < 100:
-        raise InsufficientSampleError(n=df.height, minimum=100)
+    if minimum < 1:
+        raise ValueError("a minimum sample must include at least one household")
+    if df.height < minimum:
+        raise InsufficientSampleError(n=df.height, minimum=minimum)
     stop_on_missing(df, [welfare_col, weight_col, size_col], welfare=welfare_col, weight=weight_col)
     n_bad = df.filter(pl.col(size_col) <= 0).height
     if n_bad:
