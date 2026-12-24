@@ -12,7 +12,7 @@
 | SAS XPORT | `import sasxport5` | `export sasxport5` |
 | SPSS (.sav) | `import spss` | `export spss` |
 | SAS (.sas7bdat) | `import sas` | none |
-| Parquet | `import parquet` | none |
+| Parquet | `import parquet` (StataNow only) | none |
 
 ---
 
@@ -209,6 +209,6 @@ duplicates report id      // Check for duplicates
 
 ## Built-in Import of Other Formats
 
-SPSS, SAS and Parquet files need no community command: `import spss`, `import sas` and `import parquet` are built in, and `use` reads datasets saved by older Stata releases.
+Stata 19 includes `import spss` and `import sas`. `import parquet` requires StataNow.
 
 For JSON, the community command `jsonio` is installed once, at the console, into the project's ado folder that `repado` sets; never with `ssc install` inside a do-file.
