@@ -3,13 +3,13 @@
   "groups": [
     {
       "title": "Start",
-      "description": "Try a first task on Windows with Stata.",
+      "description": "Try a first task on Windows or macOS with Stata or R.",
       "pages": [
         {
           "id": "start",
           "title": "Start here",
           "file": "v2/start.md",
-          "description": "Try a first task on Windows with Stata."
+          "description": "Try a first task on Windows or macOS with Stata or R."
         },
         {
           "id": "install",

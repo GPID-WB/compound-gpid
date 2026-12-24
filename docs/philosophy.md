@@ -311,16 +311,18 @@ intent, evidence, disagreement, and institutional memory easier to preserve.
 The core loop is:
 
 ```text
-/cg brainstorm -> /cg plan -> /cg work -> /cg review -> /cg compound
+/cg brainstorm -> /cg plan -> /cg work -> answer the final report -> /cg compound (after a fix)
 ```
+
+`/cg work` includes review and ends with a final report and one question. Use `/cg review` for a separate review.
 
 | Stage | Human responsibility | AI and plugin responsibility | Durable evidence |
 |---|---|---|---|
 | Brainstorm | Define the problem and evaluate approaches | Explore tradeoffs and challenge assumptions | `.cg-docs/brainstorms/` |
 | Plan | Approve the specification and acceptance criteria | Structure tasks and surface missing details | `.cg-docs/plans/` |
 | Work | Supervise, understand the change, and catch scope creep | Implement against the approved plan | Code and tests |
-| Review | Judge findings critically and decide what is acceptable | Search for failures through fresh checks | Work report |
-| Fix and verify | Confirm the fix and the evidence | Apply bounded changes and report what remains | Verification record |
+| Review | Read the findings and the reasons for each decision | Fresh reviewers check the work. The coordinator fixes serious faults and decides on minor findings | Work report |
+| Final report | Confirm or change the decisions in one reply | Show checks, prediction misses and questions only the human can settle | Verification record |
 | Compound | Check that the lesson is accurate and reusable | Extract a durable pattern from verified work | `.cg-docs/solutions/` |
 
 The human responsibility column is the point. This is not AI doing the work
@@ -346,39 +348,17 @@ reasoning into team memory.
   and reasoning records narrow the gap between generated work and understood
   work.
 
-### What it covers structurally
+### What the guide checks
 
-The current plugin provides meaningful structural support for five of the seven
-principles:
+The plan sets the goal, the tests and the predictions. Reviewers compare the work with the plan, try cases that might break it and ask whether the same steps give the same results. They look for unnecessary changes and claims that go beyond the evidence.
 
-- `/cg brainstorm` and `/cg plan` put specification before generation.
-- `/cg review` creates a separate, explicit critique phase rather than making
-  implementation and approval one conversation.
-- Brainstorming and review routes encourage adversarial questions and findings.
-- `.cg-docs/` records decisions, plans, reviews, verification, and solutions.
-- Shared repository artifacts make lessons visible and searchable to future
-  team members.
+One reviewer flags choices that only the human can settle. Another checks whether the record explains what changed and why. The guide also checks shared terms, data permissions and what would prevent a mistake from recurring.
 
-The structures reduce risk; they do not turn AI review into a truly independent
-mind. Human peer review remains essential, especially when the work is novel or
-methodologically consequential.
+For analysis, reviewers examine joins, weights, units and sample selection. The research pack adds checks on measurement, economic reasoning and the assumptions behind causal claims. The [reference](reference.md) lists the questions each reviewer examines.
 
-### What is not fully covered yet
+### What still needs human judgment
 
-The philosophy also makes the current gaps visible. Compound GPID does not yet
-fully provide:
-
-- An explicit confidence and uncertainty check at each stage.
-- A domain-specific adversarial review that understands poverty measurement,
-  survey methodology, econometric validity, and analytical interpretation as
-  deeply as the subject-matter team.
-- A structured cross-verification route that records the same computation in
-  independent software such as R and Stata.
-- A required "what would make this wrong?" checkpoint at every transition from
-  plan to work to review sign-off.
-
-These gaps are reasons to use human expertise more deliberately, not reasons to
-pretend that a workflow tool has solved the epistemic problem.
+A reviewer can challenge a survey weight or a causal assumption and still miss a local fact that changes the answer. Ask a colleague who knows the data to examine consequential choices. When a result warrants a second calculation in another program, put that check in the plan. The guide does not routinely repeat an estimate in both R and Stata.
 
 ## The two responsibilities no tool can take over
 

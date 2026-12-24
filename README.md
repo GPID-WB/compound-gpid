@@ -25,7 +25,7 @@ Version 2 is a hub of packs. Everyone installs the core pack; language, research
 | `spike/` | The host test kit used for ADR 0001, and the gate kit. |
 | `evals/planted/` | The planted violations of each verifier, and the script that gives a lens its planted project through a coding agent (ADR 0009). |
 
-The documentation pages under `docs/` other than `adr/` and `v2/` still describe version 1. They are reviewed in task 7.5.
+[Start here](docs/v2/start.md) for a first task. See [how it works](docs/how-it-works.md), the [reference](docs/reference.md) and the [acknowledgements](docs/acknowledgements.md).
 
 ## Credits
 

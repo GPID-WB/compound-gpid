@@ -1,6 +1,6 @@
 # Install Compound GPID
 
-This is the one install text. Other pages link here instead of repeating it.
+A coding agent is an AI program that can read and change project files. To enter commands, open PowerShell from Start on Windows or press Command-Space on a Mac, type Terminal and press Return.
 
 You need git and Python 3.9 or later. Nothing else: no Node, no admin rights.
 

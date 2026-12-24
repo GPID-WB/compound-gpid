@@ -122,11 +122,5 @@ function configureChannel() {
     document.querySelector("[data-other-channel]").hidden = true;
     return;
   }
-  const development = document.body.dataset.channel === "dev" || !!document.querySelector(".dev-preview-banner");
-  const current = development ? "Development" : "Stable";
-  document.querySelector("[data-channel-label]").textContent = current;
-  const other = document.querySelector("[data-other-channel]");
-  other.textContent = development ? "View stable docs →" : "View latest development docs →";
-  other.href = development ? "https://gpid-wb.github.io/compound-gpid/" : "https://gpid-wb.github.io/compound-gpid/dev/";
-  document.body.dataset.channel = development ? "dev" : "main";
+  document.querySelector("[data-channel-label]").textContent = document.body.dataset.channel;
 }

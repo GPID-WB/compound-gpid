@@ -1,6 +1,6 @@
-# Start here: Compound GPID on Windows
+# Start here on Windows or macOS
 
-This page is for an analyst who works in Stata on a Windows machine and is not a software engineer. It takes you from nothing installed to your first piece of work with Compound GPID.
+Try a first task with Stata or R. Choose the commands for your computer, then use the same steps in the coding agent.
 
 Compound GPID is a set of instructions for a coding agent: an AI assistant that reads and changes the files of your project, such as GitHub Copilot in VS Code, Claude Code, Codex or Kilo. Its guide, `/cg`, helps you decide what you want, plan it, do it, and check it. It keeps a record of each step in your project, so that you can explain and defend the work later.
 
@@ -11,9 +11,24 @@ The full install text, for Windows and macOS, is [docs/install-block.md](../inst
 - A coding agent that your organization allows you to use.
 - git, the tool that keeps the history of a folder of code, and Python 3.9 or later. Compound GPID needs nothing else: no Node and no admin rights.
 
-Every command below is for PowerShell, the Windows command window. Open it from the Start menu: type `PowerShell` and press Enter. Copy one command at a time, paste it into PowerShell, and press Enter. In the commands, `$env:USERPROFILE` is your home folder, the one `%USERPROFILE%` names in `cmd`.
+### macOS
+
+Press Command-Space, type Terminal and press Return. Run the Mac commands below one at a time. The symbol `~` stands for your home folder.
+
+### Windows
+
+Open PowerShell from the Start menu. Run the Windows commands one at a time. The name `$env:USERPROFILE` stands for your home folder.
 
 ## 2. Check git and Python
+
+Mac
+
+```sh
+git --version
+python3 --version
+```
+
+Windows
 
 ```powershell
 git --version
@@ -24,7 +39,15 @@ Each command prints a version number. Python must be 3.9 or later. If PowerShell
 
 ## 3. Get the hub
 
-The hub is the repository (the shared folder of code) that holds the installer and the packs. Copy it to your home folder with this command:
+The hub is the repository (the shared folder of code) that holds the installer and the packs. Copy it to your home folder.
+
+Mac
+
+```sh
+git clone --branch v2 https://github.com/GPID-WB/compound-gpid ~/compound-gpid
+```
+
+Windows
 
 ```powershell
 git clone --branch v2 https://github.com/GPID-WB/compound-gpid "$env:USERPROFILE\compound-gpid"
@@ -36,39 +59,48 @@ Keep it there, out of any folder that OneDrive syncs, such as Documents or Deskt
 
 A pack is a folder of skills for one subject, such as Stata or R. The `economist` profile installs core (the guide, which everyone gets), lang-r, lang-stata, research and writing-wb. A pack that is not in the hub yet is skipped with a note.
 
-The first command only shows what the install would change, and writes nothing. The second installs.
+The first command shows what would change. The second installs.
+
+Mac
+
+```sh
+python3 ~/compound-gpid/install.py --profile economist --dry-run
+python3 ~/compound-gpid/install.py --profile economist
+```
+
+Windows
 
 ```powershell
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --profile economist --dry-run
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --profile economist
 ```
 
-The skills go into `%USERPROFILE%\.agents\skills`, with a link or a copy in `%USERPROFILE%\.claude\skills`. Nothing is written into your projects. The install ends with a check of Python, git and the install. If it ends with "doctor found a problem above", the lines above say what is wrong; see section 8 for help.
+On a Mac the skills go into `~/.agents/skills` with a link or copy in `~/.claude/skills`. On Windows they go into `%USERPROFILE%\.agents\skills`, with a link or a copy in `%USERPROFILE%\.claude\skills`. Nothing is written into your projects. The install ends with a check of Python, git and the install. If it ends with "doctor found a problem above", the lines above say what is wrong; see section 8 for help.
 
 Then close your coding agent and open it again, so that it sees the new skills. In Kilo, choose a model that can call tools; with one that cannot, nothing runs.
 
 ## 5. Your first piece of work
 
-Open your project folder, the one with your do-files, in your coding agent. Type `/cg` in its chat and send it.
+Open your project folder, the one with your do-files or R scripts, in your coding agent. Type `/cg` in its chat and send it.
 
-The first time, the guide proposes a setup. It reads the names of your files, never the contents of your data, and proposes:
+The first time, the guide proposes a setup. It is told to read file names and leave data files closed. It proposes the following.
 
 - the packs your project needs, for example lang-stata when it finds `.do` files;
 - the one command that makes your outputs from your inputs, for example your main do-file;
 - the data rules: for each data file or folder, its classification (your organization's word for how restricted the data are), and the highest level this coding agent may read;
 - every file it will write.
 
-One reply accepts the proposal and gives the data rules, for example `yes; data/=<level>; this agent may read <level>`. Until you give a data rule, the guide treats each data file as restricted data and does not open it.
+One reply accepts the proposal and gives the data rules, for example `yes; data/=<level>; this agent may read <level>`. Until you give a data rule, the guide treats each data file as restricted data and is told to leave it closed. See [the limits of this instruction](../how-it-works.md#set-the-data-rules).
 
 After setup, type one of these in the chat:
 
 | Type | When |
 |---|---|
-| `/cg <your request>` | a small change, such as `/cg check in do/main.do that the household id is unique` |
+| `/cg <your request>` | a small change, such as asking for a check that the household ID is unique in a do-file or R script |
 | `/cg brainstorm <your idea>` | something larger, such as `/cg brainstorm report the headcount ratio at <poverty_line> by region` |
 | `/cg plan` | after a brainstorm, to write the plan |
-| `/cg work` | to do the work of the plan you approved |
-| `/cg review` | to have the finished work checked |
+| `/cg work` | to carry out the approved plan, run the review and return a final report with one question |
+| `/cg review` | to ask for a separate review |
 | `/cg compound` | after work that fixed a mistake, to keep what it taught as a lesson, checked by code where it can be |
 | `/cg` or `/cg status` | to see where the work stands, each decision that waits on you with what supports it and the guide's recommendation, and the line to type next |
 | `/cg understand <your question>` | to have something explained in plain words, such as a function, a number, a change or a decision: how it works, from the code, and why it is so, from the record |
@@ -90,6 +122,15 @@ The record of all this is in the folder `.cg-docs` in your project. A new sessio
 ## 7. Keep it up to date
 
 Still on version 1? Follow [Move from version 1 to 2.0](migrate.md) first.
+
+Mac
+
+```sh
+git -C ~/compound-gpid pull
+python3 ~/compound-gpid/install.py --update
+```
+
+Windows
 
 ```powershell
 git -C "$env:USERPROFILE\compound-gpid" pull
