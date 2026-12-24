@@ -1,12 +1,18 @@
 # Handoff: where the 2.0 build stands
 
-**23 December 2026 · item 101.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. #238, #240, #266, #261, #268, #294, #252, #253 and #246 are accepted. No task is ready for the dispatching session. The maintainer sends the pilot's invitations (D574; the pilot runs from 11 to 22 January, D545) and decides #296, the source of the Stata reference files, which blocks the release (D599). #257, the documentation review, follows the pilot. Item 101 says where the work stands.
+**24 December 2026 · item 102.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer set the work until January 8: #296 with option 1, then the known faults #295, #279, #293, #272 and #282, then #270 (D616 to D618). Four helpers are building; item 102 says where each one works. The maintainer sends the pilot's invitation around January 11.
 
 ## Pending ClickUp updates
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `c3e3e485`, and GitHub activity through 23 December 2026 at 21:15 New York time. No entry is waiting.
+**Compared locally** through `4c77c540`, and GitHub activity through 24 December 2026, the Way comments on the seven issues of the work order.
+
+Waiting for the next round:
+- #270 `1gar0bkp78t`, #272 `1gar0bkp8tu`, #279 `1gar0bkpkpc`, #282 `1gar0bkppym`, #293 `1gar0bkq0r8`, #295 `1gar0bkq1wc`, #296 `1gar0bkq3aw`: their descriptions still say "no dates", "after 2.0" or "the maintainer decides". Bring each up to date with its result. Reason and evidence: D616, D617.
+- M2 `1gar0bknzgh`, M3 `1gar0bknzgj`, M7 `1gar0bknzgp` and #243 `1gar0bknzhq`: name the work order in their summaries; the invitation goes out around January 11. Evidence: D616 to D618.
+
+**Verification record.** 24 December 2026, New York time, by the dispatching Claude Code session (Opus 5.6), for the work order. *Outside edits:* one listing by update time; none since the round of 23 December. *Written:* the seven tasks above set `in progress`, 2026-12-24 to 2027-01-08, their status read back and their dates confirmed by the answer to the update; the tag `after-v2.0` taken off #270, #272 and #282; the description of the project task `868hrz0p4`, read back. No refusal. Comments on the eight tasks posted with keys `[host-op:cgpid-round-dec24-<task id>]`; their text was not read back.
 
 **Verification record.** 23 December 2026, about 20:12 to 20:20 New York time (ClickUp account clock), by the dispatching Claude Code session, for #252's acceptance. *Outside edits:* one listing by update time; none since the round of 22 December. *Written, then read back (status, dates and description):* #252 `1gar0bknzj0` set `done` (its `in progress` and `in review` steps folded into it); #253 `1gar0bknzj1` set `in review`; #246 `1gar0bknzhu` and its milestone M5 `1gar0bknzgm` set `in progress`, M5's start moved to 23 December; #296 created as `1gar0bkq3aw` under M7, `to do`, no dates, with its GitHub link, and #296's body holding the link back; M7 `1gar0bknzgp` and the project task `868hrz0p4`, their summaries. The other dates were kept. No refusal. Comments posted with keys `[host-op:cgpid-round-dec23-<task id>]`; their text was not read back.
 
@@ -394,6 +400,12 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Next.** Nothing for the dispatching session until the maintainer answers on #296 or the pilot brings feedback. With option 1 on #296, the coordinator drafts the message to the author and the maintainer sends it; then the files are compared with Stata's manuals. #293 and #295, outside the release list, may fill the gap.
     - **Waiting on the maintainer.** The choice on #296 (D599); sending the pilot's invitation; R1 and D452, as in item 94. ★ for a second look: the starred rows from D575 to D615.
     - **Lesson.** A link to nowhere resolves to itself on Windows with Python 3.9 (D597). Only `v2 checks` showed it. Publish the last review on the issue, and write "no P0 and no P1 open" in the report's section, before closing an issue: C138 reads both.
+
+102. **2026-12-24 · The work order until the pilot, coordinated by a Claude Code session (Opus 5.6) from the same clean copy as item 96.**
+
+    - **Order.** #296 with option 1; #295, #279, #293, #272, #282; #270 (D616, D617). From January 8 only what blocks the pilot changes, and the pilot's version is one commit with green `v2 checks`, named here (D618).
+    - **Running since 24 December.** The briefs are `.dispatch/w1-*.md` in the clean copy. Codex `gpt-6.2-sol` at extra-high compares the Stata files (`/Users/acastanedaa/temp/w1-296`); Codex `gpt-6.3-astra` at medium builds #295 and #272 (`/Users/acastanedaa/temp/cg-w1-state`); Codex `gpt-6.2-sol` at high builds #279, #293 and #282 (`/Users/acastanedaa/temp/cg-w1-gates`); Codex `gpt-6.3-astra` at high builds #270 (`/Users/acastanedaa/temp/cg-w1-py`). Each commits in its own clone and pushes nothing. The coordinator joins the commits, raises the size limits once with their record in ADR 0015, and starts a fresh Opus 5.6 review at high for each part, and Gemini 4 Neon as a second reader of #270.
+    - **Waiting on the maintainer.** Sending the message to the author of `dylantmoore/stata-skill` (D619); R1 and D452, as in item 94.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
