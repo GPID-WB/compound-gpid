@@ -5,16 +5,16 @@
 ### Defining Functions
 
 ```mata
-function real scalar add_numbers(real scalar a, real scalar b) {
+real scalar add_numbers(real scalar a, real scalar b) {
     return(a + b)
 }
 
-function real matrix matrix_multiply(real matrix A, real matrix B) {
+real matrix matrix_multiply(real matrix A, real matrix B) {
     if (cols(A) != rows(B)) _error(3200)  // conformability error
     return(A * B)
 }
 
-function void display_message(string scalar msg) {
+void display_message(string scalar msg) {
     printf("Message: %s\n", msg)
 }
 ```
@@ -28,15 +28,15 @@ function void display_message(string scalar msg) {
 ### Statistical Function Example
 
 ```mata
-function real scalar compute_mean(real colvector x) {
-    if (rows(x) == 0) return(.)
+real scalar compute_mean(real colvector x) {
+    if (hasmissing(x) | rows(x) == 0) return(.)
     return(sum(x) / rows(x))
 }
 
-function real scalar compute_variance(real colvector x) {
+real scalar compute_variance(real colvector x) {
     real scalar n, m
     n = rows(x)
-    if (n <= 1) return(.)
+    if (hasmissing(x) | n <= 1) return(.)
     m = compute_mean(x)
     return(sum((x :- m):^2) / (n - 1))
 }
@@ -49,16 +49,18 @@ function real scalar compute_variance(real colvector x) {
 ### If Statements
 
 ```mata
-if (condition) { ... }
-else if (condition2) { ... }
-else { ... }
+real scalar direction(real scalar x) {
+    if (missing(x)) return(.)
+    else if (x>0) return(1)
+    else return(x<0 ? -1 : 0)
+}
 ```
 
 **Gotcha:** Conditions must evaluate to a single scalar. For matrices use `all()` or `any()`:
 
 ```mata
-if (all(x :> 0)) printf("All positive\n")
-if (any(x :== 0)) printf("At least one zero\n")
+all(x :> 0 :& x :< .)
+any(x :== 0)
 ```
 
 ### For Loops
@@ -76,11 +78,8 @@ for (i = 1; i <= 10; i++) {
 ### While and Do-While
 
 ```mata
-while (condition) { ... }
-
-do {
-    ...
-} while (condition)      // Guarantees at least one execution
+i = 0
+while (i < 3) i++
 ```
 
 ### Loop Control
@@ -108,7 +107,7 @@ fp = &square()
 (*fp)(5)         // 25
 
 // Practical: generic function application
-function real scalar apply_op(real scalar x, real scalar y,
+real scalar apply_op(real scalar x, real scalar y,
                               pointer(function) scalar op) {
     return((*op)(x, y))
 }
@@ -134,7 +133,7 @@ struct point {
     real scalar y
 }
 
-struct point scalar p
+p = point()
 p.x = 5.0
 p.y = 3.0
 
@@ -145,7 +144,7 @@ struct point scalar create_point(real scalar x, real scalar y) {
     return(p)
 }
 
-function real scalar distance(struct point scalar p1, struct point scalar p2) {
+real scalar distance(struct point scalar p1, struct point scalar p2) {
     return(sqrt((p2.x - p1.x)^2 + (p2.y - p1.y)^2))
 }
 
@@ -160,55 +159,7 @@ struct rectangle {
 
 ## Classes
 
-### Basic Class
-
-```mata
-class BankAccount {
-    protected:
-        real scalar balance
-        string scalar owner
-    public:
-        void new()
-        void deposit()
-        void withdraw()
-        real scalar get_balance()
-        void set_owner()
-}
-
-void BankAccount::new() { balance = 0; owner = "" }
-void BankAccount::deposit(real scalar amount) {
-    if (amount > 0) balance = balance + amount
-}
-void BankAccount::withdraw(real scalar amount) {
-    if (amount > 0 & amount <= balance) balance = balance - amount
-}
-real scalar BankAccount::get_balance() { return(balance) }
-void BankAccount::set_owner(string scalar name) { owner = name }
-
-// Usage
-account = BankAccount()
-account.deposit(1000)
-account.get_balance()   // 1000
-```
-
-### Inheritance
-
-```mata
-class SavingsAccount extends BankAccount {
-    protected:
-        real scalar interest_rate
-    public:
-        void new()
-        void apply_interest()
-}
-void SavingsAccount::new() {
-    super.new()
-    interest_rate = 0.03
-}
-void SavingsAccount::apply_interest() {
-    balance = balance * (1 + interest_rate)
-}
-```
+See `help m2_class` for constructors and inheritance.
 
 ### Access Modifiers
 
@@ -224,27 +175,12 @@ void SavingsAccount::apply_interest() {
 ### Creating and Using
 
 ```stata
-// Define functions, then:
-mata mlib create lmylib, replace
-mata mlib add lmylib mysum() mymean()
-mata mlib index                     // Required after adding
-
-// Functions are then auto-available
-mata: mysum((1,2,3))
+// After compiling add_numbers() above
+mata: mata mlib create lmylib, replace
+mata: mata mlib add lmylib add_numbers()
 ```
 
-### Management
-
-```stata
-mata mlib create libname [, replace size(#)]
-mata mlib add libname function() [...]
-mata mlib index
-mata describe using lmylib.mlib     // View contents
-mata which functionname()           // Find where function lives
-
-// Individual object code
-mata mosave functionname, replace
-```
+See `help mata_mlib` for library management.
 
 ---
 
@@ -256,7 +192,7 @@ mata mosave functionname, replace
 // Copy data (independent matrix)
 X = st_data(., ("mpg", "weight", "price"))
 X = st_data((1::10), ("mpg", "weight"))
-X = st_data(., "mpg", "foreign==1")     // With selection
+X = st_data(., "mpg", "foreign")     // With selection
 
 // View (no copy, changes affect Stata data)
 st_view(X, ., ("mpg", "weight", "price"))
@@ -298,7 +234,6 @@ st_numscalar("r(mean)", mean_value)
 // Matrices
 M = st_matrix("e(V)")
 st_matrix("mymatrix", M)
-st_replacematrix("e(V)", V)
 ```
 
 ---
@@ -308,24 +243,9 @@ st_replacematrix("e(V)", V)
 ### Efficient Coding
 
 ```mata
-// Use explicit types (fast) not transmorphic (slow)
-function real scalar sum2(real colvector x) { return(sum(x)) }
-
-// Use views for large data
-st_view(X, ., vars)
-
-// Vectorize (fast), don't loop (slow)
-Y = X :* 2              // not: for (i...) Y[i] = X[i]*2
-
-// Preallocate
-X = J(1000, 1, .)       // not: X = X \ i^2 in loop
-
-// Use built-in functions
-result = sum(x)          // not: manual loop
-
-// Use appropriate solvers
-b = cholsolve(X'X, X'y)  // For positive definite (faster)
-// instead of: b = invsym(X'X) * X'y
+st_view(X=., ., vars)
+Y = X :* 2
+result = sum(Y)
 ```
 
 ### Mata Optimizer
@@ -351,7 +271,7 @@ optimize_result_value(S)
 optimize_result_iterations(S)
 ```
 
-**Evaluator types:** `d0` (numeric derivatives), `d1` (gradient provided), `d2` (gradient + Hessian), `v0` (vector of values for least squares).
+**Evaluator types:** `d0` (numeric derivatives), `d1` (gradient provided), `d2` (gradient + Hessian), `v0` (one contribution per observation, numeric derivatives).
 
 **Algorithms:** `optimize_init_technique(S, "nr")` (Newton-Raphson), `"dfp"`, `"bfgs"`, `"nm"` (Nelder-Mead, derivative-free).
 
@@ -360,25 +280,28 @@ optimize_result_iterations(S)
 ```mata
 void normal_ll(todo, theta, y, lnf, g, H) {
     real scalar mu, sigma2, n
-    mu = theta[1]; sigma2 = theta[2]; n = rows(y)
+    mu = theta[1]; sigma2 = exp(theta[2]); n = rows(y)
     resid = y :- mu
     lnf = -n/2*log(2*pi()) - n/2*log(sigma2) - sum(resid:^2)/(2*sigma2)
     if (todo >= 1) {
         g = J(1, 2, .)
         g[1] = sum(resid) / sigma2
-        g[2] = -n/(2*sigma2) + sum(resid:^2)/(2*sigma2^2)
+        g[2] = -n/2 + sum(resid:^2)/(2*sigma2)
     }
 }
 
-function real rowvector estimate_normal(string scalar varname) {
+real rowvector estimate_normal(string scalar varname) {
     y = st_data(., varname)
+    y = select(y, y :< .)
+    if (rows(y)<2 | variance(y)<=0) _error(3300)
     S = optimize_init()
     optimize_init_evaluator(S, &normal_ll())
     optimize_init_evaluatortype(S, "d1")
-    optimize_init_params(S, (mean(y), variance(y)))
+    optimize_init_params(S, (mean(y), log(variance(y))))
     optimize_init_argument(S, 1, y)
     optimize_init_which(S, "max")
-    return(optimize(S))
+    p = optimize(S)
+    return((p[1], exp(p[2])))   // mean and variance
 }
 ```
 
@@ -387,10 +310,8 @@ function real rowvector estimate_normal(string scalar varname) {
 ## Compiling and Managing
 
 ```stata
-mata describe                   // List all compiled functions
-mata describe myfunc            // Describe specific
-mata drop myfunc()              // Remove function
-mata clear                      // Remove all
+mata: mata describe
+mata: mata clear
 ```
 
 ## Sources
