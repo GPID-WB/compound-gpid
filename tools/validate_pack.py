@@ -29,6 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from credits import fields
+
 TOOLS = Path(__file__).resolve().parent
 HUB = TOOLS.parent
 KEYS = ("name", "version", "requires-core", "skills", "lenses", "tracks")
@@ -154,6 +156,16 @@ def validate(packs):
     principles = principle_ids()
     problems, owners = [], {}
     for pack in packs:
+        for path in pack.rglob("*.md"):
+            if path.name != "SKILL.md" and (path.parent.name not in {"lenses", "playbooks", "principles"}
+                                          or path.name == "README.md"):
+                continue
+            try:
+                header = path.read_text(encoding="utf-8").split("\n---\n")[0]
+                if not header.startswith("---\n") or len(list(fields(header))) != 1:
+                    raise ValueError("expected one source or own work")
+            except ValueError as error:
+                problems.append(f"{path}: invalid or missing derived-from ({error})")
         data, found = check_contract(pack, principles)
         problems += found
         for name in (data or {}).get("skills") or []:

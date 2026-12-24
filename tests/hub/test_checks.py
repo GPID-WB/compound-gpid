@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 HUB = Path(__file__).resolve().parents[2]
-GOOD_SKILL = '---\nname: {name}\ndescription: "Weighted statistics in R."\n---\n\n# {name}\n\nBody.\n'
+GOOD_SKILL = '---\nname: {name}\ndescription: "Weighted statistics in R."\nmetadata:\n  derived-from: own work\n---\n\n# {name}\n\nBody.\n'
 
 
 def run(script, *args, cwd=HUB):

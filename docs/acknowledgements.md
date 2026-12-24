@@ -1,12 +1,20 @@
 # Acknowledgements
 
-Each entry names the file in this project first. A commit identifies the exact revision when the source note gives one. Paths marked v1 refer to earlier project files.
+Each entry names our file first. A language skill’s entry covers its folder. Paths marked v1 refer to version 1. The check reads source notes. It cannot verify a commit without a copy of the source repository.
+
+The whole workflow builds on [Every’s Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin).
+
+Read the [original notices](https://github.com/GPID-WB/compound-gpid/blob/v2/THIRD_PARTY_NOTICES) for the source texts.
 
 ## EveryInc/compound-engineering-plugin
+
+[EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin) — Every. No licence recorded here.
 
 - `packs/core/cg/principles/P09-lessons-become-structure.md` uses EveryInc compound engineering (the compound step)
 
 ## GPID-WB/compound-gpid
+
+[GPID-WB/compound-gpid](https://github.com/GPID-WB/compound-gpid) — Global Poverty & Inequality Data team (MIT).
 
 - `packs/core/cg/grilling.md` uses `v1:.cg-docs/brainstorms/2026-09-04-minimal-adaptive-grilling.md`
 - `packs/core/cg/lenses/claims.md` uses `docs/philosophy.md (principle 6)`
@@ -40,6 +48,24 @@ Each entry names the file in this project first. A commit identifies the exact r
 - `packs/core/cg/principles/P10-correct-in-the-domain.md` uses `docs/philosophy.md (competence asymmetry and gaps not yet covered)`
 - `packs/core/cg/principles/P12-governed-data.md` uses `compound-gpid.md (constraints)`
 - `packs/core/cg/principles/P12-governed-data.md` uses `docs/philosophy.md (organizational risks)`
+- `packs/lang-python/python-analysis/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/workflows/polars-patterns.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-python/python-shared/SKILL.md` uses `.github/instructions/python.instructions.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-python/python-shared/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-python/python-technical/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/workflows/api-patterns.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-python/python-technical/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/workflows/logging-and-errors.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-python/python-technical/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/workflows/project-setup.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-python/python-testing/SKILL.md` uses `.github/skills/cg-skill-python-best-practices/workflows/testing-pytest.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-analytical/SKILL.md` uses `.github/skills/cg-skill-r-analytical/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-collapse/SKILL.md` uses `.github/skills/cg-skill-r-collapse/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-datatable/SKILL.md` uses `.github/skills/cg-skill-r-datatable/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-shared/SKILL.md` uses `.github/skills/cg-skill-r-shared/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-technical/SKILL.md` uses `.github/skills/cg-skill-r-technical/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-testing/SKILL.md` uses `.github/skills/cg-skill-r-testing/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-tidyverse/SKILL.md` uses `.github/skills/cg-skill-r-tidyverse/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-r/r-visualization/SKILL.md` uses `.github/skills/cg-skill-r-visualization/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-stata/stata-best-practices/SKILL.md` uses `.github/skills/cg-skill-stata-best-practices/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-stata/stata-shared/SKILL.md` uses `.github/instructions/stata.instructions.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
+- `packs/lang-stata/stata-testing/SKILL.md` uses `.github/skills/cg-skill-stata-testing/SKILL.md` at `29b7a8720507c6a1a83686a6012004b79671ffd0`
 - `packs/research/cr-skill-academic-writing/SKILL.md` uses `.github/skills/cr-skill-academic-writing/SKILL.md` at `4e9035eea1a49bac673e548c912a12edd77e4412`
 - `packs/research/cr-skill-evidence-provenance/SKILL.md` uses `.github/skills/cr-skill-evidence-provenance/SKILL.md` at `4e9035eea1a49bac673e548c912a12edd77e4412`
 - `packs/research/cr-skill-identification-strategies/SKILL.md` uses `.github/skills/cr-skill-identification-strategies/SKILL.md` at `4e9035eea1a49bac673e548c912a12edd77e4412`
@@ -82,11 +108,13 @@ Each entry names the file in this project first. A commit identifies the exact r
 
 ## General practice
 
+No single repository, author or licence.
+
 - `packs/core/cg/principles/P12-governed-data.md` uses general data governance practice: information classification, data privacy principles, disclosure of AI use
 
 ## addyosmani/agent-skills
 
-MIT licence.
+[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) — Addy Osmani (MIT).
 
 - `packs/core/cg/SKILL.md` uses `skills/context-engineering/SKILL.md` at `e997ac5`
 - `packs/core/cg/SKILL.md` uses `skills/using-agent-skills/SKILL.md` at `e997ac5`
@@ -123,18 +151,31 @@ MIT licence.
 - `packs/core/cg/principles/P07-honest-claims.md` uses `skills/source-driven-development/SKILL.md` at `e997ac5`
 - `packs/core/cg/principles/P07-honest-claims.md` uses `skills/using-agent-skills/SKILL.md` at `e997ac5`
 - `packs/core/cg/principles/P08-reasoning-is-the-artifact.md` uses `skills/documentation-and-adrs/SKILL.md` at `e997ac5`
+- `packs/core/cg/scripts/cg.py` uses `scripts/lib/skill-lint.js` at `fc5e54c`
+- `packs/core/cg/scripts/cg.py` uses `skills/code-review-and-quality/SKILL.md` at `e997ac5`
+- `packs/core/cg/scripts/cg.py` uses `skills/code-simplification/SKILL.md` at `e997ac5`
+- `packs/core/cg/scripts/cg.py` uses `skills/constraint-driven-development/SKILL.md` at `e997ac5`
+- `packs/core/cg/scripts/cg.py` uses `skills/documentation-and-adrs/SKILL.md` at `3ae8214`
+- `packs/core/cg/scripts/cg.py` uses `skills/documentation-and-adrs/SKILL.md` at `98fcd37`
+- `packs/core/cg/scripts/cg.py` uses `skills/documentation-and-adrs/SKILL.md` at `e997ac5`
+- `packs/core/cg/scripts/cg.py` uses `skills/doubt-driven-development/SKILL.md` at `e997ac5`
 - `packs/core/cg/verifier.md` uses `agents/code-reviewer.md` at `e997ac5`
 - `packs/core/cg/verifier.md` uses `references/orchestration-patterns.md` at `e997ac5`
 - `packs/core/cg/verifier.md` uses `skills/doubt-driven-development/SKILL.md` at `e997ac5`
 - `packs/core/cg/worker.md` uses `skills/source-driven-development/SKILL.md` at `e997ac5`
 - `packs/core/cg/worker.md` uses `skills/using-agent-skills/SKILL.md` at `e997ac5`
+- `tests/core/test_sources.py` uses `scripts/lib/skill-lint.js` at `fc5e54c`
+- `tests/core/test_sources.py` uses `skills/documentation-and-adrs/SKILL.md` at `3ae8214`
+- `tests/core/test_sources.py` uses `skills/documentation-and-adrs/SKILL.md` at `98fcd37`
 - `tests/evals/test_pressure.py` uses `evals/README.md` at `57d90c8`
 - `tests/evals/test_routing.py` uses `evals/README.md` at `57d90c8`
 - `tests/evals/test_routing.py` uses `scripts/run-evals.js` at `57d90c8`
+- `tools/lint_skills.py` uses `scripts/lib/skill-lint.js` at `57d90c8`
+- `tools/lint_skills.py` uses `scripts/lib/skill-lint.js` at `fc5e54c`
 
 ## cursor/plugins
 
-MIT licence for pstack.
+[cursor/plugins](https://github.com/cursor/plugins) — Lauren Tan (MIT for pstack).
 
 - `packs/core/cg/SKILL.md` uses `pstack/skills/poteto-help/SKILL.md` at `ca782ed`
 - `packs/core/cg/SKILL.md` uses `pstack/skills/poteto-mode/SKILL.md` at `ca782ed`
@@ -216,10 +257,19 @@ MIT licence for pstack.
 - `packs/core/cg/verifier.md` uses `pstack/skills/interrogate/SKILL.md` at `ca782ed`
 - `packs/core/cg/worker.md` uses `pstack/skills/poteto-mode/worker.md` at `ca782ed`
 
+## dylantmoore/stata-skill
+
+[dylantmoore/stata-skill](https://github.com/dylantmoore/stata-skill) — Dylan Moore. LICENSE contains a disclaimer and gives no licence.
+
+- `packs/lang-stata/stata-best-practices/SKILL.md` uses `plugins/stata/skills/stata/` at `769c111bfac9e7023f30cb2cd1e303f092128bb5`
+
 ## mattpocock/skills
 
-MIT licence.
+[mattpocock/skills](https://github.com/mattpocock/skills) — Matt Pocock (MIT).
 
+- `.out-of-scope/README.md` uses `.out-of-scope/` at `d653911`
+- `SCOPE.md` uses `SCOPE.md` at `d653911`
+- `packs/core/cg/GLOSSARY.md` uses `skills/engineering/domain-modeling/GLOSSARY-FORMAT.md` at `d653911`
 - `packs/core/cg/SKILL.md` uses `.agents/invocation.md` at `d653911`
 - `packs/core/cg/SKILL.md` uses `skills/engineering/ask-matt/SKILL.md` at `d653911`
 - `packs/core/cg/grilling.md` uses `skills/engineering/domain-modeling/ADR-FORMAT.md` at `d653911`
@@ -266,6 +316,20 @@ MIT licence.
 - `packs/core/cg/principles/P11-shared-language.md` uses `skills/engineering/setup-matt-pocock-skills/domain.md` at `d653911`
 - `packs/core/cg/principles/P11-shared-language.md` uses `skills/productivity/wait-what/SKILL.md` at `d653911`
 - `packs/core/cg/principles/P11-shared-language.md` uses `skills/productivity/writing-for-agents/SKILL.md` at `d653911`
+- `packs/core/cg/scripts/cg.py` uses `skills/engineering/code-review/SKILL.md` at `d653911`
+- `packs/core/cg/scripts/cg.py` uses `skills/engineering/domain-modeling/SKILL.md` at `d653911`
+- `packs/core/cg/scripts/cg.py` uses `skills/engineering/setup-matt-pocock-skills/SKILL.md` at `dc4eb4d`
 - `packs/core/cg/verifier.md` uses `skills/engineering/code-review/SKILL.md` at `d653911`
 - `packs/core/cg/worker.md` uses `skills/engineering/implement-spec/SKILL.md` at `d653911`
 - `packs/core/cg/worker.md` uses `skills/productivity/teach/SKILL.md` at `4cf254e`
+- `tests/core/test_sources.py` uses `skills/engineering/setup-matt-pocock-skills/SKILL.md` at `dc4eb4d`
+- `tests/core/test_sources.py` uses `skills/productivity/grilling/SKILL.md` at `1fffdf0`
+- `tests/core/test_sources.py` uses `skills/productivity/grilling/SKILL.md` at `72188b2`
+- `tests/core/test_sources.py` uses `skills/productivity/teach/SKILL.md` at `6227b3e`
+
+## posit-dev/skills
+
+[posit-dev/skills](https://github.com/posit-dev/skills) — Posit PBC (MIT). The tidyverse patterns come from unmerged pull request 43.
+
+- `packs/lang-r/r-testing/SKILL.md` uses `r-lib/testing-r-packages/` at `73781cb1124df0b034e399655de77bedf5306c23`
+- `packs/lang-r/r-tidyverse/SKILL.md` uses `tidyverse/tidy-r/` at `416ab0c22ef4ad173d7e3a1c5aba04ffdb448c4b`

@@ -1,4 +1,4 @@
-"""Build the acknowledgements from the source notes in packs, tools and tests."""
+"""Build the acknowledgements from the source notes in the project."""
 import argparse
 import json
 import re
@@ -7,8 +7,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = "GPID-WB/compound-gpid"
-# ADR 0002 records these licences. The last one covers pstack only.
-MIT = {"addyosmani/agent-skills", "mattpocock/skills", "cursor/plugins"}
+EVERY = "EveryInc/compound-engineering-plugin"
+# ADR 0002, including the sources inherited from version 1.
+SOURCES = {
+    LOCAL: "Global Poverty & Inequality Data team (MIT).",
+    "addyosmani/agent-skills": "Addy Osmani (MIT).",
+    "mattpocock/skills": "Matt Pocock (MIT).",
+    "cursor/plugins": "Lauren Tan (MIT for pstack).",
+    "posit-dev/skills": "Posit PBC (MIT). The tidyverse patterns come from unmerged pull request 43.",
+    "dylantmoore/stata-skill": "Dylan Moore. LICENSE contains a disclaimer and gives no licence.",
+    EVERY: "Every. No licence recorded here.",
+    "General practice": "No single repository, author or licence.",
+}
 
 
 def publish(name, build):
@@ -35,40 +45,52 @@ def source(note):
     if re.fullmatch(r"v1:[\w./-]+|(?:docs/philosophy|compound-gpid)\.md \([^)]+\)", note):
         return LOCAL, f"`{note}`"
     if note == "EveryInc compound engineering (the compound step)":
-        return "EveryInc/compound-engineering-plugin", note
+        return EVERY, note
     if note.startswith("general data governance practice: "):
         return "General practice", note
     raise ValueError(note)
 
 
+def fields(text):
+    # Only Python evaluation notes use a parenthesis that can span lines.
+    text = re.sub(r'(?m)^([ \t]*(?:# )?derived-from: [^"\n]+) \("[^"]*"\)', r'\1', text)
+    for line in re.findall(r"""^[ \t#*/<!{-]*["']?derived[-_]from\b.*""", text, re.I | re.M):
+        match = re.fullmatch(r"(?:# )?derived-from: (.+)", line.strip())
+        if not match:
+            raise ValueError(line)
+        raw = match[1].strip()
+        value = json.loads(raw) if raw.startswith('"') else raw
+        yield [] if value == "own work" else [source(part.strip()) for part in value.split(";")]
+
+
 def credits():
     groups = defaultdict(list)
-    for folder in ("packs", "tests", "tools"):
-        for path in (ROOT / folder).rglob("*"):
-            if path.suffix not in {".md", ".py", ".yaml", ".yml", ".json", ".txt"}:
-                continue
+    paths = list(ROOT.glob("*"))
+    for folder in ("packs", "tests", "tools", "evals", "docs", ".out-of-scope", ".github"):
+        paths.extend((ROOT / folder).rglob("*"))
+    for path in paths:
+        if not path.is_file() or path.suffix in {".pyc", ".png", ".pdf"}:
+            continue
+        try:
             text = path.read_text(encoding="utf-8")
-            for field in re.findall(r"^[ \t]*derived-from\b(.*)", text, re.M):
-                try:
-                    if not field.startswith(":"):
-                        raise ValueError(field)
-                    raw = field[1:].strip()
-                    # Evaluation test docstrings can explain a source in parentheses.
-                    value = json.loads(raw) if raw.startswith('"') else raw
-                    if path.suffix == ".py":
-                        value = value.partition(' ("')[0]
-                    for part in value.split(";"):
-                        repo, item = source(part.strip())
-                        groups[repo].append(f"- `{path.relative_to(ROOT).as_posix()}` uses {item}")
-                except ValueError as error:
-                    raise ValueError(f"{path}: invalid derived-from{field}") from error
+            if path.suffix == ".json" and re.search(r'"derived[-_]from"\s*:', text, re.I):
+                raise ValueError("quoted JSON key")
+            for items in fields(text):
+                for repo, item in items:
+                    if repo not in SOURCES:
+                        raise ValueError(f"unknown source {repo}")
+                    groups[repo].append(f"- `{path.relative_to(ROOT).as_posix()}` uses {item}")
+        except ValueError as error:
+            raise ValueError(f"{path}: invalid derived-from field ({error})") from error
     if not groups:
         raise ValueError("No sources found")
-    yield "# Acknowledgements\n\nEach entry names the file in this project first. A commit identifies the exact revision when the source note gives one. Paths marked v1 refer to earlier project files."
+    yield "# Acknowledgements\n\nEach entry names our file first. A language skill’s entry covers its folder. Paths marked v1 refer to version 1. The check reads source notes. It cannot verify a commit without a copy of the source repository."
+    yield f"\nThe whole workflow builds on [Every’s Compound Engineering](https://github.com/{EVERY})."
+    yield f"\nRead the [original notices](https://github.com/{LOCAL}/blob/v2/THIRD_PARTY_NOTICES) for the source texts."
     for repo, rows in sorted(groups.items()):
         yield f"\n## {repo}\n"
-        if repo in MIT:
-            yield "MIT licence" + (" for pstack" if repo == "cursor/plugins" else "") + ".\n"
+        link = f"[{repo}](https://github.com/{repo}) — " if "/" in repo else ""
+        yield link + SOURCES[repo] + "\n"
         yield from sorted(rows)
 
 
