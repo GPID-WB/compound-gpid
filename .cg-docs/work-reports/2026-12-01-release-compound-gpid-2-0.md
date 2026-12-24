@@ -1983,3 +1983,22 @@ The maintainer asked whether the invitation should go out before the research mo
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D574 | #294 is accepted and closed, its ClickUp task is `done`, and the hold of D541 on the pilot's invitations ends. The maintainer sends them; the pilot keeps its dates, 11 to 22 January | The acceptance rule of 15 December (D294), and each line of "Done when" has its evidence in the acceptance comment. `check_pilot_order.py --ready` is run once more after the issue closes | Reopen #294 and put the draft mark back on the invitation |
+
+### 2026-12-23 · #252, the migration from version 1, starts
+
+Way: regular, because the issue says what done is and the approach is settled ([comment](https://github.com/GPID-WB/compound-gpid/issues/252#issuecomment-8014048479)). A Codex `gpt-6.3-astra` helper at medium builds the guide, the setup text and the safe removal in the clone `/Users/acastanedaa/temp/cg-252`; a fresh Opus 5.6 at high reviews; the coordinator takes out the old research pages and runs the test on the copy.
+
+Data register of S24, as the plan asks, before any helper opens the project:
+
+| Dataset | Classification | Source | Version | Owner | Permitted use |
+|---|---|---|---|---|---|
+| A copy of the project `stdata360` in `/Users/acastanedaa/temp/cg-252-trial` | Public | `GPID-WB/stdata360`, a public repository, and the files version 1 put beside it. It holds no data file by name | commit `44712f6b` | the maintainer, who chose it on 23 December 2026 | read and changed by Claude Code and Codex in the copy only, to test the migration. The original is never changed. Nothing of its notes goes into this repository |
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D575 | The four steps are: version 1's own `cg-unlink` in each project, version 1's own uninstall, `install.py`, then `/cg setup`, which converts the settings and notes | Only version 1's checksums prove which copied files are its own, so its removal comes first, while it is still installed | Reorder the steps in the guide |
+| D576 | ★ The conversion is text in the setup playbook, not code. Setup shows where each section of the old notes goes, or why it is not carried over, and writes after the yes | Splitting notes by meaning is judgement. `cg.py setup` already writes the packs and settings, and the core code is at its limit | Add a command to `cg.py` |
+| D577 | 2.0 never edits, moves or deletes version 1's files. The human may delete the three `compound-gpid*.md` files once converted | "No user-owned file is removed" is a line of "Done when" | none needed |
+| D578 | `install.py --remove-v1` will compare each file with version 1's checksums. It removed a copied folder whole, with any file the user had added or changed in it | Found by reading `find_v1` before the build. The same line of "Done when" | Revert the commit |
+| D579 | The six version 1 pages in `docs/research/` are removed, with their entries in `docs/navigation.json` and the links to them. `docs/research/index.md`, the page on `/cr`, stays. A test holds that the site names no missing page | They told the reader to run `/cr-brainstorm` and to set `suites:`, which 2.0 does not have. Their example questions on replication and policy evaluation stay in git for #253 | Restore the six files from `e4e6e3c0` |
+| D580 | The test project is `stdata360` | The maintainer's choice. It is linked for five assistants, and has copied folders, notes, an `AGENTS.md`, a glossary and a roadmap | Test another project |

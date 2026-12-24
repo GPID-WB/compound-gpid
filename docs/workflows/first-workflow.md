@@ -92,5 +92,5 @@ The lesson should cite the actual verified behavior and its limits.
 
 For smaller tasks, the [light-work route](deliver.md#complete-a-qualified-small-task)
 combines planning, delivery, and review with its own approval gates. Next, try
-[standard use cases](examples.md), or move to the
-[research examples](../research/examples.md) for statistical work.
+[standard use cases](examples.md), or
+[start research with /cr](../research/index.md) for statistical work.
