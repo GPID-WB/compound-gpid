@@ -12,7 +12,7 @@ count if age > 50 & age < .
 Assign codes only when the questionnaire distinguishes reasons. Check that the flags are complete and mutually exclusive. In multiple imputation Stata treats extended codes as hard missing values and leaves them alone. Recode refusals to plain missing if the analysis calls for imputing them. Keep the original reasons.
 
 ```stata
-assert !missing(refused_wage, dont_know_wage, not_applicable)
+assert inlist(refused_wage,0,1) & inlist(dont_know_wage,0,1) & inlist(not_applicable,0,1)
 assert refused_wage + dont_know_wage + not_applicable <= 1
 replace wage = .r if refused_wage == 1
 replace wage = .d if dont_know_wage == 1
@@ -35,8 +35,6 @@ misstable nested wage age grade hours
 ```stata
 egen nmiss = rowmiss(wage age grade hours)
 tabulate nmiss
-
-generate wage_miss = missing(wage)
 ```
 
 ## Types of missingness
@@ -48,11 +46,9 @@ An association with observed predictors can challenge the first assumption. This
 ```stata
 generate wage_miss = missing(wage)
 
-* Compare means by missing status
 tabstat age grade hours, by(wage_miss) statistics(mean sd n)
 ttest age, by(wage_miss)
 
-* Logistic regression of missingness
 logit wage_miss age grade i.race married, nolog
 ```
 
@@ -71,7 +67,6 @@ mi register imputed wage
 mi register regular age grade hours race married
 mi describe
 mi varying
-mi query
 ```
 
 ## Imputation methods
@@ -79,8 +74,7 @@ mi query
 The next two examples are alternatives after that declaration. They assume complete predictors. The counts and seeds illustrate the commands. Include the outcome and predictors relevant to missingness when building a model for an incomplete covariate.
 
 ```stata
-mi impute regress wage age grade hours i.race i.married, ///
-    add(20) rseed(12345) noisily
+mi impute regress wage age grade hours i.race i.married, add(20) rseed(12345) noisily
 ```
 
 Predictive mean matching (PMM) draws observed values from donors with similar predictions. Specify how many donors to consider with `knn()`. Check whether donors cover the range of predictions for the missing cases.
@@ -98,7 +92,7 @@ mi impute truncreg score age, ll(0) ul(100) add(20) rseed(12345)
 
 ```stata
 mi impute logit married age grade wage i.race, add(20) rseed(12345) augment
-* augment adds observation to prevent perfect prediction
+* augment adds weighted observations to address perfect prediction
 ```
 
 ```stata
@@ -119,7 +113,6 @@ After imputing wage, compare m=0 (original) with completed versions. A single ve
 
 ```stata
 mi estimate, noisily: regress wage age grade hours   // Show each imputation
-mi xeq 1: regress wage age grade      // Run on imputation 1
 mi xeq 0: regress wage age grade      // Run on original data (m=0)
 mi xeq 1/5: regress wage age grade    // Run on imputations 1-5
 mi xeq: summarize wage age grade      // Run on all
@@ -177,6 +170,28 @@ estimates table complete_case pooled, b se
 restore
 ```
 
+### If missing wages are lower than predicted
+
+This separate example replaces the data in memory. Two completed files give means of 12 and 13. Lower only the fills by two units in each file. Half the wages were missing, so the pooled mean falls by one. In a study, justify a range of shifts and apply each to fresh copies of all completed files.
+
+```stata
+clear
+input wage fill1 fill2
+10 10 10
+14 14 14
+ . 10 12
+ . 14 16
+end
+generate byte absent = missing(wage)
+mi import wide, imputed(wage = fill1 fill2) clear
+mi convert mlong, clear
+mi estimate, post: mean wage
+assert abs(_b[wage] - 12.5) < 1e-8
+mi xeq 1/2: replace wage = wage - 2 if absent
+mi estimate, post: mean wage
+assert abs(_b[wage] - 11.5) < 1e-8
+```
+
 ## Maximum likelihood approaches
 
 Start from the original data. For a joint normal model with missing observations, `method(mlmv)` fits by full information maximum likelihood under the missing-at-random assumption. Check convergence and which observations contributed.
@@ -224,9 +239,10 @@ mi estimate: regress wage grade hours tenure i.race married
 
 ### Survey data
 
-Here PSU codes are unique across strata. PSU indicators therefore capture stratum differences too. Check that each group has enough donors and outcome variation. Decide how to model weights given the sampling design.
+Here each person has one row. Primary sampling unit (PSU) codes are unique across strata. PSU indicators therefore capture stratum differences too. Check that each group has enough donors and outcome variation. Decide how to model weights given the sampling design.
 
 ```stata
+assert !missing(age, sex, race, diabetes, psu, strata, finalwgt) & finalwgt > 0
 mi set mlong
 mi register imputed bpsystol bpdiast hdresult
 mi register regular age sex race diabetes psu strata finalwgt
@@ -239,18 +255,4 @@ mi estimate: svy, subpop(if sex==1): mean bpsystol
 
 ### Panel data
 
-Here people share survey years. The imputation uses person-level means as predictors and pools donors across people. Assess whether this represents dependence over time well enough for the intended analysis.
-
-```stata
-isid idcode year
-assert !missing(age, grade, ln_wage)
-bysort idcode (year): egen double mean_wage = mean(ln_wage)
-mi set mlong
-mi xtset idcode year
-mi register imputed hours
-mi register regular ln_wage age grade mean_wage year idcode
-mi impute pmm hours ln_wage age grade mean_wage i.year, ///
-    knn(<donors>) add(20) rseed(123)
-mi estimate: xtreg ln_wage age grade hours, fe
-mi estimate: xtreg ln_wage age grade hours, re
-```
+Matching across people can flatten a within-person slope because the fills can miss each person's usual hours. Even adding the mean of observed hours can leave bias and cannot help people with no recorded hours.
