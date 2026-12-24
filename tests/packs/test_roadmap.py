@@ -61,6 +61,11 @@ def test_repeat_every_command(tmp_path):
     assert snapshots[0] == snapshots[1]
 
 
+def test_view_with_limited_terminal_encoding(project, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "ascii")
+    assert "Café" in run(project.parent, "view")
+
+
 def test_cascade_and_view(project):
     folder = project.parent
     assert milestone(project)["status"] == "planned"
