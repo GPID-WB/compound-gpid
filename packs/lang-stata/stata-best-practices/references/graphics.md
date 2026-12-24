@@ -1,8 +1,10 @@
-# Graphics in Stata
+# Graphs in Stata
 
-## Twoway Graphs
+These examples use car mileage (`mpg`) and weight in pounds. Domestic cars have `foreign == 0` and imports have `foreign == 1`.
 
-### Scatter Plots
+## Scatter plots
+
+Label points only when the labels will remain legible.
 
 ```stata
 twoway scatter mpg weight
@@ -10,25 +12,20 @@ twoway scatter mpg weight
 // Marker customization
 twoway scatter mpg weight, ///
     msymbol(square) msize(medium) mcolor(blue)
-// Symbols: circle, square, triangle, diamond, plus, x, oh, dh, etc.
 
-// Marker labels
-twoway scatter mpg weight, ///
-    mlabel(make) mlabposition(3) mlabsize(vsmall)
-// Position uses clock notation: 12=top, 3=right, 6=bottom, 9=left
-
-// Jitter to reduce overplotting
-twoway scatter mpg weight, jitter(5)
+twoway scatter mpg weight, mlabel(make) mlabposition(3) mlabsize(vsmall)
 ```
 
-### Line and Connected Plots
+## Lines
+
+Use a line only when adjacent points have a meaningful order. Resolve ties in weight before connecting points.
 
 ```stata
 twoway line mpg weight, sort
 twoway connected mpg weight, sort     // Lines + markers
 ```
 
-### Overlaying Multiple Plot Types
+## Fits and group labels
 
 ```stata
 // Scatter with linear fit and CI
@@ -43,21 +40,17 @@ twoway (scatter mpg weight if foreign==0, msymbol(circle) mcolor(blue)) ///
 twoway (scatter mpg weight) (lfit mpg weight) (qfit mpg weight)
 ```
 
-### Area and Range Plots
+## Plot an interval
+
+Start with one estimate (`yhat`) and its lower and upper limits at each distinct value of `x`.
 
 ```stata
-twoway area mpg weight, sort fcolor(blue%30)
-
-// Shaded confidence interval
-twoway (rarea upper lower x, fcolor(gray%20)) (line yhat x)
-
-// Range plots
-twoway rcap lower upper x              // With caps
-twoway rspike lower upper x            // Spikes
-twoway rbar lower upper x              // Bars
+isid x
+twoway (rarea lower upper x, sort fcolor(gray%20)) (line yhat x, sort)
+twoway rcap lower upper x
 ```
 
-### Function Plots
+## Plot functions
 
 ```stata
 twoway function y=normalden(x), range(-4 4)
@@ -66,70 +59,35 @@ twoway (function y=x, range(-5 5)) ///
        (function y=x^2, range(-5 5))
 ```
 
----
+## Group means
 
-## Bar and Box Plots
-
-### Graph Bar
+Separate bars keep the units comparable. Label each bar with its mean.
 
 ```stata
-graph bar mpg, over(foreign)
-graph hbar mpg, over(foreign)           // Horizontal
-graph bar (count) mpg, over(foreign)    // Frequencies
-graph bar, over(foreign) percent        // Percentages
-
-// Bar labels and multiple grouping
-graph hbar mpg, over(foreign) over(rep78) ///
+graph hbar (mean) mpg, over(foreign) over(rep78) ///
     blabel(bar, format(%4.1f))
-
-// Custom colors, stacking
-graph bar (mean) mpg (mean) price, over(foreign) ///
-    stack bar(1, color(navy)) bar(2, color(maroon))
-
-// Sorted bars
-graph hbar (mean) mpg, over(make, sort(1) descending)
 ```
 
-### Graph Box
+## Box plots
+
+The second plot hides outside points. It keeps the same observations in the calculation.
 
 ```stata
 graph box mpg, over(foreign)
-graph box mpg, over(foreign) noout      // Remove outliers
-graph box mpg, over(foreign) over(rep78)
-
-// Customization
-graph box mpg, over(foreign) ///
-    box(1, fcolor(navy%50)) box(2, fcolor(maroon%50)) ///
-    medtype(line) medline(lwidth(thick) lcolor(red))
+graph box mpg, over(foreign) noout
 ```
-
----
 
 ## Histograms
 
+The first two plots use different vertical scales. The last shows the percentage at each repair rating.
+
 ```stata
-histogram mpg                           // Density (default)
-histogram mpg, frequency                // Counts
-histogram mpg, fraction                 // Proportions
-histogram mpg, percent                  // Percentages
-histogram mpg, bin(10) start(10)        // Bin control
-
-// With normal overlay and labels
-histogram mpg, frequency bin(15) normal ///
-    addlabel fcolor(navy%60) lcolor(navy)
-
-// Discrete variable
+histogram mpg, frequency bin(10)
+histogram mpg, percent bin(10)
 histogram rep78, discrete percent addlabel xlabel(1(1)5)
-
-// By group
-histogram mpg, by(foreign) frequency bin(10)
 ```
 
----
-
-## Graph Options
-
-### Titles and Labels
+## Titles and units
 
 ```stata
 twoway scatter mpg weight, ///
@@ -140,7 +98,9 @@ twoway scatter mpg weight, ///
     ytitle("Mileage (mpg)")
 ```
 
-### Axis Options
+## Axes
+
+Tick labels do not restrict the sample. Use an `if` condition to restrict it.
 
 ```stata
 twoway scatter mpg weight, ///
@@ -150,192 +110,53 @@ twoway scatter mpg weight, ///
 
 // Log scale, reverse axis
 twoway scatter mpg weight, xscale(log) yscale(reverse)
-
-// Multiple y-axes
-twoway (scatter mpg weight, yaxis(1)) ///
-       (scatter price weight, yaxis(2))
 ```
 
-### Legend Options
+## Combine panels
+
+Keep the same mileage scale. Weight and length need separate horizontal scales.
 
 ```stata
-// Position: clock notation (0=center inside, 6=bottom outside)
-legend(position(6) rows(1))
-legend(ring(0) position(5))            // Inside plot at 5 o'clock
-legend(label(1 "Domestic") label(2 "Foreign"))
-legend(order(2 "Foreign" 1 "Domestic")) // Reorder
-legend(off)                             // Remove
-legend(title("Origin"))
-```
-
-### Graph Region
-
-```stata
-graphregion(color(white))               // White background
-plotregion(color(gs15) margin(medium))
-aspectratio(1)                          // Square plot
-xsize(8) ysize(6)                       // Size in inches
-
-// Grid lines
-ylabel(, grid gstyle(dot))
-xlabel(, grid)
-```
-
----
-
-## Schemes and Styles
-
-```stata
-set scheme stcolor                      // Default color (Stata 18 and later)
-set scheme s2color                      // Color scheme of Stata 17 and earlier
-set scheme s1mono                       // Black and white
-set scheme economist                    // Economist style
-set scheme sj                           // Stata Journal
-twoway scatter mpg weight, scheme(plotplain)  // Per-graph
-
-// Community schemes
-* Installed once, interactively, into repado (see stata-shared): blindschemes schemepack
-set scheme white_cividis                // Colorblind-friendly
-```
-
-### grstyle for Quick Customization
-
-```stata
-* Installed once, interactively, into repado (see stata-shared): grstyle palettes
-grstyle init
-grstyle set plain
-grstyle set color hue
-grstyle clear                           // Reset
-```
-
-### Publication Recommendations
-
-- B&W journals: `s1mono` or `plotplain`
-- Color online: `sj` or `plotplain`
-- Presentations: `economist` or `white_tableau`
-- Colorblind: `white_cividis`
-
----
-
-## Combining Graphs
-
-```stata
-// Create named graphs
 twoway scatter mpg weight, name(g1, replace) nodraw
 twoway scatter mpg length, name(g2, replace) nodraw
-
-// Combine
-graph combine g1 g2, rows(1)           // Side by side
-graph combine g1 g2, cols(1)           // Stacked
-
-// Options
-graph combine g1 g2, ///
-    ycommon xcommon ///                 // Shared axes
-    iscale(0.8) ///                     // Scale internal elements
-    imargin(medium) ///                 // Margin around each
-    title("Combined Figure")
-
-// From saved files
-graph save graph1.gph, replace
-graph combine graph1.gph graph2.gph
-
-// Different panel sizes
-twoway scatter mpg weight, fxsize(66.67) name(left, replace)
-graph bar mpg, over(foreign) fxsize(33.33) name(right, replace)
-graph combine left right, cols(2)
+graph combine g1 g2, rows(1) ycommon title("Mileage by weight and length")
 ```
 
----
+## Export the current graph
 
-## Exporting Graphs
+Use separate file names for the two resolutions. The second PNG would otherwise overwrite the first.
 
 ```stata
-// Vector formats (scalable, best for publications)
 graph export figure.pdf, replace
-graph export figure.eps, replace
-graph export figure.svg, replace
-
-// Raster formats
-graph export figure.png, width(3000) replace   // High-res
-graph export figure.png, width(800) replace     // Web
-
-// Save Stata format for editing
+graph export figure.png, width(3000) replace
+graph export figure_web.png, width(800) replace
 graph save figure.gph, replace
 ```
 
-**Best practices by use case:**
-- Word: `.emf` (Windows) or `.png` width(1200)
-- LaTeX: `.pdf` or `.eps`
-- PowerPoint: `.png` width(1920)
-- Web: `.png` width(800) or `.svg`
-- Journal: `.eps`, `.tif` width(3000), or `.pdf`
+## Predicted mileage by origin
+
+Choose a weight range supported by both groups. The interaction allows a separate slope for each group.
 
 ```stata
-// Batch export
-foreach g in g1 g2 g3 {
-    graph export `g'.png, name(`g') width(1200) replace
-}
-```
-
----
-
-## Marginsplot
-
-```stata
-regress mpg i.foreign weight
-margins foreign
-marginsplot
-
-// Continuous variable
-margins, at(weight=(2000(500)4500))
-marginsplot
-
-// Interaction: continuous x categorical
 regress mpg c.weight##i.foreign
-margins foreign, at(weight=(2000(250)4500))
+margins foreign, at(weight=(2000(250)3000))
 marginsplot, xdimension(weight) recast(line) recastci(rarea)
-
-// Marginal effects
-margins, dydx(weight) at(weight=(2000(500)4500))
-marginsplot, yline(0, lpattern(dash))
-
-// Customization
-marginsplot, ///
-    recast(bar) ///                         // Bar plot
-    recast(line) recastci(rarea) ///        // Line + shaded CI
-    plot1opts(lcolor(navy) lwidth(medthick)) ///
-    ci1opts(fcolor(navy%15) lwidth(none))
 ```
 
-### Combining Marginsplots
+## Compare a common fit with separate fits
+
+Both panels use the same weight grid.
 
 ```stata
 quietly regress mpg weight
-margins, at(weight=(2000(500)4500))
+margins, at(weight=(2000(250)3000))
 marginsplot, name(m1, replace) nodraw
 
 quietly regress mpg c.weight##i.foreign
-margins foreign, at(weight=(2000(500)4500))
+margins foreign, at(weight=(2000(250)3000))
 marginsplot, xdimension(weight) name(m2, replace) nodraw
 
 graph combine m1 m2, ycommon
 ```
 
----
-
-## Quick Reference
-
-| Graph Type | Command |
-|---|---|
-| Scatter | `twoway scatter` |
-| Line | `twoway line` |
-| Bar chart | `graph bar` / `graph hbar` |
-| Box plot | `graph box` / `graph hbox` |
-| Histogram | `histogram` |
-| Margins | `marginsplot` |
-
-**Key options:** `title()`, `xtitle()`, `ytitle()`, `xlabel()`, `ylabel()`, `legend()`, `scheme()`, `graphregion()`, `plotregion()`
-
-**Combining:** `graph combine g1 g2`, `rows()`, `cols()`, `ycommon`, `xcommon`
-
-**Export:** `graph export file.pdf`, `graph export file.png, width(3000)`, `graph save file.gph`
+For graph styles see `packages/graph-schemes.md`.
