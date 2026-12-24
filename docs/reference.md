@@ -9,34 +9,34 @@ The core pack: the guide, the playbooks, the principles and the tooling. Everyon
 ### Commands
 
 Type `/cg` to start or `/cg help` for suggestions. In Codex use `$cg`.
-- `/cg brainstorm` — Brainstorm
-- `/cg compound` — Compound
-- `/cg plan` — Plan
-- `/cg your request` — Quick work
-- `/cg review` — Review
-- `/cg setup` — Setup
-- `/cg status` — Status
-- `/cg understand` — Understand
-- `/cg work` — Work
+- `/cg brainstorm` — Answer questions and agree on the goal before any change.
+- `/cg compound` — Save a lesson from a verified fix so the mistake is easier to catch next time.
+- `/cg plan` — Agree on the steps, checks and expected results before work starts.
+- `/cg <your request>` — Ask for one small change and a check of the result.
+- `/cg review` — Request a separate review of completed work.
+- `/cg setup` — Choose project settings and data rules before the guide writes them.
+- `/cg status` — See what is complete, what needs a decision and what to type next.
+- `/cg understand` — Ask how a result was obtained or why a decision was made.
+- `/cg work` — Carry out the approved plan, run the review and bring back a final report with one question.
 
 ### Skills
 
-- `cg` — The Compound GPID guide. Use only when the human types /cg, $cg or an installed track alias, or asks for Compound GPID or its guide by name. It reads where the project's work stands and opens the playbook for the next step. Not for an ordinary request to write, fix, analyze or explain something.
+- `cg` — The Compound GPID guide. Use only when the human types `/cg`, `$cg` or an installed track alias, or asks for Compound GPID or its guide by name. It reads where the project's work stands and opens the playbook for the next step. Not for an ordinary request to write, fix, analyze or explain something.
 
 ### Review lenses
 
-- `adversary`
-- `claims`
-- `contract`
-- `determinism`
-- `domain-lenses`
-- `governance`
-- `language`
-- `lesson`
-- `ownership`
-- `record`
-- `simplicity`
-- `verification`
+- `adversary` — Try to break the result with a case the tests missed.
+- `claims` — Check that evidence supports each claim.
+- `contract` — Compare the work with the agreed goal and limits.
+- `determinism` — Check whether the same inputs and steps give the same outputs.
+- `domain-lenses` — Check units, joins, weights and which observations enter the analysis.
+- `governance` — Check whether data use follows the recorded permissions.
+- `language` — Check that the work uses the project’s agreed meanings for words.
+- `lesson` — Check whether a recorded lesson would prevent the same mistake.
+- `ownership` — Find choices the human still needs to make or explain.
+- `record` — Check that the record explains what changed and why.
+- `simplicity` — Look for changes the task did not need.
+- `verification` — Check that the tests prove what the plan requires.
 
 ## lang-python (1.99.0.9000)
 
@@ -76,14 +76,14 @@ Stata skills: the version setting, base rules for do-files, a check that reads t
 
 ## research (1.99.0.9000)
 
-Economics research skills, the /cr entry, and review instructions for the research track.
+Economics research skills, the `/cr` entry, and review instructions for the research track.
 
-The research playbook is `playbooks/research.md`.
+The research playbook is `playbooks/research.md`. Add research methods and checks to the same steps.
 Use `/cr` (in Codex, `$cr`) in place of `/cg`.
 
 ### Skills
 
-- `cr` — Enter the Compound GPID guide on the research track. Use only when the human types /cr or $cr.
+- `cr` — Enter the Compound GPID guide on the research track. Use only when the human types `/cr` or `$cr`.
 - `cr-skill-academic-writing` — Academic writing conventions for economics research papers. Covers journal style (AER, JPE, QJE, Econometrica), section structure, abstract writing, equation exposition, notation introduction discipline, citation style, and response-to-referee patterns.
 - `cr-skill-evidence-provenance` — Evidence and provenance protocol for research tasks that ingest documents, justify methods, or produce cited claims. Defines analysis/composition split, claim-evidence and provenance schemas, repo-local corpus defaults, and anti-hallucination enforcement.
 - `cr-skill-identification-strategies` — Identification strategies for causal inference in economics research. Covers IV/2SLS, RDD, DiD, event studies, synthetic control, matching/IPW, and strategy selection guidance. Each strategy includes when it is applicable, required diagnostics (P0 if missing), R code patterns, and anti-patterns.
@@ -102,14 +102,14 @@ Use `/cr` (in Codex, `$cr`) in place of `/cg`.
 
 ### Review lenses
 
-- `academic-writing`
-- `econometric-reasoning`
-- `identification-audit`
-- `mathematical-verification`
-- `measurement-integrity`
-- `ml-methodology`
-- `provenance-audit`
-- `publication-output`
-- `replication-package`
-- `research-integrity`
-- `specification-analysis`
+- `academic-writing` — Check that the paper states the question, evidence and limits clearly.
+- `econometric-reasoning` — Check whether the estimator and uncertainty measures fit the question.
+- `identification-audit` — Test the assumptions behind a causal claim.
+- `mathematical-verification` — Check each step of a derivation and its assumptions.
+- `measurement-integrity` — Check definitions, units and how variables were constructed.
+- `ml-methodology` — Check how the model was trained and tested on separate data.
+- `provenance-audit` — Trace evidence back to its source.
+- `publication-output` — Compare reported tables and figures with the underlying results.
+- `replication-package` — Check whether another researcher can reproduce the results.
+- `research-integrity` — Check that the research record discloses changes to the analysis.
+- `specification-analysis` — Check how modelling choices affect the findings.
