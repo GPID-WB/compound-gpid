@@ -191,7 +191,7 @@ def test_validate_fails_on_a_lens_with_an_unknown_principle(tmp_path):
     lens = {"id": "weights", "file": "lenses/weights.md", "principle": "P99", "when": "*.R"}
     pack = make_pack(tmp_path, lenses=[lens])
     (pack / "x-one" / "lenses").mkdir()
-    (pack / "x-one" / "lenses" / "weights.md").write_text("Check the weights.\n")
+    (pack / "x-one" / "lenses" / "weights.md").write_text("---\nderived-from: own work\n---\nCheck the weights.\n")
     code, out = run("validate_pack.py", pack)
     assert code == 1 and "principle 'P99' is not one of core's principles" in out
     lens["principle"] = "P10"
