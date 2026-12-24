@@ -26,7 +26,7 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | `references/variables-operators.md` | Variable types, `byte`/`int`/`long`/`float`/`double`, arithmetic, comparison and logical symbols, missing values (`.<.a`), `if`/`in` qualifiers |
 | `references/string-functions.md` | `substr()`, `regexm()`, `strtrim()`, `split`, `ustrlen()`, regex, Unicode |
 | `references/date-time-functions.md` | `date()`, `clock()`, `%td`/`%tc` formats, `mdy()`, `dofm()`, business calendars |
-| `references/mathematical-functions.md` | `round()`, `log()`, `exp()`, `abs()`, `mod()`, `cond()`, distributions, random numbers |
+| `references/mathematical-functions.md` | `round()`, `log()`, `exp()`, `abs()`, `mod()`, distributions, random numbers |
 
 ### Statistics & Econometrics
 | File | Topics & Key Commands |
