@@ -186,6 +186,8 @@ row when `share` is a float.
 
 ```stata
 * RIGHT — IDs, money and times as double (or long), then check the key
+assert inrange(member,0,99) & member==floor(member)
+assert inrange(hhid,0,90071992547408) & hhid==floor(hhid)
 generate double pid = hhid * 100 + member
 isid pid
 
@@ -475,5 +477,5 @@ forvalues i=1/3 {
 - Set `set seed <integer>` immediately before the first random call in each do-file
 - Use a memorable, documented seed value (e.g., a date in YYYYMMDD format)
 - Never reset the seed inside a loop — this breaks the independence of draws
-- Run `repscan` to locate all random commands in a do-file
+- A clean `repscan` can miss random draws. Inspect the code and test it with `reprun`.
 - Run `reprun` to confirm the do-file is fully deterministic between runs

@@ -60,6 +60,8 @@ These are the traps that give a wrong number with no error. Each holds in every 
 - After building any key, `isid` it: it stops the run when two rows share the key.
 
 ```stata
+assert inrange(hh_number,0,999999) & hh_number==floor(hh_number)
+assert inrange(region,0,9007199253) & region==floor(region)
 generate double hh_key = region * 1000000 + hh_number
 isid hh_key
 ```
