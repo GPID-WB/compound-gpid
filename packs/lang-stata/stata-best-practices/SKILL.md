@@ -49,7 +49,7 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | `references/difference-in-differences.md` | DiD, parallel trends, event studies, staggered adoption |
 | `references/regression-discontinuity.md` | Sharp/fuzzy RD, bandwidth selection, `rdplot` |
 | `references/matching-methods.md` | PSM, nearest neighbor, matching with a weighting function (`kernel`), `teffects nnmatch` |
-| `references/sample-selection.md` | `heckman`, `heckprobit`, treatment models, exclusion restrictions |
+| `references/sample-selection.md` | `heckman`, `etregress`, treatment models, exclusion restrictions |
 
 ### Advanced Methods
 | File | Topics & Key Commands |
@@ -101,7 +101,7 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | `packages/rdrobust.md` | Robust RD estimation with optimal bandwidth (`rdrobust`, `rdplot`, `rdbwselect`) |
 | `packages/psmatch2.md` | Propensity score matching (nearest neighbor, weighting function (`kernel`), radius) |
 | `packages/synth.md` | Synthetic control method (`synth`) |
-| `packages/ivreg2.md` | Enhanced IV/2SLS: `ivreg2`, `xtivreg2` with additional diagnostics |
+| `packages/ivreg2.md` | Enhanced IV/2SLS: `ivreg2` with additional diagnostics |
 | `packages/xtabond2.md` | Dynamic panel GMM (Arellano-Bond/Blundell-Bond) |
 | `packages/binsreg.md` | Binned scatter plots with CI (`binsreg`, `binstest`) |
 | `packages/nprobust.md` | Nonparametric estimation with a weighting function (`kernel`), and inference |
