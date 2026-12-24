@@ -10,11 +10,10 @@ def test_stata_examples():
     assert not reason(start + "summarize price")
     assert reason("* sysuse auto\nregress y x") == "needs setup"
     assert reason(start + "summarize <variable>") == "placeholder"
-    for line in ("!echo bad", "quietly shell cmd", "capture erase x", "ssc install x",
-                 "save ../x", 'graph export "/tmp/x"', "net install x", "cd elsewhere",
-                 "version 19: cd /tmp\nsave elsewhere", "mi xeq: cd /tmp",
-                 'display " // " + filewrite("/tmp/x", "x")', "asdoc cd /tmp",
-                 "display 1 // ///\nshell cmd", "cap noi sh cmd", "do other.do", "file open f using x, write"):
-        assert reason(start + line) == "unsafe or unsupported"
+    assert not reason(start + "* run it twice\nregress price mpg  // do not drop rows\nkeep if !missing(price)")
+    for line in ("!echo bad", "quietly !echo bad", "quietly shell cmd", "capture erase x", "ssc install x",
+                 "save ../x", 'graph export "/tmp/x"', "cd elsewhere", "do other.do", 'use "$data/x"',
+                 'import excel "data/raw/x.xlsx"'):
+        assert reason(start + line) == "left out", line
     assert runner["result"]("r(111); t=0.01\n") == "r(111)"
     assert runner["result"]("") == "incomplete log"

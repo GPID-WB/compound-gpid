@@ -1,4 +1,8 @@
-"""Run reviewed, standalone Stata examples. This is not a sandbox for untrusted code."""
+"""Run the Stata examples of the pack that load or make their own data, and name each that stops (#297).
+
+It runs text this repository has reviewed: it is no safe place for other code. A block that needs another
+block, a value of the plan (<placeholder>) or something UNSAFE names is counted, not run.
+"""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -9,85 +13,21 @@ import tempfile
 
 PACK = Path(__file__).resolve().parents[1] / "packs/lang-stata"
 BLOCK = re.compile(r"^```stata[ \t]*\n(.*?)^```", re.M | re.S)
-# Only the command families used in the worked examples. Check prefixes too.
-COMMANDS = set("""
-args areg asdoc calculate_winsorized_mean assert binsreg binstest bootstrap clear coefplot correlate count cvplot
-diagnostic_suite display drop egen elasticnet end estadd estat estimates estpost eststo
-esttab etregress eventdd factor forvalues foreach format gcollapse gegen gen generate
-generate_report gettoken graph heckman hettest histogram imtest linktest input isid ivregress jackknife
-kdbwselect kdensity kdrobust keep kwallis label lasso lassocoef levelsof loadingplot
-local log logit lowess lpbwselect lpoly lprobust margins marksample matrix mean median mi
-missings ml mleval mlsum nlcom npregress outreg2 ovtest panel_diagnostics pca post
-postclose postfile povdeco predict preserve probit program psmatch2 putdocx putexcel
-pwcorr qreg range rangestat ranksum reg reghdfe regress rename replace restore return
-roctab rreg save scalar scatter screeplot sem set signrank signtest simulate sort
-spearman spset sts stset stsplit summarize svmat svar svydescribe svyset syntax sysuse
-simple_byable swilk tab tabout tabstat tebalance teffects tempvar test tsset ttest twoway use var version
-vif webuse winsor winsor2 xtabond xtabond2 xtcsd xtile xtreg xtscc xtserial xtset
-xtsum xttest3 synth
-""".split())
+# What an example may not do here: read a project's own data, leave its folder, delete, install, or start another
+# program or do-file.
+UNSAFE = re.compile(r"^\s*(?:(?:quietly|capture|noisily)\s+)*!|\"data/|\b(?:sh|shell|winexec|erase|rm|rmdir|unlink|cd|chdir|adopath|sysdir|net|ssc|install|do|run|"
+                    r"python|rcall|filewrite|file open)\b|\.\./|~/|[\"(=\s]/\w|\b[A-Za-z]:[/\\]|\$(?!ML_)\{?\w", re.M)
 DONE = "STATA_EXAMPLE_COMPLETE"
 
 
 def skip_reason(code):
+    """Why a block does not run here, or None. The comments of a block are not read."""
+    code = re.sub(r"(?:^|(?<=\s))//(?!/).*$|^\s*\*.*$", "", code, flags=re.M)
     if re.search(r"<\w+>", code):
         return "placeholder"
     if not re.search(r"^\s*(sysuse|webuse|set obs|input)\b", code, re.M):
         return "needs setup"
-    # Keep file names local and literal. Never expand a macro as a command.
-    unsafe = "unsafe or unsupported"
-    # A comment or quoted string can contain /// without continuing the command.
-    for physical in code.splitlines():
-        prefix, join, _ = physical.partition("///")
-        if join and ("//" in prefix or prefix.lstrip().startswith("*") or prefix.count('"') % 2):
-            return unsafe
-    if re.search(r"^\s*!", code, re.M):
-        return unsafe
-    for raw in re.sub(r"[ \t]+///[^\n]*\n", " ", code).splitlines():
-        line = re.split(r"\s+//", raw, maxsplit=1)[0].strip().lower()
-        if not line or line.startswith(("*", "//")) or line in ("}", "else {", "quietly {"):
-            continue
-        if line.count('"') % 2:
-            return unsafe
-        if re.fullmatch(r"/\*[^*]*\*/", line):
-            continue
-        if re.fullmatch(r"""mata: st_matrix\("\w+", mean\(st_matrix\("\w+"\)'\)\)""", line):
-            continue
-        if re.fullmatch(r"matrix \w+ = \([., \\0-9]+\)", line):
-            continue
-        if re.search(r"(?<!if )!(?!=|missing\()|\.\.|/\*|\*/|~|\\(?![%$])|\b(sh|shell|erase|rm|winexec|install|filewrite|"
-                     r"unlink|rmdir|mkdir|chdir|adopath|sysdir|python|plugin|mata|net|ssc|do|run)\b", line):
-            return unsafe
-        if re.search(r'"/|[(=]/|[a-z]:/|\$[\w{]', line.replace("$ml_y1", "")):
-            return unsafe
-        if re.search(r"""\b(?:using|save|saving|export|putexcel set|keep)\s*[( ]+["']?[^ ,)]*[/`$]""", line):
-            return unsafe
-        line = re.sub(r"^(?:(?:quietly|capture|noisily) +|(?:by|bysort) [^:]+: *)+", "", line)
-        if re.fullmatch(r"(?:else )?if (?:[^!]|!=)+ (?:\{|exit _rc)", line) or re.fullmatch(r"if `todo' (?:quietly )?replace .+", line):
-            continue
-        if re.fullmatch(r'(?:"\w+" +)?[-.\d ]+', line):
-            continue
-        cmd = re.split(r"[ ,:]", line)[0]
-        if cmd not in COMMANDS:
-            return unsafe
-        if cmd == "version" and not re.fullmatch(r"version [0-9.]+", line):
-            return unsafe
-        if cmd == "mi" and not re.match(r"mi (set |register |impute |estimate: xtreg )", line):
-            return unsafe
-        if cmd == "asdoc" and not re.match(r"asdoc (summarize|correlate|pwcorr|regress|tabstat|xtreg) ", line):
-            return unsafe
-        if cmd == "log" and not re.fullmatch(r"log (close|using [\w.\"]+, replace)", line):
-            return unsafe
-        if cmd == "graph" and not line.startswith("graph export "):
-            return unsafe
-        if cmd == "set" and not re.match(r"set (obs|seed) ", line):
-            return unsafe
-        if cmd in ("sysuse", "webuse", "use") and not re.fullmatch(r"\w+ \w+(?:\.dta)?(, clear)?", line):
-            return unsafe
-        if ":" in line and re.match(r"(bootstrap|simulate|jackknife|eststo)\b", line):
-            if not re.search(r":\s*(?:quietly )?(areg|regress|summarize|spearman|sim_hetero|simreg|sim_power|heckman|reg|xtreg|logit|probit|ivregress|reghdfe)\b", line):
-                return unsafe
-    return None
+    return "left out" if UNSAFE.search(code) else None
 
 
 def result(log):
@@ -142,9 +82,9 @@ def main():
     with ThreadPoolExecutor(4) as pool:
         for path, line, status in pool.map(run, jobs):
             counts[status] += 1
-            if status not in ("passed", "needs setup", "placeholder", "unsafe or unsupported"):
+            if status not in ("passed", "needs setup", "placeholder"):
                 print(f"{path}:{line}: {status}")
-                failed |= not status.startswith("missing command ")
+                failed |= status != "left out" and not status.startswith("missing command ")
     for status, n in counts.items():
         print(f"{status}: {n}")
     return int(failed)
