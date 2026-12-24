@@ -51,7 +51,7 @@ table foreign rep78, ///
 
 ## Summary statistics in LaTeX and Word
 
-Use the project copy of `estout` for this and the next two examples.
+Use the project copy of `estout` for this and the next two examples. The dot after `esttab` selects the current results even when `eststo` still holds an earlier model.
 
 ```stata
 * Installed once, interactively, into repado (see stata-shared): estout
@@ -60,13 +60,13 @@ Use the project copy of `estout` for this and the next two examples.
 estpost summarize price mpg weight length, detail
 
 * Export to LaTeX
-esttab using "summary.tex", ///
+esttab . using "summary.tex", ///
     cells("mean sd min max count") ///
     nomtitle nonumber ///
     replace
 
 * Export to Word (RTF)
-esttab using "summary.rtf", ///
+esttab . using "summary.rtf", ///
     cells("mean(fmt(2)) sd(fmt(2)) min max count") ///
     nomtitle nonumber ///
     replace
@@ -79,7 +79,7 @@ With both groups present, the difference is domestic minus imported. The default
 ```stata
 estpost ttest price mpg weight length, by(foreign)
 
-esttab using "comparison.tex", ///
+esttab . using "comparison.tex", ///
     cells("mu_1(fmt(2)) mu_2(fmt(2)) b(fmt(2) star)") ///
     label nomtitle nonumber ///
     replace
