@@ -17,6 +17,8 @@ python3 -m pytest -q
 
 Read each exit code directly. CI (`.github/workflows/v2.yml`) runs the same checks, and runs the tests on Linux, macOS and Windows.
 
+After editing Stata examples, run `python3 tools/run_stata_examples.py --stata /path/to/stata-mp --plus /path/to/packages` with a separate package folder. Review the skipped examples and test any changed templates with made-up inputs.
+
 ## Commits
 
 Conventional commit messages (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`), small and often. A change to what a human types or sees updates the documentation in the same commit.
