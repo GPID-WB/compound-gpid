@@ -16,3 +16,6 @@ Reference skill for analytical Python work: survey files, welfare, weights and e
 | Reading, cleaning, merges, reshaping, estimates | [polars Patterns](workflows/polars-patterns.md) | [pandas Forms](references/pandas-reference.md) |
 | Looking up one expression | [polars Quick Reference](references/polars-reference.md) | [pandas Forms](references/pandas-reference.md) |
 | Choosing a package: polars or numpy, plotnine or seaborn, httpx | [Package Decisions](references/package-decisions.md) | [Package Decisions](references/package-decisions.md) |
+| Survey totals, poverty, inequality and standard errors | [Survey estimates](workflows/survey-estimates.md) | [Survey estimates](workflows/survey-estimates.md) |
+| Reading Stata files | [Stata files](workflows/stata-files.md) | [Stata files](workflows/stata-files.md) |
+| Weighted regression and clustered errors | [Econometrics](workflows/econometrics.md) | [Econometrics](workflows/econometrics.md) |

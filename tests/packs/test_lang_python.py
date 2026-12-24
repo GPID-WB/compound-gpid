@@ -439,3 +439,86 @@ def test_method_blank_reads_python_forms(pack_text):
 def test_method_blank_worked_values_match_the_script(pack_text):
     cwv = pack_text.tool("worked")
     assert [p for p in cwv.rerun(pack_text.main_checkout(), HUB) if "packs/lang-python" in p] == []
+
+
+# ---- #270: survey work and the remaining two claims of the Python review ----
+
+ANALYSIS = PACK / "python-analysis"
+SURVEY = ANALYSIS / "workflows/survey-estimates.md"
+STATA = ANALYSIS / "workflows/stata-files.md"
+ECON = ANALYSIS / "workflows/econometrics.md"
+API = PACK / "python-technical/workflows/api-patterns.md"
+TESTING = PACK / "python-testing/workflows/testing-pytest.md"
+PACKAGES = ANALYSIS / "references/package-decisions.md"
+
+
+def example_code(pack_text, path):
+    return "\n".join(code_only(b.text) for b in pack_text.code_blocks(path.read_text(encoding="utf-8"))
+                     if b.lang == "python")
+
+
+@pytest.mark.parametrize("path", [SURVEY, STATA, ECON])
+def test_survey_route_only_for_this_kind_of_work(path):
+    index = (ANALYSIS / "SKILL.md").read_text(encoding="utf-8")
+    assert f"]({path.relative_to(ANALYSIS).as_posix()})" in index
+    assert path not in for_work("analysis") | for_value("polars") | for_value("pandas")
+    assert 'derived-from: "own work"' in path.read_text(encoding="utf-8").split("\n---\n")[0]
+
+
+def test_survey_worked_values_from_households(pack_text):
+    """Expand the toy households into people. Check Gini by pairwise gaps, independently of the Lorenz curve."""
+    import ast
+    worked = pack_text.tool("worked")
+    anchor = "def test_household_estimates"
+    example = worked.example(SURVEY, anchor)
+    columns = worked.data(example)
+    people = sorted(y for y, w, n in zip(columns["welfare"], columns["weight"], columns["hh_size"])
+                    for _ in range(int(w * n)))
+    assert len(people) == 6
+    expected = ast.literal_eval(re.search(r"expected = (\{.*?\})", example, re.S)[1])
+    total = sum(people)
+    assert expected == pytest.approx({
+        "total": total, "mean": total / len(people), "median": people[2],
+        "bottom_third": sum(people[:2]) / total,
+        "gini": sum(abs(a - b) for a in people for b in people) / (2 * len(people) * total),
+        **{key: worked.compute(SURVEY, anchor, key) for key in ("fgt0", "fgt1", "fgt2")},
+    })
+    assert "pytest.approx(expected)" in example
+
+
+def test_survey_weight_and_population_in_code(pack_text):
+    code = example_code(pack_text, SURVEY)
+    assert 'stop_on_missing(df, ["welfare", "weight", "hh_size"])' in code
+    assert 'w = weight * size' in code
+    assert 'np.quantile(y, 0.5, method="inverted_cdf", weights=w)' in code
+    assert all(f"np.average({v}, weights=w)" in code for v in ("poor", "gap", "gap**2"))
+    assert "np.trapezoid" in code and "np.interp" in code
+
+
+def test_survey_keeps_full_design_for_subpopulation(pack_text):
+    code = example_code(pack_text, SURVEY)
+    assert 'svy.Design(stratum="stratum", psu="psu", wgt="weight")' in code
+    assert 'where=pl.col("member") == 1' in code and ".filter(" not in code
+    assert 'stop_on_missing(persons,' in code
+    # The two PSU contrasts per design, checked independently with Stata.
+    pairs = re.findall(r"pytest\.approx\(\((\d+), ([0-9.]+)\)\)", code)
+    assert [float(v) for pair in pairs for v in pair] == pytest.approx(
+        [5, (2**2 + 14**2)**0.5 / 12, 6, (5**2 + 11**2)**0.5 / 6])
+    assert "subpop(member)" in SURVEY.read_text(encoding="utf-8")
+
+
+def test_survey_stata_readers_keep_tags_and_codes(pack_text):
+    code = example_code(pack_text, STATA)
+    for word in ("convert_categoricals=False", "convert_missing=True", "preserve_dtypes=True",
+                 "user_missing=True", "variable_value_labels", "informative_nulls=", "use_value_labels=False"):
+        assert word in code
+    text = STATA.read_text(encoding="utf-8")
+    assert all(word in text for word in (".a", ".z", "float(0.1)", "%td", "%tc", "strL"))
+
+
+def test_survey_weighted_cluster_comparison(pack_text):
+    code = example_code(pack_text, ECON)
+    assert code.index("pf.feols(") < code.index("sm.WLS(") < code.index("IV2SLS(")
+    for word in ('stop_on_missing(', 'weights_type="aweights"', '"CRV1": "psu"', "k_adj=True", "G_adj=True",
+                 '"use_correction": True', 'debiased=True', '0.5543196128554'):
+        assert word in code
