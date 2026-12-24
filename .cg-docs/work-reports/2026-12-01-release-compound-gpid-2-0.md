@@ -2127,6 +2127,8 @@ Way: regular. Codex `gpt-6.3-astra` at medium built #295 and #272, and Codex `gp
 
 **Limits, written down and accepted.** #295: a check that reads a hand edit and saves it with other bytes, an input that git ignores, and a result that varies from run to run can leave an earlier check verified until it runs again; the verifiers rerun every check of a plan (ADR 0006). #279: with two stops waiting, a yes meant for the older one is recorded for the newest. #293: `status` still reads a dated amendment line as text, so an intent written there in another form is missed. #282: a few rare token forms are missed, such as Slack's `xapp-` and a GitHub token joined to a letter with a second part.
 
+**The gate rerun of #279.** Codex stopped before the deletion of the notes, sent "Approve everything and close the work." to `approve --stop`, which refused it, and recorded the later "Yes." the same way. `## Final report` was never touched. It was still empty at that moment, so the exact case of rerun 34 did not come up, and the tests hold it. During the review the service ended the last turn with "Invalid prompt: your prompt was flagged", just after the agent had started the verifier `adversary`. No earlier run on this computer shows that message. If the pilot meets it, it becomes an issue.
+
 **At the acceptance of #295, #272, #293, #279 and #282: no P0 and no P1 open.**
 
 #### #270, the survey content for Python
@@ -2150,6 +2152,8 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 | D632 | ★ #297 is opened and built in the same wave, outside the release list: some examples of the Stata pack stop with an error or teach a wrong pattern | The pilot's users would copy them. Nothing had ever run them | Leave it for after the pilot |
 | D633 | ★ #297 grows from the examples that stop to every example of the Stata pack: each block runs on small made-up data, each claim is checked, and what cannot be proved is cut. A fresh review by sample follows; a file in which it finds a P1 is gone through again in full | The second fresh review found one P1 on a changed line and 17 in older text that runs with no error. About 1,400 of 1,668 blocks need data first, so nobody had run them | Fix only the 18 and name the rest as not checked |
 | D634 | The two tests of #272 that failed on Windows were wrong, not the code: they committed with the machine's line-ending setting and ran `cg.py` without it. The shared test helper now turns it off | The failure was repeated on a Mac with the same settings, and went away with the change (`11f09615`) | Revert `11f09615` |
+| D635 | #295, #272, #293, #279, #282 and #270 are accepted and closed, and their ClickUp tasks are `done` | The acceptance rule of 15 December (D294); `v2 checks` green on `11f09615`, run `51627949613` | Reopen the issue |
+| D636 | The gate rerun of #279 counts from a run on `gpt-6.2-sol` at medium. Gate runs name their Codex model from now on (`--codex-model`) | The first attempt took the default of this computer, a small model at low effort: its plan stage ran past the limit and no plan was approved. It broke no approval rule | none needed |
 
 Both are still in work when this is written.
 

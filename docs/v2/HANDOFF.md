@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**24 December 2026 · item 102.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer set the work until January 8: #296 with option 1, then the known faults #295, #279, #293, #272 and #282, then #270 (D616 to D618). The five faults and #270 are built, reviewed twice and joined; the Stata examples (#297, new, and the rewrite of #296) are in work. Item 102 has the state. The maintainer sends the pilot's invitation around January 11.
+**24 December 2026 · item 102.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer set the work until January 8: #296 with option 1, then the known faults #295, #279, #293, #272 and #282, then #270 (D616 to D618). The five faults and #270 are accepted and closed (D635); the Stata examples (#297, new, and the rewrite of #296) are in work. Item 102 has the state. The maintainer sends the pilot's invitation around January 11.
 
 ## Pending ClickUp updates
 
@@ -9,9 +9,11 @@
 **Compared locally** through `4c77c540`, and GitHub activity through 24 December 2026, the Way comments on the seven issues of the work order.
 
 Waiting for the next round:
-- #270 `1gar0bkp78t`, #272 `1gar0bkp8tu`, #279 `1gar0bkpkpc`, #282 `1gar0bkppym`, #293 `1gar0bkq0r8`, #295 `1gar0bkq1wc`, #296 `1gar0bkq3aw`: their descriptions still say "no dates", "after 2.0" or "the maintainer decides". Bring each up to date with its result. Reason and evidence: D616, D617.
+- #296 `1gar0bkq3aw`: its description still says "no dates" and "the maintainer decides". Bring it up to date with its result. Reason and evidence: D616, D617.
 - #297 `1gar0bkq3mq`, new on 24 December under M3, `in progress`, 2026-12-24 to 2027-01-08: created outside a round, as a new issue; its text was not read back.
 - M2 `1gar0bknzgh`, M3 `1gar0bknzgj`, M7 `1gar0bknzgp` and #243 `1gar0bknzhq`: name the work order in their summaries; the invitation goes out around January 11. Evidence: D616 to D618.
+
+**Second round, 24 December 2026, about 12:35 New York time**, for the acceptance of #295, #272, #293, #279, #282 and #270 (D635). All six set `done` in one call, their status read back; their descriptions rewritten, the one of #295 read back with its dates. No refusal. Comments posted with keys `[host-op:cgpid-round-dec24b-<task id>]`; their text was not read back.
 
 **Verification record.** 24 December 2026, New York time, by the dispatching Claude Code session (Opus 5.6), for the work order. *Outside edits:* one listing by update time; none since the round of 23 December. *Written:* the seven tasks above set `in progress`, 2026-12-24 to 2027-01-08, their status read back and their dates confirmed by the answer to the update; the tag `after-v2.0` taken off #270, #272 and #282; the description of the project task `868hrz0p4`, read back. No refusal. Comments on the eight tasks posted with keys `[host-op:cgpid-round-dec24-<task id>]`; their text was not read back.
 
@@ -406,8 +408,8 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
 
     - **Order.** #296 with option 1; #295, #279, #293, #272, #282; #270 (D616, D617). From January 8 only what blocks the pilot changes, and the pilot's version is one commit with green `v2 checks`, named here (D618).
     - **Running since 24 December.** The briefs are `.dispatch/w1-*.md` in the clean copy. Codex `gpt-6.2-sol` at extra-high compared the Stata files (`/Users/acastanedaa/temp/w1-296`); Codex `gpt-6.3-astra` at medium built #295 and #272 (`/Users/acastanedaa/temp/cg-w1-state`); Codex `gpt-6.2-sol` at high built #279, #293 and #282 (`/Users/acastanedaa/temp/cg-w1-gates`); Codex `gpt-6.3-astra` at high built #270 (`/Users/acastanedaa/temp/cg-w1-py`). Each commits in its own clone and pushes nothing. The coordinator joins the commits, raises the size limits once with their record in ADR 0015, and starts a fresh Opus 5.6 review at high for each part, and Gemini 4 Neon as a second reader of #270.
-    - **Joined.** #295, #272, #293, #279, #282 and #270 are on `v2`, from `9fb0b5e9` to `1fbfbf8f`, each after two fresh reviews; decisions D621 to D630. #279 also needs a run of the gate with Codex, step W, once the installed core holds these commits.
-    - **Still in work.** #297, the examples of the Stata pack, and the 89 lines of #296 that are written anew (D631, D632), in `/Users/acastanedaa/temp/cg-w1-stfix`: the rewrite of #296 is accepted by its second fresh review. The same review found 18 P1 in the pack, 17 of them in older text, so every file is now gone through by five helpers (D633), in `/Users/acastanedaa/temp/cg-w2-st1` to `cg-w2-st5`, brief `.dispatch/w2-stata-pass.md` of the clean copy. A fresh review by sample follows, then the join.
+    - **Joined.** #295, #272, #293, #279, #282 and #270 are on `v2`, from `9fb0b5e9` to `1fbfbf8f`, each after two fresh reviews; decisions D621 to D630. All six are accepted and closed (D635), `v2 checks` green on `11f09615` (run `51627949613`). The run of the gate for #279 is `/Users/acastanedaa/temp/cg-gate/rerun-279b` (D636).
+    - **Still in work.** #297, the examples of the Stata pack, and the 89 lines of #296 that are written anew (D631, D632), in `/Users/acastanedaa/temp/cg-w1-stfix`: the rewrite of #296 is accepted by its second fresh review. The same review found 18 P1 in the pack, 17 of them in older text, so every file is now gone through by five helpers (D633), in `/Users/acastanedaa/temp/cg-w2-st1` to `cg-w2-st5`, brief `.dispatch/w2-stata-pass.md` of the clean copy. Four fresh reviews accepted 51 of the 58 reference files. The other seven and one file of `stata-testing` go through again, then a fresh review of those eight, then the join in `/Users/acastanedaa/temp/cg-w2-merge`.
     - **Waiting on the maintainer.** Sending the message to the author of `dylantmoore/stata-skill` (D619); R1 and D452, as in item 94.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
