@@ -2044,3 +2044,10 @@ The last round had a P0, so the fixes get one narrow check more, by Codex, on N1
 | D597 | A link into a version 1 folder that is gone is now recognized on Windows with Python 3.9 | `v2 checks` failed there on `a9ca51bf`: that Python gives back such a link as it is | Revert `9ad4fed6` |
 
 GitHub had no Mac machine for several runs (`not acquired by Runner`). Run 51248277372, left red on 22 December for that reason alone, was rerun until each job had a machine, and is green.
+
+**The last confirmation.** Gemini 4 Neon at high, through GitHub Copilot, read the fixes of the four P1 and said accept. It ran 33 link layouts and found no link of version 1 left behind. Three P2: a user's link at exactly the place and target version 1 would use is removed, and what it leads to stays (left as it is: the two cannot be told apart); the note on the uninstall command comes one line before the warning for a linked settings file (left: the warning says "instead of running that command"); the guide left out `C:\WBG` once (fixed).
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D598 | #252 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of 15 December (D294); each line of "Done when" has its evidence in the acceptance comment | Reopen #252 |
+| D599 | ★ The source and licence of the Stata reference files become [#296](https://github.com/GPID-WB/compound-gpid/issues/296), which blocks the release. The maintainer decides it | The review of #253 found that 58 files of version 1's Stata skill, now most of `stata-best-practices`, are byte for byte `dylantmoore/stata-skill` at `769c111`, credited nowhere. That repository grants no licence and says its text derives in part from Stata's official documentation. To ship them is to publish them, which cannot be undone | Close #296 with the choice |

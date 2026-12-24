@@ -34,7 +34,8 @@ Skills or commands you added in a linked folder, such as `.claude/skills` or
 `.claude/commands`, are stored in a version 1 folder and disappear from the
 project now. They are not lost. Step 3 names those it can find. If one is
 missing from that list, look for it in the folder of the same name inside
-`.compound-gpid` in your home folder, such as `.compound-gpid/.claude/commands`,
+`.compound-gpid` in your home folder (or `C:\WBG`), such as
+`.compound-gpid/.claude/commands`,
 or in `skills` and `kilo-compat-skills` inside the project's `.compound-gpid`.
 **Keep each `.compound-gpid` folder**, in the project and in your home folder,
 even if a version 1 command suggests deleting it.
