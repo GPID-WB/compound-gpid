@@ -55,14 +55,12 @@ version 19
 set seed 12345
 lasso linear price mpg weight length headroom trunk gear_ratio
 
-lassocoef                        // Coefficients at selected lambda
-lassocoef      // Only nonzero coefficients
-lassocoef, display(all)          // All lambdas tried
-lassocoef, standardized          // Standardized coefficients
-lassoknots, display(nonzero)     // Coefficient path (which vars enter when)
-cvplot                           // CV error vs lambda plot
-predict price_pred               // Predictions at selected lambda
-predict price_pred_alt, lambda(0.5)  // At specific lambda
+lassocoef                         // An x marks a selected term
+lassocoef, display(coef, penalized)
+lassocoef, display(coef, standardized)
+lassoknots                        // Changes along the penalty path
+cvplot
+predict price_pred                // At the selected penalty
 ```
 
 ### Practical Example
@@ -121,7 +119,7 @@ lasso linear price mpg weight length headroom, selection(cv, folds(5))
 
 lassoknots              // CV results
 cvplot                  // CV error curve
-lassoknots, display(nonzero)  // Lambda that minimized CV error
+display e(lambda_sel)   // Selected penalty
 ```
 
 ### Manual Cross-Validation
@@ -198,14 +196,12 @@ lassoinfo
 version 19
 set seed 12345
 
-// After lasso, refit with OLS for valid standard errors
+// A refit describes the selected model. Its OLS standard errors ignore selection.
+// For inference on a prespecified effect, see dsregress above.
 lasso linear price mpg weight length headroom trunk
-lassocoef
-// Refit with only selected variables
-regress price mpg weight length
-
-// Or use post-selection option
+local selected `e(allvars_sel)'
 lassogof, postselection
+regress price `selected'
 ```
 
 ### Variable Selection with Interactions
@@ -518,7 +514,7 @@ matrix list cv_means
 **Common Pitfalls:**
 1. **Data leakage**: Don't standardize or select features using full dataset (including test)
 2. **Training error underestimates true error**: Always report test/CV error
-3. **Post-selection inference**: Lasso SEs are not valid for inference; use double-selection or refit with OLS on selected variables
+3. **Post-selection inference**: Refitting OLS ignores selection uncertainty. See `dsregress` for inference on a prespecified effect.
 4. ML needs adequate sample size; use simpler models when n is small
 
 **Key Commands Summary:**
@@ -527,7 +523,7 @@ matrix list cv_means
 |---|---|
 | `lasso linear/logit/poisson` | L1-regularized regression |
 | `elasticnet linear/logit` | L1+L2 regularized regression |
-| `lassocoef` | View selected coefficients |
+| `lassocoef` | Show selected terms or coefficient values |
 | `lassoknots` | View lambda path |
 | `cvplot` | Plot CV error curve |
 | `lassogof` | Goodness-of-fit measures |
