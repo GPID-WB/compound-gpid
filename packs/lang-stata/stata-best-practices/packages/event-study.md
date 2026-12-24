@@ -72,14 +72,12 @@ xtset idcode year
 set seed 12345
 by idcode: gen treated = (runiform() < 0.3) if _n == 1
 by idcode: replace treated = treated[1]
-gen treat_year = 79 if treated == 1
-by idcode: replace treat_year = treat_year[1]
-gen post = (year >= treat_year) if !missing(treat_year)
-replace post = 0 if missing(treat_year)
-
-gen rel_time = year - treat_year
+egen wave = group(year)
+// Count survey waves from 1980. The survey skipped some years.
+quietly summarize wave if year == 80, meanonly
+gen rel_time = wave - r(min) if treated
 eventdd ln_wage tenure, timevar(rel_time) ci(rcap) ///
-    baseline(-1) leads(3) lags(5) ///
+    baseline(-1) leads(3) lags(5) inrange ///
     graph_op(title("Test Event Study"))
 ```
 

@@ -103,7 +103,7 @@ winsor2 price, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
 winsor2 price mpg weight, cuts(<lower_percentile> <upper_percentile>) suffix(_wins)
 
 * Variable range
-winsor2 price-trunk, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
+winsor2 price-trunk, cuts(<lower_percentile> <upper_percentile>) suffix(_range)
 
 * Replace original (use with caution)
 preserve

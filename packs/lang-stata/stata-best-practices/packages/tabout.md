@@ -136,15 +136,16 @@ tabout foreign using summary.txt, ///
 * Median and quartiles
 tabout foreign using summary.txt, ///
     sum ///
-    c(median price q1 price q3 price) ///
+    c(median price p25 price p75 price) ///
     f(2 2 2) ///
     clab(Median Q1 Q3) ///
     replace
 
-* Mean with SE and confidence intervals
+* Mean with SE and confidence intervals under simple random sampling
+svyset _n
 tabout foreign using summary.txt, ///
     sum ///
-    c(mean price se price lb price ub price) f(2 2 2 2) ///
+    c(mean price se lb ub) f(2 2 2 2) svy ///
     clab(Mean SE Lower Upper) ///
     replace
 
@@ -155,14 +156,12 @@ tabout foreign rep78 using summary2.txt, ///
     clab(Mean SD) ///
     replace
 
-* Multiple variables summary (stacked)
+* Multiple variables in one row
 tabout foreign using summary3.txt, ///
     sum ///
-    c(mean price sd price) ///
-    c(mean mpg sd mpg) ///
-    c(mean weight sd weight) ///
-    f(2 2) ///
-    clab(Mean SD) ///
+    c(mean price sd price mean mpg sd mpg mean weight sd weight) ///
+    f(2 2 2 2 2 2) ///
+    clab(Price SD MPG SD Weight SD) ///
     replace
 ```
 
@@ -258,32 +257,29 @@ tabout foreign rep78 using table.html, ///
 ```stata
 * Setup survey design first
 webuse nhanes2, clear
-svyset psuid [pweight=finalwgt], strata(stratid)
+svyset psu [pweight=finalwgt], strata(strata)
 
 * Survey-weighted frequency table
 tabout sex race using survey.txt, ///
-    c(freq row) f(0 1) ///
+    c(row se) f(1 1) ///
     svy ///
     replace
 
 * Survey-weighted summary statistics
 tabout sex race using survey.txt, ///
     sum ///
-    c(mean bpsystol se bpsystol) f(2 2) ///
+    c(mean bpsystol se) f(2 2) ///
     clab(Mean SE) ///
     svy ///
     replace
 
 * Subpopulation analysis (proper survey subpop)
-tabout sex race using survey.txt, ///
-    sum ///
-    c(mean bpsystol) f(2) ///
-    svy ///
-    subpop(if age >= 40) ///
+tabout sex race if age >= 40 & !missing(age) using survey.txt, ///
+    sum c(mean bpsystol) f(2) svy ///
     replace
 ```
 
-**Gotcha:** Use `subpop()` for proper survey subpopulation estimation rather than `if` conditions, which can produce incorrect standard errors.
+**Gotcha:** This version of `tabout, svy` passes its sample indicator to `svy, subpop()`. Check that behavior before using a different version.
 
 ---
 

@@ -468,8 +468,7 @@ program define diagnostic_suite
     ovtest
     scalar reset_p = r(p)
     quietly linktest
-    test _hatsq
-    scalar link_p = r(p)
+    scalar link_p = 2*ttail(r(df), abs(r(t)))
 
     if reset_p < <significance_level> | link_p < <significance_level> {
         display "-> Misspecification detected: Check functional form"

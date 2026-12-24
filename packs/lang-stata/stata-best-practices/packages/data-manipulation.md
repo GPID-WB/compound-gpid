@@ -320,7 +320,7 @@ missings table price mpg rep78
 
 * Tag observations with missing
 missings tag price mpg rep78, generate(any_miss)
-missings tag price mpg rep78, generate(n_miss) count
+missings tag price mpg rep78, generate(n_miss)
 
 * List observations with missing
 missings list price mpg rep78
@@ -338,8 +338,8 @@ missings dropvars, min(50)
 
 ```stata
 webuse nlswork, clear
-missings report ln_wage ttl_exp tenure union, by(year)
-missings tag ln_wage ttl_exp tenure, generate(n_miss) count
+bysort year: missings report ln_wage ttl_exp tenure union
+missings tag ln_wage ttl_exp tenure, generate(n_miss)
 
 * Compare complete vs incomplete cases
 summarize ln_wage if n_miss == 0

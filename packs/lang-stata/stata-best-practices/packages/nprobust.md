@@ -48,8 +48,8 @@ kdrobust varname [if] [in] [, options]
 
 - `kdrobust_eval` - Evaluation points
 - `kdrobust_h`, `kdrobust_b` - Main and bias bandwidths
-- `kdrobust_f_us` - Conventional density estimate
-- `kdrobust_f_bc` - Bias-corrected density estimate
+- `kdrobust_tau_us` - Conventional density estimate
+- `kdrobust_tau_bc` - Bias-corrected density estimate
 - `kdrobust_se_us`, `kdrobust_se_rb` - Conventional and robust SEs
 - `kdrobust_CI_l_rb`, `kdrobust_CI_r_rb` - Robust CI bounds
 
@@ -71,19 +71,21 @@ range price_grid `r(min)' `r(max)' 50
 kdrobust price, eval(price_grid) genvars
 
 // Custom visualization from saved results
-twoway (line kdrobust_f_bc kdrobust_eval, lcolor(navy)) ///
+twoway (line kdrobust_tau_bc kdrobust_eval, lcolor(navy)) ///
        (rarea kdrobust_CI_l_rb kdrobust_CI_r_rb kdrobust_eval, ///
         fcolor(navy%20) lcolor(none)), ///
        legend(order(1 "Density" 2 "Confidence interval"))
 
 // Compare weighting functions
+drop kdrobust_*
 kdrobust price, kernel(epanechnikov) genvars
-rename kdrobust_f_bc f_epa
-kdrobust price, kernel(triangular) genvars
-rename kdrobust_f_bc f_tri
+rename kdrobust_tau_bc f_epa
+drop kdrobust_*
+kdrobust price, kernel(uniform) genvars
+rename kdrobust_tau_bc f_uniform
 
 // Compare all bandwidth methods
-kdrobust price, bwselect(all)
+kdbwselect price, bwselect(all)
 ```
 
 ---
@@ -165,10 +167,11 @@ lprobust depvar indepvar [if] [in] [, options]
 
 ```stata
 sysuse auto, clear
+replace weight = weight/1000   // Thousands of pounds for polynomial fits
 
 // Basic local linear regression
 lprobust mpg weight
-lprobust mpg weight, genvars plot
+lprobust mpg weight, plot
 
 // Custom evaluation grid
 summarize weight
@@ -179,15 +182,19 @@ lprobust mpg weight, eval(weight_grid) plot ///
 // Higher-order polynomials
 lprobust mpg weight, p(1) genvars    // local linear
 rename lprobust_tau_bc fit_p1
+drop lprobust_*
 lprobust mpg weight, p(2) genvars    // local quadratic
 rename lprobust_tau_bc fit_p2
 
 // Estimating derivatives
-lprobust mpg weight, deriv(0) genvars   // function
-lprobust mpg weight, deriv(1) genvars   // first derivative (slope)
+lprobust mpg weight, deriv(0)   // function
+lprobust mpg weight, deriv(1)   // first derivative (slope)
 
 // Cluster-robust inference
-lprobust y x, vce(cluster cluster_id)
+webuse nlswork, clear
+keep if !missing(ln_wage, tenure)
+lprobust ln_wage tenure, vce(cluster idcode)
+sysuse auto, clear
 
 // Coverage error optimal bandwidth (better for inference)
 lprobust mpg weight, bwselect(ce-dpi)
@@ -214,6 +221,7 @@ sysuse auto, clear
 lprobust mpg weight if foreign==0, genvars
 rename lprobust_tau_bc fit_domestic
 rename lprobust_eval eval_domestic
+drop lprobust_*
 
 lprobust mpg weight if foreign==1, genvars
 rename lprobust_tau_bc fit_foreign
@@ -240,7 +248,7 @@ lpbwselect depvar indepvar [if] [in] [, p() deriv() eval() neval() kernel() bwse
 sysuse auto, clear
 
 lpbwselect mpg weight
-matrix list e(Result)
+matrix list e(bws)
 
 // All methods
 lpbwselect mpg weight, bwselect(all)
@@ -250,11 +258,12 @@ lpbwselect mpg weight, deriv(0)
 lpbwselect mpg weight, deriv(1)   // typically larger bandwidth
 
 // Use in lprobust
-lpbwselect mpg weight, bwselect(ce-dpi)
-matrix bw_result = e(Result)
+generate point = 3000 in 1
+lpbwselect mpg weight, eval(point) bwselect(ce-dpi)
+matrix bw_result = e(bws)
 local h_opt = bw_result[1,2]
 local b_opt = bw_result[1,3]
-lprobust mpg weight, h(`h_opt') b(`b_opt')
+lprobust mpg weight, eval(point) h(`h_opt') b(`b_opt')
 ```
 
 ---
@@ -288,6 +297,7 @@ lpbwselect mpg weight, bwselect(all)
 webuse nlswork, clear
 
 // Non-parametric age-wage profile
+keep if !missing(ln_wage, age)
 lprobust ln_wage age, genvars
 
 // Compare to quadratic
@@ -342,12 +352,15 @@ line te_estimate x_grid
 ```stata
 sysuse auto, clear
 
+summarize price, meanonly
+range grid `r(min)' `r(max)' 20
 kdrobust price if foreign==0, eval(grid) genvars
-rename kdrobust_f_bc density_domestic
+rename kdrobust_tau_bc density_domestic
 rename kdrobust_se_rb se_domestic
+drop kdrobust_*
 
 kdrobust price if foreign==1, eval(grid) genvars
-rename kdrobust_f_bc density_foreign
+rename kdrobust_tau_bc density_foreign
 rename kdrobust_se_rb se_foreign
 
 gen density_diff = density_foreign - density_domestic
@@ -367,6 +380,7 @@ twoway (rarea ci_lower ci_upper kdrobust_eval, fcolor(gs14) lwidth(none)) ///
 sysuse auto, clear
 
 // Partial out covariates from both Y and X
+keep if !missing(mpg, weight, foreign, rep78)
 reg mpg foreign rep78
 predict mpg_resid, residuals
 reg weight foreign rep78
