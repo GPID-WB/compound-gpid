@@ -106,8 +106,8 @@ psmatch2 treatment, outcome(earnings) pscore(pscore) ///
 ### K-Nearest Neighbor Matching
 
 ```stata
-teffects psmatch (earnings) (treatment age education income), nn(3) att caliper(<caliper>)
-teffects psmatch (earnings) (treatment age education income), nn(5) att
+teffects psmatch (earnings) (treatment age education income), nn(3) atet caliper(<caliper>)
+teffects psmatch (earnings) (treatment age education income), nn(5) atet
 tebalance summarize
 ```
 
@@ -135,7 +135,7 @@ local caliper = <caliper_sd_multiplier> * r(sd)
 display "Caliper: `caliper'"
 
 teffects psmatch (earnings) (treatment age education income), ///
-    nn(1) att caliper(`caliper')
+    nn(1) atet caliper(`caliper')
 ```
 
 ### Sensitivity to Caliper Width
@@ -143,11 +143,11 @@ teffects psmatch (earnings) (treatment age education income), ///
 ```stata
 foreach c of numlist <candidate_calipers> {
     quietly teffects psmatch (earnings) (treatment age education income), ///
-        nn(1) att caliper(`c')
+        nn(1) atet caliper(`c')
     matrix results = r(table)
-    local ate = results[1,1]
+    local atet = results[1,1]
     local se = results[2,1]
-    display "Caliper: `c', ATE: `ate', SE: `se'"
+    display "Caliper: `c', ATET: `atet', SE: `se'"
 }
 ```
 
@@ -226,7 +226,7 @@ teffects overlap
 
 ```stata
 * predict after psmatch needs generate(), which saves the row numbers of the nearest neighbours
-teffects psmatch (earnings) (training age education income), att generate(nn)
+teffects psmatch (earnings) (training age education income), atet generate(nn)
 predict te, te              // Individual treatment effects
 predict po0 po1, po         // Potential outcomes: control, treated
 predict ps, ps tlevel(1)    // Propensity score of the treated level
@@ -239,7 +239,7 @@ predict ps, ps tlevel(1)    // Propensity score of the treated level
 ```stata
 * Frequency weights
 teffects psmatch (earnings) (training age education income) ///
-    [fweight=freq], att nn(1)
+    [fweight=freq], atet nn(1)
 
 * Survey weights: an estimator that accepts pweight
 teffects ipw (earnings) (training age education income) ///
@@ -339,7 +339,7 @@ pstest age education income married, both graph
 ### tebalance (after teffects)
 
 ```stata
-teffects psmatch (earnings) (treatment age education income), att
+teffects psmatch (earnings) (treatment age education income), atet
 
 tebalance summarize                  // Summary balance table
 tebalance summarize, standardized    // Standardized differences
@@ -437,7 +437,7 @@ display "Reduction: " (`r2_before' - `r2_after')/`r2_before'
 * Vary number of neighbors
 forvalues k = 1/5 {
     quietly teffects psmatch (earnings) (treatment age education income), ///
-        att nn(`k') caliper(<caliper>)
+        atet nn(`k') caliper(<caliper>)
     estimates store nn`k'
 }
 estimates table nn1 nn2 nn3 nn4 nn5, stats(N) b se
@@ -445,7 +445,7 @@ estimates table nn1 nn2 nn3 nn4 nn5, stats(N) b se
 * Vary caliper width
 foreach c of numlist <candidate_calipers> {
     quietly teffects psmatch (earnings) (treatment age education income), ///
-        att nn(1) caliper(`c')
+        atet nn(1) caliper(`c')
     estimates store cal`c'
 }
 estimates table cal*, stats(N) b se
@@ -454,13 +454,13 @@ estimates table cal*, stats(N) b se
 ### Compare with Other Methods
 
 ```stata
-teffects psmatch (earnings) (treatment age education income), att
+teffects psmatch (earnings) (treatment age education income), atet
 estimates store matching
-teffects ra (earnings age education income) (treatment), att
+teffects ra (earnings age education income) (treatment), atet
 estimates store regression
-teffects ipw (earnings) (treatment age education income), att
+teffects ipw (earnings) (treatment age education income), atet
 estimates store ipw
-teffects ipwra (earnings age education income) (treatment age education income), att
+teffects ipwra (earnings age education income) (treatment age education income), atet
 estimates store dr
 
 estimates table matching regression ipw dr, ///
@@ -486,7 +486,7 @@ regress earnings treatment age education income ///
 
 ```stata
 teffects aipw (earnings age education income) ///
-    (treatment age education income), att
+    (treatment age education income), atet
 ```
 
 ### Matching + Difference-in-Differences
@@ -649,12 +649,12 @@ psmatch2 treatment, pscore(pscore) ///
     outcome(earnings employment wage) neighbor(1) caliper(<caliper>) common
 
 * Or outcome-specific with teffects
-teffects psmatch (earnings) (treatment age education income married), att nn(1) caliper(<caliper>)
+teffects psmatch (earnings) (treatment age education income married), atet nn(1) caliper(<caliper>)
 estimates store earnings_te
-teffects psmatch (employment) (treatment age education income married), att nn(1) caliper(<caliper>)
+teffects psmatch (employment) (treatment age education income married), atet nn(1) caliper(<caliper>)
 estimates store employment_te
 teffects psmatch (wage) (treatment age education income married) ///
-    if employment==1, att nn(1) caliper(<caliper>)
+    if employment==1, atet nn(1) caliper(<caliper>)
 estimates store wage_te
 
 estimates table earnings_te employment_te wage_te, stats(N) b(%9.2f) se(%9.2f) star

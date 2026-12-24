@@ -388,8 +388,8 @@ foreach model in logit_full lasso_cv {
     roctab low p_`model' if sample == 2
 }
 
-// Test evaluation if validation favors lasso
-estimates restore lasso_cv
+// Use the model selected on validation data (logit_full or lasso_cv)
+estimates restore <selected_model>
 predict prob_test if sample == 3, pr
 roctab low prob_test if sample == 3, graph
 generate brier = (low - prob_test)^2 if sample == 3
@@ -438,7 +438,7 @@ sysuse auto, clear
 set seed 555
 generate train = runiform() <= 0.75
 
-local best_mse = 999999999
+local best_mse = .
 foreach a in 0.1 0.3 0.5 0.7 0.9 {
     quietly elasticnet linear price mpg weight length headroom ///
         if train, alpha(`a') selection(cv, alllambdas gridminok)
@@ -449,13 +449,13 @@ foreach a in 0.1 0.3 0.5 0.7 0.9 {
     if r(mean) < `best_mse' {
         local best_mse = r(mean)
         local best_alpha = `a'
+        estimates store chosen
     }
     drop p mse
 }
 
 display "Best alpha: `best_alpha'"
-elasticnet linear price mpg weight length headroom ///
-    if train, alpha(`best_alpha') selection(cv, alllambdas gridminok)
+estimates restore chosen
 ```
 
 ### Workflow 5: K-Fold Model Comparison

@@ -88,17 +88,17 @@ estimates restore mymodel
 
 ```stata
 webuse sem_2fmm, clear
-sem (Ability -> a1 a2 a3 a4), standardized
+sem (Affect -> a1 a2 a3 a4), standardized
 estat gof, stats(all)
 ```
 
 **Identification -- need at least 3 indicators per single factor. Fix either factor variance to 1 OR one loading to 1:**
 ```stata
 // Method 1: Fix factor variance to 1
-sem (Ability -> a1 a2 a3 a4), variance(Ability@1)
+sem (Affect -> a1 a2 a3 a4), variance(Affect@1)
 
 // Method 2: Fix first loading to 1 (default)
-sem (Ability -> a1@1 a2 a3 a4)
+sem (Affect -> a1@1 a2 a3 a4)
 ```
 
 ### Multiple Factor CFA
