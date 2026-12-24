@@ -142,7 +142,9 @@ with the periods before the listed leads. `csdid` and `did_multiplegt_dyn`
 use the year before adoption. Do not compare the early estimates across commands.
 
 When each year holds different people, use `hdidregress` with `time()`.
-The panel command needs the same units in every period.
+The panel command follows the same units over time. It does not stop when
+rows are missing: a unit with no row in its adoption year moves to a later
+cohort. Check for gaps first.
 
 ## Stacked event studies
 

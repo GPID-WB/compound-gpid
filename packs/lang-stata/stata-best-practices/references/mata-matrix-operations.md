@@ -302,6 +302,6 @@ rank = sum(s :> 1e-10 * s[1])
 
 ## See Also
 
-- [M-1] matrix -- Mata matrix functions reference
+- [M-4] matrix -- Mata matrix functions reference
 - [M-5] LAPACK -- Linear algebra routines
 - [M-5] optimize() -- Optimization functions

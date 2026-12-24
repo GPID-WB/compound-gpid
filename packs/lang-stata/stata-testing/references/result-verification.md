@@ -132,7 +132,8 @@ assert `fgt2' >= 0 & `fgt2' <= `fgt1'
 * <upper_line>, above <lower_line>: <ppp_year> PPP dollars per person per day
 povdeco welfare [pw=weight], pline(<upper_line>)
 assert !missing(r(fgt0))
-assert inrange(r(fgt0), `fgt0', 1)
+* The local macro rounds, so allow a tiny difference
+assert inrange(r(fgt0), `fgt0' - 1e-12, 1)
 ```
 
 ## Checking Scalar Results from Stored Returns

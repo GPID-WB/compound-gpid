@@ -269,6 +269,8 @@ The following fits use the full population. For a domain, give `margins` its own
 
 ### Margins
 
+The usual standard errors treat the observed covariate values as fixed. Add `vce(unconditional)` to count the uncertainty in them too.
+
 ```stata
 svy: regress bpsystol age i.race i.sex
 margins race

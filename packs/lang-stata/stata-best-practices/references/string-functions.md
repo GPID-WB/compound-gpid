@@ -181,7 +181,7 @@ gen price_str = string(price, "%21.2f") if !missing(price)
 
 ### destring / tostring - Batch Conversion
 ```stata
-destring price, ignore("$,") replace
+destring price, ignore("$,") replace   // Only if the comma separates thousands
 confirm numeric variable price
 tostring id, format(%16.0f) generate(id_text)  // Same integer range as above
 confirm string variable id_text
@@ -213,7 +213,7 @@ See `help string_functions` for Unicode functions.
 
 ### Clean Currency Data
 ```stata
-destring price, ignore("$,") replace
+destring price, ignore("$,") replace   // Only if the comma separates thousands
 confirm numeric variable price
 ```
 
@@ -251,6 +251,7 @@ replace match_key = subinstr(match_key, ",", "", .)
 
 ### Extract Dates from Text
 ```stata
+* Month first. For day-first text use "DMY"
 gen date = date(regexs(2), "MDY") if regexm(text, "(^|[^0-9])([0-9]{1,2}/[0-9]{1,2}/[0-9]{4})([^0-9]|$)")
 format date %td
 ```

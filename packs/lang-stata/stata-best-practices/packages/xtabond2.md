@@ -32,7 +32,7 @@ xtabond2 n L.n w k, gmm(n, lag(2 .)) iv(w k) noleveleq robust
 xtabond2 n L.n w k i.year, gmm(n, lag(2 3) collapse) iv(w k i.year) noleveleq robust twostep small
 ```
 
-If Stata reports a singular covariance matrix, check for redundant instruments by repeating the fit with indicators only for dates left after differencing and lagging.
+If Stata reports a singular covariance matrix, check for redundant instruments by repeating the fit with hand-made 0/1 indicators, one for each date left after differencing and lagging.
 
 ## System GMM (Blundell-Bond)
 

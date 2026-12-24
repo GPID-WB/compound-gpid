@@ -247,21 +247,24 @@ spmatrix create contiguity W if year == `first_year', normalize(row)
 
 The fixed-effects examples allow a separate intercept for each place. The random-effects examples impose additional assumptions on how place effects relate to predictors. Use a model justified by the study design.
 
-```stata
-* Spatial lag with unit fixed effects
-spxtregress income education unemployment, fe dvarlag(W)
+A shock that hits every place in the same year looks like a spillover between places. Keep year effects unless the design rules such shocks out. The fixed-effects models with a spatial lag of the outcome or of the error refuse `i.year`, so make the indicators first.
 
-* Time effects: with re
+```stata
+* One indicator for each year after the first
+tabulate year, generate(year_)
+drop year_1
+
+* Spatial lag with place and year fixed effects
+spxtregress income education unemployment year_*, fe dvarlag(W)
+
+* Random effects spatial lag: i.year is allowed
 spxtregress income education unemployment i.year, re dvarlag(W)
 
-* Random effects spatial lag
-spxtregress income education unemployment, re dvarlag(W)
-
-* Spatial error with fixed effects
-spxtregress income education unemployment, fe errorlag(W)
+* Spatial error with place and year fixed effects
+spxtregress income education unemployment year_*, fe errorlag(W)
 
 * Spatial Durbin panel
-spxtregress income education unemployment, ///
+spxtregress income education unemployment year_*, ///
     fe dvarlag(W) ivarlag(W: education unemployment)
 ```
 
