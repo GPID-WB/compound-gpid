@@ -100,6 +100,11 @@ teffects overlap, ptlevel(1)
 tabstat ps, by(training) statistics(min p10 p50 p90 max)
 ```
 
+For a study, specify the balance criteria before looking at outcomes.
+Record the largest acceptable absolute standardized difference as `<std_diff_threshold>`
+and the acceptable variance ratio range as `<lower_variance_ratio>` to `<upper_variance_ratio>`.
+Explain the choice. A ratio near one means similar spreads and can coexist with different means.
+
 A restriction to a narrower score range changes the target. State the rule
 and the number excluded in each group. Refitting after restriction can change
 the scores again. Keep the original scores for the sample definition.

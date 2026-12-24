@@ -69,7 +69,8 @@ coverage error in the interval. `msetwo` selects widths separately by side.
 Report both widths. Try scaling the estimation and bias widths together.
 
 ```stata
-foreach factor in .75 1 1.25 {
+local bw_multipliers "0.5 0.75 1 1.25 1.5"
+foreach factor of local bw_multipliers {
     quietly rdrobust outcome running_var, h(`=`h'*`factor'') b(`=`b'*`factor'') ///
         vce(cluster school_id)
     display "Scale " `factor' "  Jump " e(tau_bc) "  Interval " e(ci_l_rb) " to " e(ci_r_rb)
