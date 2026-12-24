@@ -150,29 +150,35 @@ display "Test R-squared = " 1 - mse/r(mean)
 
 ### Binary outcomes
 
-Compare the area under the receiver operating characteristic curve on the validation rows. It measures ranking. Choose the model before scoring the test rows. The Brier score averages squared probability errors, with smaller values indicating better predictions.
+Compare the area under the receiver operating characteristic curve on the validation rows. It measures ranking. In this simulation of appointment attendance, replace `<selected_model>` with the name chosen on the validation rows before scoring the test rows. The Brier score averages squared probability errors, with smaller values indicating better predictions.
 
 ```stata
 version 19
 set seed 2024
-assert inlist(low,0,1) & !missing(age, lwt, race, smoke, ptl, ht, ui)
+clear
+set obs 1200
+generate double wait_days = runiform(0, 30)
+generate double distance = runiform(0, 12)
+generate byte reminder = runiform() < .5
+generate byte attended = runiform() < invlogit(1 - .06*wait_days - .1*distance + reminder)
+local features wait_days distance reminder
 generate double random = runiform()
 generate byte sample = cond(random <= 0.6, 1, cond(random <= 0.8, 2, 3))
-quietly logit low age lwt i.race smoke ptl ht ui if sample == 1
+quietly logit attended `features' if sample == 1
 estimates store logit_full
-quietly lasso logit low age lwt i.race smoke ptl ht ui if sample == 1, selection(cv)
+quietly lasso logit attended `features' if sample == 1, selection(cv)
 estimates store lasso_cv
 foreach model in logit_full lasso_cv {
     estimates restore `model'
     predict double p_`model' if sample == 2, pr
     assert inrange(p_`model', 0, 1) if sample == 2
-    roctab low p_`model' if sample == 2
+    roctab attended p_`model' if sample == 2
 }
 estimates restore <selected_model>
 predict double prob_test if sample == 3, pr
 assert inrange(prob_test, 0, 1) if sample == 3
-roctab low prob_test if sample == 3, graph
-generate double brier = (low - prob_test)^2 if sample == 3
+roctab attended prob_test if sample == 3, graph
+generate double brier = (attended - prob_test)^2 if sample == 3
 summarize brier
 ```
 

@@ -4,7 +4,7 @@ Use `kdrobust` for a density and `lprobust` for a conditional mean or its deriva
 
 ## Installation
 
-Install the community package once in the project folder as described in [repkit.md](repkit.md). Check the installed commands and record their versions. The examples use fresh copies of the input data.
+Install the community package from the [nprobust Stata distribution](https://raw.githubusercontent.com/nppackages/nprobust/master/stata/nprobust.pkg) once in the project folder as described in [repkit.md](repkit.md). Check the installed commands and record their versions. The examples use fresh copies of the input data.
 
 ```stata
 which kdrobust
