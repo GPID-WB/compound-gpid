@@ -23,7 +23,7 @@ recast double price
 ### String Variables
 
 - `str1` to `str2045`: Fixed-length strings (Stata 13+)
-- `strL`: Variable-length strings (up to 2 billion characters)
+- `strL`: Variable-length strings (up to 2 billion bytes)
 
 ```stata
 gen str20 name = "John Doe"
@@ -34,7 +34,7 @@ recast strL description
 
 ### Date and Time Variables
 
-Stored as numbers representing units since January 1, 1960:
+Daily dates count from January 1, 1960. Yearly dates store the year itself.
 
 | Type | Format | Unit |
 |------|--------|------|
@@ -87,7 +87,7 @@ Returns 1 if true, 0 if false.
 | Symbol | Description |
 |----------|-------------|
 | `&` | AND |
-| `|` | OR |
+| `\|` | OR |
 | `!` or `~` | NOT |
 
 ### Order of Evaluation (first to last)
@@ -105,7 +105,7 @@ This is the order that `help operator` gives. Power comes before negation, so `-
 
 **Key:** `&` binds tighter than `|`. Use parentheses for clarity:
 ```stata
-gen flag = (age > 18 & income > 50000) | (student == 1)
+gen flag = (age > 18 & !missing(age, income) & income > 50000) | (student == 1)
 ```
 
 ### Joining Strings
@@ -146,9 +146,9 @@ bysort id (date): replace value = value[_n-1] if missing(value)
 
 ### if Qualifier
 ```stata
-summarize income if age > 25
+summarize income if age > 25 & !missing(age)
 count if age >= 18 & age <= 65
-gen eligible = 1 if (age >= 18 & citizen == 1) | (age >= 21 & resident == 1)
+gen eligible = ((age >= 18 & citizen == 1) | (age >= 21 & resident == 1)) if !missing(age, citizen, resident)
 count if inlist(state, 1, 2, 5, 10)
 count if inrange(age, 18, 65)
 ```
