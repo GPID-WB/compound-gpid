@@ -640,3 +640,13 @@ def test_survey_fixed_effect_parameter_count():
     text = ECON.read_text(encoding="utf-8")
     assert all(term in text for term in ('k_fixef="nonnested"', 'k_fixef="full"', 'fixef_rm="none"',
                                          "areg", "0.09265", "0.09758"))
+
+
+def test_survey_api_registers_errors_on_each_app(pack_text):
+    code = example_code(pack_text, API)
+    factory = code.split("def create_app() -> FastAPI:", 1)[1].split("    return app", 1)[0]
+    assert "    register_handlers(app)" in factory
+    assert "app = create_app()" in code
+    handlers = code.split("def register_handlers(app: FastAPI)", 1)[1]
+    for error, status in (("DataNotFoundError", 404), ("DataQualityError", 422), ("InsufficientSampleError", 422)):
+        assert re.search(rf"    @app.exception_handler\({error}\)\n    async def .*\n        return JSONResponse\(status_code={status},", handlers)

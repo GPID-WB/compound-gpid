@@ -14,6 +14,8 @@ gpid-api/
 │   └── gpid_api/
 │       ├── __init__.py
 │       ├── main.py            # App factory, lifespan, middleware
+│       ├── exceptions.py      # Service errors
+│       ├── handlers.py        # Maps service errors to HTTP responses
 │       ├── config.py          # Settings via pydantic-settings
 │       ├── dependencies.py    # Shared FastAPI dependencies
 │       ├── routers/
@@ -50,6 +52,7 @@ from fastapi import FastAPI
 from loguru import logger
 
 from gpid_api.config import settings
+from gpid_api.handlers import register_handlers
 from gpid_api.routers import poverty, inequality, health
 
 
@@ -70,6 +73,7 @@ def create_app() -> FastAPI:
         version=settings.version,
         lifespan=lifespan,
     )
+    register_handlers(app)
     app.include_router(health.router)
     app.include_router(poverty.router, prefix="/poverty", tags=["poverty"])
     app.include_router(inequality.router, prefix="/inequality", tags=["inequality"])
@@ -381,25 +385,31 @@ Define a custom exception hierarchy in `exceptions.py`. Never raise bare
 
 The canonical hierarchy is defined in `AppError` — see
 [Logging and Errors](logging-and-errors.md#2-custom-exceptions) for the full
-exception class definitions. Register HTTP mappings in `main.py`:
+exception class definitions. Put those classes in `gpid_api.exceptions`.
+Call `register_handlers(app)` inside `create_app()` as in section 2.
+Each app needs its own mappings. Decorating only the app created when
+the file loads leaves a new test app without the mapping for a missing survey.
 
 ```python
-# Register exception handlers in main.py
-from fastapi import Request
+# src/gpid_api/handlers.py
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from your_package.exceptions import DataNotFoundError, DataQualityError, InsufficientSampleError
+from gpid_api.exceptions import DataNotFoundError, DataQualityError, InsufficientSampleError
 
-@app.exception_handler(DataNotFoundError)
-async def data_not_found_handler(request: Request, exc: DataNotFoundError):
-    return JSONResponse(status_code=404, content={"detail": str(exc)})
 
-@app.exception_handler(DataQualityError)
-async def data_quality_handler(request: Request, exc: DataQualityError):
-    return JSONResponse(status_code=422, content={"detail": str(exc)})
+def register_handlers(app: FastAPI) -> None:
+    """Map service errors on this instance of the app."""
+    @app.exception_handler(DataNotFoundError)
+    async def data_not_found_handler(request: Request, exc: DataNotFoundError):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
 
-@app.exception_handler(InsufficientSampleError)
-async def insufficient_sample_handler(request: Request, exc: InsufficientSampleError):
-    return JSONResponse(status_code=422, content={"detail": str(exc)})
+    @app.exception_handler(DataQualityError)
+    async def data_quality_handler(request: Request, exc: DataQualityError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(InsufficientSampleError)
+    async def insufficient_sample_handler(request: Request, exc: InsufficientSampleError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 ```
 
 ---
