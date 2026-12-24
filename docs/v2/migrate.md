@@ -2,8 +2,8 @@
 
 Before starting, save each project in git (the history of your files) or copy
 the whole folder, including hidden files. Copy anything git ignores separately.
-Also copy your personal skill folders, `.claude/skills` and `.agents/skills` in
-your home folder, if they exist. Keep the backup until the work runs again.
+In your home folder, also copy the folders `.claude/skills`, `.agents/skills`,
+`.copilot/skills` and `.kilo/skills` that exist. Keep the backup until the work runs again.
 Close your coding agent.
 
 **Shared project?** Agree on when to share the setup changes. Each person
@@ -32,7 +32,10 @@ Keep edited files. Check that personal ignore rules remain.
 
 Skills or commands you added in a linked folder, such as `.claude/skills` or
 `.claude/commands`, are stored in a version 1 folder and disappear from the
-project now. They are not lost. Step 3 names them so you can copy them back.
+project now. They are not lost. Step 3 names those it can find. If one is
+missing from that list, look for it in the folder of the same name inside
+`.compound-gpid` in your home folder, such as `.compound-gpid/.claude/commands`,
+or in `skills` and `kilo-compat-skills` inside the project's `.compound-gpid`.
 **Keep each `.compound-gpid` folder**, in the project and in your home folder,
 even if a version 1 command suggests deleting it.
 
@@ -72,9 +75,15 @@ functions. If installed under the home folder, replace `C:\WBG` with
 Look for `Uninstalled.` and check for warnings. Restart the terminal and editor.
 In a new terminal, `command -v cg-link` on macOS or
 `Get-Command cg-link -ErrorAction SilentlyContinue` on Windows should print
-nothing. If it still prints a path, the preview in step 3 names the settings
-file that holds the old lines. The old folder stays. To undo, run the same script without
-`--uninstall` or `-Uninstall` and restart.
+nothing. If it still does on macOS, the old lines are in another settings file.
+This names it. Open that file and delete those lines yourself.
+
+```sh
+grep -l "Compound GPID" ~/.zshrc ~/.zshenv ~/.zprofile ~/.bashrc ~/.bash_profile ~/.profile 2>/dev/null
+```
+
+The old folder stays. To undo, put back your saved terminal settings, or run
+the same script without `--uninstall` or `-Uninstall`, and restart.
 
 ## 3. Install 2.0 once on this machine
 
@@ -102,14 +111,13 @@ Read every line.
 - `remove version 1` is a link or an unchanged copy. If the list is right,
   repeat without `--dry-run` to remove them.
 - `keep` is a file you changed or added, or one that could not be read or
-  removed. It stays.
+  removed. It stays. If the line names a whole folder, nothing in it was checked.
 - `perhaps yours` is a file stored inside a version 1 folder. If you want to use
   it, copy it to its own place in the project, such as `.claude/skills`.
 - Other notes name what is left for you to do, such as old Kilo permissions.
 
 Leave uncertain files in place. Save the printed lines. To undo, copy the
-removed links and files back from the backup, those of your personal skill
-folders included.
+removed links and files back from the backup, those in your home folder included.
 
 Now install the economist collection of skills. Use [other packs](../install-block.md#2-install-packs)
 if needed, for example for Python.
@@ -154,7 +162,7 @@ as newly created. To go back fully, undo steps 3, 2 and 1 in that order.
 
 ## 5. Keep the old folders
 
-Keep the `.compound-gpid` folders. 2.0 does not read them and they do no harm.
+Keep the `.compound-gpid` folders. 2.0 does not use them and they do no harm.
 They can hold files you added, and no check can prove that they hold none.
 Undoing step 2 needs the one in your home folder (or `C:\WBG`). Do not add
 the one in a project to git. If you must free the space, first copy the whole
