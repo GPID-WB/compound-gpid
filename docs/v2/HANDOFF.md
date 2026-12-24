@@ -6,12 +6,11 @@
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `4c77c540`, and GitHub activity through 24 December 2026, the Way comments on the seven issues of the work order.
+**Compared locally** through the commit that accepts #297, and GitHub activity through 24 December 2026.
 
-Waiting for the next round:
-- #296 `1gar0bkq3aw`: its description still says "no dates" and "the maintainer decides". Bring it up to date with its result. Reason and evidence: D616, D617.
-- #297 `1gar0bkq3mq`, new on 24 December under M3, `in progress`, 2026-12-24 to 2027-01-08: created outside a round, as a new issue; its text was not read back.
-- M2 `1gar0bknzgh`, M3 `1gar0bknzgj`, M7 `1gar0bknzgp` and #243 `1gar0bknzhq`: name the work order in their summaries; the invitation goes out around January 11. Evidence: D616 to D618.
+Nothing waits for the next round. The weekly check for outside edits is due in the week that starts on Sunday 27 December.
+
+**Third round, 24 December 2026, about 13:30 New York time**, for the acceptance of #297 (D640) and the pilot's version (D641). *Outside edits:* one listing by update time; none since the second round. *Written:* #297 `1gar0bkq3mq` set `done`; the descriptions of #297, #296 `1gar0bkq3aw`, #243 `1gar0bknzhq`, M2 `1gar0bknzgh`, M3 `1gar0bknzgj`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. The first three were read back with their dates. No date changed. No refusal. Comments on these seven and on #269 `1gar0bkp76d` posted with keys `[host-op:cgpid-round-dec24c-<task id>]`; their text was not read back. The body of #256 was brought up to date the same day.
 
 **Second round, 24 December 2026, about 12:35 New York time**, for the acceptance of #295, #272, #293, #279, #282 and #270 (D635). All six set `done` in one call, their status read back; their descriptions rewritten, the one of #295 read back with its dates. No refusal. Comments posted with keys `[host-op:cgpid-round-dec24b-<task id>]`; their text was not read back.
 
