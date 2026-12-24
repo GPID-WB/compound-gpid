@@ -377,7 +377,7 @@ def test_install_reports_version_1_without_removing_it(env):
     assert "version 1 left ~/.claude/skills/cg-plan; install.py --remove-v1 removes it" in out
     assert "version 1 is installed at ~/.compound-gpid" in out
     assert ("-Uninstall" if os.name == "nt" else "scripts/install.sh --uninstall") in out
-    assert "~/.zshrc holds the version 1 PATH block" in out
+    assert "~/.zshrc holds the version 1 PATH block. If it is still there after the uninstall command" in out
     assert (env["home"] / ".claude" / "skills" / "cg-plan").is_symlink()
 
 
@@ -407,7 +407,7 @@ def test_remove_v1_names_the_files_only_version_1_can_take_out(env):
     (path.parent / "managed-files.json").write_text("not json")
     code, out = env["install"]("--remove-v1", "--project", project)
     assert code == 0 and "2 files that version 1 recorded" in out and kept.is_file() and path.is_file(), out
-    assert ".kilo/agents/cg-x.md, .kilo/agents/cg-y.md" in out  # N12: each one is named
+    assert "\n  .kilo/agents/cg-x.md\n  .kilo/agents/cg-y.md\n" in out  # N12: each one is named
     kept.unlink()
     kept.with_name("cg-y.md").unlink()
     assert "cg-unlink" not in env["install"]("--remove-v1", "--project", project)[1]
@@ -447,13 +447,15 @@ def test_remove_v1_names_the_files_you_keep_inside_version_1s_folders(env):
 
 
 def test_remove_v1_leaves_a_link_with_a_name_of_its_own(env):
-    """#252, N3: version 1 names each link after what it leads to."""
+    """#252, N3: version 1 links each place of a project to the same place in its own folder, and to no other."""
     clone, project = make_v1(env)
-    mine = project / ".github" / "draft"
+    mine, theirs = project / ".github" / "cg-plan", project / ".github" / "skills"
     mine.parent.mkdir()
+    theirs.symlink_to(clone / ".github" / "skills", target_is_directory=True)
     mine.symlink_to(clone / ".github" / "skills" / "cg-plan", target_is_directory=True)
     code, out = env["install"]("--remove-v1", "--project", project)
-    assert code == 0 and mine.is_symlink() and f"{mine} is a link into version 1 with a name of its own" in out
+    assert code == 0 and mine.is_symlink() and f"{mine} is a link into version 1 that version 1 did not make" in out
+    assert not theirs.is_symlink()
 
 
 def test_a_link_to_nowhere_is_read_where_python_cannot_follow_it(env, monkeypatch):
@@ -472,6 +474,8 @@ def test_remove_v1_survives_a_link_to_itself(env):
     _, project = make_v1(env)
     (project / ".claude").mkdir()
     (project / ".claude" / "skills").symlink_to("skills")
+    shutil.move(env["home"] / ".compound-gpid", env["home"] / "moved")
+    (env["home"] / ".compound-gpid").symlink_to(".compound-gpid")
     code, out = env["install"]("--remove-v1", "--project", project)
     assert code == 0 and (project / ".claude" / "skills").is_symlink() and "Traceback" not in out, out
 

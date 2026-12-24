@@ -339,10 +339,7 @@ def v1_clones():
             candidates.append(path.parent)
     seen, clones = set(), []
     for path in candidates:
-        try:
-            real = path.resolve()
-        except OSError:
-            continue
+        real = leads_to(path)
         if real not in seen and ((real / ".compound-gpid-source.json").is_file() or (real / "bin" / "cg-link").is_file()):
             seen.add(real)
             clones.append(real)
@@ -428,12 +425,14 @@ def find_v1(project):
             if is_link(entry):
                 real = leads_to(entry)
                 # In a copied project this link still leads into the original; to remove it touches no file (#252, M4).
-                # Version 1 gives a link the name of what it leads to; a link with another name is the user's (N3).
-                if (inside_any(entry, clones) and real.name == entry.name) or \
-                        (entry in mirrors and real.parts[-3:] == mirrors[entry]):
+                # In a project, version 1 links each place to the same place in its own folder; any other link is the
+                # user's (N3). At home, where it made none itself, the name must be that of what it leads to.
+                same = any(real == clone / entry.relative_to(project) for clone in clones) if in_project else \
+                    inside_any(entry, clones) and real.name == entry.name
+                if same or (entry in mirrors and real.parts[-3:] == mirrors[entry]):
                     removable.append(entry)
                 elif inside_any(entry, clones):
-                    notes.append(f"{show(entry)} is a link into version 1 with a name of its own; left in place")
+                    notes.append(f"{show(entry)} is a link into version 1 that version 1 did not make; left in place")
                 elif ".compound-gpid" in real.parts and not real.exists():
                     notes.append(f"{show(entry)} is a link into a version 1 folder that is gone; remove the link yourself")
                 elif in_project and entry == folder:
@@ -449,14 +448,15 @@ def find_v1(project):
         uninstall = (f'& "{clone / "install.ps1"}" -Uninstall' if os.name == "nt"
                      else f"bash {show(clone / 'scripts' / 'install.sh')} --uninstall")
         notes.append(f"version 1 is installed at {show(clone)}. To take its commands off PATH, run: "
-                     f"{uninstall}. Then keep the folder: 2.0 does not read it, and files you added "
+                     f"{uninstall}. Then keep the folder: 2.0 does not use it, and files you added "
                      f"through a linked folder are stored in it.")
-    for name in (".zshrc", ".bashrc", ".zprofile", ".bash_profile"):
+    for name in (".zshrc", ".bashrc", ".zprofile", ".bash_profile", ".zshenv", ".profile"):
         rc = home() / name
         if rc.is_file() and V1_PROFILE_START in rc.read_text(encoding="utf-8", errors="replace"):
-            how = "delete the lines between its two Compound GPID marks yourself" if is_link(rc) or "profile" in name \
-                else "the uninstall command above removes it"  # it edits only these two, and turns a link into a file (N9)
-            notes.append(f"{show(rc)} holds the version 1 PATH block; {how}")
+            when = "It is a link, which the uninstall command would replace: instead of running that command," \
+                if is_link(rc) else "If it is still there after the uninstall command,"  # it edits one file only (N9)
+            notes.append(f"{show(rc)} holds the version 1 PATH block. {when} delete the lines between its two "
+                         f"Compound GPID marks yourself")
     kilo = home() / ".config" / "kilo" / "kilo.jsonc"
     if kilo.is_file() and ".compound-gpid" in kilo.read_text(encoding="utf-8", errors="replace"):
         notes.append(f"{show(kilo)} names the version 1 folder in a permission entry; remove that entry")
@@ -471,8 +471,7 @@ def find_v1(project):
             continue
         if left:
             notes.append(f"{len(left)} files that version 1 recorded in .compound-gpid/{name} are still here. Version 1's own "
-                         f"cg-unlink removes those you did not edit: {', '.join(left[:20])}"
-                         + (f" and {len(left) - 20} more" if len(left) > 20 else ""))
+                         f"cg-unlink removes those you did not edit:" + "".join(f"\n  {rel}" for rel in left))
     unique = sorted(set(removable), key=str)
     return unique, list(dict.fromkeys(notes))
 
