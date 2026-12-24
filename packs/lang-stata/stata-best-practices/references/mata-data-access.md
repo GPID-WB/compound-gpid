@@ -49,8 +49,6 @@ result = mean(Xclean)
 | `rowmissing(X)` | Column vector: count of missings per row |
 | `colmissing(X)` | Row vector: count of missings per column |
 
-**Tip:** Check `hasmissing()` early and handle it explicitly rather than debugging silent wrong answers downstream.
-
 ---
 
 ## st_view() -- Create View (No Copy)
@@ -177,7 +175,7 @@ st_matrixcolstripe("newmat", stripe)
 
 ---
 
-## Scalars: st_numscalar() and st_strscalar()
+## Scalars: st_numscalar()
 
 ```mata
 // Read
@@ -199,7 +197,7 @@ idx = st_varindex("price")
 name = st_varname(1)
 names = st_varname(1..st_nvar())
 
-// Check existence (returns 0 if not found)
+// Check existence (returns missing if not found)
 idx = _st_varindex("nonexistent", 0)
 
 // Counts
@@ -299,9 +297,6 @@ void create_zscores(string scalar varname, string scalar newvar) {
     real scalar mu, sd
     data = st_data(., varname)
 
-    // Filter missings explicitly: mean() and variance() leave out rows with a
-    // missing, and sum() would count a missing as 0
-    // (see "Critical: Missing Values in Mata" above)
     real vector clean
     clean = select(data, rowmissing(data) :== 0)
     if (rows(clean)<2) _error(3300)

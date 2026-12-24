@@ -78,7 +78,8 @@ p = &x                 // Address-of
 *p = 20                 // Modify through pointer
 
 // Function pointer
-fp = &square()
+real scalar square_value(real scalar x) { return(x^2); }
+fp = &square_value()
 (*fp)(5)                // Call function via pointer
 ```
 
