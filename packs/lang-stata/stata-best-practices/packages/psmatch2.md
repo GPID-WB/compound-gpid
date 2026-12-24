@@ -116,8 +116,8 @@ foreach method in "neighbor(1) ties" "neighbor(3) ties" "radius caliper(.05)" //
 
 ## Standard errors
 
-A score supplied through `pscore()` leaves its estimation out of the package's
-standard error calculation. For nearest neighbours with an estimated score,
+The package's standard error ignores that the score is estimated, whether you
+supply it or the command fits it. For nearest neighbours with an estimated score,
 compare with `teffects psmatch`, which fits the score and accounts for that step.
 Use the same sample and target. The ordinary bootstrap can fail for matching
 with a fixed number of neighbours.

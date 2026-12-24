@@ -127,6 +127,9 @@ estimates store dr
 estimates table nn1 regression ipw dr, stats(N) b(%9.2f) se(%9.2f)
 ```
 
+With survey data, `teffects psmatch` and `teffects nnmatch` refuse sampling weights.
+`teffects ipw`, `ipwra` and `aipw` accept `[pweight=]`.
+
 See [treatment effects](treatment-effects.md) for the models and
 [psmatch2](../packages/psmatch2.md) for radius matching and smooth weights, matched samples
 and differences in changes over time. Those examples require a pinned copy of `psmatch2`.

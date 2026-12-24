@@ -136,6 +136,14 @@ estat aggregation, time
 estat atetplot
 ```
 
+The commands above do not measure change before treatment against the same
+period. `xthdidregress` compares with the previous year and `did_imputation`
+with the periods before the listed leads. `csdid` and `did_multiplegt_dyn`
+use the year before adoption. Do not compare the early estimates across commands.
+
+When each year holds different people, use `hdidregress` with `time()`.
+The panel command needs the same units in every period.
+
 ## Stacked event studies
 
 Build one comparison per cohort. Reuse never-treated districts in each
