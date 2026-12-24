@@ -2097,3 +2097,13 @@ Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/246)). A
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D615 | #246 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of 15 December (D294); `v2 checks` green on `c3e3e485`, run `51484833608` | Reopen #246 |
+
+### 2026-12-24 · Work order until the pilot
+
+A Claude Code session (Opus 5.6) coordinates from the same clean copy as item 101 of the handoff. The maintainer's order, given in the conversation of 24 December, is in the release plan.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D616 | The maintainer chose option 1 on #296: ask the author of `dylantmoore/stata-skill` for a license, and compare the 58 files with Stata's manuals. The maintainer sends the message, and the pilot's invitation around January 11 | The maintainer's words of 24 December | The maintainer's word |
+| D617 | The maintainer put #295, #279, #293, #272, #282 and #270 before the pilot, after #296. This replaces "282 after 2.0" (15 December) and the plan's deferral of #270. They stay outside the release list, so none blocks #255 | The same message. The release list decides what the release checks compare, and the maintainer did not widen it | The maintainer's word |
+| D618 | From January 8 only what blocks the pilot changes. The pilot's version is one commit with green `v2 checks`, named in the handoff | The same message | none needed |
