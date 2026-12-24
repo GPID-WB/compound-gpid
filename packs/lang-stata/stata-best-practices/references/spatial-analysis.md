@@ -57,7 +57,9 @@ spmatrix summarize W, generate(n_neighbors)
 
 ### Distance
 
-An inverse-distance matrix gives closer places more weight. Set a positive cutoff in the distance units shown by `spset`. Check the resulting matrix. In the tested Stata release `vtruncate()` compares the inverse distance with its argument before normalization. For example, a threshold of 1/3 on a unit grid retained distances 1 and 2 and excluded distance 3.
+Check the coordinate system in the source metadata. A linked shape file can be declared planar even when coordinates are in degrees. For longitude and latitude in degrees only, run `spset, modify coordsys(latlong, kilometers)` before computing distances. Keep projected coordinates planar and use their own units.
+
+An inverse-distance matrix gives closer places more weight. Set a positive cutoff in the distance units shown by `spset`. Check the resulting matrix. In the tested Stata release `vtruncate()` compares the inverse distance with its argument before normalization. A rounded reciprocal can retain ties. The small relative adjustment below excludes ties and also distances within about one part per billion just below the cutoff. Check the closest distances when that distinction matters.
 
 ```stata
 * Inverse distance (weight decreases with distance)
@@ -65,7 +67,8 @@ spmatrix create idistance W_dist, normalize(row)
 
 * Distance cut-off: units at <cutoff> or farther get weight 0, in the units spset reports
 local cutoff <cutoff>
-spmatrix create idistance W_band, vtruncate(`=1/`cutoff'') normalize(row)
+assert `cutoff' > 0 & `cutoff' < .
+spmatrix create idistance W_band, vtruncate(`=1/`cutoff'*(1+1e-9)') normalize(row)
 ```
 
 ### Inspecting weights in Mata
@@ -134,7 +137,7 @@ replace quadrant = "Low-High" if z_income < 0 & Wz_income > 0
 
 ### The spregress command
 
-Choose the mechanism before looking at a residual test. A lag of the outcome allows feedback across places. A lag of a predictor allows effects from other places. An error lag models correlated disturbances. For the fourth example provide two matrices on the same places.
+Choose the mechanism before looking at a residual test. A lag of the outcome allows feedback across places. A lag of a predictor allows effects from other places. An error lag models correlated disturbances. For the fourth example provide two matrices on the same places. With few places, the reported standard errors can understate uncertainty.
 
 ```stata
 * SAR
@@ -191,7 +194,7 @@ foreach w in W W_dist W_band {
     quietly spregress y x1 x2, ml dvarlag(`w')
     estimates store model_`w'
 }
-estimates table model_*, star stats(N ll aic)
+estimates table model_W model_W_dist model_W_band, star stats(N ll aic)
 ```
 
 ## Geographic visualization
