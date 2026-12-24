@@ -89,12 +89,14 @@ The record of all this is in the folder `.cg-docs` in your project. A new sessio
 
 ## 7. Keep it up to date
 
+Still on version 1? Follow [Move from version 1 to 2.0](migrate.md) first.
+
 ```powershell
 git -C "$env:USERPROFILE\compound-gpid" pull
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --update
 ```
 
-Then restart your coding agent. To add or remove a pack, to remove everything, or if you used version 1, see [docs/install-block.md](../install-block.md).
+Then restart your coding agent. To add or remove a pack, or to remove everything, see [docs/install-block.md](../install-block.md).
 
 ## 8. Help
 

@@ -67,4 +67,4 @@ Open a project in your coding agent and type `/cg`. The first time, the guide pr
 
 ## Coming from version 1
 
-`install.py` reports what version 1 left on the machine. `install.py --remove-v1` removes what version 1 owned: its links and the folders it marked as managed copies, in your user skill folders and, with `--project <folder>`, in one project. It prints the steps for the rest, which sit in files you own: the PATH block in your shell profile, the version 1 folder itself, and an entry in Kilo's settings.
+Follow [Move from version 1 to 2.0](v2/migrate.md) before installing.
