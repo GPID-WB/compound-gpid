@@ -99,7 +99,7 @@ def test_a_reply_to_a_stop_when_the_final_report_has_text(env, explicit):
     project = working(env)
     report = project / REPORT
     fill(report, risk="Tag v2.0 and publish it.")
-    stop(env)
+    earlier = stop(env)
     newest = stop(env)
     decide(env, D1)
     before = report.read_text(encoding="utf-8")
@@ -110,7 +110,8 @@ def test_a_reply_to_a_stop_when_the_final_report_has_text(env, explicit):
         assert code == 0 and "yes to irreversible" in out
         record = json.loads((project / out.split("record: ")[1].splitlines()[0]).read_text(encoding="utf-8"))
         assert record["tier"].endswith("/" + newest) and record["reply"] == "Yes." and "confirms" not in record
-        assert "already recorded" in env["cg"]("approve", REPORT, "--stop", "--reply", "Yes.")[1]
+        code, out = env["cg"]("approve", REPORT, "--stop", "--reply", "Yes.")
+        assert code == 1 and earlier in out and newest in out
     else:
         assert code == 1 and f"approve {REPORT} --stop --reply" in out and "leave '## Final report' as it is" in out
         out = env["cg"]("evidence", "C1", "--report", REPORT)[1]
@@ -131,10 +132,12 @@ def test_stop_reply_names_an_unanswered_earlier_action_when_the_latest_tier_has_
     project = working(env)
     fill(project / REPORT, risk="Tag v2.0 and publish it.")
     earlier = stop(env)
+    assert env["cg"]("approve", REPORT, "--stop", "--reply", "No.")[0] == 1
     assert env["cg"]("tier", *ALL_NO, "--slice", "S1", "--reads", "none", "--report", REPORT)[0] == 0
     before = set((project / ".cg-docs" / "approvals").iterdir())
     code, out = env["cg"]("approve", REPORT, "--stop", "--reply", "Yes.")
     assert code == 1 and earlier in out and "run tier again" in out and "ask again" in out
+    assert "already said no, leave the action out" in out
     assert set((project / ".cg-docs" / "approvals").iterdir()) == before
 
 
@@ -149,7 +152,17 @@ def test_stop_reply_refuses_a_no_after_a_yes_and_keeps_the_old_record(env):
     before = saved.read_bytes()
     code, out = env["cg"](*args, "No, do not do it.")
     assert code == 1 and "now says no" in out and "do not take the action" in out.lower()
+    assert "write the human's no in the work report" in out.lower() and REPORT in out
     assert saved.read_bytes() == before and "record:" not in out
+
+
+def test_a_refused_final_reply_explains_stop_approval_when_only_an_earlier_stop_waits(env):
+    fill(working(env) / REPORT, risk="Tag v2.0 and publish it.")
+    stop(env)
+    assert env["cg"]("tier", *ALL_NO, "--slice", "S1", "--reads", "none", "--report", REPORT)[0] == 0
+    decide(env, D1)
+    code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
+    assert code == 1 and f"approve {REPORT} --stop --reply" in out and "earlier stop" in out
 
 
 def test_the_tier_decision_record_shows_the_explicit_stop_reply_command():

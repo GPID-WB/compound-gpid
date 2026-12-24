@@ -1757,11 +1757,10 @@ def cmd_approve(args) -> int:
         if not final or not final["written"]:
             return approve_stop(project, report, args.reply)
         code = approve_final(project, report, final, args.reply)
-        if code:
-            held = tier_of(project, report)
-            if held and not held[3] and any(s.startswith("irreversible") for s in held[1].get("stop", [])):
-                print(f"If the human answered the stop, record that reply with: approve {report['path']} --stop --reply. "
-                      "In that case, leave '## Final report' as it is.")
+        if code and unanswered_irreversible(project, report):
+            print(f"If the human answered the newest stop, record that reply with: approve {report['path']} --stop --reply. "
+                  "For an earlier stop, run tier again before asking for a reply. For either stop, leave "
+                  "'## Final report' as it is.")
         return code
     if at is None or at[1] not in APPROVED:
         print(f"not a plan, an intent, a solution or a work report of this project: {args.artifact}")
@@ -2233,6 +2232,18 @@ def answer_to(found, name: str, digest: str):
     return "yes" if "yes" in said else said[-1] if said else None
 
 
+def unanswered_irreversible(project: Path, report: dict, earlier_only: bool = False) -> str:
+    """The newest tier record for an action that cannot be undone and has no reply, or an empty string."""
+    tiers = records(project, report, "tier")
+    found = approvals(project, report)
+    for path, tier in reversed(tiers[:-1] if earlier_only else tiers):
+        if any(str(s).startswith("irreversible") for s in tier.get("stop") or []):
+            name = path.relative_to(project).as_posix()
+            if answer_to(found, name, text_hash(path.read_text(encoding="utf-8"))) is None:
+                return name
+    return ""
+
+
 def open_stop(project: Path, report: dict):
     """What keeps a piece of work from going on, or None: no risk computed for it yet, or a stop
     of its newest tier record that the human has not said yes to. No check is recorded past it."""
@@ -2250,25 +2261,23 @@ def approve_stop(project: Path, report: dict, reply: str) -> int:
     """Record the human's yes to go on past a stop of tier: their reply word for word, who gave it, when, the tier record
     it answers, and what the work report said under Risk. The yes holds for that record alone: the next stop asks again."""
     held = tier_of(project, report)
-    if held is None or not held[1].get("stop"):
-        found = approvals(project, report)
-        for earlier, tier in reversed(records(project, report, "tier")[:-1]):
-            if any(str(s).startswith("irreversible") for s in tier.get("stop") or []):
-                name = earlier.relative_to(project).as_posix()
-                digest = text_hash(earlier.read_text(encoding="utf-8"))
-                if answer_to(found, name, digest) is None:
-                    return say([f"the earlier stop in {name} still needs a reply for an action that cannot be undone. "
-                                "To proceed, run tier again and ask again."])
-        print("nothing stops this work: its newest tier record names no reason that needs the human's yes, so "
-              "there is nothing to record")
-        return 0
+    recorded = held[0].relative_to(project).as_posix() if held and held[3] else ""
+    if recorded and re.match(SAYS_NO, reply.strip().lower()):
+        return say([f"the human now says no. Do not take the action. Write the human's no in the work report {report['path']}."])
+    if not held or not held[1].get("stop") or recorded:
+        if earlier := unanswered_irreversible(project, report, earlier_only=True):
+            yes = f"The yes on file belongs to {recorded}. " if recorded else ""
+            return say([f"the earlier stop in {earlier} still needs a reply for an action that cannot be undone. "
+                        f"{yes}If the human already said no, leave the action out. To ask for it, run tier again and ask again."])
+        if not recorded:
+            print("nothing stops this work: its newest tier record names no reason that needs the human's yes, so "
+                  "there is nothing to record")
+            return 0
     refused, name, email = the_yes(project, reply)
-    if held[3]:
-        if re.match(SAYS_NO, reply.strip().lower()):
-            return say(["the human now says no. Do not take the action."])
+    if recorded:
         if refused:
             return say(refused)
-        print("already recorded: the human's yes to this stop")
+        print(f"already recorded: the human's yes to the stop in {recorded}")
         return 0
     path, tier, digest, _ = held
     if any(reason.startswith("data: ") for reason in tier["stop"]):  # a yes to the contract opens no file (P12)
