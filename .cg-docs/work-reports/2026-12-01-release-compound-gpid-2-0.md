@@ -2109,3 +2109,45 @@ A Claude Code session (Opus 5.6) coordinates from the same clean copy as item 10
 | D618 | From January 8 only what blocks the pilot changes. The pilot's version is one commit with green `v2 checks`, named in the handoff | The same message | none needed |
 | D619 | The message to the author of `dylantmoore/stata-skill` is drafted and stays outside the repository; the maintainer sends it. The list of files too close to Stata's manuals stays on the maintainer's computer too, and the issue gets only the counts | The repository is public. What to publish about it is the maintainer's choice | Publish the list |
 | D620 | Fact for #296: 39 of the 58 files stood with the same bytes in the source's first commit, `14f61c8` (6 February 2026), whose `LICENSE` was MIT, and in `b96cab3`, the same day, whose `LICENSE` was CC0. The other 19 came or changed later, under the disclaimer | Compared by git's own digests of the files. What it means for a license is not judged here | none needed |
+
+#### Five known faults: #295, #272, #293, #279 and #282
+
+Way: regular. Codex `gpt-6.3-astra` at medium built #295 and #272, and Codex `gpt-6.2-sol` at high built #293, #279 and #282, each in its own clone. Four fresh Opus 5.6 reviewers at high read the work: a first and a second round for each pair of hands. The first round found 3 P1 on #295 and #272 and 1 P1 on #282; the second found none. The coordinator read each last pass.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D621 | ★ #295: a check stays verified when an approved command writes an output again. Only a change of bytes counts as a write, and only a check of the plan, its rerun or the Run command can earn it | The brief first let a rewrite with the same bytes count. The review typed a number by hand, ran a check that saved the file again, and the number counted as verified | Revert `9fb0b5e9`, `7412d260` and `4b7b8373` |
+| D622 | #295: the Run command is the one recorded at the first `tier`. One that is changed later earns nothing until the checks run again, and code says so | Otherwise a line changed for a moment could make a result count | none needed |
+| D623 | #272: an edit made before the work stays out of the review only while it reads as the first `tier` record found it, and while neither the plan nor any `tier` record declares it. `guard` looks for weaker tests in every file | A late first `tier` had taken the work's own files out of the review | Revert `c3c70f0d`, `e3726de7` and `0a3fd3a0` |
+| D624 | ★ #279: the agent says which question the reply answers, with `approve --stop`. Code does not guess it, and a refusal names the line | Code sees the reply and never the question. An agent had changed `## Final report` to get a yes recorded | Revert `999d67b3`, `b46555ca` and `c1aa42d5` |
+| D625 | #293: a link to a file has one form, the name on disk, and each reader of a plan's intents uses it | Two spellings of one intent let it look undecided | Revert `22c6498b` |
+| D626 | ★ #282: commit messages are searched too. An address on a trailer line, such as `Signed-off-by`, is no finding; a token always is. After a letter only the strict form of a token counts | Trailers hold an address by design. A loose form after a letter names ordinary words | Revert `dabc8b48`, `89c73fce` and `a0e91f64` |
+| D627 | #282: when git cannot answer, `check-push` exits 2 and says so. Before, it could print `ok` with nothing read | An empty answer and no answer were read as the same thing | none needed |
+| D628 | The size limits of the core code and its tests go up once for the five, by 215 and 214 lines | ADR 0016 allows a raise with its record, which is in ADR 0015 | Lower the limits after a cut |
+
+**Limits, written down and accepted.** #295: a check that reads a hand edit and saves it with other bytes, an input that git ignores, and a result that varies from run to run can leave an earlier check verified until it runs again; the verifiers rerun every check of a plan (ADR 0006). #279: with two stops waiting, a yes meant for the older one is recorded for the newest. #293: `status` still reads a dated amendment line as text, so an intent written there in another form is missed. #282: a few rare token forms are missed, such as Slack's `xapp-` and a GitHub token joined to a letter with a second part.
+
+**At the acceptance of #295, #272, #293, #279 and #282: no P0 and no P1 open.**
+
+#### #270, the survey content for Python
+
+Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high and Gemini 4 Neon read it, and another fresh Opus 5.6 read the fixes. The first round found 2 P1 (dates of a month or a year read as days; infinite values let through by the shared check); the second found none, and the coordinator fixed its four small points in `1fbfbf8f`.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D629 | ★ `stop_on_missing` also refuses an infinite value, and a welfare or a weight that is not a number | A regression package dropped such a row with only a warning and gave another slope | Revert `96fb36db` |
+| D630 | The pack shows one worked method for each measure, says for which plan it holds, and names the others. It chooses no line, no quantile rule and no way to treat zeros | #266: the plan chooses the method | none needed |
+
+**Noticed, not touched.** The checks of the R pack stop on a missing value and let an infinite one through.
+
+**At the acceptance of #270: no P0 and no P1 open.**
+
+#### #296, the comparison, and #297, a new fault found on the way
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D631 | #296: 11 of the 58 files hold passages to write anew, 89 lines; 46 are clear in the sources checked; one is not fully compared. The passages are written anew, as option 1 says | The first list missed the code examples; a fresh review found it, and the list was made again | Revert the commits that name #296 |
+| D632 | ★ #297 is opened and built in the same wave, outside the release list: some examples of the Stata pack stop with an error or teach a wrong pattern | The pilot's users would copy them. Nothing had ever run them | Leave it for after the pilot |
+
+Both are still in work when this is written.
+
