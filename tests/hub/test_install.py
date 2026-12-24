@@ -409,6 +409,97 @@ def test_remove_v1_names_the_files_only_version_1_can_take_out(env):
     assert "cg-unlink" not in env["install"]("--remove-v1", "--project", project)[1]
 
 
+def test_remove_v1_names_the_files_you_keep_inside_version_1s_folders(env):
+    """#252, M1 and M2: a file added in a linked tool folder sits in version 1's storage, which the guide lets go."""
+    clone, project = make_v1(env)
+    store = project / ".compound-gpid"
+    mine = [store / "kilo-compat-skills" / "codex" / "mine" / "SKILL.md", store / "skills" / "imported" / "SKILL.md",
+            clone / ".claude" / "commands" / "my command.md", clone / "bin" / "cg-link"]
+    records = [store / "managed-files.json", store / "generations" / "one" / "x.md", clone / "bin" / "cg-x"]
+    for path in mine + records:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    args = ("--remove-v1", "--project", project, "--dry-run")
+    assert "~/.compound-gpid, which git could not check" in env["install"](*args)[1]
+    git = ["git", "-C", str(clone), "-c", "user.name=t", "-c", "user.email=test", "-c", "commit.gpgsign=false"]
+    mine[2].unlink()
+    for command in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "version 1"]):
+        subprocess.run([*git, *command], check=True)
+    mine[2].write_text("mine")
+    mine[3].write_text("edited")
+    named = [line for line in env["install"](*args)[1].splitlines() if "it may be yours" in line]
+    assert len(named) == len(mine), named
+    for path in mine:
+        assert any(line.endswith(path.name) and path.parent.name in line for line in named), path
+
+
+def test_remove_v1_goes_on_after_a_file_it_cannot_remove(env, monkeypatch, capsys):
+    """#252, M3: the marker holds the proof, so it goes last and stays while a file is left."""
+    spec = importlib.util.spec_from_file_location("install_for_v1", HUB / "install.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    folder = env["root"] / "copy"
+    names = ["a.md", "b.md", "z.md"]
+    folder.mkdir()
+    for name in names:
+        (folder / name).write_bytes(b"old")
+    mark_copy(folder, **dict.fromkeys(names, hashlib.sha256(b"old").hexdigest()))
+    unlink = Path.unlink
+
+    def locked(path, *args, **kwargs):
+        if path.name == "b.md":
+            raise PermissionError(13, "Permission denied")
+        return unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", locked)
+        assert module.remove_v1_copy(folder, False) == 1
+    assert "b.md: Permission denied" in capsys.readouterr().out
+    assert sorted(p.name for p in folder.iterdir()) == [MARKER, "b.md"]
+    assert module.remove_v1_copy(folder, False) == 0 and not folder.exists()
+    monkeypatch.setattr(module, "find_v1", lambda project: ([folder], []))
+    monkeypatch.setattr(module, "remove_v1_copy", lambda path, dry: 1)
+    assert module.main(["--remove-v1"]) == 1
+
+
+def test_remove_v1_prints_any_file_name(env, monkeypatch):
+    """#252, M3: a name outside the terminal's character set ended the run after the marker was gone."""
+    _, project = make_v1(env)
+    (project / ".kilo/skills" / "notes \u4e2d.md").write_text("mine")
+    done = subprocess.run([sys.executable, str(env["hub"] / "install.py"), "--remove-v1", "--project", str(project)],
+                          capture_output=True, env=dict(os.environ, HOME=str(env["home"]), USERPROFILE=str(env["home"]),
+                                                        PATH=clean_path(), PYTHONIOENCODING="cp1252"))
+    assert done.returncode == 0 and b"notes \\u4e2d.md" in done.stdout, done
+    assert [p.name for p in (project / ".kilo/skills").iterdir()] == ["notes \u4e2d.md"]
+
+
+def test_remove_v1_sees_links_in_a_copied_project_and_links_that_lead_nowhere(env):
+    """#252, M4 and M7: a copied project's links still lead into the original, and silence reads as clean."""
+    clone, project = make_v1(env)
+    original = env["root"] / "original" / ".compound-gpid/kilo-compat-skills/claude-code"
+    original.mkdir(parents=True)
+    (original / "SKILL.md").write_text("theirs")
+    for link, target in ((project / ".claude/skills", original), (project / ".agents/skills", env["root"] / "original"),
+                         (project / ".github/prompts", env["root"] / "gone/.compound-gpid/.github/prompts")):
+        link.parent.mkdir(exist_ok=True)
+        link.symlink_to(target, target_is_directory=True)
+    code, out = env["install"]("--remove-v1", "--project", project)
+    assert code == 0 and not (project / ".claude/skills").is_symlink(), out
+    assert (original / "SKILL.md").read_text() == "theirs"
+    for name, words in (("skills", "is a link to another place"), ("prompts", "a version 1 folder that is gone")):
+        assert any(words in line and name in line for line in out.splitlines()), out
+    assert (project / ".agents/skills").is_symlink() and (project / ".github/prompts").is_symlink()
+
+
+def test_remove_v1_leaves_a_marked_folder_inside_another_to_the_next_run(env):
+    """#252, M11: the preview and the run must say the same."""
+    _, project = make_v1(env)
+    mark_copy(project / ".kilo")
+    preview = env["install"]("--remove-v1", "--project", project, "--dry-run")
+    assert env["install"]("--remove-v1", "--project", project) == preview
+    assert (project / ".kilo/skills/original").is_file()
+
+
 # ---------------------------------------------------------------- review findings (#220)
 
 def test_a_scratch_install_sees_no_version_1_from_the_machine(env):
