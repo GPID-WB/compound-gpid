@@ -2,28 +2,24 @@
 
 ## Bootstrap Command
 
-```stata
-set seed #
-bootstrap exp_list [, options]: command
-```
-
 ### Basic Usage
 
 ```stata
 version 19
 set seed 20261204
+assert !missing(mpg, weight, foreign, price, length)
 bootstrap meanMPG=r(mean): summarize mpg
 bootstrap r(p50), reps(1000): summarize mpg, detail
 bootstrap: regress mpg weight foreign       // All coefficients from e(b)
 bootstrap f=e(F): regress mpg weight foreign
 
-// Quantile regression (bootstrap SEs recommended)
+// Quantile regression (resample independent rows)
 bootstrap, reps(200): qreg price weight length foreign
 ```
 
 ### Common Options
 
-- `reps(#)` -- replications (default 50; use 1000+ for CIs)
+- `reps(#)` -- replications (choose enough draws for the desired precision)
 - `seed(#)` -- random number seed
 - `saving(filename)` -- save bootstrap results to dataset
 - `cluster(varname)` -- block bootstrap for panel data
@@ -35,34 +31,39 @@ bootstrap, reps(200): qreg price weight length foreign
 ```stata
 version 19
 program define topQuartileMean, rclass
-    xtile quartile = mpg, nq(4)
-    summarize weight if quartile == 4
+    tempvar quartile
+    xtile `quartile' = mpg, nq(4)
+    summarize weight if `quartile' == 4
     return scalar tqm = r(mean)
-    drop quartile
 end
 
 set seed 20261204
 bootstrap tqm=r(tqm), reps(500): topQuartileMean
 ```
 
-**Requirements:** Program must be `rclass` or `eclass`, return results via `return scalar`, and preserve data structure.
+A custom program can return a scalar with `return scalar`. Use a temporary variable so a failed draw leaves no new column. Resolve missing inputs before resampling.
 
 ### Panel Data Bootstrap
+
+Draw whole people. A person drawn twice needs a separate panel identifier for each copy. Here each person has one row per year. The temporary declaration also applies to the original sample, before resampling.
 
 ```stata
 version 19
 set seed 20261204
+preserve
+isid idcode year
+clonevar newid = idcode
+xtset newid year
 bootstrap, cluster(idcode) idcluster(newid) reps(200): xtreg y x1 x2, fe
+restore
 ```
 
----
+## Data in memory
+
+The simulation examples replace the current data. Save any work first.
+The replication counts illustrate the mechanics. Check whether estimates and interval endpoints are stable across independent runs.
 
 ## Simulate Command
-
-```stata
-set seed #
-simulate exp_list, reps(#) [options]: command
-```
 
 ```stata
 version 19
@@ -112,21 +113,14 @@ mean reject                     // Compare with the chosen nominal level under t
 
 ## Permute Command
 
-```stata
-set seed #
-permute permvar exp_list, reps(#) [options]: command
-```
-
-Randomly shuffles `permvar` to build a null distribution for the test statistic.
+Shuffle the treatment labels only if the assignment design allows it. With groups 0 and 1 the difference below is the treated mean minus the control mean.
 
 ```stata
 version 19
 set seed 1234
-permute treatment diff=r(mu_2)-r(mu_1), reps(1000): ///
+permute treatment diff=(r(mu_2)-r(mu_1)), reps(1000): ///
     ttest outcome, by(treatment)
 
-permute female x2=e(chi2), reps(10000) nodots: ///
-    logit goodread female i.income
 ```
 
 **Options:** `left`/`right` for one-sided p-values, `strata(varname)` for within-strata permutation.
@@ -150,7 +144,7 @@ program define sim_hetero, rclass
     return scalar se1 = _se[x]
     quietly test x = `beta1'
     return scalar reject = (r(p) < `significance_level')
-    local critical_value = invnormal(1 - `significance_level'/2)
+    local critical_value = invttail(e(df_r), `significance_level'/2)
     local ci_lower = _b[x] - `critical_value'*_se[x]
     local ci_upper = _b[x] + `critical_value'*_se[x]
     return scalar cover = (`ci_lower' <= `beta1' & `beta1' <= `ci_upper')
@@ -204,39 +198,7 @@ twoway line power delta, yline(<target_power>, lpattern(dash)) ///
 
 ## Random Number Seeds
 
-**DO:** Set seed once at the start; record it in your code.
-**DON'T:** Reset seed inside loops or multiple times within a simulation.
-
-```stata
-version 19
-set seed 98765
-simulate ..., reps(10000): simprogram
-
-// Save/restore RNG state for exact reproducibility
-local rngstate = c(rngstate)
-set rngstate `rngstate'
-
-// Multiple streams for parallel work
-set rngstream 1
-simulate ..., reps(1000): sim1
-set rngstream 2
-simulate ..., reps(1000): sim2
-```
-
----
-
-## Replication Count Guidelines
-
-| Purpose | Replications |
-|---|---|
-| Quick exploratory | 50-200 |
-| Standard SEs | 200+ |
-| Percentile/BC confidence intervals | 1,000+ |
-| BCa confidence intervals | 2,000+ |
-| Monte Carlo simulation studies | 1,000-10,000 |
-| High-precision/publication | 10,000+ |
-
----
+Set a seed once before the first draw. Resetting it inside a loop can repeat the same draw.
 
 ## Bootstrap Confidence Intervals
 
@@ -245,18 +207,12 @@ bootstrap, reps(2000) seed(54321): regress price mpg weight
 estat bootstrap, all
 ```
 
-| Method | When to Use |
-|---|---|
-| **Normal (N)** | Large samples, approximately normal distribution |
-| **Percentile (P)** | Non-normal distributions, 1000+ reps |
-| **Bias-Corrected (BC)** | When bootstrap median != observed estimate |
-| **BCa** | Best coverage; needs 2000+ reps |
-
 ### Saving and Analyzing Bootstrap Distribution
 
 ```stata
 version 19
 set seed 20261204
+assert !missing(price)
 bootstrap median=r(p50), reps(2000) saving(bootdist, replace): ///
     summarize price, detail
 
@@ -274,6 +230,7 @@ version 19
 set seed 20261204
 
 // Median
+assert !missing(price)
 bootstrap median=r(p50), reps(2000): summarize price, detail
 
 // IQR
@@ -284,6 +241,7 @@ end
 bootstrap iqr=r(iqr), reps(1000): iqr
 
 // Ratio of means
+assert !missing(price, mpg)
 program define ratio_means, rclass
     summarize price
     local mp = r(mean)
@@ -298,15 +256,6 @@ bootstrap, cluster(idcode) idcluster(newid) reps(400): ///
 ```
 
 ---
-
-## Common Pitfalls
-
-1. Too few replications for percentile/BC intervals
-2. Resetting seed inside simulation loops
-3. Not clustering bootstrap for panel data
-4. Assuming normality without checking bootstrap distribution
-5. Forgetting to `preserve`/`restore` data in custom programs
-6. Using variance instead of SD in `rnormal()` -- N(0, sigma^2) requires `rnormal(0, sqrt(sigma^2))`, not `rnormal(0, sigma^2)`
 
 ### Related Commands
 

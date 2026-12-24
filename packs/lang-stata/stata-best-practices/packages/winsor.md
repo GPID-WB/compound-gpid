@@ -1,50 +1,18 @@
 # Winsorizing in Stata: winsor and winsor2
 
-## Overview
+## Choose a rule
 
-Winsorizing caps extreme values at specified percentiles rather than removing observations. Two packages are available:
-- `winsor` - Basic command by Nicholas Cox (single variable at a time)
-- `winsor2` - Enhanced version by Yujun Lian (multiple variables, by-group, replace option)
+Capping replaces extreme values with boundary values. Trimming with `winsor2` sets extreme values to missing in the output column. It keeps the rows. Record the rule and the estimation sample before looking at results.
 
-**Winsorizing vs. trimming:** Winsorizing replaces extremes with percentile values (preserves N). Trimming deletes extremes (reduces N).
+Install `winsor` and `winsor2` once from SSC in the project package folder. See `stata-shared`.
 
----
+## winsor
 
-## Installation
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install winsor
-ssc install winsor2
-help winsor
-help winsor2
-```
-
----
-
-## winsor (Basic Command)
-
-```stata
-* Syntax
-winsor varname [if] [in], gen(newvar) {p(#) | h(#)} [highonly | lowonly]
-
-* Options:
-*   gen()     - Name for new variable (required)
-*   p(#)      - Fraction of the observations changed in each tail
-*   h(#)      - Number of observations changed in each tail (a count, not a fraction)
-*   highonly  - Change only the upper tail
-*   lowonly   - Change only the lower tail
-* Give p() or h(), not both. There is no option for the lower tail alone: one p() or h() applies to both tails.
-```
-
-`p()` sets the count h = integer part of p × n, where n is the number of non-missing values, and h must be at least 1. Choose a tail fraction with at least one observation per tail in the sample, or specify a count with `h()`. For different fractions in the two tails, run `winsor` twice, with `highonly` and then `lowonly`.
+For each tail, `h()` gives a count and `p()` gives a fraction. The command rounds the fraction times the nonmissing count down to a whole number. That count must be positive and less than half the sample. Ties at the boundary may leave some values unchanged.
 
 ### Examples
 
 ```stata
-sysuse auto, clear
-
 * Symmetric: use a count in each tail
 winsor price, gen(price_by_count) h(<tail_count>)
 
@@ -76,34 +44,21 @@ foreach var of local varlist {
 
 ---
 
-## winsor2 (Enhanced Command)
+## winsor2
 
-```stata
-* Syntax
-winsor2 varlist [if] [in] [, options]
-
-* Key options:
-*   cuts(# #)    - Lower and upper percentile cutoffs (default: 1 and 99, which the user may change)
-*   suffix(str)  - Suffix for new variables (default: _w)
-*   replace      - Overwrite original variables (destructive!)
-*   trim         - Trim (delete) instead of winsorize
-*   by(varlist)  - Winsorize within groups
-*   label        - Add labels to new variables
-```
+Supply percentiles on a scale of 0 to 100. If a percentile falls between two observations, the cap can differ from the value selected by `winsor`. Store values as doubles before capping so a fractional cutoff can be retained.
 
 ### Basic Usage
 
 ```stata
-sysuse auto, clear
-
 * Single variable
 winsor2 price, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
 
 * Multiple variables at once
 winsor2 price mpg weight, cuts(<lower_percentile> <upper_percentile>) suffix(_wins)
 
-* Variable range
-winsor2 price-trunk, cuts(<lower_percentile> <upper_percentile>) suffix(_range)
+* Name the variables explicitly
+winsor2 price mpg, cuts(<lower_percentile> <upper_percentile>) suffix(_range)
 
 * Replace original (use with caution)
 preserve
@@ -111,52 +66,26 @@ winsor2 price mpg weight, cuts(<lower_percentile> <upper_percentile>) replace
 restore
 ```
 
-**Weights:** neither `winsor` nor `winsor2` takes weights (their `syntax` lines have none), so the cut-offs are unweighted percentiles of the sample. On survey data with sampling weights, the weighted percentiles differ. Compute them with `_pctile x [pweight = w], p(<lower_percentile> <upper_percentile>)`, which takes weights, and cap the values with `replace` at `r(r1)` and `r(r2)`. Report which cut-offs you used.
+**Weights:** neither `winsor` nor `winsor2` takes weights (their `syntax` lines have none), so the cut-offs are unweighted percentiles of the sample. On survey data with sampling weights, the weighted percentiles can differ. Compute them with `_pctile x [pweight = w], p(<lower_percentile> <upper_percentile>)`, which takes weights, and save both cutoffs before capping nonmissing values. Report which cut-offs you used.
 
 ### By-Group Winsorizing
 
-When groups have different distributions, winsorize within groups:
+Use separate cutoffs only when the study calls for them. Check group sizes first.
 
 ```stata
-sysuse auto, clear
-
 * By a single grouping variable
 winsor2 price, cuts(<lower_percentile> <upper_percentile>) suffix(_bygroup) by(foreign)
 
-* Panel data: by firm
-webuse grunfeld, clear
-winsor2 invest, cuts(<lower_percentile> <upper_percentile>) suffix(_w) by(company)
-
-* By industry-year (common in finance research)
-* egen industry_year = group(industry year)
-* winsor2 roa roe leverage, cuts(<lower_percentile> <upper_percentile>) suffix(_w) by(industry_year)
 ```
 
 ### Trimming with winsor2
 
 ```stata
-* trim option deletes observations instead of capping
-winsor2 price, cuts(<lower_percentile> <upper_percentile>) trim
-* WARNING: This drops observations, reducing N
+local rows = _N
+winsor2 price, cuts(<lower_percentile> <upper_percentile>) trim suffix(_trim)
+assert _N == `rows'
+count if !missing(price) & missing(price_trim)
 ```
-
----
-
-## Replace vs. Suffix
-
-```stata
-* suffix (safer -- keeps original)
-winsor2 price mpg, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
-* Creates price_w, mpg_w; originals unchanged
-
-* replace (destructive -- overwrites original)
-preserve
-winsor2 price mpg, cuts(<lower_percentile> <upper_percentile>) replace
-* Original values are gone
-restore
-```
-
-**Best practice:** Use `suffix()` and keep originals for robustness checks. If you must use `replace`, wrap in `preserve`/`restore` or back up data first.
 
 ---
 
@@ -172,14 +101,15 @@ Choose the lower and upper percentiles for your sample and record why you used t
 winsor2 roa, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
 
 * Check how many observations changed
-gen changed = (roa != roa_w)
+gen changed = (roa != roa_w) if !missing(roa)
 tab changed
 * Compare the share changed with the two tail shares you chose
 
 * Verify percentile boundaries
 _pctile roa, p(<lower_percentile> <upper_percentile>)
-summarize roa_w
-* Check the minimum and maximum against your chosen percentiles
+local low = r(r1)
+local high = r(r2)
+assert inrange(roa_w, `low', `high') if !missing(roa)
 
 * Visual check
 scatter roa_w roa
@@ -192,14 +122,14 @@ scatter roa_w roa
 
 ```stata
 * CORRECT order:
-use firm_data, clear
+assert !missing(net_income, total_assets, year, leverage, y)
 
 * 1. Construct variables
-gen roa = net_income / total_assets
+gen double roa = net_income / total_assets
 
 * 2. Apply sample restrictions
 drop if total_assets < 10
-keep if year >= 2000
+keep if year >= 2000 & year < .
 
 * 3. Winsorize within final sample
 winsor2 roa leverage, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
@@ -215,8 +145,8 @@ regress y roa_w leverage_w
 ## Robustness: Comparing Outlier Treatments
 
 ```stata
-sysuse auto, clear
-estimates clear
+* This comparison needs esttab from estout. Use the same positive sample.
+assert !missing(mpg, price, weight) & price > 0 & weight > 0
 
 * No treatment
 regress mpg price weight
@@ -249,32 +179,10 @@ esttab m1 m2 m3 m4 m5, ///
 
 ---
 
-## Quick Reference
-
-```stata
-* Installed once, interactively, into repado (see stata-shared): winsor winsor2
-
-* winsor: single variable, fraction-based
-winsor price, gen(price_w) p(<tail_fraction>)  // Same fraction in each tail
-winsor price, gen(price_count) h(<tail_count>)  // Same count in each tail
-winsor price, gen(price_upper) p(<upper_tail_fraction>) highonly
-
-* winsor2: multiple variables, percentile-based
-winsor2 price mpg weight, cuts(<lower_percentile> <upper_percentile>) suffix(_w)
-winsor2 price mpg weight, cuts(<lower_percentile> <upper_percentile>) replace
-winsor2 roa roe, cuts(<lower_percentile> <upper_percentile>) suffix(_w) by(industry)
-winsor2 price, cuts(<lower_percentile> <upper_percentile>) trim               // Trim instead
-
-* Related commands
-help _pctile   // Percentiles, with weights if needed
-help rreg      // Robust regression (alternative to winsorizing)
-help qreg      // Quantile regression (alternative)
-```
-
 ### When NOT to Winsorize
 
 - Extreme values are your research focus (e.g., fraud detection, tail risk)
 - Samples too small for the chosen cutoffs
 - Outliers are clearly data errors (fix or delete instead)
-- Theory predicts heavy tails (e.g., income, firm size -- use log transform)
+- The model needs the full tails of the distribution
 - Distribution is already well-behaved (check with `summarize, detail`)
