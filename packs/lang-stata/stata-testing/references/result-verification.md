@@ -16,7 +16,7 @@ assert _b[log_income] > 0
 assert _b[log_income] < 2.0
 
 * Assert urban coefficient is positive (urban premium exists)
-assert _b[1.urban] > 0
+assert !missing(_b[1.urban]) & _b[1.urban] > 0
 ```
 
 For complex specifications, store coefficients in locals for readable assertions:
@@ -38,7 +38,7 @@ Never use `==` to compare floating-point results. Use `reldif()` for relative di
 * reldif(a, b) = |a - b| / (|b| + 1)
 * Close to 0 means a ≈ b
 
-* Assert estimate matches cached value within 1 part per million
+* Assert estimate matches cached value within a scaled tolerance
 assert reldif(_b[treatment], 0.0342) < 1e-6
 
 * Absolute tolerance for near-zero values
@@ -53,21 +53,13 @@ Use the `test` command and inspect `r(p)` for p-values:
 
 ```stata
 regress outcome treatment controls
-
-* Assert treatment effect is statistically significant at the chosen level
 test treatment = 0
-assert r(p) < <significance_level>
-
-* Assert pre-treatment period is NOT significant (parallel trends)
-test 1.treated#1.pre_period = 0
-assert r(p) > <significance_level>
-
-* Joint significance of controls
-test controls_var1 controls_var2 controls_var3
-assert r(p) < <significance_level>
+assert !missing(r(p))
+display "Test p-value: " r(p)
+// Compare with <significance_level> only for a pre-specified test.
 ```
 
-For Wald tests on nonlinear combinations, use `lincom` and inspect `r(se)` and `r(estimate)`.
+Use `lincom` for linear combinations. Use `testnl` for nonlinear restrictions.
 
 ## Model Diagnostic Assertions
 
@@ -86,9 +78,6 @@ assert e(r2) < <maximum_r2>
 
 * Check the model test at the chosen significance level
 assert Ftail(e(df_m), e(df_r), e(F)) < <significance_level>
-
-* Assert model converged (for ML estimators)
-assert e(converged) == 1    // logit, probit, etc.
 ```
 
 ## Cross-Specification Stability
@@ -96,6 +85,7 @@ assert e(converged) == 1    // logit, probit, etc.
 Run multiple specifications and assert coefficient stability:
 
 ```stata
+keep if !missing(outcome,treatment,controls,district)
 * Specification 1: basic
 regress outcome treatment
 local b1 = _b[treatment]
@@ -118,7 +108,7 @@ assert reldif(`b2', `b3') < 1e-8    // Same point estimate, allowing for roundin
 FGT indices must satisfy mathematical properties:
 
 ```stata
-* After computing poverty measures
+assert !missing(welfare,weight) & welfare>=0 & weight>0
 * Requires povdeco (SSC), which returns r(fgt0), r(fgt1) and r(fgt2).
 * The poverty command (SSC) sets no r() results: checks on it compare missing values and pass.
 * <lower_line>: <ppp_year> PPP dollars per person per day
@@ -127,7 +117,7 @@ local fgt0 = r(fgt0)
 local fgt1 = r(fgt1)
 local fgt2 = r(fgt2)
 
-* Assert each result is there: a missing value passes every comparison below
+* Assert each result is there: check before comparing the indices
 assert !missing(`fgt0', `fgt1', `fgt2')
 
 * Assert FGT0 (headcount) is a proportion
@@ -148,7 +138,7 @@ assert r(fgt0) >= `fgt0'
 
 ## Checking Scalar Results from Stored Returns
 
-After any command, inspect `r()` or `e()` returns immediately — they are overwritten by the next command:
+Save results before another command replaces them. Estimation results generally survive descriptive commands.
 
 ```stata
 * Capture result before it is overwritten
@@ -157,27 +147,25 @@ local mean_welfare = r(mean)
 local sd_welfare = r(sd)
 
 * Run next command
-...
+count
 
 * Now assert on stored locals (not r() which has changed)
 assert `mean_welfare' > 0
-assert `sd_welfare' > 0
+assert !missing(`sd_welfare') & `sd_welfare' > 0
 assert `mean_welfare' < `sd_welfare' * 10    // mean within 10 SDs
 ```
 
 ## Regression Table Spot-Checks
 
-After building a results matrix with `estimates store` / `estout`, verify key cells:
+Store each model immediately after fitting it. Compare the same coefficient across models.
 
 ```stata
+regress outcome treatment controls
 estimates store spec1
+regress outcome treatment controls, vce(robust)
 estimates store spec2
-
-* Retrieve and check coefficient from stored estimate
 estimates restore spec1
-local b_spec1 = _b[treatment]    // store before switching to spec2
-assert `b_spec1' > 0
-
+local b_spec1 = _b[treatment]
 estimates restore spec2
-assert reldif(`b_spec1', _b[treatment]) < 0.20    // stability check
+assert reldif(`b_spec1', _b[treatment]) < 1e-8
 ```
