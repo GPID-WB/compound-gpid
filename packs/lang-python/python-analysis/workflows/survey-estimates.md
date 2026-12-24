@@ -35,9 +35,10 @@ preserves a mean but loses the population total.
 Only for a plan using a strict line, the first crossing for the median, an
 exact bottom third and a population Gini with zeros kept. Change the method
 and its test together for other plans. Decimal weights can round an exact
-half just below the cutoff. For this test, count a shortfall of at most
-one part in a trillion of the cutoff as equality. This can also treat a
-real difference that small as a tie. Sort equal incomes by weight so a
+half just below the cutoff, and the rounding grows with the number of
+rows. For this test, count a shortfall of at most one part in a trillion
+of the cutoff as equality, or a little more in a file with thousands of
+rows. This can also treat a real difference that small as a tie. Sort equal incomes by weight so a
 change in row order leaves the addition order fixed.
 
 The Lorenz curve traces cumulative income
@@ -70,7 +71,7 @@ def estimates(df, line: float) -> dict[str, float]:
     poor = y < line
     gap = np.maximum(1 - y / line, 0)
     cumulative = np.cumsum(w[order])
-    cutoff = 0.5 * total_weight * (1 - 1e-12)
+    cutoff = 0.5 * total_weight * (1 - max(1e-12, len(y) * np.finfo(float).eps))
     population = np.r_[0, cumulative / total_weight]
     income = np.r_[0, np.cumsum((w * y)[order]) / total]
     return {

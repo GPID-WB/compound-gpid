@@ -173,8 +173,8 @@ def compute_poverty_rate(
         poverty_line: In the unit of welfare, such as <ppp_year> PPP dollars per person per day.
 
     Raises:
-        ValueError: A column is absent or holds a null or NaN, a welfare is negative, a weight is
-            not positive, or poverty_line <= 0.
+        ValueError: A column is absent, holds a null, a NaN or an infinite value, a welfare or a weight
+            is not numeric, a welfare is negative, a weight is not positive, or poverty_line <= 0.
         InsufficientSampleError: Fewer households than the plan requires.
         DataQualityError: A household size that is not positive.
     """

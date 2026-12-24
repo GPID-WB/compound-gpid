@@ -88,7 +88,9 @@ assert len(data["note"][0]) == len(raw["note"][0]) == 3000
 - Check the [format](https://www.stata.com/manuals/dformat.pdf) before converting.
   `%td` counts days and `%tc` counts milliseconds from 1960. Monthly dates
   count months. Check known dates and the unit. With pandas,
-  `convert_dates=False` keeps the numbers for inspection.
+  `convert_dates=False` keeps the numbers for inspection. `%tC` also counts
+  leap seconds. In a test, polars-readstat and pyreadstat read a `%tC` time
+  of 2020 as 27 seconds late. Convert it with `cofC()` in Stata first.
 - `strL` can hold long text or binary content. In this test polars-readstat
   0.27.2 kept the text in format 118 but returned empty strings in format
   119, which [Stata/MP](https://www.stata.com/manuals/dsave.pdf) writes above

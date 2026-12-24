@@ -491,7 +491,7 @@ def test_survey_weight_and_population_in_code(pack_text):
     assert 'stop_on_missing(df, ["welfare", "weight", "hh_size"])' in code
     assert 'w = weight * size' in code
     assert "order = np.lexsort((w, y))" in code and "cumulative = np.cumsum(w[order])" in code
-    assert 'cutoff = 0.5 * total_weight * (1 - 1e-12)' in code
+    assert 'cutoff = 0.5 * total_weight * (1 - max(1e-12, len(y) * np.finfo(float).eps))' in code
     assert 'y[order[np.searchsorted(cumulative, cutoff, side="left")]]' in code
     assert all(f"np.average({v}, weights=w)" in code for v in ("poor", "gap", "gap**2"))
     assert "np.trapezoid" in code and "np.interp" in code
@@ -515,7 +515,7 @@ def test_survey_stata_readers_keep_tags_and_codes(pack_text):
                  "user_missing=True", "variable_value_labels", "informative_nulls=", "use_value_labels=False"):
         assert word in code
     text = STATA.read_text(encoding="utf-8")
-    assert all(word in text for word in (".a", ".z", "float(0.1)", "%td", "%tc", "strL"))
+    assert all(word in text for word in (".a", ".z", "float(0.1)", "%td", "%tc", "%tC", "cofC()", "strL"))
 
 
 def test_survey_weighted_cluster_comparison(pack_text):
@@ -676,3 +676,9 @@ def test_survey_stata_string_lengths_across_formats(pack_text):
     text = STATA.read_text(encoding="utf-8")
     assert all(word in text for word in ("118", "119", "32,767", "write_dta", "empty strings"))
     assert 'len(data["note"][0]) == len(raw["note"][0]) == 3000' in example_code(pack_text, STATA)
+
+
+def test_pandas_forms_see_a_nan_that_pyarrow_holds():
+    text = (ANALYSIS / "references/pandas-reference.md").read_text(encoding="utf-8")
+    assert "(col.isna() | (col != col)).sum()" in text
+    assert 'df["welfare"].isna() | (df["welfare"] != df["welfare"])' in text

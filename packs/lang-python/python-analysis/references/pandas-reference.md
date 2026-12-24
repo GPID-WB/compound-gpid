@@ -6,7 +6,7 @@ For a project whose `dataframes` setting is `pandas`. The rules of `python-share
 
 - Copy-on-Write is the only mode. Chained assignment, such as `df["b"][df["a"] > 1] = 99`, changes nothing and gives only a `ChainedAssignmentError` warning. Assign in one step: `df.loc[df["a"] > 1, "b"] = 99`.
 - Text columns have the `str` type, not `object`: test them with `pd.api.types.is_string_dtype(df["region"])`, not `dtype == object`.
-- `sum()` and `mean()` skip a missing value without a word, so a weighted estimate on data with a missing weight is wrong with no error. `isna()` finds `None`, `NaN` and `pd.NA` alike.
+- `sum()` and `mean()` skip a missing value without a word, so a weighted estimate on data with a missing weight is wrong with no error. `isna()` finds `None`, `NaN` and `pd.NA`, except a `NaN` in a column that pyarrow holds, as after `dtype_backend="pyarrow"`. Only `NaN` differs from itself, so the checks below also compare the column with itself.
 - `groupby()` on a categorical column keeps only the groups that occur (`observed=True` is the default since 3.0).
 
 ## Reading
@@ -33,7 +33,7 @@ def stop_on_missing(df: pd.DataFrame, columns: list[str], welfare: str = "welfar
     """Reject missing or infinite inputs. Require numeric welfare >= 0 and weight > 0 when listed."""
     for name in columns:
         col = df[name]
-        missing = int(col.isna().sum())
+        missing = int((col.isna() | (col != col)).sum())
         if missing:
             raise ValueError(f"{name}: {missing} missing or NaN values; an estimate needs none")
         floating = pd.api.types.is_float_dtype(col.dtype)
@@ -52,7 +52,7 @@ Where the user's plan names a rule to drop rows with a missing welfare, warn wit
 ```python
 stop_on_missing(df, ["weight", "hh_size"])  # one row per household
 person_weight = df["weight"] * df["hh_size"]
-missing = df["welfare"].isna()
+missing = df["welfare"].isna() | (df["welfare"] != df["welfare"])
 share = person_weight[missing].sum() / person_weight.sum()
 logger.warning("dropping %d households with a missing welfare, a share of people of %.4f", int(missing.sum()), share)
 df = df.loc[~missing]
