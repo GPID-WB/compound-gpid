@@ -7,7 +7,6 @@ Mata is Stata's compiled matrix programming language. Key characteristics:
 | Aspect | Stata | Mata |
 |--------|-------|------|
 | Execution | Interpreted line-by-line | Compiled to bytecode |
-| Speed | Good for data operations | 10-1000x faster for computations |
 | Data model | Observations and variables | Matrices and scalars |
 | Syntax | Command-based | C-style |
 | Primary use | Data management, statistics | Matrix operations, algorithms |
@@ -35,7 +34,7 @@ mata: x = I(5)          // Single-line execution
 // Assignment
 x = 5
 name = "Hello"
-matrix = (1, 2, 3 \ 4, 5, 6)
+M = (1, 2, 3 \ 4, 5, 6)
 
 // Comments: // or /* ... */
 // Semicolons optional (separate statements on one line)
@@ -92,7 +91,7 @@ struct person {
     real scalar income
 }
 
-struct person scalar p
+p = person()
 p.name = "Alice"
 p.age = 30
 ```
@@ -100,7 +99,7 @@ p.age = 30
 ### transmorphic (any type)
 
 ```mata
-transmorphic x
+// At the prompt, assign directly
 x = 5                   // Now real
 x = "hello"             // Now string
 x = (1, 2, 3)           // Now matrix
@@ -148,9 +147,9 @@ horiz = (A, B)                 // Horizontal
 vert = (A \ B)                 // Vertical
 
 // Type checks
-isscalar(x)
-isvector(v)
-isrowvector(v)
+(rows(x)==1 & cols(x)==1)
+(rows(v)==1 | cols(v)==1)
+(rows(v)==1)
 issymmetric(A)
 ```
 
@@ -183,10 +182,11 @@ A :>= B
 ### Logical
 
 ```mata
-a & b                    // AND
-a | b                    // OR
-!a                       // NOT
-A :& B                   // Element-wise AND
+a = 1; b = 0
+a & b
+a | b
+!a
+A :& B
 ```
 
 ### Matrix-Specific
@@ -214,11 +214,10 @@ sin(x); cos(x); tan(x)
 ### Management Commands
 
 ```stata
-mata describe                   // List all Mata objects
-mata clear                      // Clear Mata memory
-mata: mata drop A B C           // Drop specific objects
-mata matsave results A B, replace
-mata matuse results
+mata: mata describe
+mata: mata matsave results A B, replace
+mata: mata drop A B
+mata: mata matuse results
 ```
 
 ### From Do-files
@@ -235,9 +234,8 @@ display "Mean price: " r(mean_price)
 ### External .mata Files
 
 ```stata
+// The file contains a mata: command or a full mata … end block.
 do mycode.mata
-// or
-mata: source mycode.mata
 ```
 
 ---
@@ -247,33 +245,23 @@ mata: source mycode.mata
 ### Interactive: for exploration
 
 ```mata
-mata
-    x = 1::10
-    y = x:^2
-    mean(y)
-end
+x = 1::10
+y = x:^2
+mean(y)
 ```
 
 ### Compiled Functions: for reuse and performance
 
 ```mata
-mata
-    function real scalar mymean(real colvector x) {
-        return(sum(x) / rows(x))
-    }
-end
+real scalar mymean(real colvector x) {
+    return(mean(x))
+}
 ```
 
 ### Saving Compiled Functions
 
 ```stata
-// .mo files (single function)
 mata: mata mosave mymean(), replace
-
-// .mlib files (library of functions)
-mata mlib create lmylib, replace
-mata mlib add lmylib func1() func2() func3()
-mata mlib index                 // Rebuild index
 ```
 
 ---
@@ -286,9 +274,9 @@ vardata = st_data(., "varname")
 all_data = st_data(., .)
 
 // Write data
-st_store(., "newvar", result)
+result = mean(vardata)
 idx = st_addvar("double", "newvar")
-st_store(., idx, result)
+st_store(., idx, vardata :- result)
 
 // Macros
 value = st_global("mymacro")
