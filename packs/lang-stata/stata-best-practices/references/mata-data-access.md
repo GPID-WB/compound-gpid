@@ -49,8 +49,6 @@ result = mean(Xclean)
 | `rowmissing(X)` | Column vector: count of missings per row |
 | `colmissing(X)` | Row vector: count of missings per column |
 
-**Tip:** Check `hasmissing()` early and handle it explicitly rather than debugging silent wrong answers downstream.
-
 ---
 
 ## st_view() -- Create View (No Copy)
@@ -62,7 +60,7 @@ st_view(X=., ., ("price", "mpg", "weight"))
 X[1,1] = 999                   // Modifies Stata data!
 
 // With selection
-st_view(domestic=., ., ("price", "mpg"), "!foreign")
+st_view(imports=., ., ("price", "mpg"), "foreign")
 
 // Specific rows
 st_view(subset=., (1::10), ("price", "mpg"))
@@ -88,7 +86,7 @@ st_store(., "mpg_squared", mpg_sq)
 st_store((1::10), "mpg_squared", J(10, 1, 0))
 
 // With selection
-st_store(., "mpg", foreign_mpg, "foreign")
+st_store(., "mpg", "foreign", foreign_mpg)
 ```
 
 ### Creating New Variables
@@ -116,14 +114,14 @@ n = strtoreal(st_local("count"))
 
 // Write
 st_local("result", "success")
-st_local("mean_mpg", strofreal(mean(st_data(., "mpg"))))
+st_local("mean_mpg", strofreal(mean(st_data(., "mpg")), "%24.17g"))
 ```
 
 ### Global Macros
 
 ```mata
 ds = st_global("dataset")
-st_global("obs_count", strofreal(st_nobs()))
+st_global("obs_count", strofreal(st_nobs(), "%16.0f"))
 ```
 
 ### Parameter Passing Pattern
@@ -136,8 +134,8 @@ void myprog_stats(string scalar varname)
 {
     real colvector data
     data = st_data(., varname)
-    st_local("mean", strofreal(mean(data)))
-    st_local("sd", strofreal(sqrt(variance(data))))
+    st_local("mean", strofreal(mean(data), "%24.17g"))
+    st_local("sd", strofreal(sqrt(variance(data)), "%24.17g"))
 }
 end
 
@@ -163,7 +161,7 @@ se = sqrt(diagonal(V))'
 
 // Write Mata matrix to Stata
 st_matrix("mymat_t", M')
-st_replacematrix("e(V)", V)
+st_matrix("newmat", I(2))
 
 // Row/column names (stripes)
 r = st_matrixrowstripe("e(V)")
@@ -177,7 +175,7 @@ st_matrixcolstripe("newmat", stripe)
 
 ---
 
-## Scalars: st_numscalar() and st_strscalar()
+## Scalars: st_numscalar()
 
 ```mata
 // Read
@@ -199,7 +197,7 @@ idx = st_varindex("price")
 name = st_varname(1)
 names = st_varname(1..st_nvar())
 
-// Check existence (returns 0 if not found)
+// Check existence (returns missing if not found)
 idx = _st_varindex("nonexistent", 0)
 
 // Counts
@@ -259,7 +257,7 @@ sum = 0
 for (i=1; i<=st_nobs(); i++) sum = sum + st_data(i, var)
 
 // Fast: all at once
-sum = sum(st_data(., var))
+sum = sum(st_data(., var), 1)    // Propagate missing values as in the loop
 ```
 
 ### 4. Minimize Context Switches
@@ -299,13 +297,12 @@ void create_zscores(string scalar varname, string scalar newvar) {
     real scalar mu, sd
     data = st_data(., varname)
 
-    // Filter missings explicitly: mean() and variance() leave out rows with a
-    // missing, and sum() would count a missing as 0
-    // (see "Critical: Missing Values in Mata" above)
     real vector clean
     clean = select(data, rowmissing(data) :== 0)
+    if (rows(clean)<2) _error(3300)
     mu = mean(clean)
     sd = sqrt(variance(clean))
+    if (sd==0) _error(3300)
 
     // Apply to full vector (missings in data stay missing in output)
     zscores = (data :- mu) :/ sd
@@ -323,7 +320,7 @@ void group_stats(string scalar groupvar, string scalar valuevar) {
     for (i=1; i<=rows(info); i++) {
         subset = panelsubmatrix(V[.,2], i, info)
         printf("Group %g: N=%g Mean=%9.2f\n",
-               i, rows(subset), mean(subset))
+               V[info[i,1],1], rows(subset)-missing(subset), mean(subset))
     }
 }
 // Usage: sort foreign first, then call
@@ -336,10 +333,12 @@ void bootstrap_mean(string scalar varname, real scalar nreps, real scalar seed) 
     real vector data, boot_means
     rseed(seed)                      // a fixed number, such as 20261204
     data = st_data(., varname)
+    data = select(data, data :< .)
     n = rows(data)
+    if (n < 2 | nreps < 40) _error(3300)
     boot_means = J(nreps, 1, .)
     for (i=1; i<=nreps; i++) {
-        indices = ceil(runiform(n, 1) :* n)
+        indices = runiformint(n, 1, 1, n)
         boot_means[i] = mean(data[indices])
     }
     _sort(boot_means, 1)
@@ -353,13 +352,15 @@ void bootstrap_mean(string scalar varname, real scalar nreps, real scalar seed) 
 ### Passing Results Back to Stata
 
 ```mata
-void comprehensive_analysis(string scalar yvar, string vector xvars) {
+void comprehensive_analysis(string scalar yvar, string rowvector xvars) {
     y = st_data(., yvar)
     st_view(X=., ., xvars)
-    R = correlation((y, X))
+    Z = (y, X)
+    Z = select(Z, rowmissing(Z) :== 0)
+    R = correlation(Z)
 
     st_matrix("r(R)", R)
-    st_numscalar("r(N)", rows(X))
+    st_numscalar("r(N)", rows(Z))
     st_global("r(depvar)", yvar)
 
     // Set matrix stripes

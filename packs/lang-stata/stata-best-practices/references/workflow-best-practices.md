@@ -26,11 +26,13 @@ MyProject/
 │   └── final/           # Analysis-ready datasets
 ├── code/
 │   ├── 00_master.do     # Master script that runs everything
+│   ├── 00_setup.do      # Project paths
 │   ├── 01_import.do     # Data import scripts
 │   ├── 02_clean.do      # Data cleaning
 │   ├── 03_construct.do  # Variable construction
 │   ├── 04_analysis.do   # Statistical analysis
-│   └── 05_tables.do     # Table and figure generation
+│   ├── 05_tables.do     # Table and figure generation
+│   └── 06_robustness.do # Optional checks
 ├── output/
 │   ├── tables/
 │   ├── figures/
@@ -63,33 +65,26 @@ foreach subdir in tables figures logs {
 **00_setup.do**, called by the master do-file (`clear all` stays in the master: here it would delete the master's globals):
 ```stata
 version 19
-
-* Project root: reproot finds it on each computer from the project's reproot.yaml
-* file and the computer's reproot-env.yaml file (see packages/repkit.md)
-reproot, project("my_project") roots("project")
-
-* Define subdirectories
-global data       "$project/data"
-global raw        "$data/raw"
+// Run the master from the project root.
+global project "`c(pwd)'"
+global data "$project/data"
+global raw "$data/raw"
 global intermediate "$data/intermediate"
-global final      "$data/final"
-global code       "$project/code"
-global output     "$project/output"
-global tables     "$output/tables"
-global figures    "$output/figures"
-global logs       "$output/logs"
-
-* Verify directories exist
-foreach dir in project data raw intermediate final code output tables figures logs {
-    capture confirm file "${`dir'}/."
-    if _rc {
-        display as error "Directory not found: ${`dir'}"
+global final "$data/final"
+global code "$project/code"
+global output "$project/output"
+global tables "$output/tables"
+global figures "$output/figures"
+global logs "$output/logs"
+foreach dir in data raw intermediate final code output tables figures logs {
+    if !direxists("${`dir'}") {
+        display as error "Missing directory: `dir'"
         exit 601
     }
 }
 ```
 
-Without `reproot`, a team writes one branch per user on `c(username)`, each with that user's path. The last branch, for a user the file does not know, must stop the run with an error code, `exit 198`: a bare `exit` ends the setup file with no error, and the master goes on with empty paths.
+Run the master from the project folder. For separate roots, see `help reproot`.
 
 ### Output Versioning
 
@@ -101,12 +96,7 @@ export excel using "output/tables/table1.xlsx", replace
 
 ### Using profile.do
 
-Create a `profile.do` in your Stata installation directory -- it runs automatically when Stata starts:
-
-```stata
-set maxvar 10000, permanently
-set scrollbufsize 500000, permanently
-```
+See `help profile` for startup files.
 
 Keep project paths and package installs out of `profile.do`: it runs only on your computer, so a project that needs it does not run on another. Paths come from `reproot`, and packages from the project's folder that `repado` points to.
 
@@ -156,7 +146,7 @@ foreach step in 01_import 02_clean 03_construct 04_analysis 05_tables {
 }
 
 * Optional robustness section
-local run_robustness = 1
+local run_robustness = 0
 if `run_robustness' {
     do "$code/06_robustness.do"
 }
@@ -166,7 +156,6 @@ timer off 1
 timer list 1
 
 log close master
-beep
 ```
 
 **Tip**: Verify expected outputs between steps:
@@ -189,7 +178,7 @@ forvalues i = 1/3 {
     regress income `spec`i''
     estimates store spec`i'
 
-    outreg2 using "$tables/regressions.xlsx", ///
+    outreg2 using "$tables/regressions.xls", ///
         excel label ctitle("Spec `i'") ///
         `=cond(`i'==1, "replace", "append")'
 }
@@ -205,7 +194,7 @@ if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define make_regtable
     syntax varlist, DEPvar(varname) [OUTfile(string) TITle(string)]
 
-    if "`outfile'" == "" local outfile "$tables/regression_table.xlsx"
+    if "`outfile'" == "" local outfile "$tables/regression_table.xls"
     if "`title'" == "" local title "Regression Results"
 
     regress `depvar' `varlist'
@@ -215,7 +204,7 @@ program define make_regtable
 end
 
 make_regtable age education experience, ///
-    depvar(income) outfile("$tables/income_regression.xlsx")
+    depvar(income) outfile("$tables/income_regression.xls")
 ```
 
 ---
@@ -232,7 +221,7 @@ make_regtable age education experience, ///
 *.gph
 
 # Large data files
-data/raw/*.dta
+*.dta
 data/raw/*.csv
 *.zip
 
@@ -269,21 +258,16 @@ output/figures/*.png
 **Challenge**: .dta files are binary and often large.
 
 ```stata
-* Use datasignature to verify raw data integrity
+// Record once at intake. Keep the signature separate from the source.
 use "$raw/original_data.dta", clear
-datasignature set, saving("$raw/original_data.sig")
+datasignature set, saving("$intermediate/original_data.sig")
 
-* Later, verify data hasn't changed
-datasignature confirm using "$data/raw/dataset.sig"
-if _rc {
-    display as error "WARNING: Data has changed since signature was set"
-}
+// On later runs execute just these two lines.
+use "$raw/original_data.dta", clear
+datasignature confirm using "$intermediate/original_data.sig"
 ```
 
-For small lookup tables you want to version, whitelist in .gitignore:
-```bash
-echo "!data/final/lookup_table.dta" >> .gitignore
-```
+Keep data files out of version control.
 
 ### Do-File Version Headers
 
@@ -325,8 +309,7 @@ DEPENDS: estout (ssc install estout)
 version 19
 log using "$output/logs/system_info.log", replace text
 
-about
-creturn list
+display c(stata_version)
 
 * Check key package versions
 foreach pkg in estout outreg2 reghdfe ftools {
@@ -350,7 +333,7 @@ version 19
 set seed 20251123
 
 * Document seed in bootstrap/simulation code
-bootstrap r(mean) = r(mean), reps(1000) seed(20251123): ///
+bootstrap avg = r(mean), reps(1000) seed(20251123): ///
     summarize income
 
 * For multiple random operations, use different seeds
@@ -375,11 +358,6 @@ foreach pkg in estout outreg2 reghdfe ftools winsor2 coefplot {
 ### Codebook Export
 
 ```stata
-* Using codebookout, pinned with repado
-which codebookout
-codebookout using "$documentation/codebook.xlsx", replace
-
-* Manual alternative: export variable metadata
 preserve
     describe, replace clear
     export excel using "$documentation/variables.xlsx", firstrow(variables) replace
@@ -389,9 +367,6 @@ restore
 ### Dynamic Documents
 
 ```stata
-* markstat: Stata Markdown (markstat and whereis pinned with repado)
-which markstat
-which whereis
 dyndoc "analysis_report.md", replace
 ```
 
@@ -420,39 +395,20 @@ regress income age education ///
 ### Commenting: Explain WHY, Not WHAT
 
 ```stata
-* GOOD: Explains reasoning
-* Use log income because distribution is highly skewed
-generate log_income = log(income)
-
-* Cap income at the chosen percentiles to assess the influence of outliers
-winsor2 income, replace cuts(<lower_percentile> <upper_percentile>)
-
-* Include only working-age population for labor market analysis
-keep if age >= <working_age_min> & age <= <working_age_max>
-
-* BAD: Just restates the code
-* Generate log of income
-generate log_income = log(income)
+// Restrict the sample before calculating the caps.
+keep if inrange(age,<working_age_min>,<working_age_max>)
+winsor2 income, suffix(_cap) cuts(<lower_percentile> <upper_percentile>)
+gen double ln_capped = log(income_cap) if income_cap>0 & !missing(income_cap)
 ```
 
 ### Document Complex Logic and Sample Selection
 
 ```stata
-/*******************************************************************************
-SAMPLE SELECTION LOGIC
-We restrict to:
-1. Ages 25-65 (prime working age)
-2. Non-missing income (dependent variable)
-3. At least high school (focus on skilled labor)
-4. Worked >= 20 hours/week (exclude part-time)
-Following Smith et al. (2023, AER).
-Initial N: 50,000 -> After restrictions: 32,456 (65% retention)
-*******************************************************************************/
-
-keep if age >= 25 & age <= 65
-keep if !missing(income)
-keep if education >= 12
-keep if hours_worked >= 20
+// Example eligibility rules. Count actual rows at both stages.
+count
+keep if inrange(age,25,65) & !missing(income,education,hours_worked)
+keep if education>=12 & hours_worked>=20
+count
 ```
 
 ### Variable Documentation
@@ -486,16 +442,10 @@ label values education education_lbl
 ### Variable Naming Conventions
 
 ```stata
-* Consistent prefixes for constructed variables
-generate ln_income = log(income_total)       // ln_ for natural log
-generate d_employed = (employment_status == 1)  // d_ for dummy
-generate z_income = (income - r(mean))/r(sd)  // z_ for standardized
-
-* Time suffix for panel data
+generate double ln_income = log(income_total)
+generate byte d_employed = (employment_status == 1) if !missing(employment_status)
+egen double z_income = std(income)
 rename income income_2024
-
-* Indices
-egen ses_index = rowmean(income_z educ_z occupation_z)
 ```
 
 ### Data Validation Program
@@ -506,7 +456,7 @@ if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define validate_data
 
     * Check for duplicate IDs
-    duplicates report id
+    isid id
 
     * Validate required variables exist
     foreach var in id age income education {
@@ -535,10 +485,10 @@ assert income >= wage_income if !missing(income, wage_income)
 isid id  // ID must uniquely identify observations
 
 * Custom assertion with informative error
-capture assert income > 0 if employed == 1
+capture assert !missing(income) & income > 0 if employed == 1
 if _rc {
-    quietly count if income <= 0 & employed == 1
-    display as error "`r(N)' employed individuals with zero or negative income"
+    quietly count if (missing(income) | income <= 0) & employed == 1
+    display as error "`r(N)' employed individuals with missing or nonpositive income"
     error 459
 }
 ```
@@ -556,16 +506,11 @@ foreach var in income education employment {
     label variable miss_`var' "Missing indicator for `var'"
 }
 
-* Test MCAR by comparing characteristics
-foreach var in age gender race {
-    ttest `var', by(miss_income)
+// Differences can reveal selection. Similar means cannot prove random missingness.
+quietly summarize miss_income
+if r(min)==0 & r(max)==1 {
+    ttest age, by(miss_income)
 }
-
-* Multiple imputation
-mi set wide
-mi register imputed income education
-mi impute chained (regress) income (regress) education = age gender, ///
-    add(20) rseed(20251123) augment
 ```
 
 ### Standardize Missing Value Codes
@@ -584,62 +529,19 @@ mvdecode income hours_worked, mv(-99 = .a \ -98 = .b \ -97 = .c)
 ### Test Harness Pattern
 
 ```stata
-capture program drop run_tests
-if _rc & _rc != 111 exit _rc          // 111: the program was not defined yet
 program define run_tests
-    local tests 0
-    local passed 0
-    local failed 0
-
-    * Test 1: Data loads
-    local ++tests
-    capture use "$final/analysis.dta", clear
-    if _rc == 0 {
-        local ++passed
-    }
-    else {
-        local ++failed
-        display as error "FAILED: Data load"
-    }
-
-    * Test 2: No missing IDs
-    local ++tests
-    quietly count if missing(id)
-    if r(N) == 0 {
-        local ++passed
-    }
-    else {
-        local ++failed
-        display as error "FAILED: `r(N)' missing IDs"
-    }
-
-    * Summary
-    display "Tests: `tests' | Passed: `passed' | Failed: `failed'"
-    if `failed' > 0 error 459
+    version 19
+    preserve
+    use "$final/analysis.dta", clear
+    isid id
+    restore
 end
+run_tests
 ```
 
 ### Unit Testing Custom Programs
 
-```stata
-* Define a program, then test it
-sysuse auto, clear
-
-calculate_winsorized_mean price
-assert r(mean) > 0
-display "Test 1 passed: Returns positive mean"
-
-calculate_winsorized_mean price, percentile(10)
-local mean1 = r(mean)
-calculate_winsorized_mean price, percentile(5)
-local mean2 = r(mean)
-assert `mean1' != `mean2'
-display "Test 2 passed: Different percentiles give different results"
-
-calculate_winsorized_mean price if foreign == 1
-assert r(N) == 22
-display "Test 3 passed: If condition works correctly"
-```
+See `stata-testing/references/test-scaffolding.md` for tests with simulated data.
 
 ### Regression Validation
 
@@ -647,20 +549,20 @@ display "Test 3 passed: If condition works correctly"
 regress income age education experience
 
 * Multicollinearity
-quietly vif
+vif
 * VIF > 10 indicates concern
 
 * Residual normality
 predict resid, residuals
-quietly sktest resid
+sktest resid
 
 * Heteroskedasticity
-quietly estat hettest
-* If p < `<significance_level>`, use robust SE.
+estat hettest
+// Compare with <significance_level> as a diagnostic.
 
 * Influential outliers
 predict cooksd, cooksd
-quietly count if cooksd > 4/_N
+count if e(sample) & !missing(cooksd) & cooksd > 4/e(N)
 
 drop resid cooksd
 ```
@@ -672,15 +574,15 @@ version 19
 set seed 20251123
 local k = 10
 
-* Random folds of equal size; folds from mod(_n, `k') follow the row order, not the seed
+* Random folds; folds from mod(_n, `k') follow the row order, not the seed
 splitsample, generate(fold) nsplit(`k')
 matrix results = J(`k', 2, .)
-matrix colnames results = rmse r2
+matrix colnames results = rmse corr_sq
 
 forvalues i = 1/`k' {
     quietly regress income age education experience if fold != `i'
-    quietly predict yhat if fold == `i'
-    quietly generate error = (income - yhat)^2 if fold == `i'
+    quietly predict double yhat if fold == `i'
+    quietly generate double error = (income - yhat)^2 if fold == `i'
     quietly summarize error if fold == `i'
     matrix results[`i', 1] = sqrt(r(mean))
     quietly correlate income yhat if fold == `i'
@@ -723,44 +625,24 @@ esttab baseline alt_quadratic alt_sample alt_robust ///
 #### Trace Mode
 
 ```stata
+set tracedepth 2
 set trace on
-* Run problematic code
+summarize income
 set trace off
-
-* Limit depth for less noise
-set trace on, depth(2)
 ```
 
 #### Pause for Interactive Inspection
 
-```stata
-forvalues i = 1/10 {
-    summarize income if group == `i'
-    if `i' == 5 {
-        pause on
-        pause  // Execution stops; type 'q' to continue
-    }
-}
-pause off
-```
+See `help pause` for interactive debugging.
 
 #### Return Code Handling
 
 ```stata
-capture merge 1:1 id using "$data/other.dta"
-
-if _rc == 0 {
-    display as result "Merge successful"
-}
-else if _rc == 601 {
-    display as error "File not found"
-}
-else if _rc == 459 {
-    display as error "Merge variable problems"
-}
-else {
-    display as error "Unexpected error: " _rc
-    error _rc
+capture noisily merge 1:1 id using "$data/other.dta", assert(match) nogenerate
+local rc = _rc
+if `rc' {
+    display as error "Merge failed with code `rc'"
+    exit `rc'
 }
 ```
 
@@ -778,9 +660,9 @@ set rmsg off
 
 | Error | Code | Cause | Fix |
 |-------|------|-------|-----|
-| `r(111)` | no variables defined | Typo or variable doesn't exist | `lookfor income` or `ds *income*` |
+| `r(111)` | variable not found | Misspelled name | Check `describe` |
 | `r(2000)` | no observations | All obs excluded by `if` | Check conditions with `count if ...` |
-| `r(109)` | type mismatch | String vs numeric confusion | `describe var` then `destring var, replace force` |
+| `r(109)` | type mismatch | Mixing strings and numbers | Check types and invalid values before conversion |
 | `r(5)` | not sorted | `by:` requires sorted data | Use `bysort` instead of `by` |
 | `r(110)` | already defined | Variable already exists | `capture drop var`, then `if _rc & _rc != 111 exit _rc` (111: not found), before `generate` |
 
@@ -828,34 +710,16 @@ timer list
 ### Efficient Data Loading
 
 ```stata
-* BAD: Load entire dataset then subset
-use "$data/huge_dataset.dta", clear
-keep if year == 2024
-keep id income age education
-
-* GOOD: Load only what you need
-use id income age education if year == 2024 ///
-    using "$data/huge_dataset.dta", clear
+use id income age education year using "$data/huge_dataset.dta" if year==2024, clear
+drop year
 ```
 
 ### Vectorize Instead of Loop
 
 ```stata
-* BAD: Row-by-row loop (100x+ slower)
-generate income_cat = .
-forvalues i = 1/`=_N' {
-    if income[`i'] < 25000 replace income_cat = 1 in `i'
-    else if income[`i'] < 50000 replace income_cat = 2 in `i'
-    else replace income_cat = 3 in `i'
-}
-
-* GOOD: Vectorized
-generate income_cat = 1
-replace income_cat = 2 if income >= 25000
-replace income_cat = 3 if income >= 50000
-
-* BEST: Use egen or recode
-egen income_cat2 = cut(income), at(0,25000,50000,1000000)
+gen byte income_cat = 1 if income < 25000
+replace income_cat = 2 if income >= 25000 & income < 50000
+replace income_cat = 3 if income >= 50000 & !missing(income)
 ```
 
 ### Efficient Loops
@@ -885,19 +749,16 @@ bysort survey_year: egen mean_income = mean(income)
 ### Data Type Optimization
 
 ```stata
-* compress auto-optimizes all storage types
 compress
-
-* Manual: use appropriate types
-generate byte age = person_age      // 1 byte instead of 8
-recast byte gender                  // If only 0/1
-recast int year                     // Integer year values
-recast float income                 // If extreme precision not needed
+// Check the range before storing ages as bytes.
+assert inrange(person_age,0,100) & person_age==floor(person_age)
+generate byte age = person_age
 ```
 
 ### Memory Management with Frames (Stata 16+)
 
 ```stata
+local start = c(frame)
 frame create demographics
 frame demographics: use "$data/demographics.dta"
 
@@ -911,6 +772,7 @@ summarize age
 frame change income
 summarize income
 
+frame change `start'
 frame drop demographics income
 ```
 
@@ -921,25 +783,11 @@ frame drop demographics income
 isid id
 sort id
 merge 1:1 id using "$data/large2_sorted.dta", sorted assert(match) nogenerate
-
-* Load only needed variables from using dataset
-merge 1:1 id using "$data/large2.dta", keepusing(income education) assert(match) nogenerate
 ```
 
 ### Parallel Processing
 
 `parallel` is pinned with `repado`, like any package. Give each child process its own fixed seed with `seeds()`; without it, `parallel` draws the seeds itself.
-
-```stata
-version 19
-which parallel
-parallel initialize 4
-
-* Parallel bootstrap, one fixed seed for each of the 4 child processes
-set seed 20251123
-parallel bs, expression(r(mean)) reps(1000) seeds(20251123 20251124 20251125 20251126): ///
-    summarize income
-```
 
 ---
 
@@ -956,22 +804,13 @@ generate high_income = (income > 50000) if !missing(income)
 
 **2. Overwriting raw data**
 ```stata
-* NEVER do this:
 use "$raw/original.dta", clear
-drop if age < 18
-save "$raw/original.dta", replace    // DESTROYED!
-
-* Always save to intermediate/final
+keep if age>=18 & !missing(age)
 save "$intermediate/filtered.dta", replace
 ```
 
 **3. Not validating merges**
 ```stata
-* WRONG:
-merge 1:1 id using "$data/other.dta"
-drop _merge
-
-* RIGHT:
 merge 1:1 id using "$data/other.dta"
 tabulate _merge
 assert _merge == 3   // Or handle non-matches
@@ -980,35 +819,23 @@ drop _merge
 
 **4. Confusing = and ==**
 ```stata
-* WRONG (syntax error):
-generate employed = 1 if status = 1
-
-* RIGHT:
-generate employed = 1 if status == 1
+generate employed = (status == 1) if !missing(status)
 ```
 
 **5. Not checking for duplicates before merge**
 ```stata
-duplicates report id
-assert r(unique_value) == r(N)
-merge 1:1 id using "$data/other.dta"
+isid id
+merge 1:1 id using "$data/other.dta", assert(match) nogenerate
 ```
 
 **6. Using `by:` without sorting**
 ```stata
-* WRONG: Error if not sorted
-by id: generate first = _n == 1
-
-* RIGHT: bysort auto-sorts
-bysort id: generate first = _n == 1
+isid id year
+bysort id (year): generate first = _n == 1
 ```
 
 **7. Forgetting preserve/restore**
 ```stata
-* WRONG: Original data lost after collapse
-collapse (mean) income, by(state)
-
-* RIGHT:
 preserve
 collapse (mean) income, by(state)
 * ... use collapsed data ...
@@ -1028,21 +855,15 @@ generate random_sample = runiform()
 
 Wrong: `capture some_command` with no test of `_rc` after it goes on as if the command had worked. Right:
 ```stata
-capture some_command
-if _rc != 0 {
-    display as error "Command failed: " _rc
-    exit _rc
-}
+capture confirm numeric variable income
+local rc = _rc
+if `rc' exit `rc'
 ```
 
 **10. Using egen when summarize suffices**
 ```stata
-* Slower:
-egen mean_income = mean(income)
-
-* Faster:
-summarize income
-generate mean_income = r(mean)
+quietly summarize income
+generate double mean_income = r(mean)
 ```
 
 **11. Not specifying version**
@@ -1063,10 +884,6 @@ log close
 
 **13. Forgetting quotes around string labels**
 ```stata
-* WRONG:
-label variable income Annual income in USD
-
-* RIGHT:
 label variable income "Annual income in USD"
 ```
 
@@ -1103,30 +920,20 @@ regress income age [aweight = cell_size]
 egen age_group = cut(age), ///
     at(18, 25, 35, 45, 55, 65, 100) ///
     label
-
-* BAD:
-egen age_group=cut(age),at(18,25,35,45,55,65,100) label
 ```
 
 ### Team Setup File
 
 ```stata
-* Each team member's root: reproot reads it from the project's reproot.yaml file
-* and the computer's reproot-env.yaml file (see packages/repkit.md)
-reproot, project("team_project") roots("project")
-
-* Packages: read only from the project's ado folder, where they are pinned
-repado using "${project}/code/ado"
-foreach pkg in estout outreg2 reghdfe ftools {
-    which `pkg'
-}
-
-set varabbrev off, permanently
+version 19
+set varabbrev off
+do "code/00_setup.do"
+repado using "$code/ado"
 ```
 
 ### Shared Utility Functions
 
-For winsorizing, do not write your own program: use `winsor2` (see `packages/winsor.md`; it takes no weights, so its cut-offs on survey data are unweighted), or compute the cut-offs with `_pctile`, which stores any percentile in `r(r1)`, `r(r2)`. `summarize, detail` stores only the 1st, 5th, 10th, 25th, 50th, 75th, 90th, 95th and 99th percentiles, so a program that reads another one, such as the 2nd, gets a missing value and sets every value to missing.
+For winsorizing, do not write your own program: use `winsor2` (see `packages/winsor.md`; it takes no weights, so its cut-offs on survey data are unweighted), or compute the cut-offs with `_pctile`, which stores any percentile in `r(r1)`, `r(r2)`. `summarize, detail` stores only the 1st, 5th, 10th, 25th, 50th, 75th, 90th, 95th and 99th percentiles, so reading `r(p2)` gives a missing value.
 
 ```stata
 * lib/team_functions.do -- source this in master do-file
@@ -1203,7 +1010,7 @@ cat stata_run.log
 
 ```bash
 # Batch Stata exits 0 even on an error: fail when the log holds an error line
-stata-mp -b do tests/run_tests.do && ! grep -qE "^r\([0-9]+\);" run_tests.log
+python3 path/to/stata-shared/scripts/run_do.py tests/run_tests.do
 
 # Search the log for pass/fail
 grep -E "PASS|FAIL|error|r\\([0-9]+\\)" run_tests.log
@@ -1211,7 +1018,7 @@ grep -E "PASS|FAIL|error|r\\([0-9]+\\)" run_tests.log
 
 ### Tips
 
-- **`clear all` at the top of the master do-file** — batch mode starts with a fresh Stata session, but `clear all` ensures no stale state from prior runs in the same session. Not in a do-file that the master calls: there it deletes the master's globals.
+- Keep `clear all` in the master. It clears data and programs. `macro drop _all` clears globals.
 - **No `set more off`** — `more` is already off by default, in batch mode too, so the line is not needed.
 - **Log files overwrite silently** — `analysis.do` always writes to `analysis.log` in the current directory. If you run multiple `.do` files, check the right log.
 - **Working directory** — Stata's working directory is wherever you run the command from, not where the `.do` file lives. Run it from the project folder, or set the root with `reproot`; an absolute path breaks on another computer.

@@ -1,276 +1,148 @@
-# Mathematical and Statistical Functions in Stata
+# Mathematical and statistical functions in Stata
 
-## Basic Mathematical Functions
+## Basic mathematical functions
 
-```stata
-abs(x)           // Absolute value
-sign(x)          // -1, 0, or 1
-sqrt(x)          // Square root
-exp(x)           // e^x
-expm1(x)         // exp(x)-1 (accurate when x near 0)
-ln(x) / log(x)  // Natural logarithm
-log10(x)         // Base-10 logarithm
-ln1p(x)          // ln(1+x) (accurate when x near 0)
-x^n              // Exponentiation
-
-max(x1, x2, ...) // Maximum (ignores missing unless all missing)
-min(x1, x2, ...) // Minimum
-mod(x, y)        // Modulus: x - y*floor(x/y), for y > 0; mod(-7, 3) is 2
-```
-
-**Precision note:** Use `ln1p(x)` instead of `ln(1+x)` and `expm1(x)` instead of `exp(x)-1` when x is close to 0.
-
----
-
-## Trigonometric Functions
-
-All use radians. Convert: `radians = degrees * _pi / 180`
+Use `ln1p(x)` for ln(1 + x) and `expm1(x)` for exp(x) − 1 near zero.
+For a positive divisor, `mod()` gives the remainder after rounding the quotient down.
 
 ```stata
-sin(x), cos(x), tan(x)        // Basic trig
-asin(x), acos(x), atan(x)     // Inverse trig
-atan2(y, x)                    // Arctangent using signs for quadrant
-sinh(x), cosh(x), tanh(x)     // Hyperbolic
-asinh(x), acosh(x), atanh(x)  // Inverse hyperbolic
+display ln1p(1e-16)
+display expm1(1e-16)
+assert mod(-7, 3) == 2
+assert abs(log(2) - ln(2)) < 1e-12
 ```
 
-Constant: `_pi` = 3.1415927
+## Trigonometric functions
 
----
+Angles are in radians. Argument order changes across languages. In Stata expressions
+`atan2(y,x)` gives the angle of the point (x,y). In Mata use `atan2(x,y)`.
+Check the positive vertical axis before using either for distances.
 
-## Random Number Generation
+```stata
+assert abs(atan2(1,0) - _pi/2) < 1e-12
+mata: assert(abs(atan2(0,1) - pi()/2) < 1e-12)
+```
 
-Always set seed for reproducibility: `set seed 12345`
+## Random number generation
+
+The second argument to `rnormal()` is the standard deviation. For variance four, use two.
 
 ```stata
 version 19
+clear
 set seed 12345
-runiform()          // Uniform [0,1)
-runiform(a, b)      // Uniform [a,b)
-runiformint(a, b)   // Uniform integer [a,b] inclusive
-rnormal()           // Standard normal (mean=0, sd=1)
-rnormal(m, s)       // Normal with mean m, sd s
-rbinomial(n, p)     // Binomial
-rgamma(a, b)        // Gamma (shape a, scale b)
-rbeta(a, b)         // Beta
-rchi2(df)           // Chi-squared
-rpoisson(m)         // Poisson
-rt(df)              // Student's t
-rexponential(b)     // Exponential
+set obs 10000
+generate double e = rnormal(0, 2)
+summarize e
+display r(Var)
 ```
 
-**Gotcha -- SD vs. variance in `rnormal()`:** Mathematical notation writes N(mu, sigma^2) where the second parameter is variance. Stata's `rnormal(m, s)` takes **standard deviation**, not variance. For N(0, 4) errors, use `rnormal(0, 2)` since SD = sqrt(4) = 2.
+For positive rates, an exponential waiting time has mean one divided by the rate.
+Use `runiformint()` for a die so both endpoints can occur.
 
-```stata
-version 19
-set seed 12345
-
-// CORRECT: generate N(0, 4) errors — SD = sqrt(4) = 2
-generate e = rnormal(0, 2)
-
-// WRONG: this generates N(0, 16) errors, not N(0, 4)
-generate e = rnormal(0, 4)
-```
-
-**Practical patterns:**
 ```stata
 version 19
 set seed 1234
-gen dice_roll = runiformint(1, 6)
-gen test_score = rnormal(75, 10)
-gen time_to_event = -ln(runiform()) / hazard_rate   // Exponential
+assert hazard_rate > 0 & hazard_rate < .
+generate byte dice_roll = runiformint(1, 6)
+generate double time_to_event = -ln(runiform()) / hazard_rate
 ```
 
----
+## Probability distribution functions
 
-## Probability Distribution Functions
+Use upper tails directly to avoid subtracting nearly equal numbers.
+For a two-sided t test use the absolute statistic. For a normal interval
+supply the confidence level as a fraction.
 
-### Normal Distribution
 ```stata
-normal(z)              // CDF: P(Z <= z)
-normalden(z)           // PDF: standard normal density
-normalden(x, m, s)     // PDF: normal with mean m, sd s
-invnormal(p)           // Inverse CDF: z-score for probability p
+generate double p_t = 2 * ttail(df, abs(t_statistic))
+generate double p_chi = chi2tail(df, chi2_stat)
+generate double z_crit = invnormal((1 + <confidence_level>) / 2)
+generate double lower = mean - z_crit * se
+generate double upper = mean + z_crit * se
 ```
 
-### Student's t Distribution
+### Inverting probabilities
+
+`invnormal()` gives a quantile. In contrast, `invbinomial(n,k,p)` finds the
+success probability and `invpoisson(k,p)` finds the mean that makes the
+probability of at most k events equal to p. Check by substituting back.
+
 ```stata
-t(df, t)               // CDF
-ttail(df, t)           // Upper tail: P(T > t)
-invttail(df, p)        // Inverse upper tail
-tden(df, t)            // PDF
+scalar chance = invbinomial(10, 4, .5)
+scalar rate4 = invpoisson(4, .5)
+assert abs(binomial(10, 4, chance) - .5) < 1e-8
+assert abs(poisson(rate4, 4) - .5) < 1e-8
+assert abs(ttail(10, invttail(10, .1)) - .1) < 1e-8
 ```
 
-### Chi-squared Distribution
-```stata
-chi2(df, x)            // CDF
-chi2tail(df, x)        // Upper tail
-invchi2(df, p)         // Inverse CDF
-chi2den(df, x)         // PDF
-```
+## Matrix functions
 
-### F Distribution
-```stata
-F(df1, df2, f)         // CDF
-Ftail(df1, df2, f)     // Upper tail
-invF(df1, df2, p)      // Inverse CDF
-Fden(df1, df2, f)      // PDF
-```
-
-### Binomial Distribution
-```stata
-binomial(n, k, p)      // CDF: P(X <= k)
-binomialp(n, k, p)     // PMF: P(X = k)
-invbinomial(n, k, p)   // Inverse CDF
-```
-
-### Poisson Distribution
-```stata
-poisson(m, k)          // CDF: P(X <= k)
-poissonp(m, k)         // PMF: P(X = k)
-invpoisson(m, p)       // Inverse CDF
-```
-
-### Beta Distribution
-```stata
-ibeta(a, b, x)         // CDF (incomplete beta)
-invibeta(a, b, p)      // Inverse CDF
-betaden(a, b, x)       // PDF
-```
-
-**Practical examples:**
-```stata
-// Two-tailed p-value for t-test
-gen p_value = 2 * ttail(df, abs(t_statistic))
-
-// Normal confidence interval with confidence_level entered as a fraction
-gen z_crit = invnormal((1 + <confidence_level>) / 2)
-gen lower = mean - z_crit * se
-gen upper = mean + z_crit * se
-
-// Use tail functions directly (more accurate than 1 - CDF)
-gen p_value = chi2tail(df, chi2_stat)
-```
-
----
-
-## Matrix Functions
+Start with a symmetric positive definite matrix. Its eigenvectors are the columns of X.
+The row vector V holds the eigenvalues. Both decompositions should recover A.
 
 ```stata
-matrix A = (1, 2, 3 \ 4, 5, 6 \ 7, 8, 9)   // Create matrix
-matrix I = I(3)                                // Identity matrix
-matrix B = A'                                  // Transpose
-matrix A_inv = inv(A)                          // Inverse
-matrix V_inv = invsym(V)                       // Symmetric inverse (preferred for symmetric matrices)
-scalar det_A = det(A)                          // Determinant
-scalar tr_A = trace(A)                         // Trace
-matrix C = A, B                                // Horizontal join
-matrix D = A \ B                               // Vertical join
-scalar rows = rowsof(A)
-scalar cols = colsof(A)
-
-// Eigenvalues (symmetric)
-matrix symeigen X V = A          // X=eigenvalues, V=eigenvectors
-
-// Cholesky decomposition (LL' = A)
+matrix A = (3, 1 \ 1, 3)
+matrix symeigen X V = A
+matrix B = X * diag(V) * X'
+assert mreldif(A, B) < 1e-12
 matrix L = cholesky(A)
+matrix C = L * L'
+assert mreldif(A, C) < 1e-12
+matrix D = A * invsym(A)
+matrix identity = I(2)
+assert mreldif(D, identity) < 1e-12
+```
 
-// SVD
-matrix svd U w V = A
+When building a correlation matrix, omit the constant. Its variance is zero.
 
-// Correlation matrix from data
-matrix accum R = var1 var2 var3, dev
+```stata
+matrix accum R = var1 var2 var3, deviations nocons
 matrix R = corr(R)
+matrix list R
 ```
 
-**Note:** Use `invsym()` instead of `inv()` for symmetric matrices -- more accurate and handles non-positive-definite matrices via generalized inverse.
+## Special functions
 
----
-
-## Special Functions
+Keep large factorials on the log scale. For a positive integer n, Γ(n + 1) equals n!.
 
 ```stata
-factorial(n)          // n! (max n=167; missing for non-integer/negative)
-lnfactorial(n)        // ln(n!) -- handles large n (up to 1e+305)
-gamma(z)              // Gamma function (gamma(n) = (n-1)! for integers)
-lngamma(z)            // ln(|gamma(z)|) -- use instead of ln(gamma()) for large args
-digamma(x)            // d/dx lngamma(x) (x > 0)
-trigamma(x)           // d^2/dx^2 lngamma(x) (x > 0)
-comb(n, k)            // n choose k = n! / (k!(n-k)!)
+assert abs(lnfactorial(5) - ln(120)) < 1e-12
+assert abs(lngamma(6) - lnfactorial(5)) < 1e-12
+display comb(5, 2)
 ```
 
----
+## Rounding functions
 
-## Rounding Functions
+`int()` moves toward zero, `floor()` down and `ceil()` up. A tie in
+`round()` goes to the larger value. Decimal inputs may fall just below a tie
+in binary storage.
 
-| Function | Description | 5.7 | -5.7 |
-|----------|-------------|-----|------|
-| `int(x)` / `trunc(x)` | Toward zero | 5 | -5 |
-| `floor(x)` | Round down | 5 | -6 |
-| `ceil(x)` | Round up | 6 | -5 |
-| `round(x)` | Nearest integer | 6 | -6 |
-
-### round(x, y) - Round in Units of y
-```stata
-round(12.3, 5)     // 10 (nearest multiple of 5)
-round(12.3, 0.5)   // 12.5
-round(17, 2)       // 18
-round(value, 0.01) // Two decimal places
-```
-
-**Gotcha:** `round()` rounds a value exactly halfway up, to the larger value, so a negative half goes toward zero. It works on the stored binary number, so a value such as 0.15, which has no exact binary form, can round down:
 ```stata
 display round(2.5, 1)     // 3
 display round(-2.5, 1)    // -2
 display round(0.15, 0.1)  // .1, not .2
 ```
 
-### Practical Rounding Patterns
+Use the second argument for the unit of rounding. Use the lower boundary
+to label bins that include the left endpoint.
+
 ```stata
-gen price_rounded = 5 * floor(price / 5)      // Nearest multiple of 5 (down)
-gen age_group = 10 * ceil(age / 10)            // Age bins (round up)
-gen bin = 5 * floor(value / 5)                 // Bins of width 5
+assert round(12.3, .5) == 12.5
+generate double bin = 5 * floor(value / 5)
+assert bin <= value & value < bin + 5 if !missing(value)
 ```
 
-### Floating-Point Precision Warning
+## Practical calculation patterns
+
+Keep probabilities away from zero and one for the log odds. Check that the
+range is positive before scaling a variable to the unit interval.
+
 ```stata
-display int(0.3 / 0.1)   // Returns 2, not 3! (0.3/0.1 stored as 2.999...)
-// Workaround:
-gen safe_round = floor(value + 0.0000001)
+assert p > 0 & p < 1
+generate double log_odds = logit(p)
+generate double prob = invlogit(log_odds)
+summarize value, meanonly
+assert r(N) > 0 & r(max) > r(min)
+generate double normalized = (value - r(min)) / (r(max) - r(min))
 ```
-
----
-
-## Practical Calculation Patterns
-
-### Data Transformations
-```stata
-// Logit / inverse logit
-gen logit = ln(p / (1 - p))
-gen prob = 1 / (1 + exp(-logit))
-
-// Box-Cox
-gen boxcox = (value^lambda - 1) / lambda if lambda != 0
-replace boxcox = ln(value) if lambda == 0
-
-// Min-max normalization
-egen min_val = min(value)
-egen max_val = max(value)
-gen normalized = (value - min_val) / (max_val - min_val)
-```
-
-### Financial
-```stata
-gen future_value = principal * (1 + rate)^years
-gen present_value = future_value / (1 + rate)^years
-gen continuous_value = principal * exp(rate * years)
-```
-
-## Best Practices
-
-1. Use `lngamma()` instead of `ln(gamma())` and `lnfactorial()` instead of `ln(factorial())` for large arguments
-2. Always `set seed` before random number generation
-3. Use `invsym()` for symmetric matrices
-4. Use `round(x, 0.01)` for two decimals, not `round(x*100)/100`
-5. Use tail functions (`ttail()`, `chi2tail()`) directly rather than `1 - CDF()`
-6. Be aware of floating-point precision with `mod()` and rounding

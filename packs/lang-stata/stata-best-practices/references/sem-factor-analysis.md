@@ -1,48 +1,9 @@
-# Structural Equation Modeling and Factor Analysis in Stata
+# Structural equation models and factor analysis in Stata
 
-## Table of Contents
-1. [The sem Command](#the-sem-command)
-2. [Path Diagrams and Model Specification](#path-diagrams-and-model-specification)
-3. [Confirmatory Factor Analysis (CFA)](#confirmatory-factor-analysis-cfa)
-4. [Measurement Models](#measurement-models)
-5. [Structural Models](#structural-models)
-6. [Mediation and Indirect Effects](#mediation-and-indirect-effects)
-7. [Model Fit Statistics](#model-fit-statistics)
-8. [Exploratory Factor Analysis](#exploratory-factor-analysis)
-9. [Factor Rotation Methods](#factor-rotation-methods)
-10. [Reliability Analysis](#reliability-analysis)
-11. [Quick Reference](#quick-reference)
+## The sem command
 
----
+Stata treats initial capitals as unobserved variables by default. Keep observed variable names lowercase here. The first equation estimates the slope of y on each predictor holding the other fixed. The second estimates how a common factor relates to three indicators.
 
-## The sem Command
-
-### Basic Syntax
-
-```stata
-sem (paths) [if] [in] [weight] [, options]
-```
-
-### Path Notation
-
-**Basic Paths:**
-```stata
-(Y <- X)           // Regression path: Y predicted by X
-(Factor -> indicator) // Measurement path: indicator loads on Factor
-(X <-> Y)          // Covariance between variables
-(X <-> X)          // Variance of variable
-```
-
-**Special Symbols:**
-```stata
-_cons           // Intercept
-@value          // Constrain parameter to specific value
-@name           // Name a parameter for equality constraints
-L.variable      // Lagged variable
-*               // Estimate variance/covariance
-```
-
-**Examples:**
 ```stata
 // Equivalent to: regress y x1 x2
 sem (y <- x1 x2)
@@ -51,111 +12,52 @@ sem (y <- x1 x2)
 sem (F -> x1 x2 x3)
 ```
 
----
+## Confirmatory factor analysis (CFA)
 
-## Path Diagrams and Model Specification
+Here the indicators were generated from two correlated factors. The data hold only the indicators when the model is fit. Check the fitted correlation before constraining it to zero. The likelihood-ratio test compares the two nested models on the same rows.
 
 ```stata
-// Estimate model and display path diagram
-sem (r_occasp <- f_occasp r_intel f_intel) ///
-    (f_occasp <- r_occasp r_intel f_intel)
-estat framework
+version 19
+clear
+set seed 897
+set obs 1200
+generate double spatial = rnormal()
+generate double recall = 0.6*spatial + 0.8*rnormal()
+forvalues j = 1/4 {
+    generate double map`j' = (0.8 + 0.2*`j')*spatial + rnormal()
+    generate double word`j' = (1.1 - 0.1*`j')*recall + rnormal()
+}
+drop spatial recall
 
-// Standardized path diagram
-sem, standardized
-estat framework
+* Compare the standardized factor correlation with the simulated 0.6.
+sem (Space -> map1 map2 map3 map4) (Memory -> word1 word2 word3 word4), standardized
+estimates store correlated
+sem (Space -> map1 map2 map3 map4) (Memory -> word1 word2 word3 word4), cov(Space*Memory@0)
+lrtest correlated .
 ```
 
-### Model Specification Approaches
+### Single factor and scale
+
+Continue with the map items above. One loading fixed to one sets the scale. Alternatively set the factor variance to one. For an isolated factor with uncorrelated errors, three nonzero loadings can identify the model but leave no spare covariance information for a fit test. Four indicators give a way to check the restrictions.
 
 ```stata
-// 1. Command syntax (recommended for reproducibility)
-sem (path1) (path2) (path3), options
-
-// 2. SEM Builder (interactive GUI)
-sem, builder
-
-// 3. Stored model
-estimates store mymodel
-estimates restore mymodel
-```
-
----
-
-## Confirmatory Factor Analysis (CFA)
-
-### Single Factor CFA
-
-```stata
-webuse sem_2fmm, clear
-sem (Ability -> x1 x2 x3 x4), standardized
+sem (Space -> map1@1 map2 map3 map4), standardized
 estat gof, stats(all)
+sem (Space -> map1 map2 map3 map4), variance(Space@1)
 ```
 
-**Identification -- need at least 3 indicators per single factor. Fix either factor variance to 1 OR one loading to 1:**
-```stata
-// Method 1: Fix factor variance to 1 (default)
-sem (Ability -> x1 x2 x3 x4), latent(Ability 1)
+## Measurement models
 
-// Method 2: Fix first loading to 1
-sem (Ability -> x1@1 x2 x3 x4)
-```
-
-### Multiple Factor CFA
+Shared labels constrain loadings to equality. Consider this only if the items use comparable scales. A positive number of degrees of freedom alone cannot guarantee identification.
 
 ```stata
-webuse sem_2fmm, clear
-
-// Two correlated factors (default: factors covary freely)
-sem (Visual -> x1 x2 x3) (Textual -> x4 x5 x6)
-
-// Uncorrelated factors
-sem (Visual -> x1 x2 x3) (Textual -> x4 x5 x6), ///
-    cov(Visual*Textual@0)
+sem (F -> x1@a x2@a x3 x4), variance(F@1)
+estat framework
 ```
 
-### Higher-Order Factor Models
+## Structural models
 
-```stata
-// General intelligence (g) from specific abilities
-sem (g -> Verbal Spatial Math) ///
-    (Verbal -> vocab reading) ///
-    (Spatial -> rotation visualization) ///
-    (Math -> arithmetic algebra)
-// Second-order factor (g) explains correlations among first-order factors
-```
-
----
-
-## Measurement Models
-
-### Constraints and Standardization
-
-**Parameter Constraints:**
-```stata
-sem (F -> x1@1 x2 x3)           // Fix x1 loading to 1
-sem (F -> x1@a x2@a x3)         // Equality constraint: x1 and x2 loadings equal
-sem (F -> x1 x2 x3), var(e.x1@0.5)  // Constrain error variance
-sem (F1 -> x1 x2) (F2 -> x3 x4), cov(F1*F2@0)  // Orthogonal factors
-```
-
-**Standardized Solutions:**
-```stata
-sem (...), standardized          // Standardized coefficients
-estat stdize: sem                // Post-estimation standardization
-```
-
-**Identification rules:**
-- t-rule: knowns = p(p+1)/2 >= unknowns (free parameters)
-- df = knowns - unknowns >= 0; df > 0 for testable model
-- Single factor: min 3 indicators; multiple factors: min 2 per factor
-- Must set scale: fix variance=1 OR one loading=1 per factor
-
----
-
-## Structural Models
-
-### Full SEM Models
+Here three indicators measure job satisfaction and three measure performance. The last path relates the two factors. A fitted path alone gives no evidence about the direction of causation.
 
 ```stata
 // Measurement + structural: JobSat predicts Performance
@@ -165,32 +67,9 @@ sem (JobSat -> sat1 sat2 sat3) ///
     standardized
 ```
 
-**Full Example: Theory of Planned Behavior**
-```stata
-sem (Attitude -> att1 att2 att3) ///
-    (Norms -> norm1 norm2 norm3) ///
-    (Control -> cont1 cont2 cont3) ///
-    (Intention -> int1 int2) ///
-    (Behavior <- Intention) ///
-    (Intention <- Attitude Norms Control), ///
-    standardized method(mlmv)
+## Mediation and indirect effects
 
-estat teffects     // All effects (direct, indirect, total)
-estat eqgof        // R-squared for endogenous variables
-```
-
-### Direct and Indirect Effects
-
-```stata
-estat teffects                              // All effects
-nlcom (indirect: _b[M:X] * _b[Y:M])       // Specific indirect effect
-```
-
----
-
-## Mediation and Indirect Effects
-
-### Simple Mediation
+In this linear model without an interaction, the product of two slopes gives the indirect path. The sum of the direct and indirect paths is the total. Separating these paths causally requires assumptions about confounding and timing.
 
 ```stata
 // Training -> Motivation -> Performance
@@ -203,368 +82,94 @@ nlcom (indirect: _b[motivation:training] * _b[performance:motivation]) ///
       (total: _b[motivation:training] * _b[performance:motivation] + _b[performance:training])
 ```
 
-**Sobel Test:**
 ```stata
 estat teffects
 nlcom (sobel: _b[motivation:training] * _b[performance:motivation]), post
 test sobel = 0
 ```
 
-### Multiple Mediators
+For two mediators, use the names in the fitted equations. Allow correlated residuals when the specification calls for them.
 
 ```stata
-sem (M1 <- X) (M2 <- X) (Y <- X M1 M2)
-
-// Total indirect effect
+sem (skills <- training) (motivation <- training) ///
+    (performance <- training skills motivation), cov(e.skills*e.motivation)
 estat teffects
-
-// Specific indirect effects and their difference
 nlcom (via_skills: _b[skills:training] * _b[performance:skills]) ///
-      (via_motivation: _b[motivation:training] * _b[performance:motivation]) ///
-      (difference: (_b[skills:training] * _b[performance:skills]) - ///
-                   (_b[motivation:training] * _b[performance:motivation]))
+      (via_motivation: _b[motivation:training] * _b[performance:motivation])
 ```
 
-### Bootstrap Confidence Intervals
+### Bootstrap confidence intervals
 
-Bootstrap is preferred for indirect effects (non-normal sampling distribution).
+For independent, complete rows, resample the product itself. Fitting a model with bootstrap standard errors and then calling `nlcom` still uses a linear approximation for the product.
 
 ```stata
-sem (M <- X) (Y <- X M), vce(bootstrap, reps(1000))
-nlcom (indirect: _b[M:X] * _b[Y:M])
-
-// Alternative approach
-bootstrap indirect=(_b[M:X]*_b[Y:M]), reps(1000) seed(123): ///
-    sem (M <- X) (Y <- X M)
+version 19
+set seed 123
+assert !missing(training, motivation, performance)
+bootstrap indirect=(_b[motivation:training]*_b[performance:motivation]), reps(1000): ///
+    sem (motivation <- training) (performance <- training motivation)
 estat bootstrap, percentile
 ```
 
----
+## Model fit statistics
 
-## Model Fit Statistics
+Compare candidate models on the same items and sample. Use fit statistics together with the residuals and the substantive model. A modification index suggests a restriction worth investigating. It cannot supply a reason to change the model.
 
-### Understanding Fit Indices
-
-Choose and justify cutoffs for the fit indices you report.
-
-| Index | Description |
-|-------|-------------|
-| **RMSEA** | Root Mean Square Error of Approximation |
-| **CFI** | Comparative Fit Index |
-| **TLI** | Tucker-Lewis Index |
-| **SRMR** | Standardized Root Mean Square Residual |
-| **CD** | Coefficient of Determination |
-
-```stata
-estat gof, stats(all)               // All fit statistics
-estat gof, stats(rmsea cfi tli srmr) // Specific indices
-```
-
-**Chi-Square caveat:** Almost always significant with large N; rely on fit indices instead.
-
-**AIC/BIC Model Comparison:**
 ```stata
 sem (F -> x1 x2 x3 x4 x5 x6)
 estimates store model1
-
 sem (F1 -> x1 x2 x3) (F2 -> x4 x5 x6)
 estimates store model2
-
 estimates stats model1 model2
-// Difference > 10: strong evidence for better model
+estat gof, stats(all)
+estat mindices
 ```
 
-### Modification Indices
+## Exploratory factor analysis
+
+Use the same six items. Compare the fit of one and two factors by maximum likelihood. Check for boundary estimates before interpreting the comparison. For standardized items, one minus the uniqueness gives the share of variance attributed to common factors.
 
 ```stata
-estat mindices                  // All modification indices
-estat mindices, minchi(<chi_squared_cutoff>)    // Use the study's chosen cutoff
-
-// If MI suggests error covariance, add only if theoretically justified:
-sem (F -> x1 x2 x3 x4 x5 x6), cov(e.x1*e.x2)
-```
-
----
-
-## Exploratory Factor Analysis
-
-### The factor Command
-
-```stata
-factor varlist [, options]
-```
-
-**Methods:**
-- `pf` (default): Principal factors
-- `pcf`: Principal component factors
-- `ipf`: Iterated principal factors
-- `ml`: Maximum likelihood
-- `paf`: Principal axis factoring
-
-```stata
-webuse bg2, clear
-factor bg2cost1-bg2cost6, factors(2) pcf blanks(0.3)
-
-// Communalities
-estat common
-// Loading plot
-loadingplot, factors(2)
-```
-
-### Principal Component Analysis
-
-**PCA vs FA:** PCA explains total variance with linear combinations; FA explains common variance with latent constructs.
-
-```stata
-pca varlist
-
-// Example
-sysuse auto, clear
-foreach v of varlist price mpg weight length {
-    egen z_`v' = std(`v')
-}
-pca z_price z_mpg z_weight z_length
-
-screeplot, yline(1)      // Scree plot with Kaiser line
-estat loadings           // Component loadings
-predict pc1 pc2, score   // Predict scores for use in regression
-```
-
-### Determining Number of Factors
-
-```stata
-// 1. Kaiser criterion: keep eigenvalues > 1 (shown in output)
-factor varlist
-
-// 2. Scree plot (elbow method)
-factor varlist, factors(10)
+factor x1 x2 x3 x4 x5 x6, ml factors(2)
+estat factors, factors(2)
 screeplot
-
-// 3. Parallel analysis (most rigorous)
-* Installed once, interactively, into repado (see stata-shared): paran
-paran item1-item10, reps(1000)
-
-// 4. Try multiple and compare interpretability
-forvalues k = 1/5 {
-    factor varlist, factors(`k') ml
-    rotate, promax
-    estimates store f`k'
-}
 ```
 
----
-
-## Factor Rotation Methods
-
-### Orthogonal Rotations
-
-Factors remain uncorrelated after rotation.
+Principal components use total variance. Their scores are linear combinations of the observed items.
 
 ```stata
-factor varlist, factors(2)
-rotate, varimax           // Most common; maximizes variance of squared loadings
-rotate, quartimax         // Minimizes factors per variable; may produce general factor
-rotate, equamax           // Combination of varimax and quartimax
-
-// blanks(0.3) suppresses small loadings for clarity
-rotate, varimax blanks(0.3)
+pca x1 x2 x3 x4 x5 x6
+screeplot
+estat loadings
+predict pc1 pc2, score
 ```
 
-### Oblique Rotations
+## Factor rotation methods
 
-Factors allowed to correlate (more realistic when constructs are related).
+The first rotation constrains the factors to be uncorrelated. The second lets them correlate. Check the rotation label. In Stata `oblimin` alone is orthogonal. After the oblique rotation, compare the correlations between factors with the correlations of items and factors.
 
 ```stata
-rotate, promax            // Most common oblique
-rotate, oblimin           // Direct oblimin
-
-// Compare rotations
+factor x1 x2 x3 x4 x5 x6, factors(2)
+rotate, varimax
+rotate, oblique oblimin
+estat common          // Factor correlations
+estat structure       // Item-factor correlations
 estat rotatecompare
+predict f1 f2, bartlett
 ```
 
-**Promax produces three matrices:**
-- Pattern matrix: unique contribution of each factor
-- Structure matrix: total relationship (includes factor correlations)
-- Factor correlation matrix
+## Reliability analysis
 
-**Choose oblique if:** factors conceptually related or factor correlation > 0.3.
+Suppose five items use a 1 to 5 scale and only the third runs in the opposite direction. Reverse it once, then keep that coding with `asis`. Here the mean score requires all five responses. With incomplete items choose and report a rule before computing a score.
 
 ```stata
-// Predict factor scores
-predict f1 f2 f3, bartlett
-regress outcome f1 f2 f3
+foreach item of varlist sat1 sat2 sat3 sat4 sat5 {
+    assert inrange(`item', 1, 5) if !missing(`item')
+}
+generate byte sat3_rev = 6 - sat3
+local items sat1 sat2 sat3_rev sat4 sat5
+alpha `items', asis item detail casewise
+egen double satisfaction = rowmean(`items') if !missing(sat1, sat2, sat3, sat4, sat5)
 ```
 
----
-
-## Reliability Analysis
-
-### Cronbach's Alpha
-
-Judge alpha against a threshold you choose and report, such as `<alpha_threshold>`; published conventions differ by field.
-
-```stata
-alpha varlist
-```
-
-**Output columns:**
-- Item-test correlation: correlation of item with total
-- Item-rest correlation: correlation with total excluding that item (preferred)
-- Alpha if item deleted: alpha if that item removed
-
-```stata
-// Detailed analysis
-alpha sat1-sat5, item detail
-alpha sat1-sat5, gen(sat_score)   // Generate scale score
-alpha sat1-sat5, std              // Standardized alpha (different item scales)
-```
-
-### Item Analysis
-
-- Item-rest correlation > 0.30 for good items
-- Consider removing items where alpha-if-deleted substantially improves alpha
-
-**Generate Scale Scores:**
-```stata
-egen satisfaction = rowmean(sat1 sat2 sat4 sat5)
-gen sat3_rev = 6 - sat3           // Reverse 5-point scale item
-```
-
-**Split-Half Reliability:**
-```stata
-egen scale1 = rowmean(sat1 sat3 sat5)
-egen scale2 = rowmean(sat2 sat4)
-corr scale1 scale2
-display "Split-half reliability = " 2*r(rho) / (1 + r(rho))
-```
-
-**Omega Reliability** (preferred over alpha for ordinal data or unequal loadings):
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install omega, replace
-// omega varlist, factors(1)
-```
-
-**Multi-Dimensional Scales:**
-```stata
-alpha extra1-extra5
-local alpha_extra = r(alpha)
-alpha agree1-agree5
-local alpha_agree = r(alpha)
-```
-
----
-
-## Quick Reference
-
-### SEM Commands
-
-```stata
-sem (Factor -> x1 x2 x3)                    // CFA
-sem (F1 -> x1 x2 x3) (F2 -> x4 x5 x6)     // Multiple factors
-sem (Y <- X M) (M <- X)                      // Structural/mediation
-nlcom (indirect: _b[M:X] * _b[Y:M])         // Indirect effect
-estat gof, stats(all)                         // Fit statistics
-estat mindices                                // Modification indices
-sem (...), standardized                       // Standardized solution
-estat framework                               // Path diagram
-```
-
-### Factor Analysis Commands
-
-```stata
-factor varlist, factors(k) pcf               // EFA
-rotate, varimax                               // Orthogonal rotation
-pca varlist                                   // PCA
-screeplot                                     // Scree plot
-paran varlist                                 // Parallel analysis
-predict f1 f2, regression                     // Factor scores
-```
-
-### Reliability Commands
-
-```stata
-alpha varlist                                 // Cronbach's alpha
-alpha varlist, item detail                    // Item analysis
-egen scale = rowmean(varlist)                 // Scale score
-alpha varlist, gen(scale_score)               // Alpha + generate score
-```
-
-### Common Options
-
-```stata
-// SEM options
-method(ml)           // Maximum likelihood (default)
-method(mlmv)         // ML with missing values
-vce(robust)          // Robust standard errors
-vce(bootstrap)       // Bootstrap SEs
-standardized         // Standardized coefficients
-cov(e.x1*e.x2)      // Add error covariance
-
-// Factor options
-factors(k)           // Number of factors
-pcf / ml / ipf       // Extraction method
-blanks(0.3)          // Suppress small loadings
-
-// Rotation options
-rotate, varimax      // Orthogonal
-rotate, promax       // Oblique
-```
-
-### Post-Estimation
-
-```stata
-// After SEM
-estat gof            // Goodness of fit
-estat mindices       // Modification indices
-estat teffects       // Total/indirect/direct effects
-estat eqgof          // Equation-level R-squared
-estat framework      // Path diagram
-
-// After factor/pca
-estat kmo            // Kaiser-Meyer-Olkin measure
-estat anti           // Anti-image correlation matrix
-estat common         // Communalities
-estat factors        // Factor correlation matrix (oblique)
-estat structure      // Structure matrix (oblique)
-estat rotatecompare  // Compare rotations
-loadingplot          // Plot factor loadings
-screeplot            // Scree plot
-```
-
-### Best Practices
-
-**SEM:**
-1. Start with measurement model (CFA), then add structural paths
-2. Check identification before estimation
-3. Report multiple fit indices, not just chi-square
-4. Use modification indices cautiously -- only add theoretically justified parameters
-5. Use bootstrap for mediation analysis
-
-**Factor Analysis:**
-1. Sample size: N >= 200 preferred; variable-to-factor ratio >= 5:1
-2. Use multiple methods to determine number of factors (parallel analysis preferred)
-3. Choose rotation based on theory: oblique if factors likely correlated
-4. Examine communalities and cross-loadings
-
-**Reliability:**
-1. Report alpha for each scale/subscale
-2. Item-rest correlations above a threshold you choose and report (`<item_rest_threshold>`)
-3. A very high alpha may indicate item redundancy
-4. Alpha assumes tau-equivalence; consider omega for ordinal data
-
----
-
-## Additional Resources
-
-**User-Written Commands:**
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install paran      // Parallel analysis for factor retention
-ssc install polychoric // Polychoric correlations for ordinal data
-ssc install omega      // Omega reliability coefficient
-```
+An item-rest correlation compares one item with the remaining scale. A high alpha alone cannot establish that the items measure one factor.

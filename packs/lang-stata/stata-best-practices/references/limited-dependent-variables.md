@@ -4,8 +4,9 @@
 
 ### Logit and Logistic
 
-- `logit` reports coefficients (log-odds)
-- `logistic` reports odds ratios (exponentiated coefficients)
+For a one-unit increase in an additive predictor, `logit` reports the
+change in log odds and `logistic` reports the odds ratio. With interactions
+specify the values of the other predictors before interpreting a change.
 
 ```stata
 logit union age grade south
@@ -20,30 +21,27 @@ logit union age grade south, robust
 logit union age grade south, cluster(industry)
 ```
 
-**Interpreting odds ratios:** OR > 1 increases odds; OR < 1 decreases odds; (OR - 1) * 100 = percentage change in odds.
-
 ### Probit
+
+Use predicted probabilities to compare links on the same scale.
 
 ```stata
 probit union age grade south
 ```
 
-**Logit vs Probit:** Logit coefficients are roughly 1.6-1.8x larger than probit. Both give similar predicted probabilities. Logit has fatter tails. Use logit unless field conventions dictate otherwise.
-
----
-
 ## Censored and Truncated Models
 
 ### Tobit Regression
 
-For censored continuous outcomes (values at a boundary are observed but capped).
+Censoring leaves a value at a boundary. Truncation removes the observation.
+In the first example zero hours is a censoring point. In the second, scores
+are bounded at both ends. These models assume a latent normal outcome
+with constant error variance.
 
 ```stata
 tobit hours age grade south, ll(0)          // Left-censored at 0
 tobit test_score age education, ll(0) ul(100)  // Both sides
 ```
-
-**Gotcha:** Tobit coefficients represent effects on the **latent variable**, not the observed outcome. Use `margins` for interpretable effects.
 
 ```stata
 tobit hours age grade south, ll(0)
@@ -54,13 +52,11 @@ margins, dydx(*) predict(ystar(0,.))        // Marginal effects on E[y], y censo
 margins, dydx(*) predict(e(0,.))            // Marginal effects on E[y | y > 0]
 ```
 
----
-
 ## Ordered Outcome Models
 
-For naturally ordered categories with unknown distances between levels.
-
-### Ordered Logit (ologit) / Ordered Probit (oprobit)
+Cut points separate ordered categories on a latent scale. Ordered logit
+uses the same slopes across cumulative splits of the outcome. The
+proportional odds test below applies to its own, simpler specification.
 
 ```stata
 ologit health age grade i.race
@@ -69,8 +65,6 @@ ologit health age grade i.race, or          // Odds ratios
 oprobit health age grade i.race
 ```
 
-**Cut points** divide the latent continuous variable into ordered categories. The **proportional odds assumption** means same coefficients apply across all category comparisons.
-
 ```stata
 // Test proportional odds assumption
 * Installed once, interactively, into repado (see stata-shared): omodel
@@ -78,13 +72,10 @@ omodel logit health age grade
 // If violated, consider mlogit or gologit2
 ```
 
----
-
 ## Multinomial Outcome Models
 
-### Multinomial Logit (mlogit)
-
-For unordered categorical outcomes. **Do not use for ordered outcomes.**
+The following example assumes categories 1, 2 and 3 in that order.
+The base category anchors all reported relative risk ratios.
 
 ```stata
 mlogit occ_cat age grade i.race, baseoutcome(1)
@@ -94,24 +85,26 @@ mlogit occ_cat age grade i.race, rrr base(1)  // Relative risk ratios
 predict prob_prof prob_tech prob_service, pr
 ```
 
-**IIA assumption** (Independence of Irrelevant Alternatives): relative odds between any two alternatives don't depend on other alternatives.
+The independence of irrelevant alternatives assumption says that removing
+one option leaves the relative odds of the other two unchanged. Compare
+the reduced choice set with the full one, keeping a common base. Treat
+a negative statistic or a warning about the covariance difference as
+inconclusive.
 
 ```stata
-// Hausman test for IIA
-mlogit occ_cat age grade
+mlogit occ_cat age grade, baseoutcome(1)
 estimates store full
-mlogit occ_cat age grade if occ_cat != 2
-hausman full ., alleqs constant
-// If violated, consider multinomial probit, nested logit, or mixed logit
+mlogit occ_cat age grade if inlist(occ_cat,1,3), baseoutcome(1)
+hausman . full, alleqs constant
 ```
-
----
 
 ## Count Data Models
 
 ### Poisson Regression
 
-Assumes mean = variance (equidispersion). Use `irr` option for incidence rate ratios.
+Under a Poisson distribution the conditional mean and variance coincide.
+With different observation periods, a positive exposure scales the expected
+count. A lack of fit could reflect an incorrect mean or dispersion.
 
 ```stata
 poisson doctor_visits age grade i.married, irr
@@ -119,48 +112,33 @@ poisson doctor_visits age grade i.married, irr
 // Exposure variable (when observation periods differ)
 poisson num_events age education, exposure(months_observed)
 
-// Test for overdispersion
 estat gof
-// If Prob > chi2 is very small: evidence of overdispersion
 ```
 
 ### Negative Binomial Regression
 
-Handles overdispersion by adding parameter alpha. When alpha = 0, reduces to Poisson.
+Use the test of zero dispersion printed by `nbreg` for this likelihood fit. Zero is on the boundary. An ordinary likelihood ratio test across commands is inappropriate.
 
 ```stata
 nbreg doctor_visits age grade i.married, irr
-
-// Test Poisson vs Negative Binomial
-poisson doctor_visits age grade
-estimates store m_pois
-nbreg doctor_visits age grade
-estimates store m_nbreg
-lrtest m_pois m_nbreg
-// p < <significance_level>: use Negative Binomial
 ```
 
 ### Zero-Inflated Models
 
-For excess zeros beyond what Poisson/NB predict:
-
-```stata
-zip depvar indepvars, inflate(predictors_of_zeros)
-zinb depvar indepvars, inflate(predictors_of_zeros)
-```
-
----
+When a separate process can force a zero, see `help zip` and `help zinb`.
+Explain why such a process is plausible before modeling it.
 
 ## Post-Estimation and Interpretation
 
 ### The margins Command
 
-**Always use `margins` for interpretation of limited DV models.** Raw coefficients are not directly interpretable as marginal effects.
+Use factor notation for discrete changes and derivatives for continuous
+variables. Here health has categories 1 through 4.
 
 ```stata
 // Average marginal effects (AME)
-logit union age grade south
-margins, dydx(*)                      // Do NOT add 'post' unless you need to test margins
+logit union age grade i.south
+margins, dydx(*)                      // average over observed covariates
 
 // At specific values
 margins, dydx(*) at(age=30 grade=12)
@@ -189,7 +167,7 @@ margins, at(age=(30 40 50 60) married=(0 1))
 // Binary
 logit union age grade south
 predict pr_union, pr
-generate predicted = (pr_union > 0.5)
+generate predicted = (pr_union > 0.5) if !missing(pr_union)
 tabulate union predicted              // Confusion matrix
 
 // Ordered
@@ -207,86 +185,29 @@ predict pr0, pr(0)                    // Pr(Y=0)
 predict pr_ge3, pr(3,.)              // Pr(Y>=3)
 ```
 
----
-
 ## Model Diagnostics and Testing
 
-```stata
-// Logit/Probit goodness of fit
-logit union age grade south
-estat gof, group(10)                  // Hosmer-Lemeshow (p > <significance_level> = good fit)
-estat classification                  // Sensitivity, specificity
-lroc                                  // AUC (0.7-0.8 acceptable, >0.9 outstanding)
+The grouped test checks calibration. The ROC curve summarizes discrimination. Both describe the estimation data here. Assess prediction on separate data before using the model for new cases.
 
-// Model comparison
-logit union age grade
-estimates store restricted
+```stata
 logit union age grade south i.race i.married
 estimates store full
-lrtest restricted full                // LR test (p < <significance_level>: use full model)
-
-// Information criteria
-estimates table model1 model2 model3, stats(N ll aic bic)
-
-// Residuals
-predict pearson, rstandard
-predict deviance, deviance
-count if abs(pearson) > 3             // Outliers: count them, print no rows
+generate byte used = e(sample)
+estat gof, group(10)
+estat classification
+lroc
+predict double standardized if used, rstandard
+predict double dev if used, deviance
+count if abs(standardized) > 3 & !missing(standardized)
+logit union age grade if used
+estimates store restricted
+lrtest restricted full
+estimates stats restricted full
 ```
-
----
 
 ## Quick Reference
 
-| Outcome Type | Command | Reports |
-|---|---|---|
-| Binary | `logit` / `logistic` / `probit` | Log-odds / Odds ratios / Normal CDF |
-| Censored continuous | `tobit` | Latent variable coefficients |
-| Ordered categories | `ologit` / `oprobit` | Log-odds / Normal CDF |
-| Unordered categories | `mlogit` | Log relative risk |
-| Count | `poisson` / `nbreg` | Log count coefficients |
-
-### Common Options
-
-```stata
-command ..., robust                   // Robust SEs
-command ..., cluster(varname)         // Clustered SEs
-logit ..., or                         // Odds ratios
-poisson ..., irr                      // Incidence rate ratios
-mlogit ..., rrr                       // Relative risk ratios
-mlogit ..., baseoutcome(#)            // Set base category
-tobit ..., ll(#) ul(#)               // Censoring limits
-```
-
-### Post-Estimation
-
-```stata
-margins, dydx(*)                      // Average marginal effects
-margins, at(var=(values))             // Predicted at values
-marginsplot                           // Visualize
-estat ic                              // AIC, BIC
-estat gof                             // Goodness of fit
-lrtest model1 model2                  // Likelihood ratio test
-```
-
-### Common Mistakes
-
-- Using OLS for binary, count, or ordered outcomes
-- Interpreting logit/probit coefficients as marginal effects
-- Ignoring overdispersion in count models
-- Using mlogit for ordered outcomes
-- Forgetting `ll()` in tobit when censored at 0
-- Using `margins, post` unnecessarily — `post` replaces `e()` with margins results, forcing re-estimation before any further post-estimation (`estat`, `lroc`, `predict`, or another `margins` call). Only use `post` when you need to run `test` or `lincom` on the margins themselves.
-
-### Useful User-Written Commands
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install estout       // Publication tables
-ssc install omodel       // Test ordered model assumptions
-ssc install gologit2     // Generalized ordered logit
-ssc install countfit     // Compare count models
-ssc install listcoef     // Coefficient interpretation
-ssc install fitstat      // Model fit statistics
-```
+`margins, post` replaces the active estimation results. Store a fit before
+posting margins and restore it before further predictions. Use `predict(xb)`
+for a linear index, and choose the desired probability, count or censored
+mean explicitly for effects on the outcome scale.

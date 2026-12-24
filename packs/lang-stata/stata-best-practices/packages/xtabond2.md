@@ -2,548 +2,227 @@
 
 ## Overview
 
-`xtabond2` implements Arellano-Bond (1991) difference GMM and Arellano-Bover/Blundell-Bond (1995, 1998) system GMM for dynamic panel data. Designed for:
-
-- Small T (time periods), large N (panel units)
-- A lagged dependent variable as a regressor
-- Independent variables that are not strictly exogenous
-- Fixed individual effects correlated with regressors
-
----
-
-## Installation
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install xtabond2, replace
-ssc install ranktest          // Required dependency
-```
-
-Then check that it runs:
-
-```stata
-webuse abdata, clear
-xtabond2 n L.n w k, gmm(L.n) iv(w k) robust
-```
-
----
+Use this estimator for short panels with many independent units when
+lagged outcomes or other predictors correlate with the model error.
+Identify which past values are credible instruments before fitting.
+See `stata-shared` for project package setup and `help xtabond2` for the
+installed version.
 
 ## The Dynamic Panel Problem
 
-Standard FE estimation with a lagged dependent variable produces **Nickell bias**: the within-transformed lag correlates with the transformed error. Bias is O(1/T), severe when T is small.
+With a lagged outcome and unit effects, subtracting each unit's mean
+creates a correlation between the transformed lag and error. Pooled and
+fixed effects estimates are useful comparisons. Neither is a guaranteed
+bound on a particular sample estimate.
 
-**Key insight**: The true parameter on the lagged DV lies between FE (downward biased) and OLS (upward biased). GMM should fall in this range.
-
-```stata
-* Demonstrate bias bounds
-xtset id t
-xtreg y L.y, fe                              // Biased downward
-reg y L.y                                     // Biased upward
-xtabond2 y L.y, gmm(L.y, lag(2 3)) robust    // Should fall between
-```
-
----
+The examples use a panel declared with `xtset id year`. The first pair
+assumes w and k are strictly exogenous, and the level error has no serial
+correlation. The worked example below generates such a panel.
 
 ## Difference GMM (Arellano-Bond)
 
-First-differences to remove fixed effects, then instruments with lagged levels:
-
-- y_i,t-2 is uncorrelated with delta-epsilon_it (if epsilon has no serial correlation)
+`noleveleq` removes the level equation. Specifying `equation(diff)` inside
+`iv()` restricts only those instruments. Here the transformed equation
+uses levels of n from two periods back and earlier.
 
 ```stata
-* Difference GMM
-xtabond2 n L.n w k, ///
-    gmm(L.n, lag(2 .)) ///
-    iv(w k, equation(diff)) ///
-    robust
+xtabond2 n L.n w k, gmm(n, lag(2 .)) iv(w k) noleveleq robust
+
+// Use year effects in the model and instruments when common shocks move units together.
+xtabond2 n L.n w k i.year, gmm(n, lag(2 3) collapse) iv(w k i.year) noleveleq robust twostep small
 ```
 
-**Best for**: Low/moderate persistence (AR parameter < 0.8), small T (3-10 periods).
-
-**Limitations**: Weak instruments when series are highly persistent; loses one time period to differencing.
-
----
+If Stata reports a singular covariance matrix, check for redundant instruments by repeating the fit with indicators only for dates left after differencing and lagging.
 
 ## System GMM (Blundell-Bond)
 
-Combines difference and level equations to address weak instruments in difference GMM:
-
-1. **Difference equation**: instruments = lagged levels
-2. **Level equation**: instruments = lagged differences
-
-**Additional assumption**: E[delta-y_i,t-1 * mu_i] = 0 (changes uncorrelated with fixed effect).
+By default the model also includes a level equation. Lagged differences
+can instrument the lagged outcome there if they are orthogonal to the
+unit effect and the current error. With the following `iv()` choice,
+w and k must also be uncorrelated with the unit effect. Persistence
+alone does not establish these additional restrictions.
 
 ```stata
-* System GMM (default when no equation(diff) restriction)
-xtabond2 n L.n w k, ///
-    gmm(L.n, lag(1 .) collapse) ///
-    iv(w k) ///
-    robust twostep
+xtabond2 n L.n w k, gmm(n, lag(2 .) collapse) iv(w k) robust twostep
 ```
-
-| Feature | Difference GMM | System GMM |
-|---------|---------------|------------|
-| **Equations** | First differences only | Differences + levels |
-| **Instruments for levels** | None | Lagged differences |
-| **Efficiency** | Lower for persistent series | Higher |
-| **Additional assumption** | None | E[delta-y * mu] = 0 |
-| **Number of instruments** | Fewer | More (needs collapse) |
-
-The **Difference-in-Hansen** test (reported automatically for system GMM) evaluates the additional level-equation instruments.
-
----
 
 ## Basic Syntax and Usage
 
-```stata
-xtabond2 depvar [indepvars] [if] [in] [weight], ///
-    gmm(varlist [, lag(start end) collapse orthogonal equation()]) ///
-    [iv(varlist [, equation(diff|level|both)])] ///
-    [onestep | twostep] [robust] [small] [orthogonal]
-```
-
 ### Variable Treatment
 
-**Strictly exogenous** (use `iv()`):
+Here y denotes the outcome. For the next three examples use only
+the differenced equation. Choose one specification based on timing.
+
+Strictly exogenous predictors can enter as their own differenced instruments.
+
 ```stata
-xtabond2 y L.y x1 x2, gmm(L.y) iv(x1 x2) robust
+xtabond2 y L.y x1 x2, ///
+    gmm(y, lag(2 3) collapse) iv(x1 x2) noleveleq robust
 ```
 
-**Predetermined** -- may respond to past shocks but not current (use `gmm()` with `lag(1 .)`):
+A predetermined x can respond to past shocks but is orthogonal to current and future shocks. Its first lag can be used.
+
 ```stata
-xtabond2 y L.y x, gmm(L.y x, lag(1 .)) robust
+xtabond2 y L.y x, ///
+    gmm(y, lag(2 3) collapse) gmm(x, lag(1 3) collapse) noleveleq robust
 ```
 
-**Endogenous** -- may correlate with current shocks (use `gmm()` with `lag(2 .)`):
+If x can also respond to current shocks, start with its second lag, assuming earlier values are valid.
+
 ```stata
-xtabond2 y L.y x, gmm(L.y x, lag(2 .)) robust
+xtabond2 y L.y x, ///
+    gmm(y x, lag(2 3) collapse) noleveleq robust
 ```
 
 ### Multiple Variables with Different Treatments
 
+Here x1 is strictly exogenous, x2 predetermined and x3 endogenous.
+
 ```stata
 xtabond2 y L.y x1 x2 x3, ///
-    gmm(L.y x3, lag(2 .)) ///      /* Endogenous */
-    gmm(x2, lag(1 .)) ///           /* Predetermined */
-    iv(x1) ///                      /* Strictly exogenous */
-    robust twostep
+    gmm(y x3, lag(2 4) collapse) gmm(x2, lag(1 3) collapse) ///
+    iv(x1) noleveleq robust twostep
 ```
-
----
 
 ## Instrument Creation
 
-### The lag() Option
-
-```stata
-gmm(L.y, lag(2 .))    // Lags 2 through all available
-gmm(L.y, lag(2 3))    // Only lags 2 and 3
-gmm(L.y, lag(1 4))    // Lags 1 through 4
-```
-
-Without collapse, instrument count grows quadratically with T (one column per variable per time period per lag).
-
-### The equation() Suboption
-
-```stata
-gmm(L.y, lag(2 .) equation(diff))    // First-differences equation only
-gmm(L.y, lag(2 .) equation(level))   // Levels equation only
-gmm(L.y, lag(2 .) equation(both))    // Both (system GMM default)
-iv(x, equation(diff))                // Standard IV for diff equation only
-iv(x)                                // Default is equation(both)
-```
-
-### Mixed Instrument Example
-
-```stata
-xtabond2 n L.n L(0/1).w L(0/1).k yr1980-yr1984, ///
-    gmm(L.n, lag(2 4)) ///                    /* Lags 2-4 of employment */
-    gmm(L.(w k), lag(1 3)) ///                /* Lags 1-3 of wages & capital */
-    iv(yr1980-yr1984) ///                     /* Year dummies strictly exogenous */
-    robust twostep
-```
-
----
+Lag limits refer to the variable inside `gmm()`. For the differenced
+equation, `gmm(y, lag(2 3))` and `gmm(L.y, lag(1 2))` both use y at
+dates t−2 and t−3. Using `lag(2 3)` on L.y would start at t−3.
 
 ## Lag Limits and the Collapse Option
 
-### The Instrument Proliferation Problem
-
-Without collapse: # instruments = T(T-1)/2 per GMM variable. With T=10 and 3 GMM variables, that is 135 instruments.
-
-**Problems**: Overfitting, weak Hansen test, finite sample bias toward OLS.
-
-**Rule of thumb: Keep instruments <= number of groups.**
+Without `collapse`, separate columns can be created for different dates
+and lags. Collapsing combines dates within a lag. Compare the instrument
+count at a fixed lag range and report it alongside the group count.
+Too many instruments can overfit and weaken specification tests. No
+particular ratio guarantees valid inference.
 
 ```stata
-* Check after estimation
-display e(j)    // Number of instruments
-display e(N_g)  // Number of groups
-assert e(j) <= e(N_g)
-```
-
-### Limiting Lag Depth
-
-```stata
-gmm(L.y, lag(2 3))    // Only lags 2 and 3 (instead of lag(2 .))
-```
-
-### The collapse Option
-
-Creates one instrument per variable per lag instead of one per variable per time period per lag.
-
-```stata
-gmm(varlist, lag(start end) collapse)
+xtabond2 n L.n w k, gmm(n, lag(2 .)) iv(w k) noleveleq robust
+scalar uncollapsed = e(j)
+xtabond2 n L.n w k, gmm(n, lag(2 .) collapse) iv(w k) noleveleq robust
+display "Instruments before and after collapse = " uncollapsed " and " e(j)
 ```
 
 ```stata
-* Without collapse (many instruments, likely > 100)
-xtabond2 n L.n w k, ///
-    gmm(L.n, lag(2 .)) gmm(L.(w k), lag(1 .)) ///
-    iv(yr1980-yr1984) robust
-
-* With collapse (likely 20-40 instruments)
-xtabond2 n L.n w k, ///
-    gmm(L.n, lag(2 .) collapse) gmm(L.(w k), lag(1 .) collapse) ///
-    iv(yr1980-yr1984) robust twostep
+display "Instruments = " e(j)
+display "Groups = " e(N_g)
 ```
-
-**Use collapse when**: instruments approach/exceed groups, Hansen p > <hansen_high_p>.
-
-**Optimal strategy**: Always use collapse for system GMM, limit lags to 2-3, check j < N_g.
-
----
 
 ## Orthogonal Deviations
 
-First differences lose TWO observations per gap in unbalanced panels. Orthogonal deviations (subtract future mean) lose only ONE, preserving more data.
-
-```stata
-xtabond2 depvar indepvars, ///
-    gmm(...) iv(...) ///
-    orthogonal ///
-    robust
-```
-
-**Standard practice** -- use orthogonal with system GMM:
+Forward orthogonal deviations use future observations within each unit to remove its fixed effect. This can preserve observations when dates are missing. This example uses system GMM and requires the additional level restrictions.
 
 ```stata
 xtabond2 y L.y x, ///
-    gmm(L.y, lag(1 .) collapse) ///
+    gmm(y, lag(2 3) collapse) ///
     iv(x) ///
     robust twostep orthogonal small
 ```
 
----
-
 ## One-Step vs Two-Step Estimation
 
-**One-step** (default): Fixed weighting matrix. Faster, more robust in finite samples.
+One step is the default. Two steps use first-step residuals to update
+the weighting matrix. With `twostep`, `robust` requests the Windmeijer
+correction to the variance estimate. `small` requests t and F statistics.
 
-**Two-step**: Optimal weighting matrix from first-step residuals. Asymptotically efficient but SEs are downward-biased in small samples -- requires the Windmeijer correction, which `twostep robust` applies. `small` does not correct the SEs: it reports small-sample t and F statistics instead of z and Wald chi-squared.
+## Standard Errors
 
-**Best practice -- use two-step with Windmeijer correction**:
+The default cluster identifier for robust inference is the panel unit.
+Justify independence across units. Here the system fit uses a short,
+collapsed lag range.
 
 ```stata
 xtabond2 y L.y x, ///
-    gmm(L.y, lag(2 3) collapse) ///
+    gmm(y, lag(2 3) collapse) ///
     iv(x) ///
     robust twostep small
 ```
 
-Typical pattern: coefficients similar across one-step/two-step; uncorrected two-step SEs (`twostep` with no `robust`) are smaller (biased); the Windmeijer correction of `twostep robust` brings them to comparable levels.
-
----
-
-## Standard Errors
-
-**Always use `robust twostep`** (the Windmeijer correction), with `small` for small-sample t and F statistics:
-
-| Type | Syntax | Notes |
-|------|--------|-------|
-| Conventional | (no options) | Not recommended; assumes homoskedasticity |
-| Robust | `robust` | Sandwich estimator; standard in applied work |
-| Windmeijer-corrected | `robust twostep` | Essential for two-step; typically inflates SE by 10-40% |
-| Cluster-robust | `robust cluster(group_var)` | Rarely needed; panel structure already handles within-unit correlation |
-
----
-
 ## Diagnostic Tests
 
-### 1. Arellano-Bond AR Tests
-
-Tests serial correlation in **differenced** residuals.
-
-- **AR(1)**: Should be significant (p < <ar_significance_level>) -- differencing induces MA(1) by construction
-- **AR(2)**: Should NOT be significant (p > <ar_significance_level>) -- validates no serial correlation in level errors
-
-```
-Arellano-Bond test for AR(1) in first differences: z = -2.49  Pr > z = 0.013  (expected)
-Arellano-Bond test for AR(2) in first differences: z = -0.28  Pr > z = 0.777  (good)
-```
-
-**If AR(2) rejects**:
-```stata
-* Add more lags of DV, start instruments deeper
-xtabond2 y L(1/2).y x, gmm(L.y, lag(3 .)) iv(x) robust
-```
-
-### 2. Hansen Test (Overidentifying Restrictions)
-
-Tests instrument validity. H0: instruments are exogenous.
-
-- **p > <hansen_significance_level>**: Cannot reject -- instruments appear valid
-- **p < <hansen_significance_level>**: Instruments may be invalid
-- **p > <hansen_high_p>**: Test weakened by too many instruments -- reduce them
-
-Specify the diagnostic thresholds for the study.
-
-**Hansen vs Sargan**: Sargan is not robust to heteroskedasticity but not weakened by many instruments. Hansen is robust but weakened. Focus on Hansen when using `robust`.
-
-### 3. Difference-in-Hansen Test
-
-Tests subsets of instruments. Reported automatically for system GMM level instruments.
+- With uncorrelated level errors, adjacent differences share one shock.
+  First-order correlation in differences is therefore expected.
+- Second-order correlation in differences casts doubt on the usual lag
+  instruments. Investigate the error process before changing the lags.
+- The Hansen test checks the joint overidentifying restrictions. A large
+  p-value cannot prove instrument validity. Sargan requires stronger
+  variance assumptions.
+- For a subset, inspect the difference-in-Hansen results when reported.
+  Replacing one instrument set with an unrelated one and subtracting
+  statistics does not test a nested restriction.
 
 ```stata
-* Manual difference-in-Hansen
-quietly xtabond2 n L.n w k, gmm(L.(n w)) iv(k) robust twostep small
-scalar H_full = e(hansen)
-scalar df_full = e(hansendf)
-
-quietly xtabond2 n L.n w k, gmm(L.n) iv(w k) robust twostep small
-scalar diff_H = H_full - e(hansen)
-scalar diff_df = df_full - e(hansendf)
-display "P-value: " chi2tail(diff_df, diff_H)
+xtabond2 n L.n w k, gmm(n, lag(2 3) collapse) iv(w k) robust twostep small
+display "AR(1) and AR(2) p-values = " e(ar1p) " and " e(ar2p)
+display "Hansen p-value = " e(hansenp)
+display "Instruments and groups = " e(j) " and " e(N_g)
 ```
-
-### 4. Coefficient Bounds Check
-
-GMM estimate on lagged DV should fall between FE (lower) and OLS (upper):
-
-```stata
-quietly reg n L.n w k
-scalar beta_ols = _b[L.n]
-quietly xtreg n L.n w k, fe
-scalar beta_fe = _b[L.n]
-quietly xtabond2 n L.n w k, gmm(L.n, lag(2 3)) iv(w k) robust twostep small
-assert beta_fe < _b[L.n] & _b[L.n] < beta_ols
-```
-
-### Complete Diagnostic Checklist
-
-```stata
-xtabond2 n L.n w k, gmm(L.n, lag(2 3) collapse) iv(w k) robust twostep small
-
-display "AR(2) p > <ar_significance_level>:     " cond(e(ar2p) > <ar_significance_level>, "PASS", "FAIL")
-display "Hansen p in chosen range: " cond(e(hansenp) > <hansen_significance_level> & e(hansenp) < <hansen_high_p>, "PASS", "FAIL")
-display "Instruments < Groups: " cond(e(j) < e(N_g), "PASS", "FAIL")
-```
-
----
 
 ## Complete Dynamic Panel Workflow
 
 ### Steps 1-3: Data Prep and Baselines
 
+The simulated lag coefficient is 0.6. Starting n around its unit mean
+makes the extra level restrictions plausible by construction. Run these
+blocks in sequence.
+
 ```stata
-webuse abdata, clear
+version 19
+clear
+set seed 98221
+set obs 3200
+generate int id = ceil(_n/8)
+generate int year = 1 + mod(_n-1,8)
 xtset id year
-xtsum n w k
-
-* Pooled OLS (upward biased)
-reg n L.n w k
+by id: generate double unit = rnormal() if _n == 1
+by id: replace unit = unit[1]
+generate double w = rnormal()
+generate double k = rnormal()
+generate double n = unit/0.4 + 1.75*rnormal()
+by id: replace n = 0.6*n[_n-1] + 0.7*w - 0.35*k + unit + rnormal() if _n > 1
+regress n L.n w k, vce(cluster id)
 estimates store ols
-scalar beta_ols = _b[L.n]
-
-* Fixed effects (downward biased)
 xtreg n L.n w k, fe vce(cluster id)
 estimates store fe
-scalar beta_fe = _b[L.n]
 ```
 
 ### Steps 4-5: GMM Estimation
 
 ```stata
-* Difference GMM
-xtabond2 n L.n w k, ///
-    gmm(L.n, lag(2 3)) iv(w k, equation(diff)) ///
-    robust twostep small
+xtabond2 n L.n w k, gmm(n, lag(2 3) collapse) iv(w k) noleveleq robust twostep small
 estimates store diff_gmm
-
-* System GMM (preferred)
-xtabond2 n L.n w k yr1980-yr1984, ///
-    gmm(L.n, lag(1 2) collapse) iv(w k yr1980-yr1984) ///
-    robust twostep orthogonal small
+xtabond2 n L.n w k, gmm(n, lag(2 3) collapse) iv(w k) robust twostep small
 estimates store sys_gmm
-
-* Test time effects
-test yr1980 yr1981 yr1982 yr1983 yr1984
+estimates table ols fe diff_gmm sys_gmm, b se stats(N N_g)
+estimates table diff_gmm sys_gmm, stats(j ar1p ar2p hansenp)
 ```
 
 ### Step 6: Robustness
 
 ```stata
-* Sensitivity to lag structure
 forvalues maxlag = 2/4 {
-    quietly xtabond2 n L.n w k, ///
-        gmm(L.n, lag(2 `maxlag') collapse) iv(w k) ///
-        robust twostep small
-    display "Max lag = `maxlag': coef=" %6.4f _b[L.n] ///
-        " AR2p=" %6.4f e(ar2p) " Hansenp=" %6.4f e(hansenp) " j=" e(j)
+    quietly xtabond2 n L.n w k, gmm(n, lag(2 `maxlag') collapse) ///
+        iv(w k) robust twostep small
+    display "Max lag = " `maxlag' " slope = " _b[L.n] ///
+        " AR(2) p = " e(ar2p) " Hansen p = " e(hansenp) " count = " e(j)
 }
-
-* Treat wages as predetermined
-xtabond2 n L.n w k, ///
-    gmm(L.n, lag(2 3) collapse) gmm(w, lag(1 2) collapse) ///
-    iv(k) robust twostep small
 ```
 
 ### Step 7: Postestimation
 
-```stata
-* Long-run effects
-nlcom (lr_wage: _b[w] / (1 - _b[L.n])) ///
-      (lr_capital: _b[k] / (1 - _b[L.n]))
-
-* Export results
-esttab ols fe diff_gmm sys_gmm using "results.tex", replace ///
-    b(%9.4f) se(%9.4f) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
-    stats(N N_g ar2p hansenp j, ///
-        labels("Observations" "Firms" "AR(2) p-value" "Hansen p-value" "Instruments")) ///
-    mtitles("OLS" "FE" "Diff-GMM" "Sys-GMM")
-```
-
----
-
-## Best Practices
-
-### Standard Specification (Use as Default)
+For a stable model with a single lag, divide a contemporaneous slope by one minus the lag coefficient for the long-run response to a permanent change.
 
 ```stata
-xtabond2 depvar L.depvar indepvars, ///
-    gmm(L.depvar, lag(1 2) collapse) ///
-    iv(exog_vars) ///
-    robust twostep orthogonal small
+estimates restore sys_gmm
+nlcom (lr_w: _b[w] / (1 - _b[L.n])) ///
+      (lr_k: _b[k] / (1 - _b[L.n]))
 ```
-
-Why: System GMM (efficient), limited lags with collapse (avoids proliferation), orthogonal deviations (handles gaps), Windmeijer correction (valid SEs).
-
-### Instrument Selection
-
-- Keep instruments < groups (`assert e(j) < e(N_g)`)
-- Use collapse + limit lag depth to 2-3
-- Only GMM-instrument truly endogenous variables; use `iv()` for exogenous ones
-
-### Common Mistakes
-
-**DON'T**: Use `lag(2 .)` without collapse; ignore AR(2) test; omit `robust`; use two-step without `robust` (no Windmeijer correction); trust Hansen p > <hansen_high_p>.
-
-**DO**: Always `robust twostep small`; keep instruments < groups; use `collapse`; limit lag depth; report all diagnostics.
-
-### Sample Size Requirements
-
-- N (groups): At least 50-100
-- T (time periods): At least 3-4
-- Very large T (> 20): FE may be better; N ~ T: not suitable for dynamic panel GMM
-
-### When NOT to Use xtabond2
-
-- No lagged dependent variable -> use `xtreg, fe`
-- Large T relative to N (T > 20, N < 100) -> use FE with cluster-robust SEs
-- Very persistent series (AR near 1) -> consider `xtlsdvc` or cointegration methods
-
-### Reporting Requirements
-
-Report: coefficients with robust SEs, N and groups, AR(1)/AR(2) p-values, Hansen p-value, number of instruments, specification details (one/two-step, lags, collapse).
-
----
 
 ## Troubleshooting
 
-### AR(2) Test Rejects
-
-```stata
-* Add more lags of DV, start instruments deeper
-xtabond2 y L(1/2).y x, gmm(L.y, lag(3 4)) iv(x) robust
-```
-
-### Hansen Test Rejects (p < <hansen_significance_level>)
-
-```stata
-* Reduce instruments; move suspect exogenous vars to gmm()
-xtabond2 y L.y x, gmm(L.y, lag(2 3) collapse) iv(x) robust
-xtabond2 y L.y x z, gmm(L.(y x)) iv(z) robust   // Treat x as endogenous
-```
-
-### Hansen Test Too High (p > <hansen_high_p>)
-
-```stata
-* Reduce instruments dramatically
-xtabond2 y L.y x, gmm(L.y, lag(2 2) collapse) iv(x) robust twostep small
-* Target j < N_g/2
-```
-
-### GMM Outside OLS-FE Bounds
-
-- GMM < FE (weak instruments): Switch to system GMM
-- GMM > OLS (invalid instruments): Try difference GMM only with `equation(diff)`
-
-### "Could not calculate robust VCE"
-
-```stata
-* Check for collinearity; drop units with zero within-variation
-bysort id: egen sd_y = sd(y)
-drop if sd_y == 0
-```
-
-### Very Large Standard Errors
-
-Use system GMM, reduce instruments, check first-stage relevance:
-```stata
-reg L.y L2.y L3.y x
-test L2.y L3.y    // F > 10 suggests reasonable instruments
-```
-
-### Insufficient Observations
-
-```stata
-* Reduce lags; use orthogonal deviations; drop short panels
-xtabond2 y L.y x, gmm(L.y, lag(2 2)) iv(x) robust orthogonal
-bysort id: gen T = _N
-keep if T >= 4
-```
-
----
-
-## Quick Reference
-
-```stata
-* Difference GMM
-xtabond2 y L.y x, gmm(L.y, lag(2 3)) iv(x, equation(diff)) robust
-
-* System GMM (recommended)
-xtabond2 y L.y x, ///
-    gmm(L.y, lag(1 2) collapse) iv(x) ///
-    robust twostep orthogonal small
-
-* Diagnostics
-display "AR(2): " e(ar2p)
-display "Hansen: " e(hansenp)
-display "Instruments: " e(j) "/" e(N_g)
-```
-
-### Related Commands
-
-- `xtabond`: Official Stata Arellano-Bond (less flexible)
-- `xtdpdsys`: Official Stata system GMM (less flexible)
-- `xtdpd`: General dynamic panel data estimator
-
-### Key References
-
-- Roodman (2009). "How to Do xtabond2." *Stata Journal*, 9(1), 86-136.
-- Windmeijer (2005). Finite sample correction for two-step GMM. *JoE*, 126(1), 25-51.
-
-```stata
-help xtabond2
-```
+If results are sensitive to lag depth or collapse, report that sensitivity.
+Check gaps, the dates of available instruments and the economic argument for
+each moment. Compare with `xtabond` using matching instruments as in
+[panel data](../references/panel-data.md).

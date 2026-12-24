@@ -8,21 +8,13 @@ errors but yields wrong results.
 
 ## 1. Compound Double Quotes
 
-Plain quotes `"..."` break silently when a macro value contains embedded quotes,
-apostrophes, or leading/trailing spaces. Compound double quotes handle any string
-content.
+Embedded double quotes can end a quoted string early and cause a syntax error. Use compound quotes to keep the embedded quotes.
 
 **Syntax:** opening delimiter is backtick + double-quote (`` ` `` + `"`), closing
 delimiter is double-quote + single-quote (`"` + `'`). Regular double quotes
 (`""`, ASCII 34) can appear freely inside compound double quotes.
 
 ```stata
-* BREAKS silently — the label contains double quotes
-local desc "Results "adjusted" for inflation"
-label variable income "`desc'"
-// Stata parses this as: label variable income "Results "  (truncated at inner quote)
-
-* RIGHT — compound quotes handle embedded quotes
 local desc `"Results "adjusted" for inflation"'
 label variable income `"`desc'"'
 ```
@@ -86,7 +78,7 @@ its inputs.
 
 ---
 
-## 3. Stored Results Disappear After the Next Command
+## 3. Save Results Before Another Command Replaces Them
 
 After any `r`-class or `e`-class command, calling **another command of the same
 class** immediately overwrites the stored results. There is no warning.
@@ -126,8 +118,7 @@ even one more line of code.
 
 ## 4. `subpop()` vs `if` with `svy:` Commands
 
-Using an `if` condition with `svy:` commands to restrict to subgroups corrupts
-variance estimation. The `if` qualifier restricts the sample *before* variance
+Restricting a survey to a subgroup with `if` can change its variance estimate. The `if` qualifier restricts the sample *before* variance
 estimation, discarding PSUs and strata from the effective design.
 
 ```stata
@@ -142,9 +133,7 @@ gen in_subpop = (region == "North") & (year == 2022)
 svy, subpop(in_subpop): mean income
 ```
 
-**Why it matters:** Standard errors can differ by 20–30% or more in clustered
-samples with small subgroups. Using `if` typically understates SEs by discarding
-PSUs with no observations in the subgroup.
+Removing units can change the estimated variance in either direction.
 
 **Rule:** Any time you work with `svy:` commands and need subgroup estimates,
 use `subpop()` — never `if`.
@@ -157,24 +146,15 @@ Standard errors must be clustered at the level of treatment assignment or
 correlation, not at the individual observation level.
 
 ```stata
-* WRONG — treatment assigned at school level, clustered at student
-regress test_score treatment age, vce(robust)      // too small SEs
-
-* RIGHT — cluster at the level of treatment assignment
+// Treatment assigned by school, independent schools
 regress test_score treatment age, vce(cluster school_id)
-
-* WRONG — errors correlated at district level, clustered at school
-reghdfe y treatment controls, absorb(school year) vce(cluster school_id)
-
-* RIGHT — cluster at the level where errors correlate
-reghdfe y treatment controls, absorb(school year) vce(cluster district_id)
 ```
 
 **Rules:**
 - Cluster at the level of treatment assignment or higher
 - When treatment varies at a higher level than the unit of observation, cluster
   at the treatment level
-- With very few clusters (< 40), consider wild cluster bootstrap (`boottest`)
+- With few clusters, consider wild cluster bootstrap (`boottest`)
 
 ---
 
@@ -190,12 +170,8 @@ Stata counts a missing value as larger than any number. A condition such as
 is flagged, kept or counted with no error.
 
 ```stata
-* WRONG — rows with missing income get rich = 1
-generate rich = 1 if income > 50000
-
-* RIGHT — exclude missing in every > or >= comparison
-generate rich = 1 if income > 50000 & !missing(income)
-count if income > 50000 & !missing(income)
+gen rich = (income > 50000) if !missing(income)
+count if rich==1
 ```
 
 Two mistakes often listed here are not silent: `if (income = 0)` stops with
@@ -210,6 +186,8 @@ row when `share` is a float.
 
 ```stata
 * RIGHT — IDs, money and times as double (or long), then check the key
+assert inrange(member,0,99) & member==floor(member)
+assert inrange(hhid,0,90071992547408) & hhid==floor(hhid)
 generate double pid = hhid * 100 + member
 isid pid
 
@@ -225,10 +203,6 @@ Unit-transforming `replace` commands must document what units the variable holds
 before and after. Without this, future readers have no way to verify correctness.
 
 ```stata
-* WRONG
-replace price = price * 1.08
-
-* RIGHT
 // price is currently: pre-tax USD
 replace price = price * 1.08
 // price is now: post-tax USD (8% sales tax applied)
@@ -266,18 +240,10 @@ quietly foreach v of varlist x1 x2 x3 {
 Unmatched observations silently enter the dataset when `_merge` is not checked.
 
 ```stata
-* WRONG
-merge 1:1 id using "supplemental.dta"
-drop _merge
-
-* RIGHT
 merge 1:1 id using "supplemental.dta"
 tabulate _merge
-assert _merge == 3   // stops if any mismatches — fix the data, don't ignore
+assert _merge==3
 drop _merge
-
-* When unmatched observations are intentional and documented
-merge 1:1 id using "supplemental.dta", keep(1 3) nogenerate
 ```
 
 ### 6.6 `append` Losing Variable Labels
@@ -302,8 +268,7 @@ foreach v of varlist `varlist' {
 
 ### 6.7 Globals in Production Do-files
 
-Globals defined in analysis do-files persist into subsequent sessions and other
-do-files, producing non-reproducible results across users and runs.
+Globals defined in analysis do-files persist into other do-files in the same session, producing non-reproducible results across users and runs.
 
 ```stata
 * WRONG — globals pollute the Stata session
@@ -366,16 +331,6 @@ log close
 name lists, string lists, or non-sequential numbers causes errors or wrong results.
 
 ```stata
-* WRONG
-forvalues v = income education age {   // syntax error
-    summarize `v'
-}
-
-forvalues year = 2010 2015 2019 {      // syntax error — not sequential
-    use "data_`year'.dta", clear
-}
-
-* RIGHT
 foreach v of varlist income education age {
     quietly summarize `v'
     display "`v': mean = " r(mean)
@@ -428,7 +383,7 @@ extrapolated estimates when treated and control groups don't overlap.
 ```stata
 * Always check overlap before matching
 logit treated x1 x2 x3
-predict pscore, pr
+predict double pscore if e(sample), pr
 
 // Visual overlap check
 twoway (histogram pscore if treated == 1, color(blue%30)) ///
@@ -437,7 +392,7 @@ twoway (histogram pscore if treated == 1, color(blue%30)) ///
     title("Propensity Score Overlap Check")
 
 // Impose common support
-psmatch2 treated x1 x2 x3, outcome(y) common caliper(<caliper>)
+psmatch2 treated, pscore(pscore) outcome(y) common caliper(<caliper>)
 
 // Balance check — always verify after matching
 pstest x1 x2 x3, both
@@ -461,18 +416,11 @@ regress y treat x1 x2 x3           // p = 0.04 ← "use this one"
 
 ### 6.15 Missing Values in Inequality Measures
 
-`ineqdeco` excludes incomes of zero or less from its calculations, with no
-error, so its indices describe a smaller sample than the one you passed.
-`ineqdec0` keeps them, and reports only the indices that are defined for zero
-and negative values (see `help ineqdeco`). Missing values are excluded by both.
+Check the domain of the chosen index. Report how many incomes fall outside it.
 
 ```stata
-* RIGHT — state the sample: assert incomes are positive and not missing
-assert income > 0 & !missing(income) if in_sample == 1
-ineqdeco income if in_sample == 1 [pw=weight]
-
-* RIGHT — when zero or negative incomes belong in the sample
-ineqdec0 income if in_sample == 1 [pw=weight]
+assert !missing(income, weight) & weight>0 if in_sample==1
+count if income<=0 & in_sample==1
 ```
 
 ### 6.16 `bysort` Without a Secondary Sort Variable
@@ -480,25 +428,16 @@ ineqdec0 income if in_sample == 1 [pw=weight]
 When `bysort` is used for order-sensitive operations (row numbering, cumulative
 sums, lags) and the by-variable does not uniquely identify observations, Stata
 breaks ties in an arbitrary and non-deterministic order. Results differ between
-runs and across machines — `reprun` will flag this as a reproducibility failure.
+runs and across machines.
 
 ```stata
-* WRONG — sort order within hhid is arbitrary when multiple years exist
-bysort hhid: gen obs_n = _n
-
-* WRONG — cumulative sum depends on arbitrary observation order
-bysort hhid: gen cum_income = sum(income)
-
-* RIGHT — always add a secondary sort variable in parentheses
-bysort hhid (year): gen obs_n = _n            // deterministic: earlier years first
-bysort hhid (year): gen cum_income = sum(income)  // reproducible cumulative sum
-
-* RIGHT — multiple secondary sort variables when needed
-bysort country_code year (hhid member_id): gen seq = _n
+isid hhid year
+bysort hhid (year): gen obs_n = _n
+by hhid: gen double cum_income = sum(income)    // skips missing income
 ```
 
 **Test:** run `reprun` on any do-file that uses `bysort`. A "Sort Order RNG
-DIFF" in the output means at least one `bysort` lacks a secondary sort.
+DIFF" in the output is a reason to inspect ties, including ties on secondary keys.
 
 ---
 
@@ -527,12 +466,10 @@ sample 10
 ```
 
 ```stata
-* In a loop — reset the seed at the start of the full loop, not inside it
 version 19
 set seed 99999
-forvalues i = 1/100 {
-    simulate, reps(200): regress y x
-    // resetting inside the loop makes each rep's draw depend on iteration count
+forvalues i=1/3 {
+    generate double draw_`i' = runiform()
 }
 ```
 
@@ -540,5 +477,5 @@ forvalues i = 1/100 {
 - Set `set seed <integer>` immediately before the first random call in each do-file
 - Use a memorable, documented seed value (e.g., a date in YYYYMMDD format)
 - Never reset the seed inside a loop — this breaks the independence of draws
-- Run `repscan` to locate all random commands in a do-file
+- A clean `repscan` can miss random draws. Inspect the code and test it with `reprun`.
 - Run `reprun` to confirm the do-file is fully deterministic between runs

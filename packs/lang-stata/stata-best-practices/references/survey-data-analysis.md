@@ -17,16 +17,14 @@
 
 ## Survey Design Declaration (svyset)
 
-### Basic Syntax
+A primary sampling unit (PSU) is the first unit drawn, such as a village. A finite population correction (FPC) accounts for sampling without replacement from a limited population.
 
-```stata
-svyset [psu] [weight], strata(varname) fpc(varname) vce(method) options
-```
+Each declaration is an alternative. Start from one row per sampled unit of analysis. Use the weight for that unit. For example, a household weight on one row per household estimates household means. To estimate a person mean of a household characteristic on those rows, multiply that weight by household size.
 
 ### Common Design Patterns
 
 ```stata
-* Simple random sample with weights
+* Independent draws with sampling weights
 svyset [pweight = sampwgt]
 
 * Single-stage cluster sample
@@ -41,10 +39,9 @@ svyset psu [pweight = sampwgt], strata(stratum) fpc(fpc_psu) || ssu, fpc(fpc_ssu
 
 Without an FPC at the first stage, Stata treats the PSUs as drawn with replacement and ignores every later stage: the variance is the same with or without `|| ssu`, so the line suggests a design that is not used. Declare later stages only when you have the FPC of each stage above them.
 
-### Example: NHANES
+### Inspect the declaration
 
 ```stata
-webuse nhanes2f, clear
 svyset psuid [pweight = finalwgt], strata(stratid)
 
 svyset          // Display current settings
@@ -60,12 +57,13 @@ svydescribe, single  // Check for singleton PSUs
 
 ```stata
 * Sampling weight = inverse of selection probability
-generate sampwgt = 1 / prob_selection
+assert inrange(prob_selection, 0, 1) & prob_selection > 0
+generate double sampwgt = 1 / prob_selection
 
 * Final weight = base weight x non-response adj x post-stratification adj
-generate finalwgt = basewgt * nonresp_adj * poststrat_adj
+generate double finalwgt = basewgt * nonresp_adj * poststrat_adj
 
-* Always use pweight with svyset
+* For a sample with no clustering or stratification
 svyset [pweight = finalwgt]
 ```
 
@@ -83,12 +81,14 @@ count if missing(sampwgt)
 
 ### Weight Trimming
 
+Capping large weights reduces their sum and can change means and totals. If totals must match population counts, recalibrate the adjusted weights to the required totals before using them.
+
 ```stata
 summarize sampwgt, detail
-scalar p99 = r(p99)
+local cap = r(p99)
 
-generate wgt_trimmed = sampwgt
-replace wgt_trimmed = `=p99' if sampwgt > `=p99'
+generate double wgt_trimmed = sampwgt
+replace wgt_trimmed = `cap' if sampwgt > `cap' & !missing(sampwgt)
 ```
 
 ---
@@ -105,7 +105,8 @@ svyset [pweight = sampwgt], strata(region)
 svyset psu [pweight = sampwgt], strata(region)
 
 * Multiple stratification variables -- create combined variable
-generate stratum_id = region*100 + urbanicity
+assert !missing(region, urbanicity)
+egen stratum_id = group(region urbanicity)
 svyset psu [pweight = sampwgt], strata(stratum_id)
 ```
 
@@ -137,7 +138,7 @@ svyset psuid [pweight = finalwgt], strata(stratid) singleunit(scaled)
 * scaled, centered
 ```
 
-The default is `singleunit(missing)`, which leaves the standard errors missing. `certainty` adds no variance from those strata and understates standard errors. Prefer merging each singleton stratum with a similar one, or `scaled`, and report the choice.
+The default is `singleunit(missing)`, which leaves the standard errors missing. `certainty` adds no variance from those strata at that stage. Use it only for units selected with certainty. Follow the design documentation and report the choice.
 
 ---
 
@@ -145,20 +146,22 @@ The default is `singleunit(missing)`, which leaves the standard errors missing. 
 
 Use the survey design to decide whether a finite population correction (FPC) is needed.
 
-### FPC with Population Totals
+### FPC with population counts
+
+For sampling without replacement, count units at the stage being corrected. In a first-stage draw of villages, use all villages in the stratum. For the next draw of households, use all households in each sampled village.
 
 ```stata
-generate fpc1 = pop_size_stratum
+generate double fpc1 = psu_total
 svyset psu [pweight = weight], strata(stratum) fpc(fpc1)
 ```
 
 ### FPC with Sampling Rates
 
-`fpc()` takes the sampling rate directly (a number between 0 and 1), or the population size; give it by stratum.
+`fpc()` takes the sampling rate directly (a number between 0 and 1), or the number of PSUs in the stratum for this first-stage correction.
 
 ```stata
 * The rate of each stratum: PSUs sampled / PSUs in the stratum
-generate sampling_rate = psu_sampled / psu_total
+generate double sampling_rate = psu_sampled / psu_total
 svyset psu [pweight = weight], strata(stratum) fpc(sampling_rate)
 ```
 
@@ -174,14 +177,13 @@ svyset district [pweight = hhwgt], strata(province) fpc(fpc_district) ///
 
 ## Survey Estimation Commands
 
-The `svy:` prefix adapts standard commands for survey data.
+Here each row is a person and the weight represents people. These examples assume complete analysis variables and a declared design. The ratio divides weighted totals. It differs from a mean of individual ratios.
 
 ### Descriptive Statistics
 
 ```stata
 svy: mean income                        // Overall mean
 svy: mean income, over(region)          // Means by group
-svy, level(<confidence_level>): mean income             // Confidence level as a percentage
 
 svy: proportion race                    // Proportions
 svy: proportion race, over(region)
@@ -197,7 +199,7 @@ svy: total income, over(region)
 svy: tabulate race                      // One-way
 svy: tabulate race region               // Two-way
 svy: tabulate race region, row col cell // With proportions
-svy: tabulate race region, pearson      // Chi-squared test
+svy: tabulate race region, pearson      // Read the design-adjusted test
 svy: tabulate race, ci deff             // CI and design effects
 ```
 
@@ -205,16 +207,8 @@ svy: tabulate race, ci deff             // CI and design effects
 
 ```stata
 svy: regress income education experience age
-svy: regress income i.race i.region education
-svy: regress income c.education##i.gender
 
 svy: logistic employed education experience
-svy: logit employed education experience, or   // Odds ratios
-svy: probit employed education experience
-svy: mlogit occupation education experience
-svy: ologit health_status income education age
-svy: poisson num_visits age chronic_conditions
-svy: nbreg num_visits age chronic_conditions
 ```
 
 ---
@@ -231,13 +225,16 @@ svy: mean income if gender == 1
 svy, subpop(if gender == 1): mean income
 ```
 
-The `if` qualifier drops observations before variance calculation, which biases standard errors. `subpop()` retains the full design.
+The `if` qualifier drops observations before variance calculation, which can change standard errors. `subpop()` retains the full design.
 
 ### Usage Patterns
 
+Here gender codes 1 and 2 identify the two groups. The last fit returns to the full population. Its interaction tests whether the two education slopes differ.
+
 ```stata
 * With indicator variable
-generate female = (gender == 2)
+assert inlist(gender, 1, 2)
+generate byte female = (gender == 2)
 svy, subpop(female): mean income
 
 * Complex conditions
@@ -246,13 +243,9 @@ svy, subpop(if age >= 18 & age <= 30): mean income
 * Subpopulation regression
 svy, subpop(if employed == 1): regress income education experience
 
-* Comparing subpopulations
-svy, subpop(if gender == 1): regress income education
-estimates store male
-svy, subpop(if gender == 2): regress income education
-estimates store female
-suest male female
-test [male_mean]education = [female_mean]education
+* Compare both groups in one model
+svy: regress income ib1.gender##c.education
+test 2.gender#c.education
 ```
 
 ### over() vs subpop()
@@ -265,25 +258,14 @@ svy: mean income, over(region)
 svy, subpop(if region == 1): mean income
 
 * Combine both
-svy, subpop(if age >= 65): mean income, over(gender)
+svy, subpop(if age >= 65 & age < .): mean income, over(gender)
 ```
 
 ---
 
 ## Survey Postestimation
 
-### Available Commands After svy
-
-```stata
-margins           // Marginal effects and predictive margins
-marginsplot       // Plot margins
-contrast          // Contrasts
-pwcompare         // Pairwise comparisons
-test              // Hypothesis tests
-lincom            // Linear combinations
-nlcom             // Nonlinear combinations
-estat effects     // Design effects
-```
+The following fits use the full population. For a domain, give `margins` its own `subpop()` as in the two-stage example below. A test uses the fitted coefficients. Restrict individual predictions to the intended group explicitly.
 
 ### Margins
 
@@ -320,12 +302,12 @@ lincom 2.race - 3.race
 
 ```stata
 svy: regress income education experience age
-predict yhat
-predict resid, residuals
-predict se_pred, stdp
+predict double yhat if e(sample), xb
+predict double resid if e(sample), residuals
+predict double se_pred if e(sample), stdp  // Uncertainty in the fitted mean
 
 svy: logistic employed education experience
-predict pr_employed
+predict double pr_employed if e(sample), pr
 ```
 
 ---
@@ -343,11 +325,7 @@ svyset psu [pweight = sampwgt], strata(stratum)
 ### Replicate Weight Methods
 
 #### BRR (Balanced Repeated Replication)
-For designs with exactly 2 PSUs per stratum:
-```stata
-svyset psu [pweight = sampwgt], strata(stratum) vce(brr)
-svyset psu [pweight = sampwgt], strata(stratum) vce(brr) fay(0.5)  // Fay's adjustment
-```
+With two PSUs per stratum and no replicate weights, give Stata a suitable sign pattern with `hadamard()`. See `help svy brr`. With supplied weights, use the declaration below and follow the survey's instructions for scaling.
 
 #### Jackknife
 ```stata
@@ -362,7 +340,7 @@ svyset [pweight = finalwgt], vce(bootstrap) bsrweight(rep_wgt1-rep_wgt200)
 
 ### Using Pre-Computed Replicate Weights
 
-Many surveys provide replicate weights:
+The declarations below illustrate different sets of weights. Use the survey's scaling and centering rules. For modified BRR, specify the supplied `fay()` factor. For jackknife weights, check `multiplier()` inside `jkrweight()`. Add `mse` when deviations must be taken from the full estimate. Check that each variable range contains only the intended replicate weights.
 ```stata
 * BRR replicate weights
 svyset [pweight = finalwgt], vce(brr) brrweight(rep_wgt1-rep_wgt80)
@@ -374,17 +352,6 @@ svyset [pweight = finalwgt], vce(jackknife) jkrweight(rep_wgt1-rep_wgt80)
 svyset [pweight = finalwgt], vce(bootstrap) bsrweight(rep_wgt1-rep_wgt200)
 ```
 
-### When to Use Each
-
-| Method | Use When |
-|--------|----------|
-| Linearization | Standard design, PSU/stratum info available |
-| BRR | Exactly 2 PSUs per stratum, or pre-computed BRR weights |
-| Jackknife | Complex statistics, unequal PSUs per stratum |
-| Bootstrap | Bootstrap replicate weights supplied with the data (`bsrweight()`) |
-
----
-
 ## Design Effects and Effective Sample Size
 
 ### Computing Design Effects
@@ -393,16 +360,13 @@ svyset [pweight = finalwgt], vce(bootstrap) bsrweight(rep_wgt1-rep_wgt200)
 svy: mean income
 estat effects
 
-* Output:
-*   Deff = Var_complex / Var_SRS  (>1 means less efficient than SRS)
-*   Deft = SE_complex / SE_SRS = sqrt(Deff)
-*   Meft = misspecification effect
+* Deff compares the design variance with the variance under simple random sampling.
 ```
 
 ### Effective Sample Size
 
 ```stata
-* n_eff = n / Deff
+* Approximate effective sample size for this mean, using the unweighted row count
 * Example: if Deff=1.5 and n=1000, n_eff = 667
 
 svy: mean bpsystol
@@ -428,7 +392,7 @@ forvalues r = 1/4 {
 power onemean 120, sd(15) diff(5)
 
 * Adjust for complex design
-scalar n_needed = 141 * 1.5   // n_srs * expected_deff
+scalar n_needed = ceil(r(N) * 1.5)   // Illustrative design effect, before cluster rounding
 display "Sample size needed: " n_needed
 ```
 
@@ -439,23 +403,27 @@ display "Sample size needed: " n_needed
 ### DHS-Style Multi-Stage Survey
 
 ```stata
-* Stratified by region/urban, two-stage (EAs then households);
-* the household stage counts because the EA stage has an FPC
+* One person per row. Draw areas within strata, then households within areas.
+* fpc_ea counts all areas in the stratum. Use the final person weight.
 svyset ea [pweight = finalwgt], strata(stratum) fpc(fpc_ea) ///
-       || household, singleunit(scaled)
+       || household
 
 svydescribe
 
 * Analysis
+assert inlist(child_u5, 0, 1) & inlist(female, 0, 1) & age < .
 svy, subpop(child_u5): proportion vaccinated
 svy, subpop(if age >= 18 & female): mean bmi, over(region)
-svy, subpop(if age >= 15 & female): logistic anemia age i.region i.urban
-margins region
+generate byte women15 = age >= 15 & female == 1
+svy, subpop(women15): logistic anemia age i.region i.urban
+margins region, subpop(women15)
 marginsplot
 estat effects
 ```
 
 ### Panel Survey with BRR Weights
+
+Each row is a person-wave. Use weights for the population of each wave and matching replicate weights that account for repeated people.
 
 ```stata
 svyset [pweight = finalwgt], vce(brr) brrweight(brr_1-brr_80)
@@ -467,12 +435,13 @@ svy: mean income, over(wave)
 ### Dual-Frame Survey (Landline + Cell)
 
 ```stata
-* Composite weight adjusts for frame overlap
-generate composite_wgt = base_wgt
-replace composite_wgt = base_wgt * 0.5 if dual_user
-
-svyset psu [pweight = finalwgt], strata(stratum)
-svy: proportion internet_use, over(frame)
+* Each frame represents all dual users. Give each half the overlap.
+* Each record represents a person sampled through one of two independent frames.
+assert inlist(dual_user, 0, 1) & !missing(frame, stratum, psu, base_wgt) & base_wgt > 0
+generate double composite_wgt = base_wgt * cond(dual_user, 0.5, 1)
+egen frame_stratum = group(frame stratum)
+svyset psu [pweight = composite_wgt], strata(frame_stratum)
+svy: proportion internet_use
 ```
 
 ---
@@ -481,127 +450,37 @@ svy: proportion internet_use, over(frame)
 
 ### Critical Pitfalls
 
-**1. Using `if` instead of `subpop()`:**
-```stata
-* WRONG -- biased variance
-svy: mean income if gender == 1
-keep if age >= 65
-svy: mean income
-
-* RIGHT
-svy, subpop(if gender == 1): mean income
-svy, subpop(if age >= 65): mean income
-```
-
-**2. Ignoring clustering:**
-```stata
-* WRONG -- treats as SRS, underestimates SE
-regress income education [pweight = sampwgt]
-
-* RIGHT
-svy: regress income education
-```
-
-**3. Forgetting to declare PSUs:**
-```stata
-* WRONG -- ignores clustering
-svyset [pweight = sampwgt], strata(stratum)
-
-* RIGHT
-svyset psu [pweight = sampwgt], strata(stratum)
-```
-
-**4. Wrong weight type:**
-```stata
-* WRONG -- fweights duplicate observations
-summarize income [fweight = sampwgt]
-
-* RIGHT
-svy: mean income
-```
+1. Restrict a domain with `subpop()`. Dropping rows can remove whole PSUs.
+2. A regression with just sampling weights ignores the declared strata and clusters.
+3. Check the PSU in `svyset`. A weight alone does not identify clusters.
+4. Frequency weights count copies of a row. Use sampling weights for the survey.
 
 **5. Missing values silently alter the subpopulation:**
-Listwise deletion in `svy` commands can silently shrink the realized subpopulation when covariates have missing values. You may think you are estimating on the full sample, but missingness in any variable drops those observations without warning.
+Missing values in model variables can shrink the estimation sample. For a domain, compare the reported subpopulation observation count with the expected number of sampled rows. The population size is a weighted estimate.
 ```stata
 * Check missingness before estimation
 misstable summarize income education experience age
 
-* Compare N in output to expected subpopulation size
+* Full sample here. Compare observations with the expected row count.
 svy: regress income education experience age
 ```
 
-**6. `svy` commands set their own VCE — you cannot override it:**
-The variance estimation method is locked at `svyset` time. Specifying `vce()` on a `svy:` command is an error.
-```stata
-* WRONG -- vce() is not allowed on svy: commands
-svy: regress y x, vce(robust)
-
-* RIGHT -- set VCE at svyset time
-svyset psu [pweight = sampwgt], strata(stratum) vce(linearized)
-svy: regress y x
-```
+**6. Set the variance method for the survey.** A model option like `svy: regress y x, vce(robust)` fails. Set the default in `svyset`, or use a survey prefix such as `svy jackknife:`.
 
 **7. Misusing replicate weights:**
 ```stata
-* WRONG -- treating replicate weights as separate analyses
-foreach var of varlist brr_* {
-    svyset [pweight = `var']
-    svy: mean income
-}
-
-* RIGHT
+* Use the full weight for the estimate and all replicate weights for its variance
 svyset [pweight = finalwgt], vce(brr) brrweight(brr_*)
 svy: mean income
 ```
 
-### Troubleshooting
-
-| Error | Cause | Fix |
-|-------|-------|-----|
-| "stratum with only one PSU" | Singleton PSU | Merge the stratum with a similar one, or `svyset ..., singleunit(scaled)`; report the choice |
-| "sum of weights equals zero" | Missing/zero weights | Check `count if sampwgt <= 0` |
-| "missing standard error" | Singleton PSU or tiny subgroup | Check `svydescribe, single` |
-
 ### Validation Checklist
 
 ```stata
-svyset                                    // Design is correct
+svyset                                    // Inspect the declaration
 codebook psu stratum sampwgt              // All variables present
-assert sampwgt > 0 if !missing(sampwgt)   // Weights positive
-svydescribe, single                       // No singleton PSUs
+assert sampwgt > 0 & !missing(sampwgt, psu, stratum)   // Weights positive
+svydescribe, single                       // Inspect singleton strata
 svy: mean outcome
-estat effects                             // Design effects reasonable
+estat effects                             // Inspect design effects
 ```
-
----
-
-## Quick Reference
-
-```stata
-* Core workflow
-svyset psu [pweight = sampwgt], strata(stratum)
-svydescribe
-svy: mean outcome
-svy: regress y x1 x2
-estat effects
-
-* Key help files
-help svy
-help svyset
-help svy_estimation
-help svy_postestimation
-```
-
-### Example Datasets
-
-```stata
-webuse nhanes2       // NHANES
-webuse nhanes2f      // NHANES with design vars
-webuse nhanes2brr    // NHANES with BRR weights
-```
-
-### References
-
-- Heeringa, West, & Berglund (2017). *Applied Survey Data Analysis*
-- Lohr (2019). *Sampling: Design and Analysis*
-- Stata Survey Data Reference Manual

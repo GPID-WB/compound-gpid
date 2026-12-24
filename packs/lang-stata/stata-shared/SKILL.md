@@ -20,13 +20,13 @@ A project records this pack's settings in `.cg-docs/config.json`, under `setting
 
 | Setting | Default | What it does |
 |---|---|---|
-| `version` | `19` | The Stata version each do-file declares on its first line, so that it runs the same in a later Stata. |
+| `version` | `19` | The Stata version each do-file declares on its first line, to request that version’s command behavior. |
 
 ## The First Lines of a Do-File
 
 - The first line is `version <version>`, with the project's `version` setting, `version 19` when it is absent.
 - A do-file that draws at random (`runiform()`, `rnormal()`, `sample`, `bsample`, `bootstrap`, `simulate`, `permute` and the like) sets `set seed <number>`, a fixed number, below the `version` line and above its first draw. A do-file that builds made-up data with `_n` only needs no seed.
-- `clear all` and `macro drop _all` go in the master do-file only: in a do-file that the master calls, they delete the master's globals and loaded programs.
+- `clear all` and `macro drop _all` go in the master do-file only: in a do-file that the master calls, they can delete the master’s globals and loaded programs.
 - `set more off` is not needed: it is off by default, in batch mode too.
 
 ```stata
@@ -37,17 +37,17 @@ set seed 20261204
 generate u = runiform()
 ```
 
-A master do-file sets the project's root, pins its packages, then calls the other do-files:
+Start the master do-file in the project folder. Pin its packages before calling other do-files.
 
 ```stata
 version 19
 clear all
 macro drop _all
+// Start in the project root with its populated package folder.
 which repkit
-reproot, project("my_proj") roots("clone") prefix("mp_")
-repado using "${mp_clone}/code/ado"
-do "${mp_clone}/code/01_clean.do"
-do "${mp_clone}/code/02_analysis.do"
+repado using "code/ado"
+do "code/01_clean.do"
+do "code/02_analysis.do"
 ```
 
 ## Base Rules
@@ -60,6 +60,8 @@ These are the traps that give a wrong number with no error. Each holds in every 
 - After building any key, `isid` it: it stops the run when two rows share the key.
 
 ```stata
+assert inrange(hh_number,0,999999) & hh_number==floor(hh_number)
+assert inrange(region,0,9007199253) & region==floor(region)
 generate double hh_key = region * 1000000 + hh_number
 isid hh_key
 ```
@@ -84,12 +86,13 @@ isid hh_key
 ### Survey estimates
 
 - Declare the design once with `svyset`, with sampling weights (`pweight`), the primary sampling unit and the strata, and estimate with `svy:`. Survey data need `pweight` or `svy:`, not `aweight`.
-- For a group, use `svy, subpop(<group>):`, never `if`: `if` drops units from the design, so the standard errors are wrong.
-- The unit of the estimate sets the weight. In a file with one row per household, a person-level estimate, such as the share of people who are poor, weights each household by its household weight times its household size. In a file with one row per person, the household weight is used as it is. A household-level estimate uses the household weight as it is.
+- For a group, use `svy, subpop(<group>):`, never `if`: `if` drops units from the design, so standard errors can change.
+- The unit of the estimate sets the weight. In a file with one row per household, a person-level estimate, such as the share of people who are poor, weights each household by its household weight times its household size. In a file with one row per person, use the person weight supplied by the survey, or the household weight if every member has that same weight. A household-level estimate uses the household weight as it is.
 
 ```stata
 * Stop when a welfare, weight, size, psu, stratum or subpop variable is missing: svy would drop that household from the headcount's denominator
 assert !missing(welfare, hh_weight, hh_size, psu, stratum, urban)
+assert hh_weight>0 & hh_size>0 & inlist(urban,0,1)
 generate double person_weight = hh_weight * hh_size
 * <poverty_line>: <ppp_year> PPP dollars per person per day, the unit of welfare
 generate byte poor = welfare < <poverty_line>
@@ -101,7 +104,7 @@ svy, subpop(urban): mean poor
 
 ### Pinned packages
 
-- Pin community packages with `repado` of repkit: `repado using "<project>/code/ado"` at the top of the master do-file makes Stata read packages only from that folder. Install each package once, by a person at the Stata prompt, into that folder; commit the folder and the output of `repadolog`.
+- Pin community packages with `repado` of repkit: `repado using "<project>/code/ado"` at the top of the master do-file makes Stata read packages from that folder and Stata’s BASE directory. Install each package once, by a person at the Stata prompt, into that folder; commit the folder and the output of `repadolog`.
 - No `ssc install`, `net install` or `adoupdate` in a do-file: a run would then take whatever version is current that day. `which <package>` without `capture` stops the run when a package is missing.
 
 ### Paths, dates and downloads

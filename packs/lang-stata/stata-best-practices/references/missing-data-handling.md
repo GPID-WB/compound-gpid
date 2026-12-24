@@ -1,78 +1,26 @@
-# Missing Data Handling in Stata
+# Missing data in Stata
 
-## Table of Contents
-1. [Missing Value Representation](#missing-value-representation)
-2. [Types of Missingness](#types-of-missingness)
-3. [Missing Data Patterns and Diagnostics](#missing-data-patterns-and-diagnostics)
-4. [Multiple Imputation Framework](#multiple-imputation-framework)
-5. [Imputation Methods](#imputation-methods)
-6. [Analyzing Imputed Data](#analyzing-imputed-data)
-7. [Combining Results Across Imputations](#combining-results-across-imputations)
-8. [Maximum Likelihood Approaches](#maximum-likelihood-approaches)
-9. [Complete Case Analysis](#complete-case-analysis)
-10. [Sensitivity Analysis](#sensitivity-analysis)
-11. [Practical Workflows](#practical-workflows)
-12. [Best Practices and Recommendations](#best-practices-and-recommendations)
+## Missing value representation
 
----
-
-## Missing Value Representation
+Numeric missing values sort above every observed number. There is one plain missing value (`.`) and 26 extended codes (`.a` through `.z`). An empty string is missing too. Decide whether an unknown age should leave the indicator missing or exclude the person from a count.
 
 ```stata
-.      // Generic missing (numeric)
-.a-.z  // Extended missing values (27 types for different reasons)
-""     // Missing string value
+generate byte over50 = age > 50 if !missing(age)
+count if age > 50 & age < .
 ```
 
-**Critical gotcha: missing values sort as larger than any non-missing value:**
-```stata
-* WRONG -- missing age will be flagged as true!
-generate flag = (age > 50)
-
-* Correct approaches:
-generate flag = (age > 50) if !missing(age)
-generate flag = (age > 50 & age < .)
-```
-
-### Extended Missing Value Codes
+Assign codes only when the questionnaire distinguishes reasons. Check that the flags are complete and mutually exclusive. In multiple imputation Stata treats extended codes as hard missing values and leaves them alone. Recode refusals to plain missing if the analysis calls for imputing them. Keep the original reasons.
 
 ```stata
-replace wage = .r if refused_wage == 1        // .r = refused
-replace wage = .d if dont_know_wage == 1      // .d = don't know
-replace wage = .n if not_applicable == 1      // .n = not applicable
-
-* Tabulate reasons
+assert inlist(refused_wage,0,1) & inlist(dont_know_wage,0,1) & inlist(not_applicable,0,1)
+assert refused_wage + dont_know_wage + not_applicable <= 1
+replace wage = .r if refused_wage == 1
+replace wage = .d if dont_know_wage == 1
+replace wage = .n if not_applicable == 1
 count if wage == .r
-summarize age if wage < .  // All non-missing (any missing > any non-missing)
 ```
 
----
-
-## Types of Missingness
-
-| Mechanism | Depends on Observed? | Depends on Missing? | Standard MI Valid? | Complete Case Bias? |
-|-----------|---------------------|---------------------|-------------------|---------------------|
-| MCAR | No | No | Yes | No (but inefficient) |
-| MAR | Yes | No | Yes | Generally yes |
-| MNAR | Maybe | Yes | No | Yes |
-
-**Testing for MCAR:**
-```stata
-* Installed once, interactively, into repado (see stata-shared): mcartest
-* mcartest wage age grade hours
-```
-
-**Checking MAR (association between missingness and observed variables):**
-```stata
-generate wage_missing = missing(wage)
-logit wage_missing age grade, nolog
-```
-
----
-
-## Missing Data Patterns and Diagnostics
-
-### Summarizing Missing Data
+## Missing data patterns and diagnostics
 
 ```stata
 misstable summarize
@@ -84,240 +32,114 @@ misstable patterns wage age grade hours, frequency
 misstable nested wage age grade hours
 ```
 
-### Missing Data by Variable
-
 ```stata
 egen nmiss = rowmiss(wage age grade hours)
 tabulate nmiss
-
-generate wage_miss = missing(wage)
 ```
 
-### Analyzing Missing Data Patterns
+## Types of missingness
+
+When data are missing completely at random, the chance of missingness does not depend on the values. Missing at random allows dependence on observed values. Once those are held fixed, the chance cannot also depend on the unobserved values. If it does, examine sensitivity to that dependence.
+
+An association with observed predictors can challenge the first assumption. This regression cannot establish the second.
 
 ```stata
 generate wage_miss = missing(wage)
 
-* Compare means by missing status
 tabstat age grade hours, by(wage_miss) statistics(mean sd n)
 ttest age, by(wage_miss)
 
-* Logistic regression of missingness
 logit wage_miss age grade i.race married, nolog
 ```
 
-### Missing Data Correlations
-
 ```stata
-foreach var of varlist wage age grade hours {
-    generate miss_`var' = missing(`var')
-}
-pwcorr miss_*, star(<significance_level>)
-tabulate miss_wage miss_age, chi2 expected
+pwcorr wage age grade hours, obs
+* Caution: different N per pair, can produce non-positive-definite matrices
 ```
 
----
+## Multiple imputation framework
 
-## Multiple Imputation Framework
-
-### Setting Up MI Data
+Multiple imputation (MI) makes several completed versions of the data. Start each workflow with the original file. Register the variables that need fills as imputed. Use `mi convert` to change storage format. `mi extract` leaves the MI data behind, so preserve them first.
 
 ```stata
-* Register data as MI data
-mi set mlong  // mlong is most flexible format
-
-* Register variables
-mi register imputed wage age grade  // Variables to be imputed
-mi register regular hours married   // Complete variables (no missing)
-
-* Check MI setup
+mi set mlong
+mi register imputed wage
+mi register regular age grade hours race married
 mi describe
 mi varying
-mi query
 ```
 
-### MI Data Formats
+## Imputation methods
+
+The next two examples are alternatives after that declaration. They assume complete predictors. The counts and seeds illustrate the commands. Include the outcome and predictors relevant to missingness when building a model for an incomplete covariate.
 
 ```stata
-mi set wide     // Separate variables for each imputation
-mi set mlong    // Most flexible, recommended
-mi set flong    // One observation per imputation
-mi set flongsep // Separate files for each imputation
-
-* Convert between formats
-mi convert mlong, clear
+mi impute regress wage age grade hours i.race i.married, add(20) rseed(12345) noisily
 ```
 
-### MI Data Management
+Predictive mean matching (PMM) draws observed values from donors with similar predictions. Specify how many donors to consider with `knn()`. Check whether donors cover the range of predictions for the missing cases.
 
-```stata
-mi update                // Run after modifying variables
-mi describe
-mi extract 0, clear      // m=0 is original data with missing
-mi extract 1, clear      // m=1 is first imputation
-mi unset                 // Drop MI settings
-```
-
----
-
-## Imputation Methods
-
-### Univariate Imputation Methods
-
-#### Regression Imputation (continuous, normal)
-```stata
-mi impute regress wage age grade hours i.race i.married, ///
-    add(20) rseed(12345) noisily
-```
-
-#### Predictive Mean Matching (robust general-purpose)
 ```stata
 mi impute pmm wage age grade hours i.race i.married, ///
     add(20) rseed(12345) knn(5)
-
-* knn(#) = number of nearest neighbors to draw from; it is required, with no default
-* knn(10) gives more variable imputations than knn(3); knn(1) makes the imputations nearly identical
 ```
-PMM imputes actual observed values -- no normality assumption needed, preserves distribution, handles non-linearity.
 
-#### Truncated Regression (bounded variables)
+For other incomplete variables, register the named outcome first in a fresh copy. The following examples cover a bounded score, binary status, ordered schooling, unordered categories and counts. Check the model and the support of each outcome.
+
 ```stata
-mi impute truncreg wage age grade hours, ll(0) add(20) rseed(12345)
 mi impute truncreg score age, ll(0) ul(100) add(20) rseed(12345)
 ```
 
-#### Logistic Imputation (binary)
 ```stata
 mi impute logit married age grade wage i.race, add(20) rseed(12345) augment
-* augment adds observation to prevent perfect prediction
+* augment adds weighted observations to address perfect prediction
 ```
 
-#### Ordered Logistic (ordinal)
 ```stata
 mi impute ologit educ_level age wage hours i.race, add(20) rseed(12345) augment
 ```
 
-#### Multinomial Logistic (nominal)
 ```stata
 mi impute mlogit race age grade wage i.married, add(20) rseed(12345) augment
 ```
 
-#### Poisson (count)
 ```stata
 mi impute poisson nchildren age married wage, add(20) rseed(12345)
 ```
 
-### Multivariate Imputation: Chained Equations (MICE)
+## Analyzing imputed data
 
-```stata
-* Different models for different variable types
-mi impute chained ///
-    (pmm, knn(5)) wage hours ///
-    (truncreg, ll(0)) tenure ///
-    (logit) married ///
-    = age i.race, ///
-    add(25) rseed(12345) burnin(10) ///
-    savetrace(trace, replace)
-
-* Key options:
-* burnin(#)     - iterations before first imputation (default 10)
-* savetrace()   - save iteration history for convergence checks
-* dryrun        - check model specification without imputing
-* chaindots     - show iteration dots
-* noisily       - show each iteration's results
-* augment       - prevent perfect prediction
-```
-
-**General syntax:**
-```stata
-mi impute chained ///
-    (method1) var1 var2 ///           // Variables using method1
-    (method2, options) var3 ///       // Variable with options
-    = predictor1 predictor2, ///      // Common predictors
-    add(M) burnin(B)                  // Global options
-```
-
-### Checking Convergence
-
-```stata
-mi impute chained (...) ..., savetrace(trace, replace)
-
-use trace, clear
-tsset iter
-tsline wage1 wage2 wage3, title("Trace plot: Wage")
-* Should look like random noise around mean
-```
-
-### Passive Imputation (derived variables)
-
-```stata
-mi register passive wage_hrs  // Derived variable
-
-mi impute chained ///
-    (regress) wage hours ///
-    (passive: wage * hours) wage_hrs ///
-    = age grade i.race, add(20) rseed(12345)
-
-* Other passive examples:
-* (passive: exp(log_wage)) wage
-* (passive: wage > 20) high_wage
-* (passive: age^2) age_squared
-```
-
----
-
-## Analyzing Imputed Data
-
-### Basic MI Estimation
-
-```stata
-mi estimate: regress wage age grade hours i.race
-
-* Automatically runs on each imputed dataset and pools via Rubin's rules
-```
-
-### Supported Estimation Commands
-
-```stata
-mi estimate: regress wage age grade hours i.race
-mi estimate: logit married age wage i.race
-mi estimate: mlogit occupation age grade wage
-mi estimate: ologit job_satisfaction wage hours married
-mi estimate: poisson num_jobs age grade
-mi estimate: nbreg num_children age married wage
-mi estimate: stcox age grade wage, basehc(race)
-mi estimate: xtreg wage age grade hours, fe
-mi estimate: xtlogit employed age wage, re
-mi estimate: ivregress 2sls wage age (educ = parent_educ)
-```
-
-### MI Estimate Options
-
-```stata
-mi estimate, mcerror: regress wage age grade      // Monte Carlo error
-mi estimate, vartable: regress wage age grade     // Show variance components
-mi estimate, post: regress wage age grade         // Post MI estimates to e(b), e(V)
-mi estimate, saving(miresults): regress wage age grade
-```
-
-`post` lets `estimates store`, `test` and `lincom` use the MI estimates; `margins` still fails after it
-(r(322)), since it does not combine results across imputations. Use `mimrgns`, below.
-
-### Examining Individual Imputations
+After imputing wage, compare m=0 (original) with completed versions. A single version cannot reflect uncertainty across imputations.
 
 ```stata
 mi estimate, noisily: regress wage age grade hours   // Show each imputation
-mi xeq 1: regress wage age grade      // Run on imputation 1
 mi xeq 0: regress wage age grade      // Run on original data (m=0)
 mi xeq 1/5: regress wage age grade    // Run on imputations 1-5
 mi xeq: summarize wage age grade      // Run on all
 ```
 
-### Post-Estimation After MI
+```stata
+preserve
+mi extract 1, clear
+summarize wage
+restore
+mi describe
+```
 
-`margins` fails after `mi estimate`, also with `post`. `mimrgns` (on SSC; install it once, outside the
-analysis do-file) runs `margins` in each imputation and combines the results by Rubin's rules. Give the
-prediction in `predict()`.
+## Combining results across imputations
+
+`mi estimate` pools the coefficients. Its variance adds the average variance within completed files to the variance between estimates multiplied by (1 + 1/M), where M is the number of imputations. Inspect the variance components and simulation error. Increase M if that error matters for the comparison.
+
+```stata
+mi estimate, vartable: regress wage age grade hours i.race
+mi test age grade
+mi test 2.race 3.race
+mi estimate, mcerror: regress wage age grade hours i.race
+```
+
+### Predictions and margins
+
+Loading a file from `mi estimate, saving()` with `estimates use` can return just the first fit. For margins, use the community command `mimrgns` from SSC after `mi estimate`. It combines results from the separate fits. For predictions, pass the saved fits to `mi predictnl`.
 
 ```stata
 mi estimate: regress wage age grade hours i.race
@@ -333,380 +155,104 @@ mi estimate, saving(miest_emp, replace): logit employed age wage
 mi predictnl p_emp = predict(pr) using miest_emp
 ```
 
-### Testing After MI Estimation
+## Sensitivity analysis
+
+Compare the same regression in the original complete cases and after imputation. Use `post` to make the pooled results available to the table. A difference alone cannot tell which missingness assumption holds.
 
 ```stata
-mi estimate: regress wage age grade hours tenure
-mi test age
-mi test age grade
-mi testnl _b[age] = _b[grade]
-
-mi estimate: regress wage age grade i.race
-mi test 2.race 3.race
-```
-
----
-
-## Combining Results Across Imputations
-
-### Understanding MI Output
-
-```stata
-mi estimate: regress wage age grade
-/*
-Key output statistics:
-- RVI: Relative Variance Increase -- how much variance increased due to missing data
-       RVI = (1 + 1/M) * B/W
-- FMI: Fraction of Missing Information -- proportion of variance due to missing data
-       FMI close to 1 = lots of missing information
-       FMI close to 0 = little missing information
-- RE:  Relative Efficiency = (1 + FMI/M)^(-1)
-       RE = 0.95 means 95% as efficient as infinite imputations
-*/
-```
-
-### Choosing Number of Imputations
-
-```stata
-* Modern rule: M = % missing information
-* M >= 20 for estimation, M >= 100 for hypothesis testing
-
-* Check adequacy:
-mi estimate, mcerror: regress wage age grade
-* Monte Carlo SE should be < 10% of SE
-```
-
-### Manual Pooling
-
-For commands `mi estimate` doesn't support:
-```stata
-forvalues m = 1/20 {
-    mi xeq `m': {
-        regress wage age grade
-        matrix b`m' = e(b)
-        matrix V`m' = e(V)
-    }
-}
-* Pool manually using Rubin's rules
-```
-
----
-
-## Maximum Likelihood Approaches
-
-### Full Information Maximum Likelihood (FIML)
-
-```stata
-* SEM with FIML (uses all available info, assumes MAR)
-sem (wage <- age grade hours), method(ml) missing
-* 'missing' option activates FIML
-```
-
-### Panel Data with Missing Waves
-
-```stata
-webuse nlswork, clear
-xtset idcode year
-
-xtreg ln_wage age grade, re   // ML handles unbalanced panels
-xtreg ln_wage age grade, fe   // FE automatically handles missing waves
-```
-
-### MI vs. FIML
-
-- **FIML**: Simpler workflow, theoretically efficient, no convergence issues; but limited to models that support it (mainly SEM), typically only handles missing Y
-- **MI**: Works with any estimation command, easier diagnostics, can impute predictors
-
----
-
-## Complete Case Analysis
-
-```stata
-* Default in Stata -- automatically drops observations with missing
-regress wage age grade hours
-
-* Acceptable when: truly MCAR, < 5% missing, or exploratory only
-* Check whether complete cases differ:
-generate complete = !missing(wage, age, grade, hours)
-tabstat age grade hours, by(complete) statistics(mean sd) nototal
-```
-
-### Pairwise Deletion
-
-```stata
-pwcorr wage age grade hours, obs
-* Caution: different N per pair, can produce non-positive-definite matrices
-```
-
----
-
-## Sensitivity Analysis
-
-### Pattern-Mixture Models
-
-```stata
-* Compare complete-case vs MI estimates
-regress wage age grade hours if !missing(wage)
-estimates store complete_case
-
-mi estimate: regress wage age grade hours
-estimates store mi_est
-
-estimates table complete_case mi_est, b se
-```
-
-### Tipping Point Analysis
-
-```stata
-* Adjust imputed values by different amounts to test MNAR sensitivity
-forvalues delta = 0(0.5)5 {
-    mi extract 1, clear
-    replace wage = wage + `delta' if mi_miss == 1
-    mi estimate: regress wage age grade
-    estimates store delta`delta'
-}
-```
-
-### Varying Imputation Models
-
-```stata
-* Compare: PMM few predictors, PMM many predictors, regression imputation
-mi impute pmm wage age grade, add(20) rseed(1) replace
-mi estimate: regress wage age grade
-estimates store model1
-
-mi impute pmm wage age grade hours tenure i.race i.married, ///
-    add(20) rseed(1) replace
-mi estimate: regress wage age grade
-estimates store model2
-
-estimates table model1 model2, b se star
-```
-
-### MI Diagnostics
-
-```stata
-* Compare distributions
-mi xeq 0: summarize wage, detail          // Original
-mi xeq 1/5: summarize wage, detail        // Imputations
-
-* Check imputation model fit
-mi impute pmm wage age grade hours, add(20) rseed(123) noisily replace
-```
-
----
-
-## Practical Workflows
-
-### Workflow 1: Simple MI
-
-```stata
-* 1. Examine missing data
-misstable summarize
-misstable patterns wage age grade hours
-
-* 2. Set up MI
-mi set mlong
-mi register imputed wage
-mi register regular age grade hours race married
-mi describe
-
-* 3. Impute
-mi impute pmm wage age grade hours i.race married, ///
-    add(10) rseed(54321) noisily
-
-* 4. Check quality
-mi xeq 0: summarize wage, detail
-mi xeq 1/5: summarize wage, detail
-
-* 5. Analyze
-mi estimate: regress wage age grade hours
-mi estimate, vartable: regress wage age grade hours
-
-* 6. Post-estimation: margins does not combine imputations; mimrgns (SSC) does
-mi estimate: regress wage age grade hours
-mimrgns, dydx(*) predict(xb)
 mi estimate, post: regress wage age grade hours
-estimates store mi_results
-
-* 7. Sensitivity: compare to complete case
+estimates store pooled
+preserve
+mi extract 0, clear
 regress wage age grade hours
 estimates store complete_case
-estimates table mi_results complete_case, b(%9.3f) se stats(N)
+estimates table complete_case pooled, b se
+restore
 ```
 
-### Workflow 2: Chained Equations (Multiple Incomplete Variables)
+### If missing wages are lower than predicted
+
+This separate example replaces the data in memory. Two completed files give means of 12 and 13. Lower only the fills by two units in each file. Half the wages were missing, so the pooled mean falls by one. In a study, justify a range of shifts and apply each to fresh copies of all completed files.
 
 ```stata
-* 1. Diagnose
-misstable summarize wage hours tenure grade
-misstable patterns wage hours tenure grade, frequency
+clear
+input wage fill1 fill2
+10 10 10
+14 14 14
+ . 10 12
+ . 14 16
+end
+generate byte absent = missing(wage)
+mi import wide, imputed(wage = fill1 fill2) clear
+mi convert mlong, clear
+mi estimate, post: mean wage
+assert abs(_b[wage] - 12.5) < 1e-8
+mi xeq 1/2: replace wage = wage - 2 if absent
+mi estimate, post: mean wage
+assert abs(_b[wage] - 11.5) < 1e-8
+```
 
-* 2. Setup
+## Maximum likelihood approaches
+
+Start from the original data. For a joint normal model with missing observations, `method(mlmv)` fits by full information maximum likelihood under the missing-at-random assumption. Check convergence and which observations contributed.
+
+```stata
+sem (wage <- age grade hours), method(mlmv)
+assert e(converged)
+count if e(sample)
+```
+
+## Complete case analysis
+
+A small missing fraction alone cannot justify dropping observations. Compare observed characteristics and inspect the actual regression sample.
+
+```stata
+regress wage age grade hours
+generate byte complete = e(sample)
+tabstat age grade hours, by(complete) statistics(mean sd n) nototal
+```
+
+## Practical workflows
+
+### Chained equations and derived values
+
+Start with incomplete wage, hours, tenure and grade. These models assume continuous grade and nonnegative tenure. Use a dry run to inspect each equation. Build derived variables within each completed file. A history of the draws can reveal drift, but a stable plot cannot establish model validity.
+
+```stata
 mi set mlong
 mi register imputed wage hours tenure grade
 mi register regular age race married
-
-* 3. Dry run
-mi impute chained ///
-    (pmm, knn(5)) wage hours ///
-    (truncreg, ll(0)) tenure ///
-    (regress) grade ///
-    = age i.race married, dryrun
-
-* 4. Impute
-mi impute chained ///
-    (pmm, knn(5)) wage hours ///
-    (truncreg, ll(0)) tenure ///
-    (regress) grade ///
-    = age i.race married, ///
-    add(25) burnin(15) rseed(98765) ///
-    savetrace(convergence, replace) chaindots
-
-* 5. Check convergence
-use convergence, clear
-tsset iter
-tsline wage1 wage2 wage3, title("Convergence: wage")
-
-* 6. Analyze
+local equations (pmm, knn(5)) wage hours (truncreg, ll(0)) tenure (regress) grade
+mi impute chained `equations' = age i.race married, dryrun
+tempfile draws
+mi impute chained `equations' = age i.race married, ///
+    add(25) burnin(15) rseed(98765) savetrace(`draws', replace)
+mi passive: generate double wage_hrs = wage * hours
+preserve
+use `draws', clear
+isid m iter
+xtset m iter
+xtline wage_mean if m <= 3, overlay
+restore
 mi estimate: regress wage grade hours tenure i.race married
 ```
 
-### Workflow 3: Complex Survey Data with MI
+### Survey data
+
+Here each person has one row. Primary sampling unit (PSU) codes are unique across strata. PSU indicators therefore capture stratum differences too. Check that each group has enough donors and outcome variation. Decide how to model weights given the sampling design.
 
 ```stata
-* Include survey design variables in imputation model
+assert !missing(age, sex, race, diabetes, psu, strata, finalwgt) & finalwgt > 0
 mi set mlong
 mi register imputed bpsystol bpdiast hdresult
-mi register regular age sex race diabetes i.psu i.strata finalwgt
-
-mi impute chained ///
-    (pmm, knn(3)) bpsystol bpdiast ///
-    (logit) hdresult ///
-    = age sex i.race diabetes i.psu i.strata, add(20) rseed(123)
-
-* Declare survey design after imputation
+mi register regular age sex race diabetes psu strata finalwgt
+mi impute chained (pmm, knn(3)) bpsystol bpdiast (logit) hdresult ///
+    = age sex i.race diabetes i.psu finalwgt, add(20) rseed(123)
 mi svyset psu [pweight=finalwgt], strata(strata)
-
 mi estimate: svy: regress bpsystol age sex i.race diabetes
 mi estimate: svy, subpop(if sex==1): mean bpsystol
 ```
 
-### Workflow 4: Panel Data with MI
+### Panel data
 
-```stata
-webuse nlswork, clear
-xtset idcode year
-
-* Include person-level means to capture panel structure
-by idcode: egen mean_wage = mean(ln_wage)
-
-mi set mlong
-mi register imputed ln_wage hours
-mi register regular age grade tenure mean_wage
-
-mi impute chained ///
-    (pmm) ln_wage hours ///
-    = age grade tenure mean_wage i.year, ///
-    add(20) rseed(123) by(idcode)
-* by(idcode) imputes within person
-
-mi estimate: xtreg ln_wage age grade hours, fe
-mi estimate: xtreg ln_wage age grade hours, re
-```
-
----
-
-## Best Practices and Recommendations
-
-### Imputation Model Building
-
-```stata
-* Include in imputation model:
-* 1. All variables in analysis model
-* 2. Auxiliary variables correlated with missing variables
-* 3. Auxiliary variables predicting missingness
-* 4. Interactions/transformations if in analysis model
-
-* DON'T impute: identifiers, already-complete time-invariant vars,
-* variables with > 50% missing (unless special circumstances)
-```
-
-### Method Selection Guide
-
-| Variable Type | Recommended Method | Alternative |
-|---------------|-------------------|-------------|
-| Continuous, normal | `regress` | `pmm` |
-| Continuous, non-normal | `pmm` | `truncreg` if bounded |
-| Continuous, non-negative | `truncreg, ll(0)` | `pmm` |
-| Binary | `logit` | `pmm` |
-| Ordinal categorical | `ologit` | `mlogit` |
-| Nominal categorical | `mlogit` | N/A |
-| Count | `poisson` | `pmm` or `nbreg` |
-| **General robust choice** | **`pmm`** | Works for almost everything |
-
-### Common Mistakes to Avoid
-
-```stata
-* MISTAKE 1: Not imputing all incomplete analysis variables
-mi impute pmm wage = age grade, add(20)
-mi estimate: regress wage age grade hours  // hours not imputed!
-* Fix: impute all incomplete vars with chained equations
-
-* MISTAKE 2: Not including interactions in imputation model
-mi impute pmm wage = age grade, add(20)
-mi estimate: regress wage c.age##c.grade   // interaction not modeled!
-* Fix: include interaction terms or use passive imputation
-
-* MISTAKE 3: Imputing derived variables directly
-mi impute chained (regress) wage log_wage = ..., add(20)  // Wrong!
-* Fix: impute base variable, use passive for derived
-mi impute pmm wage = ..., add(20)
-mi passive: generate log_wage = log(wage)
-
-* MISTAKE 4: Forgetting mi update after creating new variables
-generate new_var = age^2
-mi update   // Required!
-
-* MISTAKE 5: Registering incomplete variable as regular
-mi register regular wage  // Wrong if wage has missing!
-mi varying                // Check with this
-```
-
-### Advanced Tips
-
-```stata
-* TIP 1: "Impute and delete" -- impute more variables than needed
-* to help the imputation model, then analyze a subset
-mi impute chained (pmm) wage hours income occupation = ..., add(20)
-mi estimate: regress wage age grade  // Use only subset
-
-* TIP 2: Wide format for large datasets (faster but less flexible)
-mi convert wide, clear
-
-* TIP 3: Save imputation results for post-estimation
-mi estimate, post saving(miest): regress wage age grade
-estimates use miest
-margins, at(age=(20(5)60))
-```
-
----
-
-## Summary
-
-**Recommended Workflow:**
-```stata
-* 1. Examine missingness: misstable summarize/patterns
-* 2. Set up MI: mi set mlong, mi register
-* 3. Choose method(s): PMM as robust default
-* 4. Impute with diagnostics: savetrace, noisily
-* 5. Check quality: compare observed vs imputed distributions
-* 6. Analyze: mi estimate: [command]
-* 7. Sensitivity analysis: vary models, tipping point
-* 8. Report: FMI, RVI, method details
-```
-
-**Further Reading:**
-- `help mi`
-- Rubin (1987). Multiple Imputation for Nonresponse in Surveys
-- van Buuren (2018). Flexible Imputation of Missing Data
+Matching across people can flatten a within-person slope because the fills can miss each person's usual hours. Even adding the mean of observed hours can leave bias and cannot help people with no recorded hours.

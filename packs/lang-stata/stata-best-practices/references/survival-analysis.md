@@ -2,7 +2,7 @@
 
 ## Declaring Survival Data (stset)
 
-All survival commands require `stset` first. This creates special variables: `_t0` (interval start), `_t` (interval end), `_d` (failure indicator), `_st` (sample indicator).
+Use `stset` before the survival analysis below. The declarations are alternatives. This creates special variables: `_t0` (interval start), `_t` (interval end), `_d` (failure indicator), `_st` (sample indicator).
 
 ```stata
 // Basic setup
@@ -35,27 +35,21 @@ stsum       // Summary statistics (median survival, etc.)
 ### Survival Curves (sts graph)
 
 ```stata
-webuse drug2, clear
-stset studytime, failure(died)
-
-// Basic survival curve
+* Made-up repairs followed for up to 24 months
+clear
+set obs 96
+generate byte plan = mod(_n, 2)
+generate months = 1 + mod(7*_n, 31) + 3*plan
+generate byte failed = months <= 24
+replace months = 24 if !failed
+stset months, failure(failed)
 sts graph
-
-// By group
-sts graph, by(drug)
-
-// Customized with risk table
-sts graph, by(drug) ///
-    title("Survival by Treatment Group") ///
-    xtitle("Time (days)") ytitle("Survival Probability") ///
-    legend(label(1 "Placebo") label(2 "Drug A")) ///
-    risktable
-
-// Cumulative hazard plot
-sts graph, cumhaz by(drug)
-
-// Hazard function (smoothed)
-sts graph, hazard by(drug) kernel(epan2)
+sts graph, by(plan)
+sts graph, by(plan) risktable ///
+    title("Time until another repair") xtitle("Months") ///
+    ytitle("Share without a failure") legend(order(1 "Standard" 2 "Extended"))
+sts graph, by(plan) cumhaz
+sts graph, by(plan) hazard kernel(epan2)
 ```
 
 ### Survival Tables (sts list)
@@ -63,8 +57,8 @@ sts graph, hazard by(drug) kernel(epan2)
 ```stata
 sts list                                  // Full table
 sts list, at(0 100 200 300 400 500)       // At specific times
-sts list, at(0 to 500 by 100) failure     // Failure probability
-sts list, by(drug) ci                     // By group with CIs
+sts list, at(0(100)500) failure     // Failure probability
+sts list, by(drug)                        // By group
 ```
 
 ### Median Survival Time
@@ -79,7 +73,7 @@ stci, p(25)         // 25th percentile
 stci, p(75)         // 75th percentile
 ```
 
-If median is not reached, more than 50% survived to end of study.
+If the estimated curve stays above one half, the estimated median is unavailable.
 
 ---
 
@@ -98,12 +92,7 @@ sts test drug, strata(age_group)   // Stratified log-rank
 sts test dose_level, trend         // Trend test for ordered groups
 ```
 
-**Which test to use:**
-- **Log-rank**: Most powerful when hazards are proportional
-- **Wilcoxon**: More sensitive to early differences
-- **Fleming-Harrington**: Flexible weighting via fh(p q) parameters
-
----
+Specify the comparison and weighting before looking at the curves.
 
 ## Cox Proportional Hazards Model (stcox)
 
@@ -124,20 +113,9 @@ stcox drug age, vce(robust)         // Robust SE
 stcox drug age, vce(cluster hospital_id)  // Clustered SE
 ```
 
-### Interpreting Hazard Ratios
+### Interpreting hazard ratios
 
-- **HR = 1**: No effect
-- **HR > 1**: Increased hazard (higher risk, shorter survival)
-- **HR < 1**: Decreased hazard (lower risk, longer survival)
-- **Formula**: % change = (HR - 1) x 100%
-- **Continuous vars**: For k-unit increase, HR_k = HR^k (e.g., 10-year age effect: 1.12^10 = 3.11)
-- **CI excluding 1**: Statistically significant
-
-```stata
-stcox drug age
-// drug HR=0.104 → 89.6% reduction in hazard (1 - 0.104)
-// age  HR=1.12  → 12% increase in hazard per year
-```
+A ratio of 1 means equal fitted hazards at that time. A ratio of 0.8 means a 20% lower instantaneous event rate among those still at risk, holding the other covariates fixed. For a linear age term with no interaction, raise its per-year ratio to the tenth power to compare ages ten years apart.
 
 ### Stratified Cox Models
 
@@ -159,7 +137,7 @@ stcox drug age
 estat phtest              // Global test
 estat phtest, detail      // Per-variable test
 
-// p > <significance_level> → PH assumption reasonable
+// Failure to reject does not establish proportional hazards.
 // rho = correlation between residuals and time
 
 // Plot residuals against time
@@ -176,20 +154,18 @@ estat phtest, plot(age)
 
 ```stata
 // Log-log plots (should be parallel if PH holds)
-sts graph, by(drug) gwood
+stphplot, by(drug)
 
-// Observed KM vs Cox-predicted survival
+// Cox-predicted curves at a common age
 stcox drug age
-stcurve, survival at1(drug=0) at2(drug=1)
+stcurve, survival at1(drug=0 age=50) at2(drug=1 age=50)
 ```
 
 ---
 
 ## Parametric Survival Models (streg)
 
-Unlike Cox, these specify the baseline hazard distribution. Two metrics:
-- **Proportional hazards (PH)**: Reports hazard ratios (default)
-- **Accelerated failure time (AFT)**: Reports time ratios (option `time`)
+A parametric model specifies how the hazard or survival time depends on time and covariates. With a Weibull model Stata can display hazard ratios or time ratios. An accelerated failure-time model scales the time to a given survival probability.
 
 ### Available Distributions
 
@@ -197,8 +173,8 @@ Unlike Cox, these specify the baseline hazard distribution. Two metrics:
 streg x1 x2, distribution(exponential)     // Constant hazard
 streg x1 x2, distribution(weibull)         // Monotone hazard (increasing or decreasing)
 streg x1 x2, distribution(gompertz)        // Exponentially changing hazard
-streg x1 x2, distribution(lognormal)       // Non-monotone hazard (AFT only)
-streg x1 x2, distribution(loglogistic)     // Non-monotone hazard (AFT only)
+streg x1 x2, distribution(lognormal)       // AFT model
+streg x1 x2, distribution(loglogistic)     // AFT model
 streg x1 x2, distribution(ggamma)          // Generalized gamma (nests exp, Weibull, lognormal)
 ```
 
@@ -207,11 +183,11 @@ streg x1 x2, distribution(ggamma)          // Generalized gamma (nests exp, Weib
 ```stata
 // PH metric (hazard ratios)
 streg drug age, distribution(weibull)
-// HR=0.10 → drug reduces hazard by 90%
+// A ratio below one means a lower fitted hazard.
 
 // AFT metric (time ratios)
-streg drug age, distribution(weibull) time
-// TR=10.1 → drug multiplies survival time by 10.1
+streg drug age, distribution(weibull) time tratio
+// A ratio above one means a longer time to the same survival probability.
 
 // Coefficients (log scale)
 streg drug age, distribution(weibull) nohr
@@ -251,7 +227,7 @@ estimates store llogistic_model
 // AIC/BIC comparison (lower is better)
 estimates stats exp_model weib_model lnorm_model llogistic_model
 
-// LR test: exponential nested in Weibull (test p=1)
+// Wald test: exponential nested in Weibull (test p=1)
 streg drug age, distribution(weibull)
 test [/]ln_p = 0
 ```
@@ -265,47 +241,71 @@ test [/]ln_p = 0
 Splits each subject's record into multiple time intervals for time-varying analysis.
 
 ```stata
-webuse drugtr, clear
-stset studytime, failure(died)
+version 19
+clear
+set seed 731
+set obs 800
+generate byte drug = mod(_n, 2)
+generate double age = runiform(25, 60)
+generate double studytime = -ln(runiform()) * exp(3 + .5*drug)
+generate byte died = studytime <= 36
+replace studytime = 36 if !died
+generate long patient = _n
+isid patient
+stset studytime, failure(died) id(patient)
 
 // Split at specific times
-stsplit period, at(0 100 200 300)
+stsplit period, at(0 6 12 18)
 
 // Split into equal intervals
-stsplit interval, every(50)
+stsplit interval, every(3)
 
 // Inspect split data: the number of records and the ranges of the intervals
 count
 summarize _t0 _t period
 
 // Create time-varying covariate
-gen age_current = age + _t/365.25
+gen age_current = age + _t0/12   // Age at interval start, in years
 ```
 
 ### Cox Model with Time-Varying Covariates
 
 ```stata
-// Manual approach: split then create TVC
-stset studytime, failure(died) id(id)
-stsplit month, every(30)
-gen time_on_drug = _t
-gen drug_time = drug * time_on_drug
-stcox drug drug_time age
-// drug: HR at time 0
-// drug_time: change in log(HR) per unit time
+version 19
+clear
+set seed 731
+set obs 800
+generate byte drug = mod(_n, 2)
+generate double age = runiform(25, 60)
+generate double studytime = -ln(runiform()) * exp(3 + .5*drug)
+generate byte died = studytime <= 36
+replace studytime = 36 if !died
+generate long patient = _n
+isid patient
+stset studytime, failure(died) id(patient)
+preserve
+stsplit, at(failures)
+generate double drug_time = drug * _t
+stcox drug drug_time age, nohr
+local slope = _b[drug_time]
+local slope_se = _se[drug_time]
+restore
 
-// Built-in tvc() option (equivalent, no splitting needed)
-stcox drug age, tvc(drug) texp(_t)
-// Negative tvc coefficient → effect becomes more protective over time
-// Non-significant → PH assumption holds for that variable
+// Same slope of the log hazard ratio per month, without splitting
+stcox drug age, tvc(drug) texp(_t) nohr
+assert abs(_b[tvc:drug] - `slope') < 1e-6
+assert abs(_se[tvc:drug] - `slope_se') < 1e-6
+// A negative slope means the hazard ratio falls over time.
+// A nonsignificant slope does not establish proportional hazards.
 ```
 
 ### Treatment Switching Example
 
 ```stata
 stset failure_time, failure(died) id(patient_id)
-stsplit switch, at(switch_time)
-gen current_treatment = (switch_time != . & _t >= switch_time)
+stsplit switch, at(0) after(time=switch_time)
+gen current_treatment = _t0 >= switch_time if !missing(_t0)
+replace current_treatment = 0 if missing(switch_time)
 stcox current_treatment age baseline_severity
 ```
 
@@ -315,26 +315,12 @@ stcox current_treatment age baseline_severity
 
 When subjects can experience multiple event types (e.g., death from cancer vs. death from other causes).
 
-### Cumulative Incidence Function (CIF)
-
-```stata
-// failure_type: 1=relapse, 2=death in remission, 0=censored
-stset time_months, failure(failure_type==1) id(id)
-
-// CIF for cause 1, with cause 2 as competing event
-stcompet CIF_relapse = ci, compet1(2)
-
-// CIF by group
-stcompet CIF = ci, compet1(2) by(treatment)
-```
+The cumulative incidence function (CIF) gives the probability of a particular event by a given time in the presence of the other possible events. In these examples 1 is relapse, 2 is death before relapse and 0 is censoring. Treatment groups are coded 1 and 2.
 
 ### Fine-Gray Subdistribution Hazards (stcrreg)
 
 ```stata
-// Fine-Gray model for cause 1
-stcrreg i.treatment age, compete(failure_type==2)
-// Subdistribution HR: interpretation similar to Cox HR but accounts for competing events
-
+// A subdistribution hazard ratio is not a ratio of event probabilities.
 // Model for each cause
 stset time_months, failure(failure_type==1)
 stcrreg i.treatment age, compete(failure_type==2)
@@ -350,6 +336,7 @@ estimates table cause1 cause2, eform
 ### CIF Predictions After Fine-Gray
 
 ```stata
+stset time_months, failure(failure_type==1) id(id)
 stcrreg i.treatment age, compete(failure_type==2)
 stcurve, cif at1(treatment=1 age=40) at2(treatment=2 age=40)
 ```
@@ -368,12 +355,16 @@ stcurve, survival at1(drug=0 age=50) at2(drug=1 age=50)
 stcurve, cumhaz at1(drug=0 age=50) at2(drug=1 age=50)
 stcurve, hazard at1(drug=0 age=50) at2(drug=1 age=50)
 
-// Individual-level predictions
+// Relative hazard and linear predictor
 predict xb, xb                  // Linear predictor
 predict hr, hr                  // Relative hazard (exp(xb))
-predict basehaz, basehazard     // Baseline cumulative hazard
+
+// Baseline estimates at the observed times
+predict basehaz, basechazard     // Baseline cumulative hazard
 predict basesurv, basesurv      // Baseline survival
 ```
+
+The baseline survival estimate uses a product of conditional survival probabilities. Even in a model without covariates it can differ from the exponential of minus the estimated cumulative hazard.
 
 ### After Parametric Model
 
@@ -382,86 +373,21 @@ streg drug age, distribution(weibull) time
 
 predict median_t, median time          // Median survival time
 predict mean_t, mean time              // Mean survival time
-predict S_at_100, surv time at(100)    // S(t=100)
-predict h_at_100, hazard time at(100)  // h(t=100)
+
 ```
 
-### Marginal Effects
-
-```stata
-stcox drug i.stage age female
-
-// Marginal survival at specific times
-margins drug, predict(surv time(100))
-margins drug, predict(surv time(200))
-
-// Plot marginal effects
-margins, at(drug=(0 1) age=(40 50 60)) predict(surv time(200))
-marginsplot
-
-// Pairwise comparisons of categorical groups
-stcox i.treatment_group age
-contrast treatment_group, effects
-```
-
----
+For survival curves at chosen covariate values use `stcurve` as above.
 
 ## Model Diagnostics
 
 ```stata
+stcox drug age
 estat concordance                   // Harrell's C statistic
 predict cs, csnell                  // Cox-Snell residuals
 predict mg, mgale                   // Martingale residuals
 predict dev, deviance               // Deviance residuals
 predict sch*, scaledsch             // Scaled Schoenfeld residuals
 predict dfb*, dfbeta                // DFbeta influence
-predict lmax, lmax                  // Likelihood displacement
+predict lmax, lmax                  // LMAX influence measure
+predict displacement, ldisplace      // Likelihood displacement
 ```
-
----
-
-## Quick Reference
-
-### stset Options
-
-| Option | Purpose |
-|---|---|
-| `failure(failvar)` | Failure indicator variable |
-| `failure(status==1)` | Specific failure value |
-| `id(subject_id)` | Subject identifier (multi-record data) |
-| `enter(time t0)` | Delayed entry / left truncation |
-| `origin(time birthdate)` | Origin for time scale |
-| `scale(365.25)` | Scale time (e.g., days to years) |
-| `noshow` | Suppress stset banner |
-
-### Hazard Ratio Quick Interpretation
-
-| HR | Interpretation |
-|---|---|
-| 1.0 | No effect |
-| 1.5 | 50% increase in hazard |
-| 2.0 | Doubled hazard |
-| 0.5 | 50% decrease in hazard |
-| 0.25 | 75% decrease in hazard |
-
-### streg Distributions
-
-| Distribution | Hazard Shape | Metrics Available |
-|---|---|---|
-| `exponential` | Constant | PH, AFT |
-| `weibull` | Monotone | PH, AFT |
-| `gompertz` | Exponential change | PH |
-| `lognormal` | Non-monotone (hump) | AFT only |
-| `loglogistic` | Non-monotone (hump) | AFT only |
-| `ggamma` | Flexible (nests above) | AFT only |
-
-### sts test Variants
-
-| Test | When to Use |
-|---|---|
-| `sts test x` (log-rank) | Proportional hazards |
-| `sts test x, wilcoxon` | Early differences |
-| `sts test x, tware` | Intermediate |
-| `sts test x, fh(p q)` | Custom weighting |
-| `sts test x, trend` | Ordered groups |
-| `sts test x, strata(z)` | Adjusted comparison |

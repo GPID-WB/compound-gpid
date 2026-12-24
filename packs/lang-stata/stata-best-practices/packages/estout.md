@@ -1,355 +1,77 @@
-# estout/esttab: Publication-Quality Tables in Stata
+# Regression and summary tables with estout
 
-## Overview
+Use the project copy of `estout` (see `repkit.md`). Run each example separately. Save any estimates needed later before clearing stored models. The examples use car prices, mileage and weight. Origin is coded 0 for domestic cars and 1 for imports.
 
-The `estout` package is the most widely used tool for creating publication-quality regression tables in Stata (by Ben Jann). It stores estimation results and exports formatted side-by-side model comparisons to LaTeX, HTML, RTF (Word), and CSV.
+## Store once and export several ways
 
-**Main commands:**
-- `eststo` - Store estimation results
-- `esttab` - User-friendly table creation and export
-- `estout` - Low-level flexible table creation
-- `estadd` - Add custom statistics to stored results
+With these regressions, a bare `esttab` puts t statistics in parentheses. Request standard errors with `se`. Check the printed table before opening the files.
 
----
-
-## Contents
-
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [eststo: Storing Estimation Results](#eststo-storing-estimation-results)
-- [esttab: Creating Tables](#esttab-creating-tables)
-- [estadd: Adding Custom Statistics](#estadd-adding-custom-statistics)
-- [estout: Low-Level Flexible Tables](#estout-low-level-flexible-tables)
-- [Output Formats](#output-formats)
-- [Multi-Column Model Comparisons](#multi-column-model-comparisons)
-- [Summary Statistics Tables](#summary-statistics-tables)
-- [Advanced Features](#advanced-features)
-- [Publication Template: AER Style](#publication-template-aer-style)
-- [Publication Template: Multi-Panel](#publication-template-multi-panel)
-- [Tips and Best Practices](#tips-and-best-practices)
-- [Common Issues](#common-issues)
-- [Quick Reference](#quick-reference)
-
----
-
-## Installation
-
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install estout
-help esttab
-help estout
-help eststo
-help estadd
-```
-
----
-
-## Quick Start
-
-```stata
-sysuse auto, clear
-
-eststo clear
-eststo: regress price mpg
-eststo: regress price mpg weight
-eststo: regress price mpg weight foreign
-
-* Display in Stata
-esttab
-
-* Export to LaTeX / CSV / Word
-esttab using results.tex, replace
-esttab using results.csv, replace csv
-esttab using results.rtf, replace
-```
-
----
-
-## eststo: Storing Estimation Results
-
-```stata
-eststo clear                                    // Clear all stored estimates
-
-eststo: regress price mpg weight                // Auto-named (est1, est2, ...)
-eststo model1: regress price mpg weight foreign // Custom name
-quietly eststo: regress price mpg weight        // Store without displaying
-
-* Manage stored estimates
-estimates dir                   // List stored estimates
-estimates replay model1         // Display a stored estimate
-eststo drop model1              // Drop specific estimate
-estimates save mymodel, replace // Save to disk
-estimates use mymodel           // Load from disk
-
-* Store with title
-eststo model1, title("Basic Model"): regress price mpg weight
-
-* Works with prefixed commands
-eststo: xi: regress price i.rep78 mpg weight
-eststo: ivregress 2sls price (mpg = gear_ratio) weight
-```
-
----
-
-## esttab: Creating Tables
-
-### Basic Options
+By default `esttab` gives one star at 5%, two at 1% and three at 0.1%. `outreg2` and `asdoc` start at 10%. To match them, add `star(* .10 ** .05 *** .01)`, and state the levels under the table.
 
 ```stata
 eststo clear
-eststo: regress price mpg
-eststo: regress price mpg weight
-eststo: regress price mpg weight foreign
-
-esttab               // Default output
-esttab, se           // Standard errors in parentheses
-esttab, t            // t-statistics
-esttab, p            // p-values
-esttab, ci           // Confidence intervals
-esttab, not          // Suppress secondary stats
-esttab, b(3) se(3)   // 3 decimal places
-esttab, compress     // Compact output
-esttab, wide         // Wide format
-esttab, plain        // No formatting
+eststo base: regress price mpg
+eststo adjusted: regress price mpg weight
+esttab base adjusted, se(3) nostar
+esttab base adjusted using results.tex, se(3) nostar replace
+esttab base adjusted using results.csv, se(3) nostar csv replace
+esttab base adjusted using results.rtf, se(3) nostar replace
+esttab base adjusted using results.html, se(3) nostar html replace
 ```
 
-### Titles, Labels, and Stars
+## Compare statistics for one fit
+
+The coefficient stays the same. Only the statistic printed below it changes.
 
 ```stata
-esttab, label                                        // Use variable labels
-esttab, mtitles("Model 1" "Model 2" "Model 3")     // Column titles
-esttab, nomtitles                                    // No column titles
-esttab, title("Table 1: Price Regressions")         // Table title
-esttab, star(* <one_star_p> ** <two_star_p> *** <three_star_p>)              // Significance stars
-esttab, nostar                                       // No stars
-
-* Model groups (for panel headers over columns)
-esttab, mgroups("OLS Models" "IV Models", pattern(1 0 0 1 0 0))
+regress price mpg weight
+esttab ., se
+esttab ., t
+esttab ., p
+esttab ., ci
 ```
 
-### Statistics and Scalars
+## Add a sample mean
 
-```stata
-* Add model statistics below coefficients
-esttab, stats(N r2 r2_a F, ///
-    labels("Observations" "R-squared" "Adjusted R-squared" "F-statistic") ///
-    fmt(%9.0fc %9.3f %9.3f %9.2f))
-
-* Notes
-esttab, addnote("Standard errors in parentheses." ///
-                "* p<<one_star_p>, ** p<<two_star_p>, *** p<<three_star_p>")
-
-* Replace default note
-esttab, nonotes addnote("Custom note here")
-```
-
-### Variable Selection and Ordering
-
-```stata
-esttab, keep(mpg weight foreign)          // Keep specific variables
-esttab, drop(_cons)                        // Drop variables
-esttab, order(foreign mpg weight)          // Reorder variables
-
-* Custom variable labels in table (overrides label variable)
-esttab, varlabels(mpg "Miles per Gallon" ///
-                  weight "Weight (lbs)" ///
-                  foreign "Foreign Car" ///
-                  _cons "Constant")
-
-* Equivalent alternative
-esttab, coeflabels(mpg "Miles per Gallon" ///
-                   weight "Vehicle Weight")
-```
-
----
-
-## estadd: Adding Custom Statistics
+Restrict the mean to the rows used by the regression. The regression already stores its root mean squared error in `e(rmse)`.
 
 ```stata
 eststo clear
-eststo: regress price mpg weight foreign
-
-* Add scalar
-estadd scalar mystat = 1.234
-
-* Add string (e.g., fixed effects indicators)
-estadd local controls "Yes"
-
-* Compute and add
-quietly summarize price
+eststo fit: regress price mpg weight foreign
+quietly summarize price if e(sample), meanonly
 estadd scalar mean_y = r(mean)
-estadd scalar rmse = e(rmse)
-
-* AIC/BIC
-estat ic
-matrix ic = r(S)
-estadd scalar aic = ic[1,5]
-estadd scalar bic = ic[1,6]
-
-* Display with custom stats
-esttab, scalars("mean_y Mean of Dep. Var." "rmse RMSE" "aic AIC" "bic BIC")
+esttab fit, se scalars("mean_y Mean price" "rmse Root mean squared error")
 ```
 
-### Fixed Effects Indicators Pattern
+## Report a joint test
 
-```stata
-webuse nlswork, clear
-
-eststo clear
-eststo: regress ln_wage age ttl_exp tenure
-estadd local fe_ind "No"
-estadd local fe_year "No"
-
-eststo: areg ln_wage age ttl_exp tenure, absorb(idcode)
-estadd local fe_ind "Yes"
-estadd local fe_year "No"
-
-eststo: xtreg ln_wage age ttl_exp tenure i.year, fe
-estadd local fe_ind "Yes"
-estadd local fe_year "Yes"
-
-esttab, scalars("fe_ind Individual FE" "fe_year Year FE")
-```
-
-### Adding Test Statistics
+Test whether all three named coefficients are zero. Save both results before adding anything to the model.
 
 ```stata
 eststo clear
-eststo: regress price mpg weight foreign length headroom trunk
+eststo fit: regress price mpg weight foreign length headroom trunk
 test mpg weight foreign
-estadd scalar F_joint = r(F)
-estadd scalar p_joint = r(p)
-
-esttab, scalars("F_joint F-test (joint)" "p_joint p-value (joint)")
+local joint_f = r(F)
+local joint_p = r(p)
+estadd scalar F_joint = `joint_f'
+estadd scalar p_joint = `joint_p'
+esttab fit, se scalars("F_joint Joint F" "p_joint Joint p-value")
 ```
 
----
+## Choose the contents of each cell
 
-## estout: Low-Level Flexible Tables
-
-`estout` gives more control over cell formatting than `esttab`.
+Use `estout` for separate formatting of estimates and standard errors.
 
 ```stata
 eststo clear
-eststo: regress price mpg weight
-eststo: regress price mpg weight foreign
-
-* Custom cell layout
-estout, cells(b(star fmt(3)) se(par fmt(3)))
-
-* Multiple rows per coefficient
-estout, cells("b(star fmt(3) label(Coef.))" ///
-              "se(par fmt(3) label(Std. Err.))" ///
-              "t(fmt(2) label(t-stat))")
-
-* Confidence intervals
-estout, cells(b(star) ci(par))
-
-* Standardized (beta) coefficients
-estout, cells(b(star fmt(3)) beta(fmt(3)))
+eststo base: regress price mpg weight
+eststo adjusted: regress price mpg weight foreign
+estout base adjusted, cells(b(fmt(3)) se(par fmt(3))) stats(N)
 ```
 
----
+## Compare groups
 
-## Output Formats
-
-### LaTeX
-
-```stata
-* Basic LaTeX with booktabs
-esttab using table.tex, replace ///
-    booktabs label ///
-    b(%9.3f) se(%9.3f) ///
-    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
-    mtitles("Basic" "Full Model") ///
-    stats(N r2 r2_a, labels("Observations" "R-squared" "Adj. R-squared")) ///
-    title("Determinants of Price\label{tab:price}") ///
-    addnote("Standard errors in parentheses." ///
-            "* \(p<<one_star_p>\), ** \(p<<two_star_p>\), *** \(p<<three_star_p>\)")
-
-* Longtable (multi-page)
-esttab using table.tex, replace booktabs longtable label
-
-* Custom prehead/postfoot for full table environment control
-esttab using table.tex, replace ///
-    booktabs b(3) se(3) label ///
-    prehead("\begin{table}[htbp]\centering" ///
-            "\caption{Results}\label{tab:main}" ///
-            "\begin{tabular}{l*{@M}{c}}" ///
-            "\toprule") ///
-    postfoot("\bottomrule" ///
-             "\end{tabular}" ///
-             "\end{table}")
-```
-
-**Gotcha:** In LaTeX, escape special characters: `\%`, `\$`, `\_`, `\&`. In label text use `\(p<0.05\)` to get math mode.
-
-### HTML
-
-```stata
-esttab using table.html, replace html label ///
-    b(%9.3f) se(%9.3f) ///
-    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
-    mtitles("Model 1" "Model 2") ///
-    title("Table 1: Regression Results")
-```
-
-### RTF (Word)
-
-```stata
-esttab using table.rtf, replace label ///
-    b(%9.3f) se(%9.3f) ///
-    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
-    mtitles("Model 1" "Model 2") ///
-    note("Standard errors in parentheses.")
-```
-
-### CSV
-
-```stata
-esttab using table.csv, replace csv label ///
-    b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>)
-
-* Plain CSV for Excel
-esttab using table.csv, replace csv plain label b(3) se(3)
-```
-
----
-
-## Multi-Column Model Comparisons
-
-### Progressive Specifications
-
-```stata
-sysuse auto, clear
-eststo clear
-eststo m1: regress price mpg
-eststo m2: regress price mpg weight
-eststo m3: regress price mpg weight foreign
-eststo m4: regress price mpg weight foreign length headroom
-
-esttab m1 m2 m3 m4, ///
-    b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label ///
-    mtitles("(1)" "(2)" "(3)" "(4)") ///
-    stats(N r2 r2_a, labels("Observations" "R-squared" "Adj. R-squared"))
-```
-
-### Different Estimators
-
-```stata
-eststo clear
-eststo ols: regress price mpg weight foreign
-eststo robust: regress price mpg weight foreign, robust
-eststo cluster: regress price mpg weight foreign, vce(cluster rep78)
-
-esttab ols robust cluster, ///
-    b(3) se(3) label ///
-    mtitles("OLS" "Robust SE" "Clustered SE")
-```
-
-### Different Subsamples
+The full sample includes an origin indicator. The two separate models omit it because origin is constant within each group.
 
 ```stata
 eststo clear
@@ -362,83 +84,34 @@ esttab full domestic foreign_only, ///
     mtitles("Full Sample" "Domestic" "Foreign")
 ```
 
-### Panel Groupings with mgroups
+## Summary statistics
+
+Name the active results with a dot to avoid exporting a regression stored earlier.
 
 ```stata
-eststo clear
-eststo pa1: regress price mpg weight
-eststo pa2: regress price mpg weight foreign
-eststo pb1: ivregress 2sls price weight (mpg = gear_ratio)
-eststo pb2: ivregress 2sls price weight foreign (mpg = gear_ratio)
-
-esttab pa1 pa2 pb1 pb2 using multipanel.tex, replace booktabs ///
-    b(3) se(3) label ///
-    mgroups("Panel A: OLS" "Panel B: 2SLS", pattern(1 0 1 0)) ///
-    mtitles("(1)" "(2)" "(3)" "(4)")
+estpost summarize price mpg weight length, detail
+esttab ., cells("count mean(fmt(2)) sd(fmt(2)) p25 p50 p75") nomtitles
 ```
 
----
+## Difference in group means
 
-## Summary Statistics Tables
-
-```stata
-sysuse auto, clear
-
-* Basic summary statistics
-estpost summarize price mpg weight length
-esttab, cells("count mean(fmt(2)) sd(fmt(2)) min max") ///
-    label title("Summary Statistics") nomtitles
-
-* Formatted for LaTeX
-estpost summarize price mpg weight length
-esttab using summary.tex, replace booktabs ///
-    cells("count(fmt(%9.0fc)) mean(fmt(%9.2fc)) sd(fmt(%9.2fc)) min(fmt(%9.2fc)) max(fmt(%9.2fc))") ///
-    collabels("N" "Mean" "SD" "Min" "Max") ///
-    label nomtitles ///
-    title("Table 1: Descriptive Statistics\label{tab:summary}")
-
-* Detailed (with percentiles)
-estpost summarize price mpg weight, detail
-esttab, cells("count mean sd min p25 p50 p75 max") label nomtitles
-```
-
-### Summary by Groups with T-Test
+The last column is the mean for group 0 minus the mean for group 1. The group columns show standard deviations in parentheses. The test allows unequal variances.
 
 ```stata
 eststo clear
 eststo domestic: estpost summarize price mpg weight if foreign == 0
-eststo foreign: estpost summarize price mpg weight if foreign == 1
+eststo imports: estpost summarize price mpg weight if foreign == 1
 eststo diff: estpost ttest price mpg weight, by(foreign) unequal
-
-esttab domestic foreign diff, ///
-    cells("mean(fmt(2)) sd(fmt(2) par)") ///
-    label mtitles("Domestic" "Foreign" "Difference")
+esttab domestic imports diff, ///
+    cells("mean(pattern(1 1 0) fmt(2)) sd(pattern(1 1 0) fmt(2) par) b(pattern(0 0 1) fmt(2))") ///
+    mtitles("Domestic" "Imported" "Difference")
 ```
 
----
+## Logit coefficients and marginal effects
 
-## Advanced Features
-
-### Factor Variables and Interactions
+The first column is on the log odds scale. The second averages probability slopes across observations. The third evaluates slopes at the predictor means.
 
 ```stata
-eststo clear
-eststo: regress price i.rep78 c.mpg##c.weight i.foreign#c.mpg
-
-* Hide FE coefficients but indicate their presence
-esttab, label ///
-    drop(*.rep78) ///
-    indicate("Repair Record FE = *.rep78")
-
-* With Yes/No labels
-esttab, label ///
-    indicate("Repair FE = *.rep78" "Headroom FE = *.headroom", labels("Yes" "No"))
-```
-
-### Margins and Marginal Effects
-
-```stata
-sysuse auto, clear
 eststo clear
 
 * Logit coefficients
@@ -459,45 +132,21 @@ esttab logit_model ame mem, ///
     mtitles("Logit Coef." "AME" "MEM")
 ```
 
-### Multiple Equation Models
+## Panel models
+
+The panel identifier is `idcode`. The last model adds year indicators. Hide their coefficients and identify the model in a separate row.
 
 ```stata
-* Heckman selection model
-webuse womenwk, clear
-eststo clear
-eststo: heckman wage education age, ///
-    select(married children education age)
-
-esttab, label b(3) se(3) ///
-    eqlabels("Wage Equation" "Selection Equation")
-```
-
-### Instrumental Variables
-
-```stata
-sysuse auto, clear
-eststo clear
-eststo ols: regress price mpg weight
-eststo iv: ivregress 2sls price weight (mpg = gear_ratio turn)
-eststo first: regress mpg gear_ratio turn weight
-
-esttab ols iv first, ///
-    b(3) se(3) label ///
-    mtitles("OLS" "2SLS" "First Stage") ///
-    stats(N r2, labels("Observations" "R-squared"))
-```
-
-### Fixed Effects with Indicators
-
-```stata
-webuse nlswork, clear
+xtset idcode year
 eststo clear
 
 eststo pooled: regress ln_wage age ttl_exp tenure
 estadd local fe "No"
+estadd local time_fe "No"
 
 eststo fe: xtreg ln_wage age ttl_exp tenure, fe
 estadd local fe "Yes"
+estadd local time_fe "No"
 
 eststo fe_time: xtreg ln_wage age ttl_exp tenure i.year, fe
 estadd local fe "Yes"
@@ -510,39 +159,9 @@ esttab pooled fe fe_time, ///
     mtitles("Pooled" "FE" "FE+Year")
 ```
 
----
+## Group model columns in LaTeX
 
-## Publication Template: AER Style
-
-```stata
-sysuse auto, clear
-eststo clear
-eststo: regress price mpg weight
-eststo: regress price mpg weight foreign
-eststo: regress price mpg weight foreign length
-
-esttab using "table_aer.tex", replace ///
-    booktabs b(%9.3f) se(%9.3f) ///
-    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label nomtitles ///
-    mgroups("Dependent Variable: Price", pattern(1 0 0) ///
-            prefix(\multicolumn{@span}{c}{) suffix(}) ///
-            span erepeat(\cmidrule(lr){@span})) ///
-    stats(N r2, fmt(%9.0fc %9.3f) labels("Observations" "R-squared")) ///
-    prehead("\begin{table}[htbp]\centering" ///
-            "\caption{Determinants of Automobile Prices}" ///
-            "\label{tab:main}" ///
-            "\begin{tabular}{l*{3}{c}}" ///
-            "\toprule") ///
-    posthead("\midrule") ///
-    prefoot("\midrule") ///
-    postfoot("\bottomrule" ///
-             "\multicolumn{4}{p{0.9\textwidth}}{\footnotesize \textit{Notes:} Standard errors in parentheses. * \(p<<one_star_p>\), ** \(p<<two_star_p>\), *** \(p<<three_star_p>\).}" ///
-             "\\" ///
-             "\end{tabular}" ///
-             "\end{table}")
-```
-
-## Publication Template: Multi-Panel
+The models in the second pair use robust standard errors. Include `booktabs` in the parent document.
 
 ```stata
 eststo clear
@@ -552,7 +171,7 @@ eststo pb1: regress price mpg weight, robust
 eststo pb2: regress price mpg weight foreign, robust
 
 esttab pa1 pa2 pb1 pb2 using "table_panels.tex", replace ///
-    booktabs b(3) se(3) star(* <one_star_p> ** <two_star_p> *** <three_star_p>) label ///
+    booktabs b(3) se(3) nostar label nonumbers ///
     mgroups("Panel A: Standard SE" "Panel B: Robust SE", ///
             pattern(1 0 1 0) ///
             prefix(\multicolumn{@span}{c}{) suffix(}) ///
@@ -560,117 +179,3 @@ esttab pa1 pa2 pb1 pb2 using "table_panels.tex", replace ///
     mtitles("(1)" "(2)" "(3)" "(4)") ///
     stats(N r2, fmt(%9.0fc %9.3f) labels("Observations" "R-squared"))
 ```
-
----
-
-## Tips and Best Practices
-
-### Workflow Pattern
-
-```stata
-* 1. Clear at start
-eststo clear
-
-* 2. Store with descriptive names
-eststo baseline: regress y x1 x2
-
-* 3. Add custom stats immediately after estimation
-estadd local fe "Yes"
-
-* 4. Preview in Stata window first
-esttab, label
-
-* 5. Then export
-esttab using "table.tex", replace booktabs label ...
-```
-
-### Debugging
-
-- **Preview first:** Always `esttab, label` before exporting to file
-- **LaTeX errors:** Check for unescaped special characters (`%`, `$`, `&`, `_`, `#`)
-- **Missing packages:** LaTeX needs `\usepackage{booktabs}` for `booktabs` option
-- **Wide tables:** Use `compress`, smaller font (`\small`), or landscape mode
-
-### Journal-Specific Choices
-
-```stata
-* Standard errors vs t-stats vs CI
-esttab, se    // Most journals
-esttab, t     // Some journals
-esttab, ci    // Medical journals
-
-* Star cut-offs differ by field and journal: set them and say so in the notes
-esttab, star(* <one_star_p> ** <two_star_p> *** <three_star_p>)
-```
-
----
-
-## Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| No variable labels | Add `label` option; or `label variable` before estimation |
-| Too many FE coefficients | `drop(*.year)` and `indicate("Year FE = *.year")` |
-| LaTeX special chars | `coeflabels()` or `label variable` to avoid `_`, `%`, `$` |
-| Statistic not in `e()` | Add with `estadd scalar mystat = value` |
-| Table too wide | `compress`, `\small` in prehead, or landscape mode |
-| Wide tables in LaTeX | `prehead("\begin{landscape}")` with `\usepackage{lscape}` |
-
----
-
-## Quick Reference
-
-### Key Options
-
-| Option | Description |
-|--------|-------------|
-| `label` | Use variable labels |
-| `b(fmt)` / `se(fmt)` | Format coefficients / standard errors |
-| `star(...)` | Significance stars |
-| `mtitles(...)` | Column titles |
-| `mgroups(...)` | Group headers over columns |
-| `stats(... , labels(...) fmt(...))` | Bottom-of-table statistics |
-| `keep(...)` / `drop(...)` / `order(...)` | Variable selection |
-| `indicate(...)` | Show Yes/No for groups of variables |
-| `varlabels(...)` / `coeflabels(...)` | Custom coefficient labels |
-| `addnote(...)` / `nonotes` | Custom notes |
-| `booktabs` | Professional LaTeX lines |
-| `replace` | Overwrite output file |
-| `compress` / `wide` / `plain` | Layout variants |
-| `prehead(...)` / `postfoot(...)` | Custom LaTeX environment |
-| `longtable` | Multi-page LaTeX table |
-| `csv` / `html` | Output format flags |
-
-### Common Patterns
-
-```stata
-* Store + display
-eststo clear
-eststo: regress y x1 x2
-esttab, label se r2
-
-* Export to LaTeX
-esttab using "table.tex", replace booktabs label b(3) se(3) ///
-    star(* <one_star_p> ** <two_star_p> *** <three_star_p>) stats(N r2)
-
-* Export to Word
-esttab using "table.rtf", replace label b(3) se(3)
-
-* Summary statistics
-estpost summarize var1 var2 var3
-esttab, cells("mean sd min max") label
-
-* Clear stored estimates
-eststo clear
-```
-
-### Help Files
-
-```stata
-help esttab       // Main table command
-help estout       // Low-level table command
-help eststo       // Store estimates
-help estadd       // Add custom statistics
-```
-
-Official documentation: `http://repec.sowi.unibe.ch/stata/estout/`

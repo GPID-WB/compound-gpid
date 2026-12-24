@@ -1,5 +1,7 @@
 # Mata Matrix Operations
 
+Each example starts with its own inputs. Use complete real matrices unless stated otherwise.
+
 ## Matrix Creation
 
 ```mata
@@ -39,9 +41,9 @@ H = A :^ 2                      // Element-wise power
 K = 2 * A                       // Scalar multiply
 L = A :+ 10                     // Scalar add
 
-// Transpose
+// Conjugate transpose
 At = A'
-// Complex conjugate transpose
+// Plain transpose
 Ct = conj(C')
 ```
 
@@ -98,11 +100,11 @@ M = colshape(v, 2)             // Reshape to 2 columns
 ```mata
 // Full decomposition
 symeigensystem(A, eigenvectors=., eigenvalues=.)
-// Eigenvalues only (faster)
+// Eigenvalues only
 evals = symeigenvalues(A)       // Largest first (descending)
 
-// Reconstruct: A = V * diag(L) * V'
-A_reconstructed = V * diag(L) * V'
+// Reconstruct: A = eigenvectors * diag(eigenvalues) * eigenvectors'
+A_reconstructed = eigenvectors * diag(eigenvalues) * eigenvectors'
 ```
 
 ### General Matrices
@@ -118,12 +120,14 @@ evals = eigenvalues(A)          // May be complex
 
 ### SVD
 
-```mata
-svd(A, U=., s=., V=.)          // A = U * diag(s) * V'
-s = svdsv(A)                    // Singular values only (faster)
+Use at least as many rows as columns. A tiny last singular value can give a large finite ratio even for a singular matrix.
 
-// Matrix rank
-tol = 1e-10
+```mata
+svd(A, U=., s=., Vt=.)          // A = U * diag(s) * Vt
+s = svdsv(A)                    // Singular values only
+
+// Numerical rank with an illustrative relative threshold
+tol = 1e-10 * s[1]
 rank = sum(s :> tol)
 
 // Condition number
@@ -145,8 +149,10 @@ x = qrsolve(A, b)              // Least squares solution
 
 ### LU
 
+Solving and inverting below require a nonsingular square matrix.
+
 ```mata
-lud(A, L=., U=., p=.)          // A[p,.] = L * U
+lud(A, L=., U=., p=.)          // A = L[p,.] * U
 x = lusolve(A, b)              // Solve A*x = b
 A_inv = luinv(A)                // Inverse via LU
 ```
@@ -158,11 +164,9 @@ A_inv = luinv(A)                // Inverse via LU
 ### Direct Methods
 
 ```mata
-// General: A*x = b
-x = lusolve(A, b)
-
-// Symmetric positive definite (faster)
-x = cholsolve(A, b)
+// Use symmetric positive definite A for this comparison
+x_lu = lusolve(A, b)
+x_chol = cholsolve(A, b)
 
 // Multiple right-hand sides
 X = lusolve(A, B)              // A*X = B
@@ -173,7 +177,7 @@ X = lusolve(A, B)              // A*X = B
 ```mata
 x = qrsolve(A, b)              // Minimizes ||Ax - b||
 resid = b - A * x
-SSR = sum(resid:^2)
+SSR = sum(resid:^2, 1)    // propagate missing residuals
 ```
 
 ### Underdetermined (minimum norm)
@@ -188,18 +192,15 @@ x = A_pinv * b                 // Minimum-norm solution
 ## Matrix Inversion
 
 ```mata
-// Symmetric positive definite (fastest)
-A_inv = invsym(A)
+// Symmetric positive definite
+A_sym = invsym(A)
 
-// General (LU-based)
+// General nonsingular square matrix
 A_inv = luinv(A)
-
-// General
-A_inv = inv(A)
 
 // Pseudo-inverse (works for any matrix, including singular)
 A_pinv = pinv(A)
-// Properties: A * pinv(A) * A == A
+// Properties: A * pinv(A) * A equals A up to rounding
 
 // Determinant
 d = det(A)
@@ -212,11 +213,13 @@ d = det(A)
 ### Cross Products
 
 ```mata
-XtX = cross(X, X)              // X'X (faster than X'*X)
+// Require the same complete rows in every product.
+assert(!hasmissing((X, Y, w)) & rows(X)>1)
+XtX = cross(X, X)              // X'X
 XtY = cross(X, Y)              // X'Y
 
 // Deviations from mean
-S = crossdev(X, X)             // (X-mean(X))'(X-mean(X))
+S = crossdev(X, mean(X), X, mean(X))             // (X:-mean(X))'(X:-mean(X))
 Cov = S / (rows(X) - 1)
 
 // Weighted: X'*diag(w)*X
@@ -229,9 +232,10 @@ XwX = quadcross(X, w, X)
 norm(v, 2)                      // Euclidean (2-norm)
 norm(v, 1)                      // Manhattan (1-norm)
 norm(v, .)                      // Infinity (max absolute)
-norm(A)                         // Frobenius norm
+norm(A, 0)                         // Frobenius norm
 
 // Normalized vector
+assert(norm(v)>0 & !missing(norm(v)))
 v_unit = v / norm(v)
 
 // Euclidean distance
@@ -245,11 +249,13 @@ dist = norm(x - y)
 ### Principal Component Analysis
 
 ```mata
+X = select(X, rowmissing(X) :== 0)
+assert(rows(X)>1)
 X_centered = X :- mean(X)
 Cov = cross(X_centered, X_centered) / (rows(X) - 1)
 symeigensystem(Cov, V=., L=.)
 scores = X_centered * V         // PC scores
-// L contains variance explained by each PC
+// L gives each score’s variance, not its share of total variance
 ```
 
 ### Matrix Exponential (symmetric)
@@ -264,9 +270,7 @@ expA = V * diag(exp(L)) * V'
 ```mata
 s = svdsv(A)
 cond = s[1] / s[length(s)]
-if (cond > 1e10) {
-    printf("Warning: ill-conditioned (cond=%g)\n", cond)
-}
+printf("Condition number: %g (missing if division by zero)\n", cond)
 ```
 
 ---
@@ -275,29 +279,24 @@ if (cond > 1e10) {
 
 ### Choosing Decompositions
 
-| Matrix Type | Best Method | Use Case |
+| Matrix Type | One method | Use Case |
 |---|---|---|
-| Symmetric positive definite | Cholesky | Covariance matrices, fastest |
+| Symmetric positive definite | Cholesky | Full-rank covariance matrices |
 | Tall/skinny, least squares | QR | Numerical stability |
 | General square | LU | Multiple systems, determinants |
-| Any, max stability | SVD | Pseudo-inverse, rank, PCA |
+| General rectangular | SVD | Pseudo-inverse, rank, PCA |
 
 ### Performance Tips
 
 ```mata
-// Only compute what you need
+// Here A is symmetric positive definite.
 s = svdsv(A)                    // Not full svd() if only values needed
 evals = symeigenvalues(A)       // Not full eigensystem()
 
-// Use symmetric functions for symmetric matrices
-invsym(A)                       // Faster than inv()
-symeigenvalues(A)               // Faster than eigenvalues()
-
-// Force exact symmetry when constructing
+// Average the two triangles to construct a symmetric matrix
 B = (A + A') / 2
 
-// Check condition before inverting
-s = svdsv(A)
+// Count singular values above a relative threshold
 rank = sum(s :> 1e-10 * s[1])
 ```
 

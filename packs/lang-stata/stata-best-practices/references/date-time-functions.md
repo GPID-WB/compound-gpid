@@ -2,7 +2,7 @@
 
 ## How Stata Stores Dates
 
-Dates are numeric values counting time units from January 1, 1960. This enables arithmetic and comparisons with the usual signs (`+`, `-`, `<`, `>`).
+Daily dates count from January 1, 1960. Yearly dates store the year itself. This enables arithmetic and comparisons with the usual signs (`+`, `-`, `<`, `>`).
 
 ## Date Formats
 
@@ -89,9 +89,9 @@ format dt %tc
 
 ### Other String-to-Date Functions
 ```stata
-monthly("2023-02", "YM")
-quarterly("2023-Q1", "YQ")
-weekly("2023-W7", "YW")
+display monthly("2023-02", "YM")
+display quarterly("2023-Q1", "YQ")
+display weekly("2023-W7", "YW")
 ```
 
 ## Extracting Date Components
@@ -99,7 +99,7 @@ weekly("2023-W7", "YW")
 ### From Daily Dates
 | Function | Returns | Range |
 |----------|---------|-------|
-| `year(d)` | Year | 1000-9999 |
+| `year(d)` | Year | 100-9999 |
 | `month(d)` | Month | 1-12 |
 | `day(d)` | Day of month | 1-31 |
 | `quarter(d)` | Quarter | 1-4 |
@@ -126,14 +126,8 @@ format current_datetime %tc
 
 ### Month/Leap Year Functions
 ```stata
-daysinmonth(mdy(2, 15, 2023))           // 28
-firstdayofmonth(mdy(2, 15, 2023))       // Feb 1, 2023
-lastdayofmonth(mdy(2, 15, 2023))        // Feb 28, 2023
-isleapyear(mdy(2, 15, 2024))            // 1
-
-// Stata 17+
-age(birthdate, today())                  // Age in complete years
-age_frac(birthdate, today())             // Precise fractional age
+display daysinmonth(mdy(2,15,2023))    // 28
+display isleapyear(2024)             // 1
 ```
 
 ## Date Arithmetic
@@ -159,7 +153,7 @@ gen exact_months = datediff_frac(date1, date2, "month")
 
 ### Using Dates in Conditions
 ```stata
-keep if date_var > mdy(3, 15, 2020)
+keep if date_var > mdy(3, 15, 2020) & !missing(date_var)
 gen pandemic = (date_var >= mdy(3, 15, 2020) & date_var <= mdy(12, 31, 2021))
 keep if year(date_var) == 2023
 ```
@@ -205,11 +199,12 @@ tsset monthly
 
 ## Business Dates
 
-Business calendars skip non-trading days (weekends, holidays).
+Use a complete trading calendar. A missing trading day in the source would be mistaken for a closure.
 
 ```stata
 // Create calendar from data gaps
-bcal create sp500, from(date)
+isid date
+bcal create sp500, from(date) generate(trading_date)
 format trading_date %tbsp500
 tsset trading_date
 
@@ -242,9 +237,8 @@ format date_var %tdDD.Month.CCYY   // 15.February.2023
 
 ### Age Calculation
 ```stata
-gen age_years = floor((today() - birthdate) / 365.25)
-// Or Stata 17+:
-gen age_exact = age(birthdate, today())
+// Use a fixed reference date for reproducible ages.
+gen age_exact = age(birthdate, mdy(1,1,2024))
 ```
 
 ### Fiscal Years (April start)
@@ -266,13 +260,13 @@ gen quarter_end = dofq(qofd(date_var) + 1) - 1
 gen stata_date = excel_date - 21916
 format stata_date %td
 ```
-**Note:** Excel incorrectly treats 1900 as a leap year; dates before March 1, 1900 may need adjustment.
+Use this offset for whole dates from March 1900 onward in the 1900 date system. Check the workbook’s date system first.
 
-### Fill Missing Dates / Identify Gaps
+### Identify Gaps
 ```stata
-bysort id (date_var): replace date_var = date_var[_n-1] if missing(date_var)
-sort date_var
-gen date_gap = date_var - date_var[_n-1] if _n > 1
+// A missing date cannot establish its own position in time.
+isid id date_var
+bysort id (date_var): gen date_gap = date_var - date_var[_n-1] if _n>1
 ```
 
 ### Date Validation

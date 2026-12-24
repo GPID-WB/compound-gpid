@@ -2,40 +2,22 @@
 
 ## Overview
 
-`reghdfe` estimates linear regressions with multiple levels of fixed effects. It absorbs FEs using iterative algorithms (conjugate gradient, alternating projections) without creating dummy variables.
-
-**Key advantages:**
-- Handles multiple high-dimensional fixed effects efficiently
-- Dramatically faster than `xtreg`, `areg`, and `reg` with factor variables
-- Supports multi-way clustering of standard errors
-- Integrates with `ivreghdfe` for IV estimation
-- Can save fixed effects estimates
+For a linear model with firm and year effects, `reghdfe` removes both
+sets of effects from the variables before fitting the slopes. A predictor
+must retain variation after that removal.
 
 ## Installation
 
-Install once, at the Stata prompt with `repado` active, never in a do-file (see `stata-shared`):
-
-```stata
-ssc install reghdfe
-ssc install ftools
-
-// Optional companions
-ssc install ivreghdfe
-ssc install ivreg2
-```
-
-Then check that it runs:
-
-```stata
-webuse nlswork, clear
-reghdfe ln_wage tenure ttl_exp, absorb(idcode year)
-```
+Follow `stata-shared` for project copies of `reghdfe` and `ftools`.
+For instrumental variables add `ivreghdfe`, `ivreg2` and `ranktest`.
+Run examples individually unless a previous fit is specified.
 
 ## Basic Syntax and Usage
 
-```stata
-reghdfe depvar indepvars [if] [in] [weight], absorb(absvars) [options]
-```
+Adding year effects controls for common year shifts. Changing the variance
+calculation on the same sample leaves the slopes unchanged. Check the
+number of observations. By default the command iteratively removes rows
+that are alone in a fixed effect category.
 
 ```stata
 // Single fixed effect
@@ -47,10 +29,6 @@ reghdfe ln_wage tenure ttl_exp, absorb(idcode year)
 // With clustered standard errors
 reghdfe ln_wage tenure ttl_exp, absorb(idcode year) vce(cluster idcode)
 ```
-
-### Output Key Statistics
-- **Within R-squared**: Variation explained after absorbing FEs (the one to report)
-- **Singletons dropped**: Observations uniquely identifying an FE category (automatically dropped)
 
 ## Multiple Fixed Effects
 
@@ -70,13 +48,13 @@ reghdfe log_exports tariff, absorb(industry country year product)
 ### Interacted Fixed Effects
 
 ```stata
-// Region-specific year effects (region x year)
-reghdfe employment policy, absorb(region_id region_id#year)
+// Policy must vary within region and year cells
+reghdfe employment policy, absorb(region_id#year)
 
-// Firm-specific linear trends
-reghdfe sales marketing, absorb(firm_id firm_id#c.year)
+// Firm intercepts and firm-specific trends
+reghdfe sales marketing, absorb(firm_id##c.year)
 
-// Industry x year fixed effects
+// Education must vary within workers after industry-year adjustment
 reghdfe log_wage education, absorb(worker_id industry#year)
 ```
 
@@ -84,12 +62,11 @@ reghdfe log_wage education, absorb(worker_id industry#year)
 
 ```stata
 reghdfe log_wage experience, absorb(worker_id firm_id year) verbose(3)
-// Shows: levels per FE, singletons, connected components, convergence
 ```
 
 ## Clustered Standard Errors
 
-### Single and Multi-Way Clustering
+`vce(cluster firm_id year)` allows dependence within firms and within years. Clustering on the interaction would instead group observations in the same firm and year. Check the number of independent groups along each dimension.
 
 ```stata
 // Single-way
@@ -105,20 +82,16 @@ reghdfe log_wage experience, absorb(occupation) ///
 
 ### Other VCE Options
 
+Robust errors allow unequal variances under independence. They do not account for repeated observations from a common cluster.
+
 ```stata
 reghdfe log_wage experience, absorb(firm_id) vce(robust)
-reghdfe log_wage experience, absorb(firm_id) vce(ols)
+reghdfe log_wage experience, absorb(firm_id) vce(unadjusted)
 ```
-
-The options `vce(bootstrap)` and `vce(jackknife)` are not supported in version 6 of `reghdfe`: its help lists `vce()` as unadjusted, robust, cluster or dkraay, and lists a bootstrap option under "Missing Features". For bootstrap inference, run `boottest` after the regression (see below).
-
-**Gotcha**: With few clusters (<30), inference may be unreliable. Consider wild cluster bootstrap (`boottest`).
 
 ## IV/2SLS with ivreghdfe
 
-```stata
-ivreghdfe depvar (endogvar = instruments) controls, absorb(absvars) [options]
-```
+Justify the excluded instruments after absorbing the fixed effects. In the two-regressor example the instruments must provide independent variation for both endogenous variables.
 
 ```stata
 // Basic IV
@@ -140,57 +113,40 @@ ivreghdfe log_wage (education = distance) experience, ///
     absorb(state year) cluster(state) endog(education)
 
 // LIML and GMM alternatives
-ivreghdfe log_wage (education = distance) experience, ///
+ivreghdfe log_wage (education = distance parent_educ) experience, ///
     absorb(state year) cluster(state) liml
-ivreghdfe log_wage (education = distance) experience, ///
+ivreghdfe log_wage (education = distance parent_educ) experience, ///
     absorb(state year) cluster(state) gmm2s
 ```
 
 ## Comparison with Other Commands
 
-```stata
-// DON'T: create one dummy per firm yourself
-tab firm_id, gen(firm_dummy)
-reg wage experience firm_dummy1-firm_dummy10000
+Stata 19 also supports multiple absorbed effects in `areg`. Compare slopes on a complete sample with no singleton groups before comparing runtime.
 
-// DO: use reghdfe
-reghdfe wage experience, absorb(firm_id)
+```stata
+areg wage experience, absorb(firm_id year)
+scalar slope = _b[experience]
+reghdfe wage experience, absorb(firm_id year)
+assert reldif(slope, _b[experience]) < 1e-6
 ```
 
-| Feature | reg | areg | xtreg, fe | reghdfe |
-|---------|-----|------|-----------|---------|
-| Multiple high-dim FEs | No | No | No | Yes |
-| Speed (large data) | Slow | Moderate | Moderate | Fast |
-| Multi-way clustering | No | No | No | Yes |
-| Save fixed effects | No | Partial | No | Yes |
-| IV estimation | No | No | No | Yes (ivreghdfe) |
-| Interacted FEs | Limited | Limited | No | Yes |
-
-**Key differences from `areg`**: `areg` absorbs only ONE high-dim FE; others must be factor variables. No multi-way clustering.
-
-**Key differences from `xtreg, fe`**: Only one panel dimension. Use `xtreg` when you need panel-specific diagnostics (`xttest2`, `xtserial`) or random effects.
-
-### Approximate Runtime Benchmarks
-
-| N | Workers | Firms | Years | reg (factor) | areg | reghdfe |
-|---|---------|-------|-------|--------------|------|---------|
-| 100K | 10K | 1K | 10 | 45 sec | 15 sec | 3 sec |
-| 1M | 50K | 10K | 20 | Infeasible | 5 min | 30 sec |
-| 10M | 100K | 50K | 20 | Infeasible | Infeasible | 3 min |
-
 ## Post-Estimation
+
+The within R-squared measures fit after the fixed effects have been removed. The overall value also reflects those effects. Use the same sample to compare models.
 
 ```stata
 reghdfe log_wage experience education, absorb(firm_id year) cluster(firm_id) residuals
 
 // Predictions (d and xbd need the residuals option above)
-predict resid, residuals
-predict xb, xb              // excluding FEs
+predict double resid, residuals
+predict double xb, xb              // excluding FEs
 predict double xbd, xbd     // including FEs
+
+assert reldif(log_wage, xbd + resid) < 1e-6 if e(sample)
 
 // Tests
 test experience = education
-testparm experience education age   // joint significance
+testparm experience education   // joint significance
 lincom experience + education
 
 // Stored results
@@ -202,10 +158,12 @@ reghdfe log_wage experience, absorb(firm_id year)
 est store model1
 reghdfe log_wage experience education age, absorb(firm_id year)
 est store model2
-est table model1 model2, star stats(N r2 r2_a)
+est table model1 model2, se stats(N r2 r2_a)
 ```
 
 ## Saving Fixed Effects and Residuals
+
+Worker moves can link different firms into a connected group. Check identification and the choice of reference before comparing individual effects, especially across disconnected groups.
 
 ```stata
 // Save FEs using name=variable syntax in absorb()
@@ -218,33 +176,24 @@ reghdfe log_wage experience education, absorb(firm_id year) residuals(wage_resid
 // Connected components (for multi-way FEs)
 reghdfe log_wage experience, absorb(worker_id firm_id) groupvar(component)
 tab component
-// Most data should be in one large component
 ```
 
 ### Analyzing Saved FEs
+
+Observation-level summaries give more weight to firms with more rows. The scatter plot uses one point per firm.
 
 ```stata
 reghdfe log_wage experience, ///
     absorb(fe_worker=worker_id fe_firm=firm_id fe_year=year) cluster(worker_id)
 
-// Variance decomposition
-tabstat fe_worker fe_firm fe_year, stat(mean sd p10 p50 p90) col(stat)
+// Descriptive summaries on estimation rows
+tabstat fe_worker fe_firm fe_year if e(sample), stat(mean sd p10 p50 p90) col(stat)
 
 // Collapse to firm level and analyze
 preserve
+keep if e(sample)
 collapse (mean) fe_firm firm_size, by(firm_id)
 scatter fe_firm firm_size, msize(tiny)
-restore
-```
-
-### Exporting FEs
-
-```stata
-reghdfe log_wage experience education, absorb(fe_firm=firm_id fe_year=year)
-
-preserve
-collapse (mean) fe_firm, by(firm_id)
-export delimited using "firm_fixed_effects.csv", replace
 restore
 ```
 
@@ -252,28 +201,17 @@ restore
 
 ### esttab (estout)
 
-```stata
-* Installed once, interactively, into repado (see stata-shared): estout
+Absorbed indicators are absent from the coefficient vector. Record the specification alongside each fit.
 
+```stata
 reghdfe log_wage experience, absorb(firm_id) cluster(firm_id)
-est store m1
+estadd local years "No"
+estimates store m1
 reghdfe log_wage experience education, absorb(firm_id year) cluster(firm_id)
-est store m2
-
-esttab m1 m2 using "table1.tex", ///
-    se star(* <one_star_p> ** <two_star_p> *** <three_star_p>) ///
-    label replace booktabs ///
-    keep(experience education) ///
-    stats(N r2_within, labels("Observations" "Within R-sq")) ///
-    indicate("Firm FE = firm_id" "Year FE = year")
-```
-
-### outreg2
-
-```stata
-reghdfe log_wage experience, absorb(firm_id) cluster(firm_id)
-outreg2 using results.doc, replace ctitle("Model 1") ///
-    addtext(Firm FE, YES, Year FE, NO)
+estadd local years "Yes"
+estimates store m2
+esttab m1 m2, se keep(experience education) ///
+    stats(N r2_within years, labels("Observations" "Within R-sq" "Year effects"))
 ```
 
 ### coefplot
@@ -286,13 +224,13 @@ coefplot, drop(_cons) xline(0) title("Wage Determinants")
 
 ### boottest (Wild Bootstrap)
 
+This example assumes firms are nested in states. For compatibility with `boottest` absorb the firm effects alone and enter year indicators explicitly. Check that the assignment and cluster structure justify the test.
+
 ```stata
 version 19
-set seed 20261204           // Fixes the random draws below
-* Installed once, interactively, into repado (see stata-shared): boottest
-reghdfe outcome treatment controls, absorb(firm_id year) cluster(state)
-boottest treatment, cluster(state) boottype(wild) reps(10000)
-// Better inference with <30 clusters
+set seed 20261204
+reghdfe outcome treatment controls i.year, absorb(firm_id) cluster(state)
+boottest treatment, cluster(state) boottype(wild) reps(999)
 ```
 
 ### ppmlhdfe (Poisson with FEs)
@@ -303,76 +241,11 @@ ppmlhdfe trade_volume tariff, absorb(exporter importer year)
 // Handles zeros in dependent variable (no log(0) issue)
 ```
 
-## Performance Tips
-
-```stata
-// 1. Compress data types
-compress
-
-// 2. Sort by fixed effects (improves cache locality)
-sort firm_id worker_id year
-
-// 3. Acceleration options
-reghdfe log_wage experience, absorb(firm_id year) accel(cg)
-// accel(cg): conjugate gradient (faster)
-// accel(a): alternating (2 FEs only, fastest)
-
-// 4. Relax tolerance for speed
-reghdfe log_wage experience, absorb(firm_id year) tol(1e-6)
-// Default 1e-8; 1e-6 still accurate for most applications
-
-// 5. Suppress output for batch jobs
-reghdfe log_wage experience, absorb(firm_id year) verbose(0)
-
-// 6. Memory management
-set max_memory 32g
-```
-
 ## Common Pitfalls
 
+If female is constant for each worker, worker effects absorb its level. The interaction with varying experience estimates a difference in slopes. It cannot recover the absorbed level difference.
+
 ```stata
-// PITFALL: Time-invariant variables absorbed by unit FE
-reghdfe log_wage female, absorb(worker_id)  // female is absorbed!
-// FIX: Interact with time-varying variables instead
 reghdfe log_wage c.experience##i.female, absorb(worker_id firm_id year)
-
-// PITFALL: Forgetting to cluster
-reghdfe log_wage treatment, absorb(state year)  // Wrong SEs!
-// FIX: Cluster at treatment-assignment level
-reghdfe log_wage treatment, absorb(state year) cluster(state)
-
-// PITFALL: Reporting overall R-squared
-// FIX: Report within R-squared with FEs
-
-// PITFALL: Interpreting as between-group effects
-// FIX: Coefficients are within-group estimates
+test 1.female#c.experience
 ```
-
-## Best Practices Checklist
-
-1. **Data prep**: `compress`, check for singletons, create numeric IDs with `egen group()`
-2. **Build incrementally**: Start with one FE, add more, compare with `est table`
-3. **Cluster appropriately**: At treatment-assignment level; use `boottest` if <30 clusters
-4. **Always report**: N, number of FE levels, within R-squared, clustering structure
-5. **Check diagnostics**: `verbose(3)` for singletons, `groupvar()` for connected components
-6. **Reproducibility**: Document `which reghdfe`, set `version`, save `.ster` files
-
-## Quick Reference
-
-```stata
-* Installed once, interactively, into repado (see stata-shared): reghdfe ftools
-
-// Basic usage
-reghdfe depvar indepvars, absorb(fe1 fe2 ...) cluster(clustervar)
-
-// Save fixed effects
-reghdfe depvar indepvars, absorb(fe_saved=fe1 fe2)
-
-// IV estimation
-ivreghdfe depvar (endog = instruments) exog, absorb(fe1 fe2) cluster(clustervar)
-```
-
-## References
-
-- Correia, S. (2016). "Linear Models with High-Dimensional Fixed Effects: An Efficient and Feasible Estimator."
-- http://scorreia.com/software/reghdfe/

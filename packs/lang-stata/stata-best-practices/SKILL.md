@@ -20,13 +20,13 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 ### Data Operations
 | File | Topics & Key Commands |
 |------|----------------------|
-| `references/basics-getting-started.md` | `use`, `save`, `describe`, `browse`, `sysuse`, basic workflow |
+| `references/basics-getting-started.md` | `use`, `save`, `describe`, `summarize`, `tabulate`, basic workflow |
 | `references/data-import-export.md` | `import delimited`, `import excel`, ODBC, `export`, web data |
 | `references/data-management.md` | `generate`, `replace`, `merge`, `append`, `reshape`, `collapse`, `recode`, `egen`, `encode`/`decode` |
-| `references/variables-operators.md` | Variable types, `byte`/`int`/`long`/`float`/`double`, arithmetic, comparison and logical symbols, missing values (`.<.a`), `if`/`in` qualifiers |
-| `references/string-functions.md` | `substr()`, `regexm()`, `strtrim()`, `split`, `ustrlen()`, regex, Unicode |
+| `references/variables-operators.md` | Variable types, `byte`/`int`/`long`/`float`/`double`, arithmetic, comparison and logical symbols, missing values (`.` and `.a` to `.z`), `if`/`in` qualifiers |
+| `references/string-functions.md` | `substr()`, `regexm()`, `trim()`, `split`, `ustrlen()`, regex, Unicode |
 | `references/date-time-functions.md` | `date()`, `clock()`, `%td`/`%tc` formats, `mdy()`, `dofm()`, business calendars |
-| `references/mathematical-functions.md` | `round()`, `log()`, `exp()`, `abs()`, `mod()`, `cond()`, distributions, random numbers |
+| `references/mathematical-functions.md` | `round()`, `log()`, `exp()`, `abs()`, `mod()`, distributions, random numbers |
 
 ### Statistics & Econometrics
 | File | Topics & Key Commands |
@@ -45,17 +45,17 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 ### Causal Inference
 | File | Topics & Key Commands |
 |------|----------------------|
-| `references/treatment-effects.md` | `teffects ra/ipw/ipwra/aipw`, `stteffects`, ATE/ATT/ATET |
+| `references/treatment-effects.md` | `teffects ra/ipw/ipwra/aipw`, average effects for everyone and for the treated |
 | `references/difference-in-differences.md` | DiD, parallel trends, event studies, staggered adoption |
 | `references/regression-discontinuity.md` | Sharp/fuzzy RD, bandwidth selection, `rdplot` |
 | `references/matching-methods.md` | PSM, nearest neighbor, matching with a weighting function (`kernel`), `teffects nnmatch` |
-| `references/sample-selection.md` | `heckman`, `heckprobit`, treatment models, exclusion restrictions |
+| `references/sample-selection.md` | `heckman`, `etregress`, treatment models, exclusion restrictions |
 
 ### Advanced Methods
 | File | Topics & Key Commands |
 |------|----------------------|
 | `references/survival-analysis.md` | `stset`, `stcox`, `streg`, Kaplan-Meier, parametric models |
-| `references/sem-factor-analysis.md` | `sem`, `gsem`, CFA, path analysis, `alpha`, reliability |
+| `references/sem-factor-analysis.md` | `sem`, CFA, path analysis, `alpha`, reliability |
 | `references/nonparametric-methods.md` | `kdensity`, rank tests, `qreg`, `npregress` |
 | `references/spatial-analysis.md` | `spmatrix`, `spregress`, spatial weights, Moran's I |
 | `references/machine-learning.md` | `lasso`, `elasticnet`, `cvlasso`, cross-validation |
@@ -69,10 +69,10 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | File | Topics & Key Commands |
 |------|----------------------|
 | `references/programming-basics.md` | `local`, `global`, `foreach`, `forvalues`, `program define`, `syntax`, `return` |
-| `references/advanced-programming.md` | `syntax`, `mata`, classes, `_prefix`, dialog boxes, `tempfile`/`tempvar` |
+| `references/advanced-programming.md` | `syntax`, `gettoken`, matrix regression, debugging, return values |
 | `references/mata-introduction.md` | Mata basics, when to use Mata vs ado, data types |
 | `references/mata-programming.md` | Mata functions, flow control, structures, pointers |
-| `references/mata-matrix-operations.md` | Matrix creation, decompositions, solvers, `st_matrix()` |
+| `references/mata-matrix-operations.md` | Matrix creation, decompositions, solvers, cross products |
 | `references/mata-data-access.md` | `st_data()`, `st_view()`, `st_store()`, performance tips |
 
 ### Output & Workflow
@@ -80,7 +80,7 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 |------|----------------------|
 | `references/tables-reporting.md` | `putexcel`, `putdocx`, `putpdf`, LaTeX integration, `collect` |
 | `references/workflow-best-practices.md` | Project structure, master do-files, version control, debugging, common mistakes, running Stata from CLI (batch mode, log checking) |
-| `references/external-tools-integration.md` | Python via `python:`, R via `rsource`, shell commands, Git |
+| `references/external-tools-integration.md` | Python via `python:`, exports to LaTeX and Excel, shell commands |
 
 ### Best Practices & Reproducibility
 | File | When to Read |
@@ -96,12 +96,12 @@ Read only the files relevant to the user's task. Paths are relative to this SKIL
 | `packages/tabout.md` | Cross-tabulations and summary tables to file |
 | `packages/coefplot.md` | Coefficient plots from stored estimates |
 | `packages/graph-schemes.md` | `grstyle`, `schemepack`, `plotplain` — better graph themes |
-| `packages/did.md` | Modern DiD: `csdid`, `did_multiplegt`, `did_imputation` (Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille, Borusyak-Jaravel-Spiess) |
+| `packages/did.md` | Modern DiD: `csdid`, `did_multiplegt_dyn`, `did_imputation` (Callaway-Sant'Anna, de Chaisemartin-D'Haultfoeuille, Borusyak-Jaravel-Spiess) |
 | `packages/event-study.md` | `eventstudyinteract`, `eventdd` — event study estimators |
 | `packages/rdrobust.md` | Robust RD estimation with optimal bandwidth (`rdrobust`, `rdplot`, `rdbwselect`) |
 | `packages/psmatch2.md` | Propensity score matching (nearest neighbor, weighting function (`kernel`), radius) |
-| `packages/synth.md` | Synthetic control method (`synth`, `synth_runner`) |
-| `packages/ivreg2.md` | Enhanced IV/2SLS: `ivreg2`, `xtivreg2` with additional diagnostics |
+| `packages/synth.md` | Synthetic control method (`synth`) |
+| `packages/ivreg2.md` | Enhanced IV/2SLS: `ivreg2` with additional diagnostics |
 | `packages/xtabond2.md` | Dynamic panel GMM (Arellano-Bond/Blundell-Bond) |
 | `packages/binsreg.md` | Binned scatter plots with CI (`binsreg`, `binstest`) |
 | `packages/nprobust.md` | Nonparametric estimation with a weighting function (`kernel`), and inference |
