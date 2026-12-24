@@ -2044,3 +2044,27 @@ The last round had a P0, so the fixes get one narrow check more, by Codex, on N1
 | D597 | A link into a version 1 folder that is gone is now recognized on Windows with Python 3.9 | `v2 checks` failed there on `a9ca51bf`: that Python gives back such a link as it is | Revert `9ad4fed6` |
 
 GitHub had no Mac machine for several runs (`not acquired by Runner`). Run 51248277372, left red on 22 December for that reason alone, was rerun until each job had a machine, and is green.
+
+**The last confirmation.** Gemini 4 Neon at high, through GitHub Copilot, read the fixes of the four P1 and said accept. It ran 33 link layouts and found no link of version 1 left behind. Three P2: a user's link at exactly the place and target version 1 would use is removed, and what it leads to stays (left as it is: the two cannot be told apart); the note on the uninstall command comes one line before the warning for a linked settings file (left: the warning says "instead of running that command"); the guide left out `C:\WBG` once (fixed).
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D598 | #252 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of 15 December (D294); each line of "Done when" has its evidence in the acceptance comment | Reopen #252 |
+| D599 | ★ The source and licence of the Stata reference files become [#296](https://github.com/GPID-WB/compound-gpid/issues/296), which blocks the release. The maintainer decides it | The review of #253 found that 58 files of version 1's Stata skill, now most of `stata-best-practices`, are byte for byte `dylantmoore/stata-skill` at `769c111`, credited nowhere. That repository grants no licence and says its text derives in part from Stata's official documentation. To ship them is to publish them, which cannot be undone | Close #296 with the choice |
+
+**At the acceptance of #252: no P0 and no P1 open.** Each one found in the four rounds is fixed. #252 was closed twice on 23 December. The first time, its last review was not yet published on the issue, and `check_pilot_order.py --acceptances` said so. It was reopened, the review was published, and it was closed again. The order to keep: write "no P0 and no P1 open" in this report and push it, publish the last review, then accept, then close.
+
+### 2026-12-23 · #253, the documentation site and the credits
+
+Way: regular ([comment](https://github.com/GPID-WB/compound-gpid/issues/253)). A Codex `gpt-6.3-astra` helper at medium built it in a separate clone while #252 waited for its last check, and fixed the first review. A fresh Opus 5.6 at high reviewed `1d23b378` (2 P0, 4 P1, 7 P2, 1 P3) and read the fixes again at `c01c555d` (one P1 left, 1 P2, 2 P3). The coordinator fixed the last ones.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D600 | ★ The version 1 pages leave the site and the branch. Eight pages stay: first task, install, migration, how it works, research, philosophy, reference, acknowledgements | A page on version 1 beside one on 2.0 sends the reader to commands that are gone. The old pages stay in git and on `main`. `docs/why-compound-gpid.md` stays outside the menu, for the credit ADR 0002 points to | Restore them from `f14e6b37` |
+| D601 | Code writes the reference and the acknowledgements from the packs, and `v2 checks` compares both with the pages | A page written by hand drifts from the files | Remove `tools/reference.py`, `tools/credits.py` and their two steps in the workflow |
+| D602 | ★ Each skill, playbook, principle and lens must name its source, or say `own work`. The pack check refuses a file that says nothing | The first review found the source of 58 Stata files and part of the R testing skill credited nowhere. Nothing had asked for it | Drop the rule from `tools/validate_pack.py` |
+| D603 | The hub tooling limit goes from 2,659 to 2,861 lines, with its record in ADR 0019 | The two tools and the source check, under ADR 0016 | Restore the limit with the tools |
+| D604 | Every's Compound Engineering is credited as MIT, with its notice, on the acknowledgements page and in `THIRD_PARTY_NOTICES`. `dylantmoore/stata-skill` is named there as a source that grants no license, until #296 is settled | Honest credit is the goal of #253 | Edit the notices |
+| D605 | No page says that a data file "stays closed": the agent is told so, and nothing on the computer enforces it. A test holds it | The second review found the promise on the research page after it had left the others. The coordinator found it in the migration guide too | Remove the line of the test |
+
+**At the acceptance of #253: no P0 and no P1 open.** Each finding of the two rounds is fixed, but the remark T4: the site test does not see a dead link written in the reference style, and the source check cannot tell `own work` written over a real source. A reader has to. The reviewer asked for no other round after T1. #296 stays open and blocks #255.

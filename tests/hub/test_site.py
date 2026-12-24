@@ -45,6 +45,7 @@ def check_site(docs):
             assert not re.search(r"(?<![\w.-])[/$]c[gr]-|\bsuites?\b", prose, re.I), name
             assert not old.intersection(re.findall(r"(?<![.])\bcg-[a-z-]+\b", prose)), name
             assert "gpid-wb.github.io/compound-gpid/" not in prose.lower(), name
+            assert not re.search(r"files?\b[^.]*\bstays? closed", prose), name  # Told, never enforced.
             assert not re.search(r"data-other-channel.*?hidden\s*=\s*false", prose), name
             for word in re.findall(r"(?<![\w.-])[/$]c[gr] +([\w-]+)", prose):
                 assert word in commands, (name, word)
@@ -80,6 +81,7 @@ def test_public_pages():
     ("index.html", '<a href="#page=start&section=missing">Missing</a>'),
     ("how-it-works.md", "[Missing](v2/start.md#missing)"),
     ("how-it-works.md", "/cg ship"),
+    ("research/index.md", "Data files\nstay closed until a rule is given."),
     ("assets/site.js", "/cr ship"),
 ])
 def test_wrong_copy_fails(tmp_path, name, bad):

@@ -34,7 +34,8 @@ Skills or commands you added in a linked folder, such as `.claude/skills` or
 `.claude/commands`, are stored in a version 1 folder and disappear from the
 project now. They are not lost. Step 3 names those it can find. If one is
 missing from that list, look for it in the folder of the same name inside
-`.compound-gpid` in your home folder, such as `.compound-gpid/.claude/commands`,
+`.compound-gpid` in your home folder (or `C:\WBG`), such as
+`.compound-gpid/.claude/commands`,
 or in `skills` and `kilo-compat-skills` inside the project's `.compound-gpid`.
 **Keep each `.compound-gpid` folder**, in the project and in your home folder,
 even if a version 1 command suggests deleting it.
@@ -140,8 +141,8 @@ for problems. Notes about version 1 are expected. Restart the coding agent. To u
 ## 4. Set up each project
 
 Open the project in the coding agent and type `/cg setup`. Check the proposed
-changes before saying yes. Only a person can state the data rules. Files
-without a rule stay closed.
+changes before saying yes. Only a person can state the data rules. The
+agent is told to leave a file without a rule closed.
 
 - `compound-gpid.local.md` supplies language packs, the R style and, for
   `cr` in `suites`, research skills. Check any difference with the actual code.

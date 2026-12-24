@@ -31,7 +31,7 @@ The optional `roadmap` pack lets the human ask to add an idea or show the roadma
 
 ## Credits
 
-Compound GPID builds on Every's Compound Engineering and adapts ideas from addyosmani/agent-skills, mattpocock/skills and cursor/plugins (pstack). See `docs/adr/0002-sources.md` and `THIRD_PARTY_NOTICES`.
+Compound GPID builds on Every's Compound Engineering and adapts ideas from addyosmani/agent-skills, mattpocock/skills and cursor/plugins (pstack). The Stata and R packs hold text from dylantmoore/stata-skill and posit-dev/skills. See `docs/adr/0002-sources.md` and `THIRD_PARTY_NOTICES`.
 
 ## License
 
