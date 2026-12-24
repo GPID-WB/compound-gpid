@@ -2031,3 +2031,16 @@ The coordinator wrote these fixes, so the last check goes to the other provider:
 | D593 | The hub tooling limit is 2,657 lines, 26 more than D587 | The fixes of D589. ADR 0019 holds the record | Take the checks out |
 
 The last round had a P0, so the fixes get one narrow check more, by Codex, on N1 to N12 only.
+
+**The setup trial again.** On two fresh copies of `stdata360`, with the text of D585 and D591, Codex and Claude Code each showed the exact words for each file, accounted for the note in the settings file, and wrote nothing before the yes. This time Claude Code ran with read access to the guide's folders and the guide's own command only, and needed nothing more.
+
+**The narrow check.** A fresh Codex `gpt-6.2-sol` at high read `143f1044`: no P0; N1, N5, N10 and N11 closed; four P1 (N2, N3, N8, N9) and five P2 left. In each P1 the guide or the installer promised more than it can prove.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D594 | In a project, the installer removes a link only when it leads to the same place in version 1's folder, which is how version 1 makes them; a link of the user's with a matching name now stays (N3). In the home folders, where version 1 made none itself, the matching name still decides, and the guide has the reader save the four folders first (N8) | A name alone is no proof | Revert the commit |
+| D595 | The guide says the preview names the files it can find, and where to look for one that is missing (N2). For the settings files, neither the guide nor the installer says any more that the old command takes the lines out everywhere: they say what to do when lines are left, with one command that finds them (N9). All leftover files are named, one per line (N12), and "2.0 does not read the old folders" became "does not use" (N13) | An honest limit is worth more than a promise that fails for some | Revert the commit |
+| D596 | Two P2 findings stay as they are. A copied folder with version 1's list inside a place version 1 never used is still cleaned (N4), and git may run a filter program that the user has set up in the old folder (N7) | The first needs a person to copy version 1's hidden list by choice, and only unchanged version 1 files go. The second happens with every `git status` in that folder | Compare the list's `source` with its place; leave git out |
+| D597 | A link into a version 1 folder that is gone is now recognized on Windows with Python 3.9 | `v2 checks` failed there on `a9ca51bf`: that Python gives back such a link as it is | Revert `9ad4fed6` |
+
+GitHub had no Mac machine for several runs (`not acquired by Runner`). Run 51248277372, left red on 22 December for that reason alone, was rerun until each job had a machine, and is green.
