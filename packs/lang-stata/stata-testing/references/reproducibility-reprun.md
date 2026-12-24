@@ -1,6 +1,6 @@
 # Reproducibility & reprun Patterns
 
-> **Full API reference**: Load `stata-best-practices` and read its `packages/repkit.md` resource for complete `reprun`, `reproot`, and `repscan` documentation. This file focuses on **testing patterns** — how to use repkit tools to verify your code is reproducible.
+See `help reprun`, `help reproot` and `help repscan` for options.
 
 ## What is Reproducibility Testing?
 
@@ -52,22 +52,17 @@ Before running the full `reprun`, use `repscan` to quickly check for known patte
 repscan "analysis/main.do"
 ```
 
-`repscan` checks for common issues without running the file twice. It is fast. By default it flags only the commands most likely to break reproducibility:
-- `runiform()` without `set seed`
-- `merge m:m`
-- `duplicates drop ..., force`
-
-Sorts on a key that may have ties, `bysort`, `set sortseed` and a seed set with no `version` above it need its `complete` option:
+A scan can miss unseeded draws, even with `complete`. Try the wider scan for additional warnings.
 
 ```stata
 repscan "analysis/main.do", complete
 ```
 
-Run `repscan` as the first reproducibility check. Only proceed to `reprun` after `repscan` is clean.
+Inspect the code and run `reprun` even when the scan is clean.
 
 ## Portable Paths with `reproot`
 
-Start in the project folder for relative paths. For multiple roots, see `packages/repkit.md`.
+Start in the project folder for relative paths. For multiple roots, see `help reproot`.
 
 ```stata
 // Start in the project root
@@ -84,7 +79,7 @@ To verify that results haven't changed between code revisions, cache expected va
 ### Step 1: Save expected results (run once to establish baseline)
 ```stata
 * After estimation:
-regress outcome treatment controls [aw=weight]
+regress outcome treatment controls [pw=weight]
 local b_treatment = _b[treatment]
 local se_treatment = _se[treatment]
 local n_obs = e(N)
@@ -117,7 +112,7 @@ file close cache
 
 assert !missing(`cached_b', `cached_se', `cached_n')
 * Assert current results match all cached values
-regress outcome treatment controls [aw=weight]
+regress outcome treatment controls [pw=weight]
 assert reldif(_b[treatment],  `cached_b')  < 1e-8
 assert reldif(_se[treatment], `cached_se') < 1e-8
 assert e(N) == `cached_n'
