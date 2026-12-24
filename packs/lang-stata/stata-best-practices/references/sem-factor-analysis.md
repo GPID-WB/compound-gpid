@@ -104,14 +104,23 @@ sem (Affect -> a1@1 a2 a3 a4)
 ### Multiple Factor CFA
 
 ```stata
-webuse sem_2fmm, clear
+version 19
+clear
+set seed 897
+set obs 1200
+generate double spatial = rnormal()
+generate double recall = 0.6*spatial + 0.8*rnormal()
+forvalues j = 1/4 {
+    generate double map`j' = (0.8 + 0.2*`j')*spatial + rnormal()
+    generate double word`j' = (1.1 - 0.1*`j')*recall + rnormal()
+}
+drop spatial recall
 
-// Two correlated factors (default: factors covary freely)
-sem (Affect -> a1 a2 a3) (Cognition -> c1 c2 c3)
-
-// Uncorrelated factors
-sem (Affect -> a1 a2 a3) (Cognition -> c1 c2 c3), ///
-    cov(Affect*Cognition@0)
+* Compare the standardized factor correlation with the simulated 0.6.
+sem (Space -> map1 map2 map3 map4) (Memory -> word1 word2 word3 word4), standardized
+estimates store correlated
+sem (Space -> map1 map2 map3 map4) (Memory -> word1 word2 word3 word4), cov(Space*Memory@0)
+lrtest correlated .
 ```
 
 ### Higher-Order Factor Models
