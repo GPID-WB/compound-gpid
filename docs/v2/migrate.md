@@ -2,7 +2,9 @@
 
 Before starting, save each project in git (the history of your files) or copy
 the whole folder, including hidden files. Copy anything git ignores separately.
-Keep the backup until the work runs again. Close your coding agent.
+Also copy your personal skill folders, `.claude/skills` and `.agents/skills` in
+your home folder, if they exist. Keep the backup until the work runs again.
+Close your coding agent.
 
 **Shared project?** Agree on when to share the setup changes. Each person
 installs 2.0 separately. Until everyone has moved, keep the changes in your own
@@ -31,7 +33,8 @@ Keep edited files. Check that personal ignore rules remain.
 Skills or commands you added in a linked folder, such as `.claude/skills` or
 `.claude/commands`, are stored in a version 1 folder and disappear from the
 project now. They are not lost. Step 3 names them so you can copy them back.
-**Delete no `.compound-gpid` folder yet**, in the project or in your home folder.
+**Keep each `.compound-gpid` folder**, in the project and in your home folder,
+even if a version 1 command suggests deleting it.
 
 Git no longer skips what stays behind. Run `git status` and add files by name,
 not with `git add .`.
@@ -46,7 +49,13 @@ step 3. Keep the old installation folder so the check can recognize its links.
 
 Save a copy of your terminal settings first. Run the command only if ready
 to remove the old command entries. Use the location where version 1 was
-installed. On macOS this updates `~/.zshrc` or, for Bash, `~/.bashrc`.
+installed. If that is neither of the two folders below, preview and remove
+as step 3 says before you run this command. Afterwards the new installer can no
+longer find that folder.
+
+On macOS this updates `~/.zshrc` or, for Bash, `~/.bashrc`. If that file is
+a link to another file, do not run the command. Open the file and delete the
+lines from `# --- Compound GPID ---` to `# --- End Compound GPID ---` yourself.
 
 ```sh
 bash "$HOME/.compound-gpid/scripts/install.sh" --uninstall
@@ -63,7 +72,8 @@ functions. If installed under the home folder, replace `C:\WBG` with
 Look for `Uninstalled.` and check for warnings. Restart the terminal and editor.
 In a new terminal, `command -v cg-link` on macOS or
 `Get-Command cg-link -ErrorAction SilentlyContinue` on Windows should print
-nothing. The old folder stays. To undo, run the same script without
+nothing. If it still prints a path, the preview in step 3 names the settings
+file that holds the old lines. The old folder stays. To undo, run the same script without
 `--uninstall` or `-Uninstall` and restart.
 
 ## 3. Install 2.0 once on this machine
@@ -93,11 +103,13 @@ Read every line.
   repeat without `--dry-run` to remove them.
 - `keep` is a file you changed or added, or one that could not be read or
   removed. It stays.
-- `it may be yours` is a file stored inside a version 1 folder. If you want it,
-  copy it to its own place in the project, such as `.claude/skills`.
+- `perhaps yours` is a file stored inside a version 1 folder. If you want to use
+  it, copy it to its own place in the project, such as `.claude/skills`.
 - Other notes name what is left for you to do, such as old Kilo permissions.
 
-Leave uncertain files in place. Restore from the backup if needed.
+Leave uncertain files in place. Save the printed lines. To undo, copy the
+removed links and files back from the backup, those of your personal skill
+folders included.
 
 Now install the economist collection of skills. Use [other packs](../install-block.md#2-install-packs)
 if needed, for example for Python.
@@ -115,8 +127,7 @@ py -3 "$env:USERPROFILE\compound-gpid\install.py" --profile economist
 ```
 
 The installer puts skills in your home folder. Check the final `doctor` report
-for problems. Notes about version 1 are expected until step 5. Restart the
-coding agent. To undo, replace `--profile economist` with `--uninstall`.
+for problems. Notes about version 1 are expected. Restart the coding agent. To undo, replace `--profile economist` with `--uninstall`.
 
 ## 4. Set up each project
 
@@ -141,12 +152,13 @@ records in `.cg-docs/`. Setup adds current settings and checks there.
 To undo, restore changed files from the backup and remove only files listed
 as newly created. To go back fully, undo steps 3, 2 and 1 in that order.
 
-## 5. Delete the old folders when everything works
+## 5. Keep the old folders
 
-This step is optional and needs the backup to undo. Run the preview of step 3
-again in each project. Delete the project's folder `.compound-gpid` only when
-no line names a file you still need inside it. Delete `.compound-gpid` in your
-home folder (or `C:\WBG`) last, when that is true for every project.
+Keep the `.compound-gpid` folders. 2.0 does not read them and they do no harm.
+They can hold files you added, and no check can prove that they hold none.
+Undoing step 2 needs the one in your home folder (or `C:\WBG`). Do not add
+the one in a project to git. If you must free the space, first copy the whole
+folder, including hidden files, to a place you keep.
 
 After checking the result, the project owner may delete the three old
 `compound-gpid` files. First save them in git and note the saved version.
