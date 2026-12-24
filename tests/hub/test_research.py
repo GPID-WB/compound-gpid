@@ -91,6 +91,19 @@ def test_research_getting_started_uses_the_pilot_install_and_four_commands():
     assert not re.search(r"/(?:cg|cr)-\w+|compound-gpid\.local\.md", page)
 
 
+def test_the_site_leads_to_no_missing_page_and_to_one_description_of_research():
+    """#252: the six version 1 research pages are gone, and nothing in the docs still leads to one."""
+    docs = HUB / "docs"
+    pages = {page["id"]: page["file"] for group in json.loads((docs / "navigation.json").read_text(encoding="utf-8"))
+             ["groups"] for page in group["pages"]}
+    assert [name for name in pages.values() if not (docs / name).is_file()] == []
+    assert [name for name in pages.values() if name.startswith("research/")] == ["research/index.md"]
+    home = (docs / "index.html").read_text(encoding="utf-8")
+    assert set(re.findall(r"#page=([\w-]+)", home)) <= set(pages)
+    assert [str(path) for path in docs.rglob("*.md") for link in re.findall(r"\]\(([^)#:]*research/[\w-]+\.md)",
+            path.read_text(encoding="utf-8")) if not (path.parent / link).is_file()] == []
+
+
 def test_setup_proposes_research_pack_from_workspace_or_human_confirmation():
     setup = (HUB / "packs/core/cg/playbooks/setup.md").read_text(encoding="utf-8")
     explore = setup.split("## 1. Explore", 1)[1].split("## 2. Propose", 1)[0]

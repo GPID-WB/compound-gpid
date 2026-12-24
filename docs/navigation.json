@@ -32,13 +32,7 @@
       "title": "Research module · CR",
       "description": "From research question to evidence, methods, verified results, and publication.",
       "pages": [
-        {"id": "research", "title": "Research Handbook: Start Here", "file": "research/index.md", "description": "Activate the research suite and complete a first Compound Research workflow."},
-        {"id": "research-first-workflow", "title": "Your First CR Workflow", "file": "research/first-workflow.md", "description": "Follow the five research commands from question to reusable lesson."},
-        {"id": "research-examples", "title": "Research Examples and Use Cases", "file": "research/examples.md", "description": "Poverty replication, policy evaluation, welfare prediction, and evidence-based policy briefs."},
-        {"id": "research-short-example", "title": "Short Workflow Example", "file": "research/short-example.md", "description": "See a compact Kenya extreme-precipitation workflow from activation to review."},
-        {"id": "research-lifecycle", "title": "Research Lifecycle and Task Types", "file": "research/lifecycle.md", "description": "Learn how CR stages and task types route research work."},
-        {"id": "research-evidence-boundaries", "title": "Evidence, Review, and Boundaries", "file": "research/evidence-boundaries.md", "description": "Keep claims traceable and understand what CR cannot establish."},
-        {"id": "research-philosophy", "title": "Why Compound Research Exists", "file": "research/philosophy.md", "description": "Understand the evidence, uncertainty, and human responsibility behind CR."}
+        {"id": "research", "title": "Start Research with /cr", "file": "research/index.md", "description": "Install the research pack and take one question from a first discussion to a checked result."}
       ]
     },
     {
