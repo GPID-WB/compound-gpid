@@ -1984,6 +1984,8 @@ def cmd_tier(args) -> int:
         unlisted = {f"data: {d['path']} is not cleared for {args.agent}" for d in data if not covers(register, d["path"])}
         state["stop"] = [r for r in reasons if plan is None or r.split(":")[0] in ALWAYS_STOP or r in unlisted]
         kept = {key: state[key] for key in ("tier", "reasons", "stop", "files", "facts")}
+        if not first_tier(project, report, True):
+            kept["run-digest"] = sha_of(profile(project)[0] or "")
         commit = git(project, "rev-parse", "--verify", "-q", "HEAD")
         state["record"] = add_record(project, report, "tier", {
             "kind": "tier", "slice": args.slice, **kept, "commit": commit, "before": {
@@ -2117,16 +2119,21 @@ def run_files(project: Path, report: dict):
     names = declared_files(project, report)
     names.update(profile(project)[1])
     paths = git(project, "ls-files", "-z", "--cached", "--others", "--exclude-standard") or ""
-    return snapshot(project, [name for name in paths.split("\0") if name and not name.startswith(".cg-docs/")
+    return digests(project, [name for name in paths.split("\0") if name and not name.startswith(".cg-docs/")
                               and covers(names, name) and (project / name).is_file()])
 
 
 def run_writes(project: Path, report: dict, before, approved: bool) -> dict:
-    """A write with the same bytes still changes the time. A deletion, failure or other command
-    cancels the last writer's claim. Keep even a declared name by its key."""
+    """Saving the same bytes cannot make a hand edit count as an approved result.
+    A deletion, failure or other command cancels the last writer's claim on changed bytes."""
     after = run_files(project, report)
-    return {name_key(name): after[name][1] if approved and after.get(name) else None
+    return {name_key(name): after.get(name) if approved else None
             for name in sorted(before.keys() | after.keys()) if before.get(name) != after.get(name)}
+
+
+def original_run(project: Path, report: dict, command: str) -> bool:
+    """An older record cannot vouch for the Run command."""
+    return first_tier(project, report, True).get("run-digest") == sha_of(command)
 
 
 def work_state(project: Path, report: dict, declared, base: str, pending=None) -> str:
@@ -2449,9 +2456,10 @@ def cmd_evidence(args) -> int:
     command = args.run or command_of(checks[args.check])  # the command is what the plan holds in backticks
     made = new_files(project) or set()  # the files a run makes are kept by a digest of their names, for guard
     run, mapped = profile(project)
+    approved = bool(args.check) or command == run and original_run(project, report, command)
     before = run_files(project, report)
     done = shell(command, project)
-    writes = run_writes(project, report, before, not done.returncode and bool(args.check or command == run))
+    writes = run_writes(project, report, before, approved and not done.returncode)
     printed = done.stdout + done.stderr
     sys.stdout.buffer.write(printed + b"\n" * (printed[-1:] not in (b"", b"\n")))
     sys.stdout.buffer.flush()
@@ -2765,11 +2773,12 @@ def cmd_repro(args) -> int:
     if command is None:
         found.append({"rule": "no-run", "where": ".cg-docs/verification.md", "fix": RUN_FIXES["no-run"]})
     else:
+        approved = original_run(project, report, command)
         before, states = new_files(project) or set(), [snapshot(project, mapped)]
         for _ in range(2):
             prior = run_files(project, report)
             exits.append(shell(command, project).returncode)
-            writes.update(run_writes(project, report, prior, not exits[-1]))
+            writes.update(run_writes(project, report, prior, approved and not exits[-1]))
             states.append(snapshot(project, mapped))
         wrote = sorted((new_files(project) or set()) - before)
         for name in sorted(name for name in set().union(*states) if not (project / name).is_dir()):  # a folder they made
