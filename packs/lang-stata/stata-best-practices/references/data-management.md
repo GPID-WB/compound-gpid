@@ -29,8 +29,12 @@ replace category = "low" if price < 5000
 
 ### `recode`
 ```stata
+assert mpg==floor(mpg) if !missing(mpg)
 recode mpg (min/18=1) (19/23=2) (24/max=3)
-recode age (0/17=1 "Child") (18/64=2 "Adult") (65/max=3 "Senior"), gen(age_group)
+assert age>=0 if !missing(age)
+gen byte age_group = 1 + (age>=18) + (age>=65) if !missing(age)
+label define age_band 1 "Child" 2 "Adult" 3 "Senior"
+label values age_group age_band
 recode education (1 2 3 = 1 "Low") (4 5 = 2 "Medium") (6 7 8 = 3 "High"), gen(educ_level)
 generate byte positive_income = (income > 0) if !missing(income)
 recode var1 var2 var3 (1=0) (2=1)   // Multiple variables at once
@@ -69,9 +73,9 @@ bysort industry: egen sd_wage = sd(wage)
 
 #### Creating Group IDs
 ```stata
-egen region_id = group(region)
-egen state_year_id = group(state year)
-egen city_id = group(city), missing    // Missing as separate group
+egen double region_id = group(region)
+egen double state_year_id = group(state year)
+egen double city_id = group(city), missing    // Missing as separate group
 ```
 
 #### Other Useful Functions
