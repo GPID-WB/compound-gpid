@@ -1,0 +1,14 @@
+{
+  "name": "roadmap",
+  "version": "1.99.0.9000",
+  "description": "Show a project's roadmap, add milestones and ideas, link plans and issues, and record progress.",
+  "author": {
+    "name": "GPID-WB",
+    "url": "https://github.com/GPID-WB"
+  },
+  "repository": "https://github.com/GPID-WB/compound-gpid",
+  "license": "MIT",
+  "skills": [
+    "./roadmap"
+  ]
+}

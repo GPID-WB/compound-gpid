@@ -1,0 +1,258 @@
+"""Show or change a version 1 project roadmap without contacting a tracker."""
+import argparse
+import json
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path, PureWindowsPath
+from urllib.parse import urlsplit
+
+VERSION = "compound-gpid-roadmap-v1"
+STATES = ("idea", "planned", "active", "done")
+REPO = r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/(?!\.{1,2}(?:/|#|$))[A-Za-z0-9_.-]+"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def unique(pairs):
+    obj = {}
+    for key, value in pairs:
+        require(key not in obj, f"duplicate key {key!r}")
+        obj[key] = value
+    return obj
+
+
+def invalid(number):
+    raise ValueError(f"invalid number {number}")
+
+
+def check_repo(block, place):
+    require(isinstance(block, dict), f"invalid {place}")
+    if "repo" in block:
+        require(isinstance(block["repo"], str) and re.fullmatch(REPO, block["repo"]), f"invalid {place}.repo")
+
+
+def check(data):
+    require(isinstance(data, dict) and data.get("schemaVersion") == VERSION, "unknown schemaVersion")
+    settings = data.get("githubIssues", {})
+    check_repo(settings, "githubIssues")
+    for key in ("enabled", "autoCreate"):
+        require(key not in settings or isinstance(settings[key], bool), f"invalid githubIssues.{key}")
+    seen = set()
+
+    def items(parent, key, where, states):
+        require(isinstance(parent.get(key), list), f"{where}{key} must be a list")
+        for i, item in enumerate(parent[key]):
+            place = f"{where}{key}[{i}]"
+            require(isinstance(item, dict), f"{place} must be an object")
+            for field in ("id", "title", "objective") if key == "milestones" else ("id", "title"):
+                require(isinstance(item.get(field), str) and item[field].strip(), f"missing {place}.{field}")
+            name = item["id"]
+            require(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", name), f"invalid {place}.id")
+            require(name not in seen, f"duplicate id {name} at {place}")
+            seen.add(name)
+            require(item.get("status") in states, f"unknown {place}.status")
+            yield item, place
+
+    for m, path in items(data, "milestones", "", ("planned", "in-progress", "done")):
+        for f, place in items(m, "features", path + ".", STATES):
+            require(f.get("plan") is None or isinstance(f["plan"], str), f"invalid {place}.plan")
+            if "github" in f:
+                g = f["github"]
+                check_repo(g, place + ".github")
+                if "createdAt" in g:
+                    require(isinstance(g["createdAt"], str) and re.fullmatch(
+                        r"\d{4}-\d{2}-\d{2}", g["createdAt"]), f"invalid {place}.github.createdAt")
+                if "issueNumber" in g:
+                    n = g["issueNumber"]
+                    require(type(n) is int and n > 0, f"invalid {place}.github.issueNumber")
+                if "issueUrl" in g:
+                    require(isinstance(g["issueUrl"], str) and re.fullmatch(
+                        rf"https://github\.com/{REPO}/issues/[1-9][0-9]*", g["issueUrl"]),
+                        f"invalid {place}.github.issueUrl")
+    return seen
+
+
+def cascade(milestones):
+    for m in milestones:
+        states = {f["status"] for f in m["features"]}
+        if states == {"done"}:
+            m["status"] = "done"
+        elif states & {"active", "done"}:
+            m["status"] = "in-progress"
+        else:
+            m["status"] = "planned"
+
+
+def find(items, name):
+    for item in items:
+        if item["id"] == name:
+            return item
+    raise ValueError(f"no such id: {name}")
+
+
+def add(args, milestones, seen):
+    if args.feature is None:
+        require(args.description is None, "--description needs --feature")
+        title, group = args.milestone, milestones
+        fields = dict(objective=args.objective, status="planned", features=[])
+    else:
+        title, group = args.feature, find(milestones, args.milestone)["features"]
+        fields = dict(status="idea", plan=None)
+        if args.description is not None:
+            fields["description"] = args.description
+    for item in group:
+        require(item["title"].strip().casefold() != title.strip().casefold(),
+                f"already added as {item['id']}")
+    base = re.sub("[^a-z0-9]+", "-", title.lower()).strip("-") or "item"
+    name, number = base, 2
+    while name in seen:
+        name = f"{base}-{number}"
+        number += 1
+    group.append(dict(id=name, title=title, **fields))
+    return name
+
+
+def issue(feature, value, default_repo):
+    error = "expected an issue URL or owner/repo#number"
+    match = re.fullmatch(rf"({REPO})#([1-9][0-9]*)", value)
+    if not match:
+        require(not re.search(r"[\s\\\x00-\x1f]", value), error)
+        url = urlsplit(value)
+        require(url.scheme in ("https", "http") and url.hostname and not url.username
+                and url.port != 0 and url.path.strip("/") and "@" not in url.netloc, error)
+        if ":" not in url.hostname:
+            for label in url.hostname.rstrip(".").split("."):
+                require(re.fullmatch(r"[^\W_](?:[\w-]*[^\W_])?", label), error)
+        if url.hostname.rstrip(".") != "github.com":
+            feature["issue"] = value
+            return
+        match = re.fullmatch(rf"https://github\.com/({REPO})/issues/([1-9][0-9]*)", value)
+        require(match, error)
+    repo, number = match.groups()
+    github = feature.setdefault("github", {})
+    if repo != default_repo or "repo" in github:
+        github["repo"] = repo
+    github.update(issueNumber=int(number), issueUrl=f"https://github.com/{repo}/issues/{number}")
+
+
+def change(args, data, seen):
+    milestones = data["milestones"]
+    if args.command == "add":
+        return add(args, milestones, seen)
+    f = find((f for m in milestones for f in m["features"]), args.id)
+    if args.command == "link":
+        if args.plan is not None:
+            path = Path(args.plan.replace("\\", "/"))
+            root = args.project.resolve()
+            require(not PureWindowsPath(args.plan).anchor and ".." not in path.parts
+                    and (root / path).resolve().is_relative_to(root) and (root / path).is_file(),
+                    "expected an existing plan inside the project")
+            f["plan"] = path.as_posix()
+            if f["status"] == "idea":
+                f["status"] = "planned"
+        else:
+            issue(f, args.issue, data.get("githubIssues", {}).get("repo"))
+    else:
+        require(args.command != "start" or f["status"] != "done", "feature is already done")
+        f["status"] = "active" if args.command == "start" else "done"
+    return f["id"]
+
+
+def view(args, milestones):
+    if args.milestone is not None:
+        milestones = [find(milestones, args.milestone)]
+    if args.id is not None:
+        find((f for m in milestones for f in m["features"]), args.id)
+    print("# Roadmap")
+    for m in milestones:
+        features = [f for f in m["features"] if (args.id is None or f["id"] == args.id)
+                    and (not args.status or f["status"] == args.status)]
+        if not features and (args.id or args.status):
+            continue
+        print(f"\n## {m['title']} (`{m['id']}`, {m['status']})\n\n{m['objective']}\n")
+        for f in features:
+            print(f"- **{f['title']}** (`{f['id']}`, {f['status']})")
+            for text in (f.get("description"), f.get("plan"), f.get("github", {}).get("issueUrl"), f.get("issue")):
+                if text:
+                    print(f"  - {text}")
+
+
+def encode(data):
+    return (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode("utf-8")
+
+
+def replace(path, content):
+    out = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    tmp = Path(out.name)
+    try:
+        with out:
+            out.write(content)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def run(args):
+    path = args.project / "roadmap.json"
+    require(not path.is_symlink(), "refusing a link")
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        require(args.command == "add", "file missing; add a milestone first")
+        raw = None
+        data = dict(schemaVersion=VERSION, milestones=[])
+    else:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+    seen = check(data)
+    if args.command == "view":
+        cascade(data["milestones"])
+        view(args, data["milestones"])
+        return
+    before = encode(data)
+    name = change(args, data, seen)
+    check(data)
+    if before == encode(data):
+        print(f"{name}: no change")
+        return
+    cascade(data["milestones"])
+    replace(path, encode(data))
+    if raw is not None and before != raw:
+        print("Also changed the file layout to two spaces and LF line ends.")
+    print(f"{name}: saved")
+
+
+def arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for command in ("add", "link", "start", "done", "view"):
+        sub = commands.add_parser(command)
+        sub.add_argument("--project", type=Path, required=True)
+        if command == "add":
+            sub.add_argument("--milestone", required=True)
+            group = sub.add_mutually_exclusive_group(required=True)
+            group.add_argument("--objective")
+            group.add_argument("--feature")
+            sub.add_argument("--description")
+        elif command == "view":
+            sub.add_argument("id", nargs="?")
+            sub.add_argument("--milestone")
+            sub.add_argument("--status", choices=STATES)
+        else:
+            sub.add_argument("id")
+            if command == "link":
+                group = sub.add_mutually_exclusive_group(required=True)
+                group.add_argument("--plan")
+                group.add_argument("--issue")
+    return parser.parse_args()
+
+
+if __name__ == "__main__":
+    try:
+        run(arguments())
+    except (ValueError, OSError, RecursionError) as error:
+        sys.exit(f"roadmap.json: {error}")

@@ -36,6 +36,12 @@
       "version": "1.99.0.9000",
       "source": "./packs/research",
       "description": "Economics research skills, the /cr entry, and review instructions for the research track."
+    },
+    {
+      "name": "roadmap",
+      "version": "1.99.0.9000",
+      "source": "./packs/roadmap",
+      "description": "Show a project's roadmap, add milestones and ideas, link plans and issues, and record progress."
     }
   ]
 }
