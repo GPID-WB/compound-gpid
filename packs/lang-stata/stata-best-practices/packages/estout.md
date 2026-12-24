@@ -6,6 +6,8 @@ Use the project copy of `estout` (see `repkit.md`). Run each example separately.
 
 With these regressions, a bare `esttab` puts t statistics in parentheses. Request standard errors with `se`. Check the printed table before opening the files.
 
+By default `esttab` gives one star at 5%, two at 1% and three at 0.1%. `outreg2` and `asdoc` start at 10%. To match them, add `star(* .10 ** .05 *** .01)`, and state the levels under the table.
+
 ```stata
 eststo clear
 eststo base: regress price mpg
@@ -169,7 +171,7 @@ eststo pb1: regress price mpg weight, robust
 eststo pb2: regress price mpg weight foreign, robust
 
 esttab pa1 pa2 pb1 pb2 using "table_panels.tex", replace ///
-    booktabs b(3) se(3) nostar label ///
+    booktabs b(3) se(3) nostar label nonumbers ///
     mgroups("Panel A: Standard SE" "Panel B: Robust SE", ///
             pattern(1 0 1 0) ///
             prefix(\multicolumn{@span}{c}{) suffix(}) ///

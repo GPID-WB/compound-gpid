@@ -32,9 +32,9 @@ collect export "table1.docx", replace
 collect export "table1.pdf", replace
 ```
 
-## Percent of all cars
+## Percent of the whole table
 
-Frequency counts cars even if price is missing. Percent uses the whole table as its denominator.
+Frequency counts cars even if price is missing. A car with no repair rating is left out of the table and of the percentages, which use the whole table as their denominator.
 
 ```stata
 * frequency, percent, mean, median, sd, min, max all work:
@@ -132,7 +132,7 @@ putexcel A1 = matrix(results), names
 
 ## Correlation matrix
 
-The first row and column hold variable names.
+The sheet holds the variable names beside and above the numbers.
 
 ```stata
 correlate price mpg weight

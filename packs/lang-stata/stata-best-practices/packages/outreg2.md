@@ -56,10 +56,10 @@ outreg2 using panel_models.doc, append addtext(Person effects, Yes, Year effects
 
 ## Report probability changes
 
-Choose a meaningful price threshold for the study. The example uses 2600 and assumes observations on both sides. Keep unknown prices missing. The last column reports average changes in probability, including a discrete change for the binary origin indicator.
+Choose a meaningful price threshold for the study. The example uses 5000 and assumes observations on both sides. Keep unknown prices missing. The last column reports average changes in probability, including a discrete change for the binary origin indicator.
 
 ```stata
-generate byte expensive = price > 2600 if !missing(price)
+generate byte expensive = price > 5000 if !missing(price)
 logit expensive mpg weight i.foreign
 outreg2 using binary.tex, replace tex dec(4) ctitle(Logit)
 margins, dydx(*) post
