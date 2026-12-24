@@ -355,12 +355,16 @@ stcurve, survival at1(drug=0 age=50) at2(drug=1 age=50)
 stcurve, cumhaz at1(drug=0 age=50) at2(drug=1 age=50)
 stcurve, hazard at1(drug=0 age=50) at2(drug=1 age=50)
 
-// Individual-level predictions
+// Relative hazard and linear predictor
 predict xb, xb                  // Linear predictor
 predict hr, hr                  // Relative hazard (exp(xb))
+
+// Baseline estimates at the observed times
 predict basehaz, basechazard     // Baseline cumulative hazard
 predict basesurv, basesurv      // Baseline survival
 ```
+
+The baseline survival estimate uses a product of conditional survival probabilities. Even in a model without covariates it can differ from the exponential of minus the estimated cumulative hazard.
 
 ### After Parametric Model
 
@@ -384,5 +388,6 @@ predict mg, mgale                   // Martingale residuals
 predict dev, deviance               // Deviance residuals
 predict sch*, scaledsch             // Scaled Schoenfeld residuals
 predict dfb*, dfbeta                // DFbeta influence
-predict lmax, lmax                  // Likelihood displacement
+predict lmax, lmax                  // LMAX influence measure
+predict displacement, ldisplace      // Likelihood displacement
 ```

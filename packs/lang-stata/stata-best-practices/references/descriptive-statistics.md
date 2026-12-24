@@ -63,7 +63,7 @@ tabulate region, generate(reg)  // Creates dummy variables one per region in sor
 ```stata
 tabulate foreign rep78, row col          // Row and column percentages
 tabulate foreign rep78, chi2             // Chi-squared test
-tabulate foreign rep78, all              // All association measures
+tabulate foreign rep78, all              // Several measures of association
 tabulate foreign rep78, expected         // Expected frequencies
 ```
 
@@ -109,7 +109,7 @@ Key difference: `correlate` uses casewise deletion; `pwcorr` uses pairwise delet
 ## codebook
 
 ```stata
-codebook, compact      // Quick overview: type, nonmissing count, unique values
+codebook, compact      // Nonmissing count, unique values and range
 codebook, problems     // Look for data and label problems
 codebook income, mv    // Missing value codes
 ```
