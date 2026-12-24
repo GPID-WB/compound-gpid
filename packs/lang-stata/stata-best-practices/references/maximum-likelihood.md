@@ -420,10 +420,10 @@ estimates restore model1
 ### Predictions
 
 ```stata
-predict xb, xb             // Linear prediction
-predict pr, pr              // Probability (binary models)
-predict resid, residuals    // Residuals
-predictnl sigma = exp([lnsigma]_cons), se(sigma_se)  // Custom
+* After the myols model below, the first equation predicts price.
+predict double fitted, xb
+generate double resid = price - fitted if e(sample)
+predictnl double sigma = exp([lnsigma]_cons), se(sigma_se)
 ```
 
 ### Saved Results After ml maximize

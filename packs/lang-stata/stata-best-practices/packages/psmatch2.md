@@ -413,13 +413,13 @@ hotelling age education income if _support==1, by(treatment)
 | Standard errors | Approximate by default; Abadie-Imbens with `ai(#)` in recent SSC versions | Abadie-Imbens automatic |
 | Survey weights | Not used in the match; applied after matching to the matched outcomes (`help psmatch2`, Weights) | Not allowed: only `fweight`; `teffects ipw` and `teffects aipw` accept `pweight` |
 
-**Equivalent analysis with both:**
+**Compare estimates on the same sample without trimming by score range.**
 
 ```stata
 // psmatch2
 logit treatment age education income married
-predict pscore, pr
-psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) caliper(<caliper>) common
+predict double pscore, pr
+psmatch2 treatment, outcome(earnings) pscore(pscore) neighbor(1) caliper(<caliper>)
 pstest age education income married, both
 
 // teffects psmatch

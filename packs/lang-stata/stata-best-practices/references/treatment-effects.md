@@ -761,7 +761,7 @@ Illustrative rules of thumb. Choose and report the thresholds for your study.
 teffects ra (outcome covars) (treatment), ate
 teffects ipw (outcome) (treatment covars), ate
 teffects aipw (outcome covars) (treatment covars), ate
-teffects psmatch (outcome) (treatment covars), ate nn(#)
+teffects psmatch (outcome) (treatment covars), ate nn(#) generate(nn)
 
 * Diagnostics
 tebalance summarize              // Covariate balance
