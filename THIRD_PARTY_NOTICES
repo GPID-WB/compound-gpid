@@ -87,7 +87,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-dylantmoore/stata-skill@769c111bfac9e7023f30cb2cd1e303f092128bb5
+----------------------------------------------------------------------
+dylantmoore/stata-skill, by Dylan Moore
+https://github.com/dylantmoore/stata-skill
+----------------------------------------------------------------------
+
+Copied from commit 769c111bfac9e7023f30cb2cd1e303f092128bb5. That
+repository grants no license. Its LICENSE file says:
 
 DISCLAIMER
 
@@ -98,7 +104,12 @@ author does not claim copyright over this material.
 Stata is a registered trademark of StataCorp LLC. This project is
 not affiliated with, endorsed by, or sponsored by StataCorp.
 
-posit-dev/skills@73781cb1124df0b034e399655de77bedf5306c23
+----------------------------------------------------------------------
+posit-dev/skills
+https://github.com/posit-dev/skills
+----------------------------------------------------------------------
+
+Copied from commit 73781cb1124df0b034e399655de77bedf5306c23.
 
 MIT License
 

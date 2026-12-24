@@ -140,8 +140,8 @@ for problems. Notes about version 1 are expected. Restart the coding agent. To u
 ## 4. Set up each project
 
 Open the project in the coding agent and type `/cg setup`. Check the proposed
-changes before saying yes. Only a person can state the data rules. Files
-without a rule stay closed.
+changes before saying yes. Only a person can state the data rules. The
+agent is told to leave a file without a rule closed.
 
 - `compound-gpid.local.md` supplies language packs, the R style and, for
   `cr` in `suites`, research skills. Check any difference with the actual code.
