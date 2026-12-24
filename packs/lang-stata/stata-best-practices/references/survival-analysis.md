@@ -281,27 +281,29 @@ gen age_current = age + _t0/12   // Age at interval start, in years
 ### Cox Model with Time-Varying Covariates
 
 ```stata
-// Manual approach: split then create TVC
-stset studytime, failure(died) id(id)
-stsplit month, every(30)
-gen time_on_drug = _t
-gen drug_time = drug * time_on_drug
-stcox drug drug_time age
-// drug: HR at time 0
-// drug_time: change in log(HR) per unit time
+webuse drugtr, clear
+generate long patient = _n
+isid patient
+stset studytime, failure(died) id(patient)
+preserve
+stsplit, at(failures)
+generate drug_time = drug * _t
+stcox drug drug_time age, nohr
+restore
 
-// Built-in tvc() option (equivalent, no splitting needed)
-stcox drug age, tvc(drug) texp(_t)
-// Negative tvc coefficient → effect becomes more protective over time
-// Non-significant → PH assumption holds for that variable
+// Same slope of the log hazard ratio per month, without splitting
+stcox drug age, tvc(drug) texp(_t) nohr
+// A negative slope means the hazard ratio falls over time.
+// A nonsignificant slope does not establish proportional hazards.
 ```
 
 ### Treatment Switching Example
 
 ```stata
 stset failure_time, failure(died) id(patient_id)
-stsplit switch, at(switch_time)
-gen current_treatment = (switch_time != . & _t >= switch_time)
+stsplit switch, at(0) after(time=switch_time)
+gen current_treatment = _t0 >= switch_time if !missing(_t0)
+replace current_treatment = 0 if missing(switch_time)
 stcox current_treatment age baseline_severity
 ```
 

@@ -309,8 +309,8 @@ teffects ipwra (wage c.age##c.age c.education##c.education) ///
 
 ### AIPW vs. IPWRA
 
-- **AIPW**: Uses weighted regression, generally more efficient, standard choice
-- **IPWRA**: Separate regressions per treatment group, allows different functional forms by group
+- **AIPW** augments outcome predictions with inverse-probability-weighted residuals.
+- **IPWRA** fits a weighted outcome regression for each treatment level and averages its predictions.
 
 ### Model Specification Strategy
 
