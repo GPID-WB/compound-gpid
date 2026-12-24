@@ -45,7 +45,7 @@ local lower_line <lower_line>
 local upper_line <upper_line>
 
 * povdeco (SSC) returns r(fgt0) to r(fgt2); the poverty command (SSC) sets no r() results
-quietly povdeco welfare [aw=weight], pline(`lower_line')
+quietly povdeco welfare [pw=weight], pline(`lower_line')
 local fgt0 = r(fgt0)
 local fgt1 = r(fgt1)
 local fgt2 = r(fgt2)
@@ -89,7 +89,7 @@ else {
 }
 
 * Monotonicity: higher line → weakly higher headcount
-quietly povdeco welfare [aw=weight], pline(`upper_line')
+quietly povdeco welfare [pw=weight], pline(`upper_line')
 local fgt0_upper = r(fgt0)
 
 capture assert !missing(`fgt0_upper') & `fgt0_upper' >= `fgt0'

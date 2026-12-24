@@ -99,7 +99,7 @@ display weekly("2023-W7", "YW")
 ### From Daily Dates
 | Function | Returns | Range |
 |----------|---------|-------|
-| `year(d)` | Year | 1000-9999 |
+| `year(d)` | Year | 100-9999 |
 | `month(d)` | Month | 1-12 |
 | `day(d)` | Day of month | 1-31 |
 | `quarter(d)` | Quarter | 1-4 |

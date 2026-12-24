@@ -73,7 +73,7 @@ gettoken first rest : mystring, parse(",")
 ### tokenize: Split into Numbered Macros
 
 ```stata
-tokenize `mystring'
+tokenize "`mystring'", parse(",")    // Commas also occupy tokens
 display "`1'"  "`2'"  "`3'"
 
 // Count tokens
@@ -108,12 +108,13 @@ matrix I = I(3)                         // Identity
 matrix Z = J(3, 4, 0)                  // Zeros
 
 // Operations
+matrix B = A'                           // Transpose
+matrix C = I(3)
 matrix D = B + C
 matrix E = B * C'                       // Multiply
 matrix F = 2 * B                        // Scalar multiply
 
 // Functions
-matrix B = A'                           // Transpose
 matrix Ainv = syminv(A)                 // Symmetric inverse
 matrix d = vecdiag(A)                   // Diagonal
 matrix symeigen X L = A                 // Eigendecomposition

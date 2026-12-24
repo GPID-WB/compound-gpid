@@ -107,7 +107,10 @@ drop age_squared                            // Drop a variable
 drop if income < 0                  // Drop observations
 keep age income education           // Keep only these variables
 keep if age >= 18 & !missing(age)
-recode age (0/17=1 "Child") (18/64=2 "Adult") (65/max=3 "Senior"), gen(age_group)
+assert age>=0 if !missing(age)
+gen byte age_group = 1 + (age>=18) + (age>=65) if !missing(age)
+label define age_band 1 "Child" 2 "Adult" 3 "Senior"
+label values age_group age_band
 sort age
 gsort -age                          // Descending order
 ```
