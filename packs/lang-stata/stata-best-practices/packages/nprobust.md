@@ -141,7 +141,7 @@ lprobust depvar indepvar [if] [in] [, options]
 | `bwselect(method)` | Bandwidth selection method | mse-dpi / imse-dpi |
 | `vce(type)` | Variance estimator | nn |
 | `level(#)` | Confidence level | 95 |
-| `interior` | Interior points only | -- |
+| `interior` | Treat all points as interior for bandwidth selection | -- |
 | `genvars` | Generate result variables (prefix: `lprobust_`) | -- |
 | `plot` | Create visualization | -- |
 
@@ -272,19 +272,19 @@ lprobust mpg weight, eval(point) h(`h_opt') b(`b_opt')
 
 | Method | Full Name | Use Case |
 |--------|-----------|----------|
-| `mse-dpi` | MSE-optimal, direct plug-in | Point estimation accuracy (default single-point) |
-| `imse-dpi` | Integrated MSE-optimal, DPI | Curve estimation (default multi-point) |
+| `mse-dpi` | MSE-optimal, direct plug-in | Minimizes mean squared error at each point |
+| `imse-dpi` | Integrated MSE-optimal, DPI | Minimizes integrated mean squared error over the grid |
 | `mse-rot` | MSE-optimal, rule-of-thumb | Faster approximation |
 | `imse-rot` | Integrated MSE-optimal, ROT | Faster approximation |
-| `ce-dpi` | Coverage error optimal, DPI | When inference/CIs are primary goal |
+| `ce-dpi` | Coverage error optimal, DPI | Minimizes interval coverage error |
 | `ce-rot` | Coverage error optimal, ROT | Inference, faster |
 
-**Rule of thumb**: Use `ce-dpi` when you care about CI coverage; use `mse-dpi`/`imse-dpi` when you care about point estimate accuracy. CE bandwidths are typically larger.
+On a grid, `lpbwselect` and `kdbwselect` default to `mse-dpi`. The estimators `lprobust` and `kdrobust` default to `imse-dpi` there. For local linear fits, the coverage-error bandwidth typically shrinks faster and is smaller in large samples. There is no fixed ordering.
 
 ```stata
 // Compare methods
 lpbwselect mpg weight, bwselect(all)
-// Generally: h_mse <= h_imse <= h_ce
+// Compare the bandwidths at each evaluation point.
 ```
 
 ---
@@ -317,6 +317,7 @@ twoway (line lprobust_tau_bc lprobust_eval, lcolor(navy)) ///
 lprobust y x if x < 0, genvars
 rename lprobust_tau_bc fit_left
 rename lprobust_eval eval_left
+drop lprobust_*
 
 lprobust y x if x >= 0, genvars
 rename lprobust_tau_bc fit_right
@@ -338,6 +339,7 @@ range x_grid `r(min)' `r(max)' 30
 
 lprobust y x if treatment==1, eval(x_grid) genvars
 rename lprobust_tau_bc y1_fit
+drop lprobust_*
 
 lprobust y x if treatment==0, eval(x_grid) genvars
 rename lprobust_tau_bc y0_fit
@@ -374,7 +376,9 @@ twoway (rarea ci_lower ci_upper kdrobust_eval, fcolor(gs14) lwidth(none)) ///
        legend(order(2 "Difference" 1 "Confidence interval"))
 ```
 
-### Covariate-Adjusted (Partial Linear Model)
+### Plotting residuals against residuals
+
+This plot describes a residual association. With a nonlinear curve, removing linear predictions from both variables generally does not recover the partial linear model.
 
 ```stata
 sysuse auto, clear
@@ -397,9 +401,9 @@ lprobust mpg_resid weight_resid, plot
 **Insufficient observations near evaluation point:**
 ```stata
 lprobust y x, neval(20)         // fewer eval points
-lprobust y x, interior          // interior points only
+lprobust y x, interior          // treat all points as interior
 // Or manually increase bandwidth
-lpbwselect y x
+lpbwselect y x, bwselect(imse-dpi)
 matrix widths = e(bws)
 local h_opt = widths[1,2]
 lprobust y x, h(`=1.5*`h_opt'')
@@ -408,9 +412,9 @@ lprobust y x, h(`=1.5*`h_opt'')
 **Erratic estimates near boundaries:**
 ```stata
 lprobust y x, kernel(triangular)   // better boundary properties
-lprobust y x, interior             // drop boundary points
+lprobust y x, interior             // keeps boundary points
 // Or trim to interior
-summarize x
+summarize x, detail
 lprobust y x if x >= `r(p5)' & x <= `r(p95)'
 ```
 
@@ -420,26 +424,18 @@ lprobust y x, neval(20)            // fewer evaluation points
 lprobust y x, bwselect(imse-rot)   // ROT faster than DPI
 ```
 
-**MSE vs CE bandwidth choice:**
-- Use `ce-dpi` for inference (hypothesis tests, CIs)
-- Use `mse-dpi` for prediction accuracy
-
 ---
 
 ## Stored Results
 
-After `kdrobust` or `lprobust`:
+All four commands store `e(N)`, `e(kernel)` and `e(bwselect)`.
 
-| Result | Description |
-|--------|-------------|
-| `e(N)` | Number of observations |
-| `e(h)` | Main bandwidth |
-| `e(b)` | Bias bandwidth |
-| `e(level)` | Confidence level |
-| `e(Result)` | Complete results matrix |
-| `e(bws)` | Bandwidth information |
-| `e(bwselect)` | BW selection method used |
-| `e(vce)` | Variance estimator used |
+| Command | Other results |
+|---------|---------------|
+| `kdrobust`, `lprobust` | `e(level)` and `e(Result)` with evaluation point, bandwidths h and b, counts, estimates, standard errors and interval limits |
+| `lpbwselect` | `e(bws)` with evaluation point, h and b |
+| `kdbwselect` | `e(eval)` with points and `e(bws)` with h and b |
+| `lprobust`, `lpbwselect` | `e(vce_type)` with variance estimator |
 
 ## Quick Reference
 
