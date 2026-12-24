@@ -4,9 +4,10 @@ import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+import pytest
 from test_adversary_and_simplicity import run_planted
 from test_artifacts import CG, HUB
-from test_work import ALL_NO, CODE, QUICK, REPORT, env, git, load_cg, start
+from test_work import ALL_NO, CODE, QUICK, REPORT, SLICE, TEST, env, git, load_cg, start
 
 
 def test_the_first_tier_separates_earlier_work(env):
@@ -68,3 +69,42 @@ def test_planted_errors_are_never_set_aside_as_earlier_work(env):
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(inspect, sorted((HUB / "evals/planted").glob("*/expected.json"))))
+
+
+@pytest.mark.parametrize("rule", ["test-removed", "test-deleted"])
+def test_guard_checks_earlier_tests_without_counting_them_as_outside(env, rule):
+    project = start(env, plan=False)
+    if rule == "test-deleted":
+        (project / TEST).unlink()
+    else:
+        (project / TEST).write_text("")
+    assert env["cg"]("tier", *ALL_NO, *QUICK)[0] == 0
+    out = env["cg"]("guard", "--report", REPORT)[1]
+    assert rule in out and "outside:" not in out
+    assert rule == "test-deleted" or "assertion-removed" in out
+
+
+@pytest.mark.parametrize("planned", [True, False])
+def test_late_declarations_stay_in_the_review(env, planned):
+    project, cg = start(env, plan=planned), load_cg()
+    (project / CODE).write_text("new")
+    if not planned:
+        assert env["cg"]("tier", *ALL_NO, *["other.py" if x == CODE else x for x in QUICK])[0] == 0
+    assert env["cg"]("tier", *ALL_NO, *(SLICE if planned else QUICK))[0] == 0
+    assert cg.work_files(project, cg.report_at(project, REPORT)) == [CODE]
+    assert "change: 1 files" in env["cg"]("scope", "--report", REPORT)[1]
+
+
+@pytest.mark.parametrize("removed", [True, False])
+def test_kickoff_accounts_for_earlier_files_even_if_gone(env, removed):
+    project, cg = start(env, plan=False), load_cg()
+    (project / "old.py").touch()
+    assert env["cg"]("tier", *ALL_NO, *QUICK)[0] == 0
+    if removed:
+        (project / "old.py").unlink()
+    text = cg.kickoff(project, cg.report_at(project, REPORT), "review",
+                      dict(verifier="scope", principle="P6", name="Scope", reads=[]))
+    if removed:
+        assert "cannot find 1" in text
+    else:
+        assert "except the files named below" in text and '"Changed" table' in text

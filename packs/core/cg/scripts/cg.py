@@ -2091,23 +2091,30 @@ def base_of(project: Path, report: dict, whole: bool = False, before: str = "") 
     return (tier.get("commit") if tier else git(project, "rev-parse", "--verify", "-q", "HEAD")) or EMPTY_TREE
 
 
-def changes(project: Path, report: dict, base: str, whole=True):
+def changes(project: Path, report: dict, base: str, slice_files=None):
     """The change, earlier edits left alone, and earlier edits the work changed again (#272)."""
-    files = changed_files(project, base)
-    before = first_tier(project, report, whole).get("before") if report else None
+    whole = slice_files is None
+    files = changed_files(project, base) if whole else slice_files
+    before = first_tier(project, report, whole).get("before")
     if files is None or not before:
-        return files, [], []
+        return files, [], [], 0
     # Restoring a file to the commit is a change too. The record keeps only a key for its name.
     tracked = (git(project, "ls-tree", "-r", "--name-only", "-z", base, "--", ".") or "").split("\0")
     earlier = {name for name in files + tracked if name and (name_key(name) in before or name in before)}
+    # A late declaration cannot take a file out of review. Guard checks only this slice's boundary.
+    declared = declared_files(project, report) if whole else ()
     same = {name for name, digest in digests(project, earlier).items()
-            if digest in (before.get(name_key(name)), before.get(name))}
-    return sorted((set(files) | earlier) - same), sorted(same), sorted(earlier - same)
+            if digest in (before.get(name_key(name)), before.get(name)) and not covers(declared, name)}
+    return sorted((set(files) | earlier) - same), sorted(same), sorted(earlier - same), len(before) - len(earlier)
+
+
+def declared_files(project: Path, report: dict):
+    return {name for _, tier in records(project, report, "tier") for name in tier.get("files") or []}
 
 
 def run_files(project: Path, report: dict):
     """Watch the files declared across slices. A verifier may rerun a check from any slice."""
-    names = {name for _, tier in records(project, report, "tier") for name in tier.get("files") or []}
+    names = declared_files(project, report)
     names.update(profile(project)[1])
     paths = git(project, "ls-files", "-z", "--cached", "--others", "--exclude-standard") or ""
     return snapshot(project, [name for name in paths.split("\0") if name and not name.startswith(".cg-docs/")
@@ -2569,7 +2576,7 @@ def cmd_guard(args) -> int:
     if project and base == "HEAD":
         base = base_of(project, report) if report else "HEAD" if git(project, "rev-parse", "--verify", "-q", "HEAD") \
             else EMPTY_TREE
-    files = changes(project, report, base, False)[0] if project else None
+    files = changed_files(project, base) if project else None
     if files is None or (args.report and report is None):
         print(f"guard cannot run: git cannot compare the files of this project with {args.base}")
         return 2
@@ -2607,7 +2614,7 @@ def cmd_guard(args) -> int:
                   f"slice: delete it, which running that again undoes"
                   if name_key(name) in made else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
-                  for name in files if not covers(declared, name)]
+                  for name in changes(project, report, base, files)[0] if not covers(declared, name)]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
         state, text = work_state(project, report, declared, base), text_hash(plan["body"]) if plan else None
         fresh = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified"
@@ -3206,21 +3213,25 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
         values["contract"] = "in the plan itself; " + contract
     elif a["type"] == "work-report":
         base, plan = base_of(project, a, True), plan_of(project, a)
-        _, earlier, both = changes(project, a, base)
-        if earlier or both:
+        _, earlier, both, missing = changes(project, a, base)
+        exception = ", except the files named below as outside the change" if earlier else ""
+        if earlier or both or missing:
             values["earlier"] = "\nThese files already differed before the first tier record."
             if earlier:
-                values["earlier"] += (f" Outside the change, still as they were then: {json.dumps(earlier[:30])}. "
-                                      "If the work report says the work changed one, review it and flag it.")
+                values["earlier"] += f" Outside the change, still as they were then: {json.dumps(earlier[:30])}."
                 if len(earlier) > 30:
-                    values["earlier"] += (f" There are {len(earlier) - 30} more. See `git status --short` for these files "
-                                          'and the "Changed" table of the work report for what the work changed.')
+                    values["earlier"] += f" There are {len(earlier) - 30} more. See `git status --short`."
+            if missing:
+                values["earlier"] += f" Git cannot find {missing} earlier files by their recorded keys."
+            if earlier or missing:
+                values["earlier"] += (' Read the "Changed" table of the work report to check these exclusions. '
+                                      'If it lists one of these files, review it and flag it.')
             if both:
-                values["earlier"] += (f" Review these files changed again: {json.dumps(both)}. In any finding on one, "
-                                      "say that git cannot separate the earlier edits from this work.")
+                values["earlier"] += (f" Review these files declared or changed again: {json.dumps(both)}. In any finding "
+                                      "on one, say that git cannot separate the earlier edits from this work.")
         values.update(
             artifact=f"every file that differs from commit {base} (`git diff {base}`), each file that no commit holds "
-                     f"(`git status --short`), and the work report {a['path']}",
+                     f"(`git status --short`){exception}, and the work report {a['path']}",
             contract='no plan: this is quick work, and what the human asked is under "Asked" in the work report',
             evidence=f".cg-docs/evidence/{Path(a['name']).stem}/ and .cg-docs/approvals/",
             run=cg_line(project, "evidence", "--run", '"<the command>"', "--report", f'"{a["path"]}"'),
