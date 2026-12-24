@@ -102,14 +102,15 @@ test children
 
 The outcome slope describes the population outcome equation under the model.
 The expected outcome among workers includes an additional selection term.
-A change in grade can therefore have a different slope among workers.
+Use `if` to average that slope over workers. Without it, `margins` averages
+over the covariates of everyone in the estimation sample.
 Use `yexpected` only if assigning zero to unobserved outcomes makes sense.
 
 ```stata
 heckman wage grade experience, select(employed = grade experience children)
 margins, dydx(grade) predict(xb)         // population outcome
 margins, dydx(grade) predict(psel)       // selection probability
-margins, dydx(grade) predict(ycond)      // among workers
+margins if employed == 1, dydx(grade) predict(ycond)  // among workers
 margins, dydx(grade) predict(yexpected)  // wage set to zero for nonworkers
 ```
 
@@ -119,7 +120,7 @@ predict double index, xbsel
 predict double psel, psel
 predict double ycond, ycond
 predict double yexpected, yexpected
-predict double imr, mills
+predict double fitted_imr, mills
 assert reldif(yexpected, psel*ycond) < 1e-7 if e(sample)
 ```
 
@@ -136,7 +137,7 @@ to affect participation only through the assignment equation.
 
 ```stata
 etregress wage education age, treat(training = education age distance)
-predict double effect, cte
+predict double effect if e(sample), cte
 summarize effect
 ```
 
@@ -167,14 +168,14 @@ estimates store full_ml
 * Compare the estimated slopes with the known slope of 2.
 estimates table observed two_step full_ml, equations(1) keep(skill) b(%9.4f) se
 test _b[/athrho] = 0
-margins, dydx(skill) predict(ycond)      // among respondents
+margins if responded == 1, dydx(skill) predict(ycond)  // among respondents
 margins, dydx(skill) predict(psel)       // response probability
 margins, dydx(skill) predict(yexpected)  // score with nonresponses set to zero
 ```
 
 ### Example 2: Treatment Effects (Job Training)
 
-Here education modifies the treatment effect. The interaction model has a common outcome error across treatment states. Each average below uses a different covariate distribution.
+Here education modifies the treatment effect. The interaction model has a common outcome error across treatment states. Each average uses the indicated group in the estimation sample. The usual `margins` standard errors treat the observed covariate values as fixed.
 
 ```stata
 * etregress with exclusion restrictions
@@ -194,7 +195,7 @@ margins if training==0, predict(cte)          // nonparticipants
 margins, at(education=(8(2)20)) predict(cte)
 marginsplot, title("Training Effect by Education Level")
 
-predict double training_effect, cte
+predict double training_effect if e(sample), cte
 summarize training_effect
 ```
 

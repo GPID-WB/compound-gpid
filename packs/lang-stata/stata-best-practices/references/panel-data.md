@@ -142,6 +142,7 @@ fixed effects panel. The next fits assume w and k are strictly exogenous
 and the level errors have no serial correlation. `xtabond` and `xtdpdsys`
 add the first outcome lag automatically. Use `lags(2)` to include two.
 Supplying the lag again as a regressor can put it in the instrument list.
+For common shocks see [year effects in xtabond2](../packages/xtabond2.md#difference-gmm-arellano-bond).
 
 ### xtabond - Arellano-Bond (Difference GMM)
 

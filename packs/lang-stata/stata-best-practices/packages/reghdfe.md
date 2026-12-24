@@ -113,9 +113,9 @@ ivreghdfe log_wage (education = distance) experience, ///
     absorb(state year) cluster(state) endog(education)
 
 // LIML and GMM alternatives
-ivreghdfe log_wage (education = distance) experience, ///
+ivreghdfe log_wage (education = distance parent_educ) experience, ///
     absorb(state year) cluster(state) liml
-ivreghdfe log_wage (education = distance) experience, ///
+ivreghdfe log_wage (education = distance parent_educ) experience, ///
     absorb(state year) cluster(state) gmm2s
 ```
 

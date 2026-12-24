@@ -27,7 +27,12 @@ uses levels of n from two periods back and earlier.
 
 ```stata
 xtabond2 n L.n w k, gmm(n, lag(2 .)) iv(w k) noleveleq robust
+
+// Use year effects in the model and instruments when common shocks move units together.
+xtabond2 n L.n w k i.year, gmm(n, lag(2 3) collapse) iv(w k i.year) noleveleq robust twostep small
 ```
+
+If Stata reports a singular covariance matrix, check for redundant instruments by repeating the fit with indicators only for dates left after differencing and lagging.
 
 ## System GMM (Blundell-Bond)
 

@@ -130,6 +130,7 @@ With `xtset id year`, assume w and k are strictly exogenous and the
 level errors have no serial correlation. For the system fit also justify
 the level moments, including orthogonality of lagged changes to unit effects.
 `noleveleq` drops the levels equation. Restricting only `iv()` leaves it in.
+For common shocks see [year effects in xtabond2](../packages/xtabond2.md#difference-gmm-arellano-bond).
 
 ```stata
 xtabond2 n L.n w k, gmm(n, lag(2 3) collapse) iv(w k) noleveleq robust

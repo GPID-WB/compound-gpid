@@ -68,7 +68,8 @@ estimates stats ar1 arma11
 arima inv, ar(1) ma(1)
 predict inv_fitted
 predict inv_resid, residuals
-wntestq inv_resid                   // Residual autocorrelation test
+// Both wntestq calls use the lag count as degrees of freedom, without subtracting the two fitted ARMA terms.
+wntestq inv_resid
 ```
 
 ### Complete Workflow
@@ -77,10 +78,10 @@ Here 2023q1 begins a holdout period. Specify `y` to forecast GDP in levels. The 
 
 ```stata
 tsset quarter
-tsline gdp
-dfuller gdp, lags(4)
-ac D.gdp
-pac D.gdp
+tsline gdp if quarter < tq(2023q1)
+dfuller gdp if quarter < tq(2023q1), lags(4)
+ac D.gdp if quarter < tq(2023q1)
+pac D.gdp if quarter < tq(2023q1)
 arima D.gdp if quarter < tq(2023q1), ar(1) ma(1)
 predict double resid if e(sample), residuals
 wntestq resid
@@ -216,13 +217,13 @@ tssmooth shwinters hw_sales = sales, parms(0.3 0.1 0.2) period(4)
 
 ### Rolling Forecasts
 
-This expanding window adds each actual observation before predicting the next quarter. Keep all four quarters of 2023 in the data.
+This expanding window adds each actual observation before predicting the next quarter. Keep all four quarters of 2023 in the data. Let `predict` see the full history and restrict only the row saved by `replace`.
 
 ```stata
 generate double inv_rolling = .
 forvalues t = `=tq(2023q1)'/`=tq(2023q4)' {
     quietly arima inv if quarter < `t', ar(1)
-    quietly predict double temp if quarter == `t', dynamic(`t')
+    quietly predict double temp, dynamic(`t')
     replace inv_rolling = temp if quarter == `t'
     drop temp
 }
