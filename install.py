@@ -363,7 +363,9 @@ def v1_marked(folder: Path) -> bool:
 
 def leads_to(link: Path) -> Path:
     try:
-        return link.resolve()
+        real = link.resolve()
+        # Python 3.9 on Windows gives back a link to nowhere as it is.
+        return real.parent / os.readlink(real) if is_link(real) else real
     except (OSError, RuntimeError):  # a link that leads to itself
         return link
 

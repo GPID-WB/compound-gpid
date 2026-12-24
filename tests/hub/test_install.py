@@ -456,6 +456,17 @@ def test_remove_v1_leaves_a_link_with_a_name_of_its_own(env):
     assert code == 0 and mine.is_symlink() and f"{mine} is a link into version 1 with a name of its own" in out
 
 
+def test_a_link_to_nowhere_is_read_where_python_cannot_follow_it(env, monkeypatch):
+    """Python 3.9 on Windows resolves such a link to itself, so a deleted version 1 folder went unnamed (#252)."""
+    spec = importlib.util.spec_from_file_location("install_for_links", HUB / "install.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    link = env["root"] / "prompts"
+    link.symlink_to(env["root"] / "gone" / ".compound-gpid" / "prompts")
+    monkeypatch.setattr(Path, "resolve", lambda path, strict=False: path)
+    assert ".compound-gpid" in module.leads_to(link).parts
+
+
 def test_remove_v1_survives_a_link_to_itself(env):
     """#252, N6: Python 3.9 raises RuntimeError there, not OSError."""
     _, project = make_v1(env)
