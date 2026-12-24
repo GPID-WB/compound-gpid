@@ -591,3 +591,21 @@ def test_survey_minimum_comes_from_the_plan(pack_text):
 def test_survey_grouped_example_uses_shared_check(pack_text):
     code = example_code(pack_text, PACKAGES)
     assert 'stop_on_missing(df, ["welfare", "weight"])' in code
+
+
+def test_survey_stata_month_keeps_its_unit(pack_text):
+    code = example_code(pack_text, STATA)
+    assert 'meta.original_variable_types["month"] == "%tm"' in code
+    assert 'raw["month"][0] == 722' in code and '"2020-03"' in code
+    assert '.select("code", "cost", "cost_null", "day", "day_null", "note")' in code
+    assert "columns=" not in code.split("prs.read_readstat(", 1)[1].split(".select(", 1)[0]
+    text = STATA.read_text(encoding="utf-8")
+    assert all(fmt in text for fmt in ("%tm", "%tq", "%tw", "%th", "%ty"))
+
+
+def test_survey_stata_dates_keep_both_missing_codes(pack_text):
+    code = example_code(pack_text, STATA)
+    assert "convert_dates=False" in code and "disable_datetime_conversion=True" in code
+    assert 'audit["day"].map(str).tolist()[2:] == [".a", "."]' in code
+    assert 'raw["day"].to_list()[2:] == ["a", None]' in code
+    assert 'data["day_null"].to_list()[2:] == [".a", None]' in code
