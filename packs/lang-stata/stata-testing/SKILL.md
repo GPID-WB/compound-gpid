@@ -37,5 +37,5 @@ Stata in batch mode exits 0 even when the do-file stops on a failed `assert` or 
 | [`references/result-verification.md`](references/result-verification.md) | `_b[]`, `reldif`, `test`, coefficient bounds, sign checks, FGT index checks |
 | [`references/reproducibility-reprun.md`](references/reproducibility-reprun.md) | `reprun`/`reproot`/`repscan` testing patterns (full repkit API → `stata-best-practices`), `set seed`, result caching |
 | [`references/test-scaffolding.md`](references/test-scaffolding.md) | `foreach` loops, `preserve`/`restore`, `tempfile`, test harness, pass/fail reporting |
-| [`references/anti-patterns.md`](references/anti-patterns.md) | 9 testing-specific anti-patterns with ❌ wrong / ✅ correct patterns and explanations |
+| [`references/anti-patterns.md`](references/anti-patterns.md) | 9 testing-specific pitfalls with examples and explanations |
 | [`references/workflow-examples.md`](references/workflow-examples.md) | End-to-end examples: poverty FGT, PPP conversion, survey estimates, DiD testing |

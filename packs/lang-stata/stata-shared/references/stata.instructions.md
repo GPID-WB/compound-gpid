@@ -13,7 +13,7 @@ Also load:
 
 ## Macro System
 
-- Prefer `local` macros over `global`. Globals persist across do-files and break reproducibility.
+- Prefer local macros. Globals remain visible to later files in the same session.
 - Use compound double quotes whenever the macro value may contain spaces, quotes, apostrophes, or dynamic content. The opening delimiter is backtick + double-quote (ASCII 96 + 34), the closing delimiter is double-quote + single-quote (ASCII 34 + 39). Regular double quotes (`""`, ASCII 34) can appear freely inside compound double quotes without breaking the string. Example: `` `"She said "hello" to `name'"' ``.
 - Always use compound quotes for `tempfile` paths — file paths are unpredictable.
 - Use `macro drop _all` at the top of master do-files to clear stale globals.
@@ -23,7 +23,7 @@ Also load:
 ## Comments
 
 - Use `//` as the default comment style for both full-line and inline comments.
-- `*` is valid ONLY at the start of a line. Mid-line, `*` multiplies — it is NOT a comment. This is the #1 Copilot-generated Stata bug.
+- Use `*` at the start of a line. After an expression it can mean multiplication.
 - Reserve `*` exclusively for section delimiter lines: `* ---- 1. Section name -----`.
 - Use `/* ... */` for block comments and header blocks.
 - Never place `*` after code on the same line.
@@ -39,7 +39,7 @@ Also load:
 
 - Use `tempvar`, `tempname`, `tempfile` exclusively for temporary objects. Never invent your own `_temp_` prefixes.
 - Use `preserve`/`restore` for within-do-file transforms. Use `tempfile` when data must survive a program call.
-- Always specify a secondary sort variable in `bysort` for order-sensitive operations: `bysort hhid (year):`.
+- Check that the full ordering key is unique before an order-sensitive operation.
 - After every `merge`, check `_merge` with `tabulate _merge` and assert the expected result before dropping `_merge`.
 
 ## Reproducibility
@@ -55,10 +55,9 @@ Also load:
 | [repkit](https://worldbank.github.io/repkit/reference/repkit.html) | Command named the same as the package. Most important purpose is that this command makes the code `which repkit` work. |
 | [reproot](https://worldbank.github.io/repkit/reference/reproot.html) | This command allows teams to dynamically set root-paths with no manual user-specific set-up, in both single-rooted and multi-rooted projects. |
 | [reproot_setup](https://worldbank.github.io/repkit/reference/reproot_setup.html) | This command helps setting up the environment setting file used in `reproot` |
-| [reprun](https://worldbank.github.io/repkit/reference/reprun.html) | This command is used to automate reproducibility checks by running a do-file or a set of do-files and compare all state values (seed RNG state, sort-order RNG, data checksum) between the two runs. This command is currently only release as a beta-version. |
+| `reprun` | Compares random state, sort state and data across two runs. |
 | [repscan](https://worldbank.github.io/repkit/reference/repscan.html) | Scans a do-file and flags the use of commands that may cause issues with the reproducibility of results. |
 | [lint](https://worldbank.github.io/repkit/reference/lint.html) | `lint` is an opinionated detector that attempts to improve the readability and organization of Stata do files. The command is written based on the good coding practices of the Development Impact Evaluation Unit at The World Bank. |
-
 
 - Use `repado` to pin package versions into a project-local `code/ado/` folder.
 - Set `set seed` before any random process (`bootstrap`, `simulate`, `sample`, `splitsample`).

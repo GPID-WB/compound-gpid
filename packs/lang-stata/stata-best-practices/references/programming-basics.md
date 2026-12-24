@@ -40,7 +40,7 @@ program define mysumm
 end
 ```
 
-**Where to save:** `adopath` shows directories. Use PLUS directory for user-installed programs.
+Use `adopath` to inspect the search path. Pin community packages in the project folder.
 
 ---
 
@@ -54,7 +54,7 @@ Exist only within the current program or do-file. Referenced with backtick-quote
 local filename "mydata.dta"
 use "`filename'", clear
 
-local n = 100
+local n = _N
 display "Sample size: `n'"
 
 local demog_vars "age gender education income"
@@ -103,6 +103,7 @@ foreach country in "USA" "Canada" "Mexico" {
 }
 
 // Over a local macro
+local controls "age gender"
 local outcomes "income health education"
 foreach outcome of local outcomes {
     regress `outcome' `controls'
@@ -161,6 +162,8 @@ else {
 }
 
 // if/else if/else
+local age = 35
+if missing(`age') error 459
 if `age' < 18 {
     local category "Minor"
 }
@@ -194,9 +197,10 @@ else {
 ```stata
 program define programname
     version 19
-    syntax [varlist] [if] [in] [, options]
-    // Program code
+    syntax varlist(numeric) [if] [in] [, Detail]
+    summarize `varlist' `if' `in', `detail'
 end
+programname price, detail
 ```
 
 ### Program with syntax
@@ -209,6 +213,7 @@ program define myreg
     local depvar : word 1 of `varlist'
     local indepvars : list varlist - depvar
 
+    if "`robust'"!="" & "`cluster'"!="" error 198
     if "`robust'" != "" {
         regress `depvar' `indepvars' `if' `in', robust
     }
@@ -311,17 +316,6 @@ foreach condition of local groups {
     summarize price mpg weight
     restore
 }
-
-// Nested
-preserve
-    drop if missing(rep78)
-    preserve
-        collapse (mean) price, by(foreign)
-        summarize price
-    restore
-    // Back to non-missing rep78 data
-restore
-// Back to original
 ```
 
 ---
@@ -398,33 +392,14 @@ drop_outliers price mpg, outliers(3)      // never IDs or weights
 ```stata
 program define validate_data
     version 19
-    syntax [, REQuired(varlist) POSitive(varlist) UNIque(varlist)]
-    local errors = 0
-
-    if "`required'" != "" {
-        foreach var of local required {
-            capture confirm variable `var'
-            if _rc {
-                display as error "Required variable `var' not found"
-                local ++errors
-            }
-            else {
-                count if missing(`var')
-                if r(N) > 0 {
-                    display as error "`var' has " r(N) " missing values"
-                    local ++errors
-                }
-            }
-        }
+    syntax [, REQuired(varlist) POSitive(varlist numeric) UNIque(varlist)]
+    foreach var of local required {
+        assert !missing(`var')
     }
-
-    if `errors' == 0 {
-        display as result "All checks passed"
+    foreach var of local positive {
+        assert !missing(`var') & `var'>0
     }
-    else {
-        display as error "`errors' error(s)"
-        exit 198
-    }
+    if "`unique'"!="" isid `unique'
 end
 ```
 

@@ -2,19 +2,14 @@
 
 ## Basic Command Syntax
 
-### Command Structure
-```stata
-[by varlist:] command [varlist] [=exp] [if exp] [in range] [weight] [, options]
-```
+Start with the command, then its variables, qualifiers and options.
 
 ### Key Syntax Rules
 
-1. **Commands are case-sensitive for variable names** but not for command names
-   ```stata
-   summarize age    // Works
-   SUMMARIZE age    // Also works
-   summarize Age    // Different variable!
-   ```
+1. **Case matters** for commands and variable names. Use `summarize` in lower case.
+```stata
+summarize age    // Age would name a different variable
+```
 
 2. **Abbreviations** - Most commands can be abbreviated
    ```stata
@@ -54,19 +49,12 @@ summarize income in 20/50 // Observations 20 through 50
 ## Data Types and Structures
 
 ### Numeric Storage Types
-```stata
-byte      // -127 to 100 (1 byte)
-int       // -32,767 to 32,740 (2 bytes)
-long      // -2,147,483,647 to 2,147,483,620 (4 bytes)
-float     // ±10^38 (4 bytes, 6-7 digit precision)
-double    // ±10^307 (8 bytes, 15-16 digit precision)
-```
+
+See `variables-operators.md` for storage ranges.
 
 ### String Variables
-```stata
-str1-str244  // Fixed-length strings (older format)
-strL         // Variable-length strings (up to 2 billion characters)
-```
+
+Use `str1` through `str2045` for fixed widths in bytes, or `strL` for long text.
 
 ### Variable Labels and Value Labels
 ```stata
@@ -87,7 +75,7 @@ label values married yesno
 ```stata
 use "mydata.dta", clear
 use age income using "mydata", clear  // Load specific variables
-save "mydata.dta", replace
+save "subset.dta", replace
 import excel "data.xlsx", firstrow clear
 import delimited "data.csv", clear
 export excel using "output.xlsx", firstrow(variables) replace
@@ -109,13 +97,13 @@ tab gender married, row col   // Two-way cross-tabulation
 
 ### Data Modification
 ```stata
+replace age = . if age < 0
 generate age_squared = age^2
 generate high_income = (income > 50000) if !missing(income)  // missing counts as larger than any number
 replace income = income * 1.03
-replace age = . if age < 0          // Set invalid ages to missing
 rename oldname newname
 rename (old1 old2) (new1 new2)      // Multiple renames
-drop age                            // Drop a variable
+drop age_squared                            // Drop a variable
 drop if income < 0                  // Drop observations
 keep age income education           // Keep only these variables
 keep if age >= 18 & !missing(age)
@@ -127,14 +115,13 @@ gsort -age                          // Descending order
 ### Data Management
 ```stata
 version 19
-clear all
-append using "newdata.dta"
+use "newdata.dta"
 merge 1:1 id using "otherdata.dta", assert(match) nogenerate     // every row must match
 merge m:1 country using "countrydata.dta", assert(match using)   // every row finds its country
 count if _merge == 2                // countries with no row here: report them, then drop
 drop if _merge == 2
 drop _merge
-reshape long inc, i(id) j(year)
+
 compress                     // Optimize storage types
 ```
 
@@ -189,9 +176,7 @@ MyProject/
 ## Getting Help
 
 ```stata
-help summarize               // Help for specific command
-search "panel data"          // Search for topics
-findit "robust regression"   // Search including user-written programs
+help summarize
 ```
 
 Install a community command once, at the console, into the project's own ado folder that `repado` sets, and record the versions with `repadolog` (see [repkit](../packages/repkit.md)). Never install or update packages inside a do-file, and do not update every package at once with `adoupdate`: the results would change with the day the code runs.
@@ -207,7 +192,7 @@ use "newdata.dta", clear    // Include clear to avoid errors
 
 ### Confusing = and ==
 ```stata
-generate male = 1 if gender == 1     // Correct (= assigns, == compares)
+generate male = (gender == 1) if !missing(gender)     // Correct (= assigns, == compares)
 ```
 
 ### Ignoring Missing Values
@@ -219,15 +204,16 @@ summarize age if !missing(age)  // Exclude missing
 ### Preserving Original Data
 ```stata
 preserve
-... do operations ...
-restore                     // Returns to original state
+keep if age < 18
+count
+restore
 ```
 
 ### Missing Value Codes
 | Code | Meaning |
 |------|---------|
 | `.` | Generic missing |
-| `.a` to `.z` | Extended missing (27 types) |
+| `.a` to `.z` | Extended missing (26 types) |
 | `""` | String missing |
 
 ### Symbols Reference
@@ -237,6 +223,6 @@ restore                     // Returns to original state
 | `!=` or `~=` | Not equal |
 | `>`, `<`, `>=`, `<=` | Comparisons |
 | `&` | And |
-| `|` | Or |
+| `\|` | Or |
 | `!` | Not |
 | `+`, `-`, `*`, `/`, `^` | Arithmetic |

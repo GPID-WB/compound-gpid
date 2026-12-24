@@ -39,9 +39,9 @@ H = A :^ 2                      // Element-wise power
 K = 2 * A                       // Scalar multiply
 L = A :+ 10                     // Scalar add
 
-// Transpose
+// Conjugate transpose
 At = A'
-// Complex conjugate transpose
+// Plain transpose
 Ct = conj(C')
 ```
 
@@ -101,8 +101,8 @@ symeigensystem(A, eigenvectors=., eigenvalues=.)
 // Eigenvalues only (faster)
 evals = symeigenvalues(A)       // Largest first (descending)
 
-// Reconstruct: A = V * diag(L) * V'
-A_reconstructed = V * diag(L) * V'
+// Reconstruct: A = eigenvectors * diag(eigenvalues) * eigenvectors'
+A_reconstructed = eigenvectors * diag(eigenvalues) * eigenvectors'
 ```
 
 ### General Matrices
@@ -119,7 +119,7 @@ evals = eigenvalues(A)          // May be complex
 ### SVD
 
 ```mata
-svd(A, U=., s=., V=.)          // A = U * diag(s) * V'
+svd(A, U=., s=., Vt=.)          // A = U * diag(s) * Vt
 s = svdsv(A)                    // Singular values only (faster)
 
 // Matrix rank
@@ -188,14 +188,11 @@ x = A_pinv * b                 // Minimum-norm solution
 ## Matrix Inversion
 
 ```mata
-// Symmetric positive definite (fastest)
+// Symmetric positive definite
 A_inv = invsym(A)
 
 // General (LU-based)
 A_inv = luinv(A)
-
-// General
-A_inv = inv(A)
 
 // Pseudo-inverse (works for any matrix, including singular)
 A_pinv = pinv(A)
@@ -216,7 +213,7 @@ XtX = cross(X, X)              // X'X (faster than X'*X)
 XtY = cross(X, Y)              // X'Y
 
 // Deviations from mean
-S = crossdev(X, X)             // (X-mean(X))'(X-mean(X))
+S = crossdev(X, mean(X), X, mean(X))             // (X-mean(X))'(X-mean(X))
 Cov = S / (rows(X) - 1)
 
 // Weighted: X'*diag(w)*X
@@ -229,7 +226,7 @@ XwX = quadcross(X, w, X)
 norm(v, 2)                      // Euclidean (2-norm)
 norm(v, 1)                      // Manhattan (1-norm)
 norm(v, .)                      // Infinity (max absolute)
-norm(A)                         // Frobenius norm
+norm(A, 0)                         // Frobenius norm
 
 // Normalized vector
 v_unit = v / norm(v)
@@ -245,6 +242,7 @@ dist = norm(x - y)
 ### Principal Component Analysis
 
 ```mata
+X = select(X, rowmissing(X) :== 0)
 X_centered = X :- mean(X)
 Cov = cross(X_centered, X_centered) / (rows(X) - 1)
 symeigensystem(Cov, V=., L=.)
@@ -264,9 +262,7 @@ expA = V * diag(exp(L)) * V'
 ```mata
 s = svdsv(A)
 cond = s[1] / s[length(s)]
-if (cond > 1e10) {
-    printf("Warning: ill-conditioned (cond=%g)\n", cond)
-}
+printf("Condition number: %g (missing if division by zero)\n", cond)
 ```
 
 ---
@@ -275,12 +271,12 @@ if (cond > 1e10) {
 
 ### Choosing Decompositions
 
-| Matrix Type | Best Method | Use Case |
+| Matrix Type | One method | Use Case |
 |---|---|---|
-| Symmetric positive definite | Cholesky | Covariance matrices, fastest |
+| Symmetric positive definite | Cholesky | Full-rank covariance matrices |
 | Tall/skinny, least squares | QR | Numerical stability |
 | General square | LU | Multiple systems, determinants |
-| Any, max stability | SVD | Pseudo-inverse, rank, PCA |
+| General rectangular | SVD | Pseudo-inverse, rank, PCA |
 
 ### Performance Tips
 
@@ -290,8 +286,8 @@ s = svdsv(A)                    // Not full svd() if only values needed
 evals = symeigenvalues(A)       // Not full eigensystem()
 
 // Use symmetric functions for symmetric matrices
-invsym(A)                       // Faster than inv()
-symeigenvalues(A)               // Faster than eigenvalues()
+invsym(A)                       // For symmetric positive definite A
+symeigenvalues(A)               // For symmetric A
 
 // Force exact symmetry when constructing
 B = (A + A') / 2

@@ -18,10 +18,6 @@
 
 ## Import Delimited Files
 
-```stata
-import delimited [using] filename [, options]
-```
-
 ### Key Options
 - `delimiter("char")` / `delimiter(tab)`: Specify delimiter
 - `varnames(#)` / `varnames(nonames)`: Row with variable names
@@ -47,10 +43,6 @@ import delimited "data.csv", varnames(nonames) clear
 
 ## Import Excel Files
 
-```stata
-import excel [using] filename [, options]
-```
-
 ### Key Options
 - `sheet("sheetname")`: Specify worksheet
 - `cellrange([start][:end])`: Import specific cell range
@@ -61,11 +53,11 @@ import excel [using] filename [, options]
 ```stata
 import excel "data.xlsx", firstrow clear
 import excel "workbook.xlsx", sheet("Sales_2023") firstrow clear
-import excel "data.xlsx", sheet("Data") cellrange(A1:E100) firstrow clear
+import excel "data.xlsx", sheet("Data") cellrange(A1:E10) firstrow clear
 
 // Import all as strings then convert
 import excel "data.xlsx", firstrow allstring clear
-destring var1 var2 var3, replace
+destring var1 var2, replace
 
 // Describe Excel file before importing
 import excel "workbook.xlsx", describe
@@ -89,10 +81,10 @@ use "data/mydata.dta" if age > 18 & !missing(age), clear
 describe using "data/mydata.dta"
 
 // Save
-save "data/mydata.dta", replace
+save "output/subset.dta", replace
 
 // Save in older format for compatibility
-saveold "data/mydata_v13.dta", replace version(13)
+saveold "output/subset_v13.dta", replace version(13)
 
 // Preserve and restore
 preserve
@@ -122,53 +114,22 @@ export excel using "output/data.xlsx", sheet("Results") firstrow(variables) repl
 export excel using "output/data.xlsx", sheet("Data") cell(B2) firstrow(variables) replace
 
 // Add sheet to existing workbook
-export excel using "output/existing.xlsx", sheet("NewData") firstrow(variables) modify
+export excel using "output/data.xlsx", sheet("NewData", replace) firstrow(variables)
 ```
 
 ---
 
 ## ODBC and SQL Database Connections
 
-```stata
-// List available data sources and tables
-odbc list
-odbc query "MyDataSource"
-
-// Load from database
-odbc load, dsn("MyDatabase") table("customers") clear
-
-// Execute SQL query
-odbc load, exec("SELECT * FROM sales WHERE year = 2023") dsn("MyDatabase") clear
-
-// Connection string (instead of DSN)
-odbc load, exec("SELECT * FROM employees") ///
-    connectionstring("Driver={SQL Server};Server=myserver;Database=mydb;Trusted_Connection=yes") clear
-
-// Insert data into database
-odbc insert, table("analysis_results") dsn("MyDatabase") create
-
-// Execute SQL commands
-odbc exec("UPDATE employees SET salary = salary * 1.05 WHERE dept = 'Sales'"), dsn("MyDatabase")
-```
+See `help odbc` for connections configured on the local machine.
 
 ---
 
 ## Web Data Import
 
+Save a dated source copy once and read it locally.
+
 Do not read a web address in the do-file that makes your results: the file behind it can change, or vanish. Download it once, outside the analysis run (for example with `copy` at the console), keep the copy in the project as a snapshot, and write down its source address and the day you downloaded it. The do-file then reads the snapshot.
-
-```stata
-// Read the saved snapshots, not the web addresses
-import delimited "data/raw/mydata.csv", clear
-import excel "data/raw/data.xlsx", firstrow clear
-
-// Stata's webuse for example datasets
-webuse auto, clear
-webuse nlswork, clear
-
-// JSON via a community command, installed once with repado (see ../packages/repkit.md)
-jsonio kv, file("data/raw/data.json") flatten
-```
 
 ---
 
@@ -176,83 +137,56 @@ jsonio kv, file("data/raw/data.json") flatten
 
 ### Variables Imported as Wrong Type
 ```stata
-// Force columns during import
-import delimited "data.csv", numericcols(2 3 4 5) clear
-import delimited "data.csv", stringcols(1 6 7) clear
-
-// Convert after import
-destring var1 var2, replace ignore("$" "," "%")
-tostring var3 var4, replace
+import delimited "data.csv", stringcols(1) clear
+confirm string variable id
 ```
 
 ### Character Encoding Problems
 ```stata
+// Choose the source file’s actual encoding.
 import delimited "data.csv", encoding("UTF-8") clear
-import delimited "data.csv", encoding("ISO-8859-1") clear
-import delimited "data.csv", encoding("Windows-1252") clear
-
-// Convert encodings
-unicode analyze
-unicode encoding set "UTF-8"
-unicode translate *
 ```
 
 ### Leading Zeros Dropped (e.g., ID "00123" becomes "123")
 ```stata
-import delimited "data.csv", stringcols(1) clear
-// Or format after import:
-tostring id, replace format(%05.0f)
+import delimited "codes.csv", stringcols(1) clear
+assert strlen(id) == 5    // for a five-byte key
 ```
 
 ### Dates Imported as Strings
 ```stata
-generate date_var = date(string_date, "YMD")   // "2023-01-15"
+gen date_var = date(string_date, "YMD")
+assert !missing(date_var) if string_date!=""
 format date_var %td
-
-generate date_var = date(string_date, "MDY")   // "01/15/2023"
-format date_var %td
-
-generate double datetime_var = clock(string_datetime, "YMDhms")
-format datetime_var %tc
 ```
 
-Store date-times as `double`: a `float` holds about 7 digits, so a `clock()` value stored as float loses seconds (10:30:45 becomes 10:30:39). The same holds for IDs above 16,777,216 and for money: use `generate double` (or `long` for whole numbers), or `set type double` at the top of the do-file, and run `isid` after building any key.
+Store date-times as `double`: a `float` holds about 7 digits, so a `clock()` value stored as float loses seconds. The same holds for IDs above 16,777,216 and for money: use `generate double` (or `long` for whole numbers), or `set type double` at the top of the do-file, and run `isid` after building any key.
 
 ### Excel Merged Cells
 ```stata
-import excel "data.xlsx", allstring clear
-replace var = var[_n-1] if missing(var)  // Fill down merged cells
+// Only if blanks below each heading mean the same group
+import excel "data.xlsx", firstrow allstring clear
+replace name = name[_n-1] if missing(name) & _n>1
 ```
 
 ### Large Files
 ```stata
-set max_memory 16g
-import delimited "huge.csv", rowrange(1:100000) clear
-
-// Use frames for multiple datasets (Stata 16+)
-frame create tempframe
-frame tempframe: import delimited "large.csv", clear
+import delimited "data.csv", rowrange(1:100000) clear
 ```
 
 ### Missing Values Coded as Strings
 ```stata
-foreach var of varlist _all {
+// Apply only to known numeric fields with these missing codes.
+foreach var of varlist var1 var2 {
     replace `var' = "" if inlist(`var', "NA", "N/A", ".", "missing", "-999")
 }
-destring, replace
+destring var1 var2, replace
+confirm numeric variable var1 var2
 ```
 
 ### Variable Names with Spaces/Special Characters
-```stata
-rename *, lower
-foreach var of varlist _all {
-    local newname = subinstr("`var'", " ", "_", .)
-    local newname = subinstr("`newname'", "(", "", .)
-    local newname = subinstr("`newname'", ")", "", .)
-    local newname = subinstr("`newname'", "$", "", .)
-    rename `var' `newname'
-}
-```
+
+Check imported names with `describe` before renaming them.
 
 ### Corrupted or Incomplete Files
 ```stata
@@ -276,11 +210,5 @@ duplicates report id      // Check for duplicates
 ## Built-in Import of Other Formats
 
 SPSS, SAS and Parquet files need no community command: `import spss`, `import sas` and `import parquet` are built in, and `use` reads datasets saved by older Stata releases.
-
-```stata
-import spss using "data/raw/survey.sav", clear
-import sas using "data/raw/survey.sas7bdat", clear
-import parquet using "data/raw/survey.parquet", clear
-```
 
 For JSON, the community command `jsonio` is installed once, at the console, into the project's ado folder that `repado` sets; never with `ssc install` inside a do-file.

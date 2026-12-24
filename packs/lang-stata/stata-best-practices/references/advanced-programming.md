@@ -7,63 +7,25 @@
 ```stata
 program define advanced_syntax_demo
     version 19
-    #delimit ;
-    syntax [varlist(min=1 max=5 numeric default=none)]
-           [if] [in] [using/]
-           [fweight aweight pweight iweight]
-           [,
-           Required(varname numeric)
-           OPTional(varname)
-           STRing(string)
-           INTeger(integer 10)
-           REAL(real 0.5)
-           NUMlist(numlist min=1 max=10 >0 <=100)
-           VARList(varlist numeric min=2)
-           GENerate(name)
-           REPlace
-           BY(varlist)
-           Level(cilevel)
-           *                        // Catch additional options
-           ];
-    #delimit cr
+    syntax varlist(min=1 max=5 numeric) [if] [in] ///
+        [, Level(cilevel) GENerate(name)]
     marksample touse
+    if "`generate'" != "" generate byte `generate' = `touse'
+    mean `varlist' if `touse', level(`level')
 end
 ```
 
-### Varlist Specifications
-
-```stata
-syntax varlist(numeric)              // Numeric only
-syntax varlist(string)               // String only
-syntax varlist(min=2 max=10)         // Count constraints
-syntax [varlist(default=none)]       // Optional, empty default
-syntax varlist(ts)                   // Time-series prefixes (L., F., D.) allowed
-syntax varlist(fv)                   // Factor variables allowed
-syntax varlist(ts fv numeric)        // Combined
-```
+See `help syntax` for optional variable lists.
 
 ### Option Types
 
 ```stata
-// Flags
-syntax [, Replace NOIsily Detail]
-if "`replace'" != "" { ... }
-
-// Typed arguments
-syntax [, SAVing(string) Level(cilevel) GENerate(name) BY(varlist)]
-
-// Integer/real with defaults and validation
-syntax [, Reps(integer 1000) Alpha(real <significance_level>)]
-if `reps' < 100 {
-    display as error "reps() must be at least 100"
-    exit 198
-}
-
-// Numlist
-syntax [, NUMlist(numlist min=1 >=0 <=1)]
-
-// String preserving quotes
-syntax [, TItle(string asis)]
+program define check_reps
+    version 19
+    syntax [, Reps(integer 1000)]
+    if `reps' < 100 error 198
+end
+check_reps, reps(250)
 ```
 
 ### Passthru Options
@@ -99,8 +61,6 @@ if `optcount' > 1 {
 ### gettoken: Extract Tokens One at a Time
 
 ```stata
-gettoken token rest : string [, parse(chars) quotes]
-
 // Separate dependent from independent variables
 gettoken depvar indepvars : varlist
 
@@ -108,9 +68,6 @@ gettoken depvar indepvars : varlist
 local mystring "one,two,three"
 gettoken first rest : mystring, parse(",")
 // first = "one", rest = ",two,three"
-
-// Parsing parenthetical expressions
-gettoken first rest : string, parse("()")
 ```
 
 ### tokenize: Split into Numbered Macros
@@ -145,7 +102,7 @@ while "``i''" != "" {
 ### Matrix Basics
 
 ```stata
-matrix A = (1, 2, 3 \ 4, 5, 6 \ 7, 8, 9)
+matrix A = (4, 1, 1 \ 1, 3, 1 \ 1, 1, 2)
 matrix accum R = price mpg weight       // From variables
 matrix I = I(3)                         // Identity
 matrix Z = J(3, 4, 0)                  // Zeros
@@ -167,17 +124,20 @@ matrix symeigen X L = A                 // Eigendecomposition
 ```stata
 program define matrix_ols, rclass
     version 19
-    syntax varlist
+    syntax varlist(min=2 numeric)
+    marksample touse
     gettoken depvar indepvars : varlist
     tempname X y XX Xy b V
 
-    mkmat `indepvars', matrix(`X')
-    mkmat `depvar', matrix(`y')
+    mkmat `indepvars' if `touse', matrix(`X')
+    mkmat `depvar' if `touse', matrix(`y')
     local n = rowsof(`X')
     matrix ones = J(`n', 1, 1)
     matrix `X' = ones, `X'
 
     matrix `XX' = `X'' * `X'
+    matrix `V' = syminv(`XX')
+    if `n' <= colsof(`X') | diag0cnt(`V') error 459
     matrix `Xy' = `X'' * `y'
     matrix `b' = syminv(`XX') * `Xy'
 
@@ -210,13 +170,7 @@ matrix wald = (R * b' - 0)' * syminv(RVR) * (R * b' - 0)
 
 ## Program Properties and Byable Programs
 
-### rclass, eclass, sclass
-
-```stata
-program define rclass_example, rclass        // General results
-program define eclass_example, eclass        // Estimation results
-program define sclass_example, sclass        // System info (rare)
-```
+See `help program` for result classes.
 
 ### Byable Programs
 
@@ -234,99 +188,17 @@ by foreign: simple_byable price mpg
 
 **`byable(recall)`** re-runs the program for each by-group. **`byable(onecall)`** runs once with access to `_by()`, `_byindex()`, `_bylastcall()`.
 
-```stata
-program define advanced_byable, byable(onecall) sortpreserve
-    version 19
-    syntax varlist [if] [in]
-    marksample touse
-    if _by() {
-        local byvar "`_byvars'"
-        // Process per group...
-    }
-    else {
-        summarize `varlist' if `touse'
-    }
-end
-```
-
 ---
 
 ## Class Programming
 
-### Basic Class
-
-```stata
-* point.class
-version 19
-class point {
-    double x
-    double y
-
-    program .new
-        args x_val y_val
-        .x = `x_val'
-        .y = `y_val'
-    end
-
-    program .distance
-        args other
-        local dist = sqrt((.x - `other'.x)^2 + (.y - `other'.y)^2)
-        return scalar distance = `dist'
-    end
-}
-
-// Usage
-.point_a = .point.new, 0 0
-.point_b = .point.new, 3 4
-.point_a.distance .point_b           // r(distance) = 5
-```
-
-### Inheritance
-
-```stata
-class mean_stat {
-    inherit statistic
-    double mean_value
-
-    program .compute
-        quietly summarize `.varname'
-        .mean_value = r(mean)
-    end
-}
-```
+See `help class` for class definitions.
 
 ---
 
 ## Dialog Programming
 
-### Basic Dialog (.dlg file)
-
-```stata
-VERSION 17.0
-POSITION . . 400 250
-
-DIALOG main, label("My Command") tabtitle("Main")
-BEGIN
-    TEXT     tx_vars    10  10  380  ., label("Variables:")
-    VARLIST  vl_vars    10  +20 380  ., label("Select variables")
-    CHECKBOX ck_detail  10  +30 380  ., label("Detailed output")
-END
-
-PROGRAM command
-BEGIN
-    put "mycommand "
-    require main.vl_vars
-    put main.vl_vars
-    beginoptions
-        if main.ck_detail { put " detail" }
-    endoptions
-END
-```
-
-### Dialog Controls
-
-- `TEXT`, `EDIT`, `CHECKBOX`, `RADIO`, `COMBOBOX`, `LISTBOX`
-- `VARNAME` (single), `VARLIST` (multiple), `FILE`, `SPINNER`, `BUTTON`
+See `help dialog_programming` for dialog files.
 
 ---
 
@@ -335,15 +207,9 @@ END
 ### assert and confirm
 
 ```stata
-assert price > 0
-assert !missing(price, mpg, weight)
-isid make                               // Assert unique ID
-
-capture confirm variable `varname'
-if _rc { display "`varname' not found" }
-
-confirm numeric variable `varname'      // Stops with an error if not numeric
-confirm file "`filename'"
+assert !missing(price, mpg, weight) & price>0
+isid make
+confirm numeric variable price
 confirm new variable newvar
 ```
 
@@ -384,7 +250,6 @@ end
 | 109 | Type mismatch |
 | 111 | Variable not found |
 | 198 | Invalid syntax |
-| 416 | Missing values |
 | 601 | File not found |
 | 602 | File already exists |
 | 2000 | No observations |
@@ -402,17 +267,12 @@ if !inrange(`threshold', 0, 1) {
 
 ```stata
 capture noisily {
-    assert !missing(`varlist')
+    foreach v of local varlist {
+        assert !missing(`v')
+    }
     summarize `varlist', detail
 }
-if _rc {
-    if _rc == 9 {
-        display as error "Missing values found"
-    }
-    else {
-        display as error "Error code: " _rc
-    }
-}
+if _rc exit _rc
 ```
 
 ---
@@ -421,14 +281,9 @@ if _rc {
 
 ```stata
 program define myprogram
-    version 19                          // Ensures consistent behavior
-
-    if `c(stata_version)' >= 17 {
-        table (), statistic(mean `varlist')
-    }
-    else {
-        tabstat `varlist', statistics(mean sd)
-    }
+    version 19
+    syntax varlist(numeric)
+    tabstat `varlist', statistics(mean sd)
 end
 ```
 
@@ -445,63 +300,19 @@ end
 ## Professional Program Template
 
 ```stata
-*! version 1.0.0
-*! Description: Comprehensive descriptive statistics
-program define profstats, rclass byable(recall) sortpreserve
+program define profstats, rclass byable(recall)
     version 19
-
-    #delimit ;
-    syntax varlist(numeric) [if] [in] [fweight aweight]
-        [, STats(string) Format(string) TItle(string)
-        SAVing(string) REPlace EXport(string) NODisplay ];
-    #delimit cr
-
+    syntax varname(numeric) [if] [in]
     marksample touse
-    quietly count if `touse'
-    if r(N) == 0 error 2000
-
-    // Validate stats option
-    if "`stats'" == "" local stats "mean sd min max"
-    // ... computation ...
-
-    // Return results
-    return scalar N = `n'
-    return local stats "`stats'"
-    return matrix results = `results'
-    return local cmd "profstats"
+    quietly summarize `varlist' if `touse'
+    if r(N)==0 error 2000
+    return scalar N = r(N)
+    return scalar mean = r(mean)
 end
+profstats price
+return list
 ```
 
-### Help File (SMCL)
+See `help smcl` for formatting help files.
 
-```stata
-{smcl}
-{title:Title}
-{p2colset 5 19 21 2}{...}
-{p2col :{cmd:profstats} {hline 2}}Professional descriptive statistics{p_end}
-
-{title:Syntax}
-{p 8 17 2}
-{cmd:profstats} {varlist} {ifin} {weight} [{cmd:,} {it:options}]
-
-{synoptset 20 tabbed}{...}
-{synopt:{opt stat:s(statlist)}}statistics to compute{p_end}
-{synopt:{opt format(format)}}display format{p_end}
-{synopt:{opt saving(filename)}}save results{p_end}
-```
-
-### Package Distribution
-
-```stata
-// profstats.pkg
-v 3
-d profstats - Professional descriptive statistics
-d Author: Your Name
-f profstats.ado
-f profstats.sthlp
-
-// stata.toc
-v 3
-d Materials by Your Name
-p profstats Professional descriptive statistics
-```
+See `help net` for package structure.

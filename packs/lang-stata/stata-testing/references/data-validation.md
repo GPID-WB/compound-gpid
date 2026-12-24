@@ -13,7 +13,7 @@ duplicates report country_code year
 
 * Tag duplicates for inspection
 duplicates tag country_code year, gen(dup_flag)
-count if dup_flag > 0    // sets r(N) — duplicates tag only sets r(unique_tag)
+count if dup_flag > 0
 if r(N) > 0 display as error "FAIL: `r(N)' observations have duplicates on country_code + year"
 assert dup_flag == 0
 ```
@@ -46,7 +46,7 @@ assert !missing(welfare) if !missing(weight)
 ```stata
 * Assert variable is within expected bounds
 assert welfare_ppp >= 0 & !missing(welfare_ppp)    // non-negative and non-missing welfare
-// Note: inrange(welfare_ppp, 0, .) silently passes missing values (Stata: . > any number)
+// inrange(., 0, .) returns 0.
 assert inrange(headcount, 0, 1)        // poverty rate is a proportion
 assert inrange(ppp_<ppp_year>, 0.01, 10000) // PPP factor of <ppp_year>, local currency units per PPP dollar: plausible range
 
@@ -74,27 +74,19 @@ is your choice of method: write the rule you chose as an assert in this block.
 assert !missing(welfare)    // missing welfare silently inflates the denominator
 * Your rule for zero and negative welfare goes here, such as: assert welfare >= 0
 assert !missing(weight)     // missing weight passes the > 0 check (Stata: . > any number)
-assert weight > 0           // zero weight biases all weighted estimates
+assert weight > 0           // this analysis requires positive weights
 ```
 
 ## Panel Structure Validation
 
 ```stata
-* Declare panel structure
+// Numeric country_code, annual observations, expected dimensions from the plan
+isid country_code year
 xtset country_code year
-
-* Assert balanced panel (expected N * T observations)
-local expected_obs = `n_countries' * `n_years'
-count
-assert r(N) == `expected_obs'
-
-* Assert no gaps in time series for each unit
-xtset country_code year
-assert r(balanced) == "strongly balanced"    // r() from xtset, not e()
-
-* Alternative: assert using xtdescribe
-quietly xtdescribe
-assert r(min) == r(max)    // xtdescribe returns r(min) and r(max): every panel has the same number of periods
+assert "`r(balanced)'" == "strongly balanced"
+assert r(gaps)==0
+by country_code: assert _N==`n_years'
+assert _N==`n_countries'*`n_years'
 ```
 
 ## Survey Design Checks
@@ -119,11 +111,11 @@ assert inrange(`total_weight', `pop_lower', `pop_upper')
 * Count PSUs, not rows: a stratum with one PSU and many rows has one PSU (svydescribe also shows it)
 egen byte psu_tag = tag(strata psu)
 bysort strata: egen n_psu = total(psu_tag)
-assert n_psu >= 2    // use singleunit(centered) for confirmed certainty strata
+assert n_psu >= 2
 drop psu_tag n_psu
 
 * Declare survey design and run a test estimate
-svyset psu [pw=weight], strata(strata) singleunit(centered)
+svyset psu [pw=weight], strata(strata)
 svy: mean welfare
 ```
 
@@ -138,6 +130,7 @@ assert _merge == 3    // all records matched on both sides
 drop _merge
 
 * Partial merge with diagnostics
+local pre_merge_n = _N
 merge m:1 country_code using country_metadata, keep(master match)
 count if _merge == 1
 if r(N) > 0 {
@@ -145,11 +138,7 @@ if r(N) > 0 {
 }
 drop _merge
 
-* Row count consistency check
-local pre_merge_n = _N
-merge ...
-local post_merge_n = _N
-assert `post_merge_n' == `pre_merge_n'    // 1:1 merge should not change row count
+assert _N==`pre_merge_n'
 ```
 
 ## Type Safety
@@ -162,9 +151,9 @@ confirm string variable country_code survey_acronym
 * Assert string variable has expected length
 assert strlen(country_code) == 3    // ISO 3-letter codes
 
-* Check for encoded variables: encode attaches a value label (and stores a long, not a byte)
+* Check for an attached value label
 local lbl : value label survey_type_enc
-assert "`lbl'" != ""    // no value label: survey_type_enc is not encoded
+assert "`lbl'" != ""    // require a value label
 ```
 
 ## Pre-Analysis Checklist Pattern
@@ -196,7 +185,7 @@ assert !missing(weight)
 assert weight > 0
 
 * 5. Poverty line is positive
-assert `poverty_line' > 0
+assert !missing(`poverty_line') & `poverty_line' > 0
 
 display as result "VALIDATION PASSED"
 ```

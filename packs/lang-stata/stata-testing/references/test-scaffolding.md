@@ -12,7 +12,7 @@ preserve
     // Test: FGT0 at one line is a proportion
     // <poverty_line>: <ppp_year> PPP dollars per person per day
     povdeco welfare [aw=weight], pline(<poverty_line>)
-    assert !missing(r(fgt0))    // a missing result would pass the next check
+    assert !missing(r(fgt0))
     assert inrange(r(fgt0), 0, 1)
 
 restore    // data is back to pre-test state for next test
@@ -181,19 +181,16 @@ version 19
    Run: do "${root_code}/tests/run_all_tests.do"
    ============================================================ */
 
-local test_files ///
+local total_failed = 0
+foreach f in ///
     "tests/test_data_validation.do" ///
     "tests/test_poverty_indices.do" ///
-    "tests/test_ppp_conversion.do"
-
-local total_passed = 0
-local total_failed = 0
-
-foreach f of local test_files {
+    "tests/test_ppp_conversion.do" {
     display as text _n "Running: `f'"
     capture do "`f'"
-    if _rc {
-        display as error "ERROR in `f': _rc = `_rc'"
+    local rc = _rc
+    if `rc' {
+        display as error "ERROR in `f': _rc = `rc'"
         local ++total_failed
     }
     else {

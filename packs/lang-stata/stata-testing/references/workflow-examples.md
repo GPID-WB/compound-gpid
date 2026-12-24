@@ -161,9 +161,10 @@ assert !missing(ppp_<ppp_year>)
 // ---- 2. EXECUTE ----
 preserve
 
+local n_before = _N
 * Apply PPP conversion
 * welfare_lcu must be ANNUAL (LCU per year); / ppp_<ppp_year> converts to <ppp_year> PPP dollars; / 365 gives daily
-gen welfare_ppp = welfare_lcu / ppp_<ppp_year> / 365
+gen double welfare_ppp = welfare_lcu / ppp_<ppp_year> / 365
 assert welfare_ppp < 500 if !missing(welfare_ppp)    // plausibility: < $500/day
 
 // ---- 3. VERIFY ----
@@ -215,8 +216,7 @@ else {
 }
 
 * Row count unchanged (conversion must not drop rows)
-local n_before = _N
-// (welfare_ppp already generated above)
+
 assert _N == `n_before'
 local ++tests_passed
 
@@ -254,12 +254,12 @@ use "${root_data}/processed/survey_clean.dta", clear
 confirm numeric variable psu strata weight
 assert !missing(psu)
 assert !missing(strata)
-assert weight > 0
+assert !missing(weight,welfare) & weight > 0
 
 // ---- 2. EXECUTE ----
 preserve
 
-svyset psu [pw=weight], strata(strata) singleunit(centered)
+svyset psu [pw=weight], strata(strata)
 svy: mean welfare
 
 local mean_est  = e(b)[1,1]
@@ -272,7 +272,7 @@ local deff      = el(r(deff), 1, 1)    // (1,1) = first variable
 // ---- 3. VERIFY ----
 
 * Mean is positive
-capture assert `mean_est' > 0
+capture assert !missing(`mean_est') & `mean_est' > 0
 if _rc {
     local ++tests_failed
     display as error "FAIL: non-positive mean welfare"
@@ -293,7 +293,7 @@ else {
     display as text  "PASS: SE < mean"
 }
 
-* Design effect is plausible (between 1 and 20)
+* Design effect is plausible (example bounds 0.5 to 30)
 capture assert inrange(`deff', 0.5, 30)    // DEFF < 1 is valid for calibrated/post-stratified weights
 if _rc {
     local ++tests_failed
@@ -321,7 +321,7 @@ display as result _n "Tests passed: `tests_passed'  Failed: `tests_failed'"
 assert `tests_failed' == 0
 
 // ---- 4. REPRODUCE ----
-// Survey estimates depend on sort order — ensure stable sort before svy:
+// A unique order helps reproduce saved data.
 // bysort psu strata (welfare_id): gen obs_order = _n
 // sort psu strata obs_order
 // reprun "analysis/03_survey_means.do"
@@ -332,7 +332,7 @@ assert `tests_failed' == 0
 ## Example 4: Testing a Difference-in-Differences Specification
 
 **Domain**: Causal inference  
-**Test goal**: Verify pre-treatment parallel trends and bound treatment effect magnitude.
+**Test goal**: Check pre-treatment differences and plausible effect bounds. A large p-value cannot establish parallel trends.
 
 ```stata
 version 19
@@ -354,13 +354,15 @@ xtset district_id year
 * Validate treatment assignment
 assert inlist(treated, 0, 1)
 assert !missing(treated)
-assert !missing(outcome)
+assert !missing(outcome,controls,post_period)
+bysort district_id (year): assert treated==treated[1]
 local treatment_year = 2018    // adjust to actual treatment year
 
 // ---- 2. EXECUTE ----
+assert post_period==(year>=`treatment_year')
 preserve
 
-* Pre-treatment: test parallel trends
+* Pre-treatment: test for differential changes
 * Keep only pre-treatment periods and test year x treated interactions.
 * Do NOT include i.pre_period alongside i.year — they are collinear and get dropped.
 keep if year < `treatment_year'
@@ -370,14 +372,14 @@ regress outcome i.treated##i.year controls, ///
 
 // ---- 3. VERIFY: Pre-trends ----
 
-* Joint test: all treated x year interactions are zero (parallel trends)
+* Joint test of the pre-period interactions
 testparm i.treated#i.year
 local p_pretrend = r(p)
 
-capture assert `p_pretrend' > <significance_level>
+capture assert !missing(`p_pretrend') & `p_pretrend' > <significance_level>
 if _rc {
     local ++tests_failed
-    display as error "FAIL: pre-trends p = `p_pretrend' (parallel trends violated)"
+    display as error "FAIL: pre-trends p = `p_pretrend' (review pre-trends)"
 }
 else {
     local ++tests_passed
@@ -389,14 +391,14 @@ restore
 * Post-treatment: estimate main DiD effect
 preserve
 
-regress outcome i.treated##i.post_period controls i.year, ///
+regress outcome i.treated i.year 1.treated#1.post_period controls, ///
     vce(cluster district_id)
 
 local b_did  = _b[1.treated#1.post_period]
 local se_did = _se[1.treated#1.post_period]
 
 * Treatment effect sign is positive (program expected to increase outcome)
-capture assert `b_did' > 0
+capture assert !missing(`b_did',`se_did') & `se_did'>0 & `b_did' > 0
 if _rc {
     local ++tests_failed
     display as error "FAIL: treatment effect negative (`b_did')"
@@ -446,7 +448,7 @@ display as result _n "Tests passed: `tests_passed'  Failed: `tests_failed'"
 assert `tests_failed' == 0
 
 // ---- 4. REPRODUCE ----
-// Panel regressions with cluster SE are sensitive to sort order.
+// Use a unique key for a reproducible row order.
 // Sort by cluster before running:
 // sort district_id year
 // reprun "analysis/05_did.do"

@@ -28,12 +28,12 @@ gen first_name = substr(full_name, 1, strpos(full_name, " ") - 1)
 ### strpos(s1, s2) - Find First Occurrence (0 if not found)
 ```stata
 gen has_keyword = (strpos(text, "important") > 0)
-gen domain = substr(email, strpos(email, "@") + 1, .)
+gen domain = substr(email, strpos(email, "@") + 1, .) if strpos(email,"@")
 
 // Parse delimited data
 gen comma_pos = strpos(data, ",")
-gen field1 = substr(data, 1, comma_pos - 1)
-gen field2 = substr(data, comma_pos + 1, .)
+gen field1 = substr(data, 1, comma_pos - 1) if comma_pos
+gen field2 = substr(data, comma_pos + 1, .) if comma_pos
 ```
 
 ### strrpos(s1, s2) - Find Last Occurrence
@@ -44,7 +44,7 @@ gen filename = substr(filepath, strrpos(filepath, "/") + 1, .)
 
 ### strlen(s) - String Length (in bytes)
 ```stata
-gen valid_zip = (strlen(zipcode) == 5)
+gen valid_zip = regexm(zipcode, "^[0-9]{5}$")
 count if strlen(name) == 0         // Empty names
 ```
 
@@ -102,25 +102,18 @@ gen is_url = regexm(text, "^https?://")
 ### regexr(s, re, replacement) - Replace First Match
 ```stata
 gen clean = regexr(text, "[0-9]+", "")              // Remove first number group
-gen alpha_only = regexr(text, "[^a-zA-Z ]", "")     // Remove non-alpha
+gen alpha_only = ustrregexra(text, "[^a-zA-Z ]", "")     // Remove non-alpha
 replace text = regexr(text, "^ +", "")              // Leading spaces
 replace text = regexr(text, " +$", "")              // Trailing spaces
 ```
 
 ### regexs(n) - Extract Captured Groups (after regexm)
 ```stata
-// Extract area code from phone
-gen has_area = regexm(phone, "^\(([0-9]{3})\)")
-gen area_code = regexs(1) if has_area
-
-// Parse "Last, First" format
-gen has_comma = regexm(name, "^([^,]+), ([^,]+)$")
-gen last_name = regexs(1) if has_comma
-gen first_name = regexs(2) if has_comma
-
-// Extract numbers from mixed text
-gen has_num = regexm(text, "([0-9]+)")
-gen number = real(regexs(1)) if has_num
+// Match again in each expression. regexs() reads the last match.
+gen area_code = regexs(1) if regexm(phone, "^\(([0-9]{3})\)")
+gen last_name = regexs(1) if regexm(name, "^([^,]+), ([^,]+)$")
+gen first_name = regexs(2) if regexm(name, "^([^,]+), ([^,]+)$")
+gen double number = real(regexs(1)) if regexm(text, "([0-9]+)")
 ```
 
 ---
@@ -128,19 +121,7 @@ gen number = real(regexs(1)) if has_num
 ## Trimming Functions
 
 ```stata
-trim(s)       // or strtrim(s)   - Remove leading AND trailing spaces
-ltrim(s)      // or strltrim(s)  - Remove leading spaces only
-rtrim(s)      // or strrtrim(s)  - Remove trailing spaces only
-stritrim(s)   // Reduce multiple internal spaces to single spaces
-
-// Complete cleanup
 replace text = trim(stritrim(text))
-
-// Clean all string variables
-ds, has(type string)
-foreach var of varlist `r(varlist)' {
-    replace `var' = trim(`var')
-}
 ```
 
 ---
@@ -198,14 +179,9 @@ gen pct_str = string(pct * 100, "%5.1f") + "%"
 
 ### destring / tostring - Batch Conversion
 ```stata
-destring price, replace
-destring price, ignore("$,") replace           // Remove chars first
-destring value, force replace                  // Force, errors become missing
-destring _all, replace                         // All variables
-
-tostring id, replace
-tostring price, format(%9.2f) replace
-tostring id, format(%05.0f) replace            // Zero-padded
+destring price, ignore("$,") replace
+confirm numeric variable price
+tostring id, format(%05.0f) replace
 ```
 
 ### encode / decode - With Value Labels
@@ -221,23 +197,11 @@ decode color_num, generate(color_str)  // Labeled numeric -> string
 Use `ustr*` functions for international text (multi-byte characters). Standard functions operate on bytes; Unicode functions operate on characters.
 
 ```stata
-display strlen("cafe\u0301")     // Bytes: 6
-display ustrlen("cafe\u0301")    // Characters: 5
+display strlen(ustrunescape("cafe\u0301"))    // 6 bytes
+display ustrlen(ustrunescape("cafe\u0301"))   // 5 code points
 ```
 
-### Key Unicode Functions
-```stata
-ustrlen(s)                    // Character count (not bytes)
-usubstr(s, n1, n2)           // Extract by character position
-ustrpos(s1, s2)              // Find by character position
-ustrupper(s) / ustrlower(s) / ustrproper(s)  // Case conversion
-ustrtrim(s) / ustrltrim(s) / ustrrtrim(s)    // Trimming
-ustrword(s, n)               // Extract word
-ustrwordcount(s)             // Count words
-ustrregexm(s, re)            // Unicode regex match
-ustrregexrf(s, re, repl)     // Replace first match
-ustrregexra(s, re, repl)     // Replace ALL matches
-```
+See `help string_functions` for Unicode functions.
 
 ---
 
@@ -285,11 +249,7 @@ replace match_key = subinstr(match_key, ",", "", .)
 
 ### Extract Dates from Text
 ```stata
-gen has_date = regexm(text, "([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})")
-gen month = real(regexs(1)) if has_date
-gen day = real(regexs(2)) if has_date
-gen year = real(regexs(3)) if has_date
-gen date = mdy(month, day, year) if has_date
+gen date = date(regexs(1), "MDY") if regexm(text, "([0-9]{1,2}/[0-9]{1,2}/[0-9]{4})")
 format date %td
 ```
 
@@ -300,12 +260,9 @@ replace text = "" if inlist(strlower(trim(text)), "na", "n/a", "missing", ".", "
 
 ### Batch Operations on All String Variables
 ```stata
-ds, has(type string)
-foreach var of varlist `r(varlist)' {
-    quietly {
-        replace `var' = trim(stritrim(`var'))
-        replace `var' = strproper(strlower(`var'))
-    }
+// Limit changes to fields where repeated spaces carry no meaning.
+foreach var of varlist name description {
+    quietly replace `var' = trim(stritrim(`var'))
 }
 ```
 

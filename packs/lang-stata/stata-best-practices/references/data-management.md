@@ -7,8 +7,8 @@ Errors if variable already exists.
 ```stata
 generate len_ft = length / 12
 generate log_price = log(price)
-generate high_price = 1 if price > 10000 & !missing(price)
-generate luxury = 1 if price > 15000 & !missing(price) & foreign == 1
+generate high_price = (price > 10000) if !missing(price)
+generate luxury = (price > 15000 & foreign == 1) if !missing(price, foreign)
 ```
 
 Stata counts a missing value as larger than any number, so `price > 10000` is true when `price` is missing. Add `!missing()` to every `>` or `>=` comparison.
@@ -32,7 +32,7 @@ replace category = "low" if price < 5000
 recode mpg (min/18=1) (19/23=2) (24/max=3)
 recode age (0/17=1 "Child") (18/64=2 "Adult") (65/max=3 "Senior"), gen(age_group)
 recode education (1 2 3 = 1 "Low") (4 5 = 2 "Medium") (6 7 8 = 3 "High"), gen(educ_level)
-recode income (. = 0 "No income") (nonmissing = 1 "Has income"), gen(has_income)
+generate byte positive_income = (income > 0) if !missing(income)
 recode var1 var2 var3 (1=0) (2=1)   // Multiple variables at once
 ```
 
@@ -49,13 +49,13 @@ egen num_missing = rowmiss(test1 test2 test3)
 egen num_nonmiss = rownonmiss(test1 test2 test3)
 ```
 
-`rowtotal()` does not propagate missing: with or without `missing`, a row with `a = 1` and `b = .` sums to 1. Summing consumption or income parts this way counts a missing part as zero, which understates welfare and overstates poverty. For a welfare aggregate, count the missing parts first, and stop or flag:
+`rowtotal()` does not propagate missing: with or without `missing`, a row with `a = 1` and `b = .` sums to 1. Summing consumption or income parts this way counts a missing part as zero, which can understate welfare and overstate poverty. For a welfare aggregate, count the missing parts first, and stop or flag:
 
 ```stata
 egen n_missing_parts = rowmiss(food nonfood housing)
 count if n_missing_parts > 0
 assert n_missing_parts == 0          // or flag these rows and report how many
-egen consumption = rowtotal(food nonfood housing)
+egen double consumption = rowtotal(food nonfood housing)
 ```
 
 #### Group-wise Operations
@@ -78,9 +78,10 @@ egen city_id = group(city), missing    // Missing as separate group
 ```stata
 egen income_rank = rank(income)
 egen p25 = pctile(income), p(25)
-bysort id (year): egen first_wage = first(wage)
-bysort id (year): egen last_wage = last(wage)
-egen tag = tag(country)                // Tag first observation in group
+isid id year
+bysort id (year): gen double first_wage = wage[1]
+by id: gen double last_wage = wage[_N]
+egen tag = tag(country)                // Tag one observation in group
 egen income_std = std(income)          // Z-score standardization
 ```
 
@@ -100,11 +101,12 @@ by country: summarize income
 
 // bysort combines sort + by
 bysort country: summarize gdp
-bysort country (year): gen observation_num = _n
-bysort firm_id (date): gen cumulative_sales = sum(sales)
-bysort household_id: gen first = (_n == 1)
-bysort household_id: gen last = (_n == _N)
-bysort company (year): gen revenue_growth = revenue - revenue[_n-1]
+isid id
+bysort country (year id): gen observation_num = _n
+bysort firm_id (date id): gen double cumulative_sales = sum(sales)
+bysort household_id (id): gen first = (_n == 1)
+bysort household_id (id): gen last = (_n == _N)
+bysort company (year id): gen revenue_growth = revenue - revenue[_n-1]
 bysort region: gen region_count = _N
 ```
 
@@ -129,8 +131,8 @@ bysort patient_id (visit_date): gen days_since_last = visit_date - visit_date[_n
 
 **Merge Types:**
 - `1:1` - Identifier unique in both datasets
-- `m:1` - Identifier unique in using dataset only
-- `1:m` - Identifier unique in master dataset only
+- `m:1` - Identifier unique in using dataset
+- `1:m` - Identifier unique in master dataset
 - `m:m` - Not recommended
 
 **The `_merge` Variable:**
@@ -161,9 +163,6 @@ merge 1:1 id using dataset2, assert(match master) nogenerate
 
 // Keep specific variables from using
 merge 1:1 person_id using dataset2, assert(match) keepusing(income age) nogenerate
-
-// Update master data
-merge 1:1 id using updates, update replace
 ```
 
 **Always check uniqueness before merging:**
@@ -210,21 +209,17 @@ Long: id  year  income
 ### `reshape long`
 ```stata
 reshape long faminc, i(famid) j(year)
-reshape long ht wt, i(famid birth) j(age)          // Multiple variables
-reshape long income, i(famid) j(parent) string       // Character suffixes
 ```
 
 ### `reshape wide`
 ```stata
 reshape wide income, i(person_id) j(year)
-reshape wide revenue profit employees, i(firm_id) j(year)
 ```
 
 ### Troubleshooting
 ```stata
-duplicates report id year     // Check before reshaping
-fillin id year                // Handle missing combinations
-reshape error                 // Shows current configuration
+duplicates report id year
+isid id year
 ```
 
 ---
@@ -237,23 +232,11 @@ reshape error                 // Shows current configuration
 `mean` (default), `sum`, `count`, `median`, `min`, `max`, `sd`, `p1`-`p99`
 
 ```stata
-// Simple mean by group
-collapse (mean) avg_income=income, by(state)
-
-// Multiple statistics
-collapse (mean) avg_wage=wage (median) med_wage=wage ///
-         (sd) sd_wage=wage (count) n=wage, by(industry)
-
-// Different statistics for different variables
-collapse (sum) total_pop=population (mean) avg_income=income ///
-         (median) med_age=age, by(county year)
-
-// Weighted collapse
-collapse (mean) avg_test_score=test_score [aweight=enrollment], by(district)
-
-// Aggregating daily to monthly
+// One row per stock and date, with prices in trading order
+isid stock_id date
 gen month = mofd(date)
 format month %tm
+sort stock_id month date
 collapse (mean) avg_price=price (firstnm) open_price=price ///
          (lastnm) close_price=price, by(stock_id month)
 ```
@@ -272,7 +255,7 @@ label variable income "`income_label'"
 ```stata
 // Drop/keep variables
 drop temp_var var1 var2 test* *_temp
-keep id name age income*
+keep id name age income* year revenue
 
 // Drop/keep observations
 drop if age < 18
@@ -324,7 +307,7 @@ label define gender 4 "Prefer not to say", add
 
 label list                             // Show all label definitions
 label list yesno                       // Show specific
-label save using labels.do             // Export labels to do-file
+label save using labels.do, replace             // Export labels to do-file
 ```
 
 ---
@@ -355,9 +338,9 @@ decode gender, gen(gender_str)
 
 ### Clean Before Encoding
 ```stata
-replace country = proper(country)
+replace country = upper(country)
 replace country = trim(country)
-replace country = "USA" if inlist(country, "United States", "U.S.A.", "US")
+replace country = "USA" if inlist(country, "UNITED STATES", "U.S.A.", "US")
 encode country, gen(country_code)
 ```
 
@@ -367,8 +350,9 @@ encode country, gen(country_code)
 
 ### Lagged Variables
 ```stata
-bysort firm_id (year): gen revenue_lag = revenue[_n-1]
-bysort firm_id (year): gen growth = (revenue - revenue[_n-1]) / revenue[_n-1] * 100
+xtset firm_id year
+gen double revenue_lag = L.revenue
+gen double growth = 100*(revenue-revenue_lag)/revenue_lag if revenue_lag!=0
 ```
 
 ### Standardized Variables
@@ -406,5 +390,5 @@ When rows tie on the key, keeping "the first" or `duplicates drop ..., force` ke
 ```stata
 tab region, gen(region_)       // Creates region_1, region_2, ...
 gen high_income = (income > 50000) if !missing(income)
-gen female = (gender == 2)
+gen female = (gender == 2) if !missing(gender)
 ```

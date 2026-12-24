@@ -15,10 +15,10 @@
 
 ✅ **Correct** — always inspect `_rc` after `capture assert`:
 ```stata
-capture assert welfare >= 0
+capture assert !missing(welfare) & welfare >= 0
 if _rc {
-    count if welfare < 0
-    display as error "FAIL: `r(N)' observations have negative welfare"
+    count if missing(welfare) | welfare < 0
+    display as error "FAIL: `r(N)' observations have missing or negative welfare"
     error 459
 }
 ```
@@ -41,7 +41,7 @@ assert welfare >= 0
 ```stata
 preserve
     replace welfare = welfare / ppp_<ppp_year>
-    assert welfare >= 0
+    assert !missing(welfare) & welfare >= 0
 restore
 // Master data is unchanged
 ```
@@ -60,11 +60,11 @@ assert reldif(_b[treatment], 0.0342) < 1e-6
 
 ✅ **Correct** — document the source and meaning of every threshold:
 ```stata
-* Upper bound: based on literature review (Smith 2022, Table 3)
+* Upper bound: illustrative bound for this example
 * Treatment effect > 15 pp is implausibly large for this context
 assert _b[treatment] < 0.15
 
-* Cached value from baseline run 2026-04-01, commit a3f4b2c
+* Illustrative baseline, replace with a verified estimate
 assert reldif(_b[treatment], 0.0342) < 1e-6
 ```
 
@@ -76,8 +76,9 @@ assert reldif(_b[treatment], 0.0342) < 1e-6
 
 ❌ **Wrong** — exact equality fails due to floating-point representation:
 ```stata
-assert _b[treatment] == 0.034
-assert headcount == 0.4231
+// Exact equality can fail after rounding. Count discrepancies.
+count if _b[treatment] != 0.034
+count if headcount != 0.4231
 ```
 
 ✅ **Correct** — use `reldif` for relative comparison or `float()` for single-precision values:
@@ -92,7 +93,7 @@ assert abs(_b[treatment] - 0.034) < 0.0001
 assert float(headcount) == float(0.4231)
 ```
 
-**Why it fails**: Stata stores results in IEEE 754 double precision. The value `0.034` cannot be represented exactly, so `== 0.034` may fail even for a "correct" result. `reldif(a, b) = |a - b| / (|b| + 1)` is always safe because it scales by the magnitude of `b`.
+**Why it fails**: Rounding can make exact comparisons fail. `reldif(a,b)` divides the absolute gap by `1+abs(b)`. Set a tolerance in light of the units and precision.
 
 ---
 
@@ -102,11 +103,8 @@ assert float(headcount) == float(0.4231)
 
 ✅ **Correct** — use `reproot` globals for all paths:
 ```stata
-* roots() takes root names (e.g., code, data) that the reproot.yaml files give — NOT absolute paths.
-* prefix("root_") names the globals root_code and root_data.
-reproot, project("poverty_analysis") roots("code data") prefix("root_")
-do "${root_code}/tests/test_ppp.do"
-use "${root_data}/raw/survey_2023.dta", clear
+use "data/raw/survey.dta", clear
+do "tests/test_ppp.do"
 ```
 
 **Why it fails**: Hard-coded paths work only on the original machine. On any other machine — or after moving the project folder — every file reference breaks. Hard-coded paths also make `reprun` fail because the path may not exist in a headless or scheduled run environment.
@@ -128,7 +126,7 @@ assert welfare < 100
 * test A: ppp conversion
 preserve
     replace welfare = welfare / ppp_<ppp_year>
-    assert welfare >= 0
+    assert !missing(welfare) & welfare >= 0
 restore
 
 * test B: independent check — generates its own transformed variable
@@ -146,21 +144,23 @@ restore
 
 ❌ **Wrong** — no comment explaining what is being tested or why:
 ```stata
-assert _b[treatment] > 0
+assert !missing(_b[treatment]) & _b[treatment] > 0
+test treatment
 assert r(p) < <significance_level>
-assert e(N) > 500
+assert !missing(e(N)) & e(N) > 500
 ```
 
 ✅ **Correct** — each assertion has a comment explaining the invariant:
 ```stata
 * Treatment effect must be positive (program designed to increase income)
-assert _b[treatment] > 0
+assert !missing(_b[treatment]) & _b[treatment] > 0
+test treatment
 
 * Effect must be statistically significant at the chosen level (pre-registered hypothesis)
 assert r(p) < <significance_level>
 
-* Minimum sample for reliable standard errors (power calculation: n > 500)
-assert e(N) > 500
+* Illustrative minimum size for a test fixture
+assert !missing(e(N)) & e(N) > 500
 ```
 
 **Why it fails**: Uncommented assertions become opaque when they fail. Maintainers cannot distinguish a legitimate failure from a stale threshold. Comments also document *intent* — if the correct result changes, the comment explains whether the threshold should be updated or the code investigated.
@@ -174,28 +174,19 @@ assert e(N) > 500
 gen welfare_ppp = welfare / ppp_<ppp_year>
 assert welfare_ppp >= 0        // ← assertion after generate — hard to isolate
 replace welfare_ppp = . if welfare_ppp > 999
-assert !missing(welfare_ppp)   // ← this passes trivially after the replace above
+assert !missing(welfare_ppp)   // ← fails if the replacement created missing values
 ```
 
 ✅ **Correct** — test the generation logic before capping, then verify the final state separately:
 ```stata
-* --- Transformation (in analysis do-file) ---
-* Note: welfare_lcu assumed daily-rate LCU; annual surveys additionally require / 365
-gen welfare_ppp = welfare / ppp_<ppp_year>
-
-* --- Validation (in test do-file or labeled test block) ---
-/* TEST: verify PPP conversion formula — re-derive and test before capping */
-preserve
-    gen welfare_ppp_test = welfare / ppp_<ppp_year>    // re-derive to test the formula, not the replace
-    assert welfare_ppp_test >= 0                  // catches sign errors in the gen formula
-restore
-
-/* TEST: verify post-transformation state */
-assert welfare_ppp >= 0
-assert !missing(welfare_ppp) if !missing(welfare)
+// Daily local currency per person. Check a round trip before any cap.
+assert !missing(welfare, ppp_<ppp_year>) & ppp_<ppp_year> > 0
+gen double welfare_ppp = welfare / ppp_<ppp_year>
+assert !missing(welfare_ppp) & welfare_ppp>=0
+assert reldif(welfare_ppp * ppp_<ppp_year>, welfare) < 1e-10
 ```
 
-**Why it fails**: Interleaved assertions hide logical errors. The second assertion (`!missing`) passes only because the first `replace` already removed the invalid values — it tests the `replace`, not the `gen`. Separating test code into labeled blocks makes each assertion's purpose clear and allows the test to catch regressions when the generation logic changes.
+**Why it fails**: A check after recoding cannot distinguish conversion failures from values deliberately set to missing. Test both stages separately.
 
 ---
 
@@ -213,6 +204,6 @@ svy, subpop(if urban == 1): mean welfare
 svy, subpop(if region == "North"): mean welfare
 ```
 
-**Why it fails**: Complex survey designs estimate variance using the full PSU/strata structure across all observations. Conditioning with `if` before `svy:` removes non-subgroup observations before variance computation, discarding cross-stratum covariance information. The result is standard errors that are too small — confidence intervals on rural/urban poverty rates appear more precise than they actually are. For World Bank poverty publications this means falsely narrow uncertainty bounds on official statistics.
+**Why it fails**: Restricting rows can remove sampling units from the variance calculation. The change in the standard error can go in either direction.
 
 The `subpop()` approach keeps all observations in memory during variance estimation but restricts point estimates to the subpopulation — correctly propagating design uncertainty.
