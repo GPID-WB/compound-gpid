@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**24 December 2026 · item 102.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer set the work until January 8: #296 with option 1, then the known faults #295, #279, #293, #272 and #282, then #270 (D616 to D618). The five faults, #270 and the Stata examples (#297, new) are accepted and closed (D635, D640). #296 waits for the author's answer. The pilot's version is `0daaf29c` (D641). Item 102 has the state. The maintainer sends the pilot's invitation around January 11.
+**24 December 2026 · item 102.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer set the work until January 8: #296 with option 1, then the known faults #295, #279, #293, #272 and #282, then #270 (D616 to D618). The five faults, #270 and the Stata examples (#297, new) are accepted and closed (D635, D640). The maintainer reported on 25 December that the message to the author was sent; #296 waits for the author's answer. The pilot's version is `0daaf29c` (D641). Item 102 has the state. The maintainer sends the pilot's invitation around January 11.
 
 ## Pending ClickUp updates
 
@@ -8,7 +8,9 @@
 
 **Compared locally** through the commit that accepts #297, and GitHub activity through 24 December 2026.
 
-Nothing waits for the next round. The weekly check for outside edits is due in the week that starts on Sunday 27 December.
+- **#296 `1gar0bkq3aw`.** Intended result: a comment and the description say that the message to the author was sent, reported by the maintainer on 25 December 2026, and that the task waits for the answer. Status and dates stay. Reason: the wait is now on the author, not on the maintainer.
+
+The weekly check for outside edits is due in the week that starts on Sunday 27 December.
 
 **Third round, 24 December 2026, about 13:30 New York time**, for the acceptance of #297 (D640) and the pilot's version (D641). *Outside edits:* one listing by update time; none since the second round. *Written:* #297 `1gar0bkq3mq` set `done`; the descriptions of #297, #296 `1gar0bkq3aw`, #243 `1gar0bknzhq`, M2 `1gar0bknzgh`, M3 `1gar0bknzgj`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. The first three were read back with their dates. No date changed. No refusal. Comments on these seven and on #269 `1gar0bkp76d` posted with keys `[host-op:cgpid-round-dec24c-<task id>]`; their text was not read back. The body of #256 was brought up to date the same day.
 
@@ -411,7 +413,7 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **#297 and the text of #296.** Every example of the Stata pack is checked or cut, and the 89 lines of #296 are written anew: D631 to D633 and D637 to D640. The last fresh review left no P0 and no P1 open. `python3 tools/run_stata_examples.py` runs again those that need nothing else; `CONTRIBUTING.md` has the command.
     - **The pilot's version is `0daaf29c`** (D641), `v2 checks` green (run `51637185826`).
     - **Not finished, and why.** #296 waits for the author's answer. #243 waits for its start in January, #257 for the pilot, #254 and #255 for the maintainer. Nothing else of the work order is open.
-    - **Waiting on the maintainer.** Sending the message to the author of `dylantmoore/stata-skill` (D619); R1 and D452, as in item 94.
+    - **Waiting on the maintainer.** R1 and D452, as in item 94. The message to the author of `dylantmoore/stata-skill` (D619) was sent, as the maintainer reported on 25 December 2026; when the answer comes, the maintainer gives it to the coordinator, who finishes #296.
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
