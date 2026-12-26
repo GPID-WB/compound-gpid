@@ -2283,3 +2283,11 @@ One optional check fails in all three: the plan changes a little after its verdi
 **What the disk of GitHub's Mac does (D694).** A temporary probe ran there and on the coordinator's Mac, with the watcher of the study itself. A read before the rule: early 54 of 54 times there and 21 of 21 here. A read one second after it: allowed 54 of 54 and 21 of 21. A read at once after it: allowed 21 of 21 here, and called early 37 of 54 times on GitHub's slow machine, which is the safe side. Runs [52004810143](https://github.com/GPID-WB/compound-gpid/actions/runs/52004810143) and the one on `98531a4a`.
 
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.
+
+### 26 December 2026 · #300 accepted
+
+C138 now accepts, for #238 and #240 alone, proof that existed before they closed. Four fresh Codex `gpt-6.2-sol` reviews at high read it: 3 P0, then 2 P0 and 1 P1, then 1 P1, then nothing. Every finding is fixed, with no P0 and no P1 open. `v2 checks` is green on `a8c483f8` (run `52006810595`, all six jobs). `check_pilot_order.py --acceptances` prints `ok`. The reviews are published on the issue.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D698 | #300 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of D294: the last fresh review leaves no P0 and no P1 open, and `v2 checks` is green | Reopen #300 |
