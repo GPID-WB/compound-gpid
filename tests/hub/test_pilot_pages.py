@@ -42,10 +42,12 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
         assert name in GUIDE and invitation.count(name) == 2, name  # one text for economists, one for the developer
 
 
-def test_the_pages_commands_as_written_install_that_version(tmp_path):
+def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
     """Each line runs as a person pastes it, in an empty home folder. Only the address leads to a copy of this clone,
-    whose `v2` is the newest commit, so a page that forgets to choose the version installs the wrong one."""
-    copy, home = tmp_path / "copy.git", tmp_path / "home folder"
+    whose `v2` is the newest commit, so a page that forgets to choose the version installs the wrong one.
+    The folder's name is short: Windows allows 260 characters, and a file of this repository takes up to 136."""
+    base = tmp_path_factory.mktemp("w")
+    copy, home = base / "copy.git", base / "home 1"
     home.mkdir()
     subprocess.run(["git", "clone", "-q", "--bare", str(HUB), str(copy)], check=True)
     git("update-ref", "refs/heads/v2", "HEAD", folder=copy)
