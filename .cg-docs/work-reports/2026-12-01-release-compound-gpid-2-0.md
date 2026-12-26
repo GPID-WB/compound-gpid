@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D669 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D670 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2200,6 +2200,7 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D667 | ★ Kilo's "default model" in the trials is `openai/gpt-5.6-terra`. On a ChatGPT sign-in alone Kilo takes `gpt-5.6-terra-flex` by itself, and the service refuses it ("Unsupported service_tier: flex"). The participant's page will say to choose a model by name in Kilo | Measured in the short test of 26 December. Every user of that sign-in would meet it, and no change of the guide can help | Test Kilo's default as it is, and report that it fails |
 | D668 | ★ A lens that names a track checks the work of that track alone. This replaces D488 and amends ADR 0003 and ADR 0008 | The ordinary-use check that D443 asked for: Copilot's rehearsal in an R package with only `core` and `lang-r` in its setup started 14 checkers at each round of the plan and 20 at the review, 9 and 11 of them for research. In Copilot a checker on the main model costs up to 16 credits (16 US cents); the plan's ran on its small model and cost almost nothing. Since D556 code writes the track, so a missing one means ordinary work. What is lost: a person who types `/cg` for a study in place of `/cr` gets no research checkers | Bring back the old condition in `dispatch` |
 | D669 | ★ [#301](https://github.com/GPID-WB/compound-gpid/issues/301), a cheaper `/cr` study, comes after the pilot and does not block the release | One study starts about 56 separate agents. Which of them can go is a question of quality, to be measured on the planted faults, and not one for the days before the pilot. The participant's page gives the cost meanwhile | Do it before the pilot, or make it block #255 |
+| D670 | ★ Copilot and Posit Assistant are tried with `claude-sonnet-5.5` alone, once each, on the final guide. It is the default of both, and a strong model. The limit is 1,200 credits for each script of a run. This narrows D643 (a default model and a strong one) for these two | D662 asks for a powerful model and few tokens. In the stopped trials it followed the guide in every part it reached, up to the sign-off of the study, and `gpt-6.3-astra` costs four times as much for each token | Name a second model for each, about 80 US dollars more for an assistant |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
