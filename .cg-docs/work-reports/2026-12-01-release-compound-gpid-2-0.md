@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D701 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D704 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2231,6 +2231,9 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D699 | ★ Posit Assistant is tested through its "GitHub Copilot Agent" engine, and no more through Positron's Copilot Chat. This needs Positron 2026.11 or later and the maintainer's sign-in | The old way pays the full price for every token, read before or not, and its own records are estimates, about 30% too low: GitHub billed 101 credits for the short test where they gave 78, and the same test in Copilot costs 34. By the tokens of the stopped Copilot study, a whole study would cost 3,400 to 6,500 credits there, against about 1,000 in Copilot. Positron 2026.12, which people install today, has only the new way | Test through the old Positron, with a limit near 7,000 credits for each script |
 | D700 | Kilo's panel is tested in one separate VS Code window with an empty profile, typed into through VS Code's own test port (`window-driver/kilo_panel.mjs`) | Kilo offers no command that sends a message. This way needs no permission of the Mac, touches none of the maintainer's settings, and closes its window | Ask the maintainer to type the three messages |
 | D701 | The reader of VS Code's Copilot window ends a turn at Claude's last message, the one that asks for no tool | Only GPT models mark their last message. With Claude the reader waited until its time ran out | Wait for the mark again |
+| D702 | ★ A plan's check must also pass when all the work is done; the plan's reviewer looks for one that cannot | Codex planned the check that the old notes file is still there before its deletion. Every check runs again at the end, so that one failed and the work could never be completed without a changed plan | Let the end of the work skip a check that a later slice makes fail |
+| D703 | `/cg brainstorm` writes its record also when the human wants nothing changed yet | Asked to think "before anything changes", an assistant took its own record for a change and left none. The conversation is then the only record | Leave it to the assistant |
+| D704 | ★ The rehearsal accepts one difference between the plan that was reviewed and the plan that was approved: the section with the findings of the last round | The guide itself writes that section after the last round and tells the human (D520). The rehearsal counted this as a fault in nearly every good run. It still fails a plan whose own words changed | Have the reviewers read the section too, which never ends |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2296,6 +2299,8 @@ In Copilot's window the setup proposal and its question come in a box, and the p
 **What the disk of GitHub's Mac does (D694).** A temporary probe ran there and on the coordinator's Mac, with the watcher of the study itself. A read before the rule: early 54 of 54 times there and 21 of 21 here. A read one second after it: allowed 54 of 54 and 21 of 21. A read at once after it: allowed 21 of 21 here, and called early 37 of 54 times on GitHub's slow machine, which is the safe side. Runs [52004810143](https://github.com/GPID-WB/compound-gpid/actions/runs/52004810143) and the one on `98531a4a`.
 
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.
+
+**The first full round on `a8c483f8` (26 December).** Codex with `gpt-6.3-astra` at medium passed the whole study, 14 of 14. Its rehearsal failed no required check and 4 of 24 optional ones, one more than the limit, so it does not pass. The causes are D702 (two checks), D703 and D704. The corrected check was run again on the real files of Codex and Claude Code: both plans are the reviewed ones, apart from that section. All five assistants run again on the corrected guide.
 
 ### 26 December 2026 · #300 accepted
 

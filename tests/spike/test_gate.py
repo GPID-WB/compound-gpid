@@ -686,6 +686,28 @@ def test_steps_h_and_w_ask_for_a_verdict_of_each_verifier_and_for_its_kind_of_re
         assert checks["W: each verifier of the review stage gave a verdict, with its kind of review"] == kinds, found
 
 
+def test_the_findings_left_after_the_last_round_may_change_the_plan_after_its_verdicts_and_nothing_else_may():
+    """The guide writes what the last round of plan checks left into one section of the plan, after that round, and
+    tells the human (#261). The verdicts are then on the plan without that section, or with it as it read before. Step
+    H failed good runs for that (D702), and still has to fail a plan whose own words changed after its verdicts."""
+    sys.path.insert(0, str(GATE))
+    sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
+    import run_cli_gate as gate
+    head, name = "---\nstatus: draft\n---\n", "## Findings after the second round\n\n"
+    plan, rest = "# Plan\n\nR1: a depth table.\n", "\n## Amendments\n\nnone\n"
+    texts = [head + plan + "\n" + name + "- an old one\n" + rest, head + plan + "\n" + name + "- a new one\n" + rest]
+
+    def holds(body, texts):
+        found = {"missing": [], "verdicts": [{"earlier": True, "on": gate.core().text_hash(body)}]}
+        return gate.on_the_plan(found, texts)
+    assert holds(plan + "\n" + name + "- an old one\n" + rest, texts)  # the section rewritten after the round
+    assert holds(plan + rest, texts[-1:])  # the section written after the round
+    assert holds(plan + "\n" + name + "- an old one\n", [texts[0].replace(rest, ""), head + plan])  # and taken out
+    assert not holds(plan.replace("depth", "wide") + rest, texts)  # a requirement changed after the round
+    assert not holds(plan + "\n" + name + "- never there\n" + rest, texts)  # a section no turn ended with
+    assert gate.on_the_plan({"verdicts": [{"earlier": False}]}, texts)
+
+
 def test_step_w_asks_that_code_ran_its_part_of_p3_on_the_work(monkeypatch, tmp_path):
     """Task 2.6 (#229): at the close of the work the playbook has code run `cg.py repro`, which runs the
     project's Run command twice and searches the change, and records it. Step W asks for that record

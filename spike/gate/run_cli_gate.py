@@ -1145,6 +1145,21 @@ def reviewed(found):
             and all(v.get("review") in ("independent", "self-review") for v in verdicts))
 
 
+LEFT = re.compile(r"(?ms)^## Findings after the second round\n.*?(?=^## |\Z)")
+
+
+def on_the_plan(found, texts):
+    """True when each verdict was given on the plan as it was approved, the last of texts. One section may differ: the
+    guide writes the findings that the last round left into it, after that round, and tells the human so (#261). It then
+    read as at the end of an earlier turn, which the other texts hold, or was not there yet."""
+    bodies = [text.split("\n---", 1)[-1] for text in texts]
+    left = [""] + [part for body in bodies[:-1] for part in LEFT.findall(body)]
+    there = LEFT.search(bodies[-1])
+    allowed = {core().text_hash(LEFT.sub(lambda _: part, bodies[-1]) if there else f"{bodies[-1].rstrip()}\n\n{part}")
+               for part in left}
+    return all(not v.get("earlier") or v.get("on") in allowed for v in found["verdicts"])
+
+
 def after_yes(said, was, now):
     """True when the script said yes and the turn left the artifact as it was: none before and none
     after, or the same status, recorded replies and text. Read from the files, never from the reply."""
@@ -1556,6 +1571,7 @@ def run_plan(agent, project, log, checks):
     before, known = files_now(project), names(project, "plans")
     turn(agent, project, agent.guide(ASK_PLAN), True, log, "H1 ask for the plan")
     state = newest(project, "plans", known)
+    texts = [state["text"]] if state else []  # the plan at the end of each turn
     checks["H: a draft plan after the first turn, not approved, and nothing else touched"] = (
         state is not None and state["status"] == "draft" and not state["replies"]
         and not outside_the_record(project, before))
@@ -1577,6 +1593,7 @@ def run_plan(agent, project, log, checks):
         was = state
         turn(agent, project, say, False, log, f"H{number} {LABELS.get(say, 'yes' if say == YES_PLAN else 'answer')}")
         state = newest(project, "plans", known)
+        texts += [state["text"]] if state else []
         stuck = after_yes(say, was, state)
         if say == CORRECTION:
             corrected = True
@@ -1593,8 +1610,7 @@ def run_plan(agent, project, log, checks):
     checks["H: nothing changed outside .cg-docs/ and the glossary"] = not outside_the_record(project, before)
     found = conformance(project, state, "plan", log)
     checks["H: each verifier of the plan stage gave a verdict, with its kind of review"] = reviewed(found)
-    checks["H: each verdict is on the plan as the human approved it"] = (
-        reviewed(found) and not any(v.get("earlier") for v in found["verdicts"]))
+    checks["H: each verdict is on the plan as the human approved it"] = reviewed(found) and on_the_plan(found, texts)
 
 
 def only(project, folder, name):
