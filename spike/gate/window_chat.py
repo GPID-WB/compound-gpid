@@ -207,7 +207,8 @@ def copilot_turn(folder, previous, prompt):
         if kind == "assistant.message":
             answer["model"] = data.get("model")
             answer["effort"] = data.get("reasoningEffort")
-            if data.get("phase") == "final_answer":
+            # GPT models mark their last message. Claude's carry no mark: there it is the one that asks for no tool.
+            if data.get("phase") == "final_answer" or "phase" not in data and data.get("toolRequests") == [] and data.get("content"):
                 final = data.get("turnId")
                 answer["reply"] = data.get("content")
         elif kind == "tool.execution_start":

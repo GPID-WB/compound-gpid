@@ -109,6 +109,22 @@ def test_copilot_waits_for_final_answer_and_matching_turn_end(tmp_path):
     assert chat.copilot_turn(tmp_path, len(rows), "/cg") is None
 
 
+def test_an_answer_of_claude_ends_the_turn_though_no_phase_marks_it(tmp_path):
+    """As VS Code 1.151.1 recorded it with Claude Sonnet 5.5: no phase, and no tool asked for in the last message."""
+    import window_chat as chat
+    rows = [("user.message", {"content": "yes"}),
+            ("assistant.message", {"content": "writing", "toolRequests": [{"name": "bash"}], "turnId": "0"}),
+            ("assistant.turn_end", {"turnId": "0"}),
+            ("assistant.message", {"content": "ready", "toolRequests": [], "turnId": "1"}),
+            ("assistant.turn_end", {"turnId": "1"})]
+    for seen in range(1, len(rows) + 1):
+        (tmp_path / "events.jsonl").write_text("".join(
+            json.dumps({"type": kind, "data": data}) + "\n" for kind, data in rows[:seen]), encoding="utf-8")
+        answer = chat.copilot_turn(tmp_path, 0, "yes")
+        assert (answer is None) == (seen < len(rows))
+    assert answer["complete"] and answer["reply"] == "ready"
+
+
 def test_failed_before_first_message_is_not_a_timeout(tmp_path):
     import window_chat as chat
     write(tmp_path / "conversation.json", {

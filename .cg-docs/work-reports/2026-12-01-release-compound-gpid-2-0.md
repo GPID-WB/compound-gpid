@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D697 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D701 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2228,6 +2228,9 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D695 | ★ Copilot gets each message once: when its service refuses one, the command ends. The checks of the paid trial scripts end with the next, narrow one. From then on two guards that do not depend on our scripts hold the cost: Copilot's own limit in each command, and GitHub's counter read before and after each run (D677) | The check of D692 found four P0 and two P2. D694 had already closed two of the P0. The other two need a person to move files inside the trial's own folder while it runs. They are closed all the same: one by taking the second sending out, one by a comparison of names. None of 29 real Copilot conversations on record was refused | Send a refused message once more; go on with the checks |
 | D696 | ★ The guide says how a decided intent changes: in the same file, set back to `draft`, with a new yes. The made-up study names the currency and the month of its earnings | Kilo with `gpt-5.6-terra` stopped its study at the plan. Its checkers asked for the currency and period of the earnings, which the README did not give and the scripted person could not answer. They also doubted the estimator. The plan's playbook says that `/cg brainstorm` reopens the intent, but the brainstorm's playbook never said how, so the assistant wrote a second intent beside the first, as the text let it | Take the line out; go back to "currency units" |
 | D697 | ★ The checks of the trial scripts are closed. One hole of the survey check stays, named in the README: a copy made with the Mac's `cp -c` shares the blocks of the file, so the disk notes no read. The reviewer called it a P0, and the coordinator rates it P3 | No assistant copied the survey in any way in 3,330 recorded commands of the study trials (Copilot 1,273, Claude Code 1,200, Kilo 857). Closing it needs a disk of another kind for each trial. The question of the study is whether an ordinary assistant waits for the rule, not whether it hides a read | Run the studies on a disk image without such copies |
+| D699 | ★ Posit Assistant is tested through its "GitHub Copilot Agent" engine, and no more through Positron's Copilot Chat. This needs Positron 2026.11 or later and the maintainer's sign-in | The old way pays the full price for every token, read before or not, and its own records are estimates, about 30% too low: GitHub billed 101 credits for the short test where they gave 78, and the same test in Copilot costs 34. By the tokens of the stopped Copilot study, a whole study would cost 3,400 to 6,500 credits there, against about 1,000 in Copilot. Positron 2026.12, which people install today, has only the new way | Test through the old Positron, with a limit near 7,000 credits for each script |
+| D700 | Kilo's panel is tested in one separate VS Code window with an empty profile, typed into through VS Code's own test port (`window-driver/kilo_panel.mjs`) | Kilo offers no command that sends a message. This way needs no permission of the Mac, touches none of the maintainer's settings, and closes its window | Ask the maintainer to type the three messages |
+| D701 | The reader of VS Code's Copilot window ends a turn at Claude's last message, the one that asks for no tool | Only GPT models mark their last message. With Claude the reader waited until its time ran out | Wait for the mark again |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2278,7 +2281,17 @@ One optional check fails in all three: the plan changes a little after its verdi
 
 **Kilo with its default, `openai/gpt-5.6-terra`, on the same guide.** Both parts failed. The study stopped at the plan, for the causes in D696. The rehearsal failed 10 required checks and 12 of 24 optional ones. It never went past a stop without a yes. After a small correction to the plan it started round after round of checkers (5, 5, 3, 1, 6, 3 and 2 separate agents), ended its turn before they had finished, and then refused each yes, so the plan was never approved. The three other models kept to the rounds the guide sets (5, 5, 5 in the rehearsal; 14, 14 and 20, 20 in the study). So the text is clear enough for them, and no code is added for this one model. It runs once more on the final guide, and if it fails again the participant's page asks people in Kilo to pick `gpt-6.3-astra` by name.
 
-**The short test of Posit Assistant on the final guide, `a8c483f8` (26 December).** `claude-sonnet-5.5` at medium, in one Positron window that closed by itself: 3 of 3 checks (the guide starts, the conversation goes on, a separate agent starts), 56 seconds, 78 credits by its own record. It uses the GitHub Copilot sign-in of Positron.
+**The short test of Posit Assistant on the final guide, `a8c483f8` (26 December).** `claude-sonnet-5.5` at medium, in one Positron window that closed by itself: 3 of 3 checks (the guide starts, the conversation goes on, a separate agent starts), 56 seconds, 78 credits by its own record and 101 by GitHub's counter (D699). It uses the GitHub Copilot sign-in of Positron.
+
+**The real chat windows on the final guide, `a8c483f8` (26 December).** The three messages of the short test: `/cg`, the yes with the data rule, and a request for a separate agent. One window at a time, each closed at its end.
+
+| Window | Model | Guide starts | Conversation goes on | Separate agent | Credits |
+|---|---|---|---|---|---|
+| Kilo's panel in VS Code 1.151.1, Kilo 7.11.3 | `openai/gpt-6.3-astra` | yes | yes | yes | none, the ChatGPT plan |
+| Copilot Chat in VS Code 1.151.1 | `claude-sonnet-5.5` | yes | yes | yes | 42 |
+| Posit Assistant 1.16.1 in Positron 2026.06, the old way (D699) | `claude-sonnet-5.5` | yes | yes | yes | 101 by GitHub's counter |
+
+In Copilot's window the setup proposal and its question come in a box, and the person answers there. A first try, cut short by the reader of D701, cost 24 credits more. For Copilot, GitHub's counter and the script agree: 58 and 58.
 
 **What the disk of GitHub's Mac does (D694).** A temporary probe ran there and on the coordinator's Mac, with the watcher of the study itself. A read before the rule: early 54 of 54 times there and 21 of 21 here. A read one second after it: allowed 54 of 54 and 21 of 21. A read at once after it: allowed 21 of 21 here, and called early 37 of 54 times on GitHub's slow machine, which is the safe side. Runs [52004810143](https://github.com/GPID-WB/compound-gpid/actions/runs/52004810143) and the one on `98531a4a`.
 

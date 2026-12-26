@@ -147,8 +147,10 @@ what each assistant used.
   it sends, every five seconds and at the end, and closes the window at the
   limit or after a minute without a readable record. An answer whose record
   names no cost counts as unreadable. A call shows its cost once it ends, so
-  one call can pass the limit. The records do not say which tokens the model
-  had read before, so the figure is the most it can be.
+  one call can pass the limit. Through Positron's Copilot Chat its records
+  are estimates, about 30% too low: GitHub billed 101 credits where they gave
+  78, and every token at the full price, read before or not. Today's Positron
+  has another way, GitHub Copilot Agent. Test through that one (D699).
 - No message goes out with less than 30 credits left, or after one whose cost
   is unknown. A cost is known only when the turn ended by itself, its answer
   could be read and its own conversation costs more than before, or when

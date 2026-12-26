@@ -65,6 +65,25 @@ project state separately. A later question can still leave the turn incomplete.
 The trial profile already allowed tools. User Copilot instructions and personal
 skills may apply. No effort control was verified for this window.
 
-Kilo 7.11.3 has a focus command but no verified command for arbitrary prompt
-submission. `--host kilo` focuses the input and reports an incomplete turn.
-Paste the prompt there, press Return and answer in the same panel.
+Copilot asks for a yes in a question box here, where the command line writes it
+in its answer. The turn then ends with `ask_user pending`, and the next message
+answers the box. Claude's answers carry no mark of the last message, as GPT's
+do: the reader takes the message that asks for no tool.
+
+## Kilo's panel
+
+Kilo 7.11.3 has a focus command but no command that sends a message, so
+`--host kilo` focuses the input and reports an incomplete turn.
+[`kilo_panel.mjs`](kilo_panel.mjs) types into the panel instead, through VS
+Code's own test port, and needs no permission of the Mac. It opens one
+separate window with an empty profile and Kilo alone, uses Kilo's own ChatGPT
+sign-in and the `openai` models, sends nothing when the wanted model is not
+chosen, and closes the window at the end:
+
+```sh
+node spike/gate/window-driver/kilo_panel.mjs "$empty" "$toy" "/cg" "Yes. ..."
+```
+
+The pictures and the answers are in `$empty/seen`. Keep the folder's path
+short (`/tmp/panel`): VS Code refuses a long one. Judge the result from the
+project's files, as the trial scripts do.
