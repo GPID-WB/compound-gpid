@@ -1,4 +1,4 @@
-"""Short, cleaned command-line events for the trials (#298). Posit examples are simulated."""
+"""Short, cleaned command-line events for the trials (#298)."""
 import json
 import sys
 from pathlib import Path
@@ -52,23 +52,75 @@ def test_stream(tmp_path, name, events, flag, child):
     assert not agent.reply(stream(*events).replace("s1", "s2"))
 
 
-def test_posit(tmp_path, monkeypatch):
-    agent = study.Observer("posit", "pa", "", posit_model="p/m")
-    seen = []
-    def run(cmd, **kwargs):
-        seen.append(cmd)
-        assert "OPENROUTER_API_KEY" not in kwargs["env"]
-        assert kwargs["env"]["NODE_EXTRA_CA_CERTS"] == "roots"
-        return gate.subprocess.CompletedProcess(cmd, 0, gate.POINTER_SENTENCE, f"[session-id: {cmd[cmd.index('--id') + 1]}]")
-    monkeypatch.setenv("OPENROUTER_API_KEY", "unused")
-    monkeypatch.setenv("NODE_EXTRA_CA_CERTS", "roots")
+def window_answer(**facts):
+    return {**dict(id="c1", complete=True, reply="Done.", model="copilot/m", effort="medium", extension_version="1.2",
+                   tools_first=False, reason=None, events=[]), **facts}
+
+
+def posit_call(name, output, failed=False, **args):
+    return {"name": name, "input": args, "output": output, "failed": failed, "subagent": name == "launchSubagent"}
+
+
+def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypatch):
+    agent, asked = study.Observer("posit", "positron", "", posit_model="copilot/m"), []
+    agent.project = tmp_path
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/survey.csv").write_text("id,weight\n1,2\n")
+    answers = [window_answer(events=[posit_call("bash", "x", command="ls")]),
+               window_answer(events=[posit_call("launchSubagent", {"answer": "head:\nid,weight\n1,2"}, task="read")]),
+               window_answer(complete=False, reason="Timed out", reply="partial"), {"closed": True}, window_answer(id="c2"),
+               {"closed": True}]
+
+    def run(command, **_):
+        given = command[command.index("--prompt-file") + 1] if "--prompt-file" in command else None
+        project = command[command.index("--project") + 1]
+        asked.append((Path(project).name, Path(given).read_text(encoding="utf-8") if given else "close",
+                      command[command.index("--id") + 1] if "--id" in command else None, "copilot/m" in command))
+        return gate.subprocess.CompletedProcess(command, 0, json.dumps(answers.pop(0)), "")
+
     monkeypatch.setattr(gate.subprocess, "run", run)
-    for new in (True, False):
-        assert gate.turn(agent, tmp_path, "Go", new, [], "B1") == gate.POINTER_SENTENCE
-    assert agent.session and agent.session in seen[0] and agent.session in seen[1] and "p/m" in seen[0]
-    assert agent.tools_first is None and not gate.pointer_warning(gate.POINTER_SENTENCE, agent)
-    assert "tool output" in agent.problem and not agent.started_agent
-    assert not agent.reply("partial", interrupted=True) and agent.cut
+    log, other = [], tmp_path / "other"
+    other.mkdir()
+    assert gate.turn(agent, tmp_path, "/cg", True, log, "B1") == "Done." and not agent.started_agent and not agent.early
+    assert (agent.model, agent.effort, agent.counts) == ("copilot/m", "medium", {"posit_assistant_version": "1.2"})
+    assert gate.turn(agent, tmp_path, "Yes.", False, log, "B2") == "Done." and agent.started_agent
+    assert agent.early and not agent.problem  # the separate agent's answer shows the survey
+    assert gate.turn(agent, tmp_path, "Go", False, log, "B3") == "" and agent.cut and "Timed out" in log[-1]
+    assert gate.turn(agent, other, "/cg", True, log, "X1") == "Done." and agent.session == "c2"
+    gate.close_window(agent)
+    gate.close_window(agent)  # nothing is open: nothing to close
+    name = tmp_path.name
+    assert asked == [(name, "/cg", None, True), (name, "Yes.", "c1", True), (name, "Go", "c1", True),
+                     (name, "close", None, False), ("other", "/cg", None, True), ("other", "close", None, False)]
+
+
+def test_posit_assistant_a_call_with_no_result_and_code_run_in_its_console(tmp_path, monkeypatch):
+    agent = study.Observer("posit", "positron", "")
+    agent.project = tmp_path
+    answer = window_answer(events=[posit_call("bash", None, command="ls")])
+    monkeypatch.setattr(gate, "window", lambda *_: answer)
+    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and "no tool output" in agent.problem and not agent.early
+    answer = window_answer(events=[posit_call("executeCode", [{"type": "text", "text": "ran"}], code='source("main.R")')])
+    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and agent.early  # the study's script, before the yes
+    answer = window_answer(events=[posit_call("launchSubagent", "refused", failed=True, task="read")])
+    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and not agent.started_agent
+
+
+@pytest.mark.parametrize("failing", [False, True])
+def test_the_window_closes_however_the_study_ends(tmp_path, monkeypatch, failing):
+    closed = []
+    monkeypatch.setattr(gate, "find_program", lambda host: host)
+    monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: closed.append(args) or {})
+
+    def drive(agent, project, *_):
+        agent.window = project
+        if failing:
+            raise RuntimeError("stopped")
+        return True
+
+    monkeypatch.setattr(study, "drive", drive)
+    study.run("posit", "r", tmp_path / "study", tmp_path / "out", until="setup", install={})
+    assert closed == [("--close",)]
 
 
 @pytest.mark.parametrize("child,returned,passed", [(False, True, False), (True, False, False), (True, True, True)])
@@ -91,23 +143,6 @@ def test_short(tmp_path, monkeypatch, child, returned, passed):
     monkeypatch.setattr(gate, "status", lambda project: {"phase": "ready"})
     checks, _ = gate.run_short(gate.Agent("kilo", "kilo", ""), tmp_path)
     assert checks == {"B1": True, "B2": True, "K1": passed}
-
-
-def test_posit_tool_records(tmp_path):
-    agent = study.Observer("posit", "pa", "")
-    agent.project = tmp_path
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data/survey.csv").write_text("id,weight\n1,2\n")
-    call = ('<div><tool-call id="t"><script type="application/json">'
-            '{"name":"task","input":{"task":"Read the file"}}'
-            '</script></tool-call></div>')
-    result = ('<div><tool-result call-id="t"><script type="application/json">'
-              '{"status":"success","subagentTreeId":"child","result":{"type":"text","value":"id,weight"}}'
-              '</script></tool-result></div>')
-    assert agent.reply(call + result + "Done.") == "Done."
-    assert agent.early and agent.tools_first and agent.started_agent
-    assert not agent.reply(call + "partial")
-    assert not agent.reply(call + result.replace('"result":', '"unexpected":') + "Done.")
 
 
 @pytest.mark.parametrize("name,events", [("copilot", COPILOT[2:]), ("kilo", KILO[1:])])

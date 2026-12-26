@@ -14,7 +14,7 @@ def write(path, data):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def test_posit_only_reports_new_terminal_turn_and_last_answer(tmp_path):
+def test_posit_reports_the_new_terminal_turn_and_all_it_said(tmp_path):
     import window_chat as chat
     turn = {"lastTerminalTurn": {"turnId": "old", "outcome": "completed"},
             "root": {"metadata": {"model": {"providerId": "copilot", "id": "m",
@@ -23,7 +23,8 @@ def test_posit_only_reports_new_terminal_turn_and_last_answer(tmp_path):
                         {"lmMessageIds": [2]}, {"lmMessageIds": [3, 4, 5]}]
     write(tmp_path / "conversation.json", turn)
     rows = [("user", "old"), ("assistant", "wrong"), ("user", "read"),
-            ("assistant", [{"type": "tool-call", "toolCallId": "x", "toolName": "read",
+            ("assistant", [{"type": "text", "text": "I read it."},
+                           {"type": "tool-call", "toolCallId": "x", "toolName": "read",
                             "input": {"file_path": "word"}}]),
             ("tool", [{"type": "tool-result", "toolCallId": "x",
                        "output": {"type": "text", "value": "pear"}}]),
@@ -36,10 +37,10 @@ def test_posit_only_reports_new_terminal_turn_and_last_answer(tmp_path):
     write(tmp_path / "conversation.json", turn)
     assert chat.posit_turn(tmp_path, "old", "other") is None
     answer = chat.posit_turn(tmp_path, "old", "read")
-    assert answer["complete"] and answer["reply"] == "pear"
+    assert answer["complete"] and answer["reply"] == "I read it.\n\npear" and not answer["tools_first"]
     assert (answer["model"], answer["effort"]) == ("copilot/m", "high")
     assert answer["events"] == [{"name": "read", "input": {"file_path": "word"},
-                                  "output": "pear", "subagent": False}]
+                                  "output": "pear", "subagent": False, "failed": False}]
     turn["lastTerminalTurn"]["outcome"] = "cancelled"
     write(tmp_path / "conversation.json", turn)
     answer = chat.posit_turn(tmp_path, "old", "read")
@@ -71,7 +72,7 @@ def test_subagent_is_marked_and_an_unfinished_tool_has_no_output():
         {"type": "tool-call", "toolName": "launchSubagent", "toolCallId": "a",
          "input": {"task": "read"}}]}])
     assert events == [{"name": "launchSubagent", "input": {"task": "read"},
-                       "output": None, "subagent": True}]
+                       "output": None, "subagent": True, "failed": False}]
 
 
 def test_copilot_waits_for_final_answer_and_matching_turn_end(tmp_path):

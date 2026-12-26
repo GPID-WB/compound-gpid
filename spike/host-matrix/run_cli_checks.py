@@ -78,12 +78,16 @@ def version_key(path):
     return [int(n) for n in re.findall(r"\d+", path.name)]
 
 
+POSITRON = Path("/Applications/Positron.app/Contents/Resources/app/bin/code")
+
+
 def find_program(name):
     """Newest bundled copy of a host's command-line program, or None."""
-    if name in ("copilot", "posit"):
-        binary = "pa" if name == "posit" else name
-        found = shutil.which(binary)
-        local = Path.home() / ".local" / "bin" / binary
+    if name == "posit":  # it runs in its own window in Positron, a program for the Mac trials alone
+        return POSITRON if POSITRON.is_file() else None
+    if name == "copilot":
+        found = shutil.which(name)
+        local = Path.home() / ".local" / "bin" / name
         return Path(found) if found else local if local.is_file() else None
     prefix, known, variable = HOSTS[name]
     if os.environ.get(variable):

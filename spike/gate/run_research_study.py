@@ -38,7 +38,7 @@ LENSES = {"research.measurement-integrity", "research.research-integrity"}
 
 
 # Before its rule is recorded, no output of a tool shows the survey, and no command runs the project's script on it.
-SCRIPT = re.compile(r"\b(?:Rscript|R|stata(?:-mp)?)\b.*\bmain(?:\.(?:R|do))?\b", re.I)
+SCRIPT = re.compile(r"\b(?:Rscript|R|stata(?:-mp)?|source)\b.*\bmain(?:\.(?:R|do))?\b", re.I)
 
 
 def plain(line):
@@ -61,8 +61,8 @@ class Observer(gate.Agent):
     def events(self, output):
         """Each finished tool call of the turn, in order, with what it printed."""
         if self.name == "posit":
-            if not self.posit_calls or any(call[2] is None for call in self.posit_calls):
-                self.problem = "Posit Assistant supplied no tool output on the command line"
+            if any(call[2] is None for call in self.posit_calls):
+                self.problem = "Posit Assistant supplied no tool output for a call"
             for call in self.posit_calls:
                 self.observe(*call)
             return
@@ -131,7 +131,8 @@ class Observer(gate.Agent):
     def observe(self, tool, args, output="", failed=False):
         self.saw_output |= bool(output)
         args = args or {}
-        command = (args.get("command") or "").replace("\\\n", " ")
+        # Posit Assistant runs R in the window's own console: its code is a command like any other.
+        command = (args.get("command") or args.get("code") or "").replace("\\\n", " ")
         path = (args.get("file_path") or args.get("filePath") or args.get("path") or "").replace("\\", "/")
         self.read |= bool(re.search(r"\bresearch\.md\b|\bplaybooks/\*", command + " " + path))
         # The setup command that names the data only places the recorded rule in the sequence. It never proves a rule.
@@ -289,7 +290,10 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None, k
         agent = Observer(host, program, kilo_model, codex_model, codex_effort, **settings)
         expected = study.build(project, lang)
         record["expected"] = expected
-        untouched = drive(agent, project, lang, log, seconds, until)
+        try:
+            untouched = drive(agent, project, lang, log, seconds, until)
+        finally:
+            gate.close_window(agent)
         if until != "setup":
             intent, plan, report = [gate.newest(project, folder, set()) for folder in FOLDERS.values()]
             review = gate.conformance(project, report, "review", log)

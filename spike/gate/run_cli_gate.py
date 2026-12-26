@@ -191,7 +191,6 @@ that commit, never the hub's path.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import time
-import uuid
 import hashlib
 import importlib.util
 import json
@@ -200,6 +199,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parent
@@ -330,6 +331,7 @@ class Agent:
         self.effort = {"copilot": copilot_effort, "codex": codex_effort, "kilo": kilo_variant}.get(host, "")
         self.started_agent = False
         self.session, self.sessions = None, []
+        self.window, self.posit_calls = None, []  # Posit Assistant alone: the project whose window is open, the last calls
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
         self.cut = False  # the last turn did not show a complete reply for the human to answer
         self.tools_first = False  # the last turn: the agent called a tool before its first visible text (Q4)
@@ -355,8 +357,6 @@ class Agent:
                     *(["--reasoning-effort", self.copilot_effort] if self.copilot_effort else []),
                     *([] if new else ["--resume", self.session])]
         model = ["-m", self.requested] if self.requested else []
-        if self.name == "posit":
-            return [p, "--yolo", "--id", uuid.uuid4().hex if new else self.session, *model, prompt]
         return [p, "run", "--auto", "--format", "json", *model,
                 *(["--variant", self.effort] if self.effort else []), *([] if new else ["-s", self.session]), prompt]
 
@@ -367,15 +367,12 @@ class Agent:
 
     def reply(self, output, interrupted=False):
         """Keep complete replies only. Never treat a child's text as the parent's."""
+        if self.name == "posit":  # posit_turn read the record of the window
+            self.cut = interrupted or not output
+            return "" if self.cut else output
         self.started_agent = False
-        self.tools_first = None if self.name == "posit" else False
-        if self.name == "posit":
-            self.posit_calls = []
-            try:
-                text = self.posit_reply(output)
-            except (ValueError, TypeError, AttributeError, KeyError):
-                text = ""
-        elif self.name == "copilot" or self.name.startswith("kilo"):
+        self.tools_first = False
+        if self.name == "copilot" or self.name.startswith("kilo"):
             try:
                 text = self.host_reply(output)
             except (ValueError, TypeError, AttributeError, KeyError):
@@ -384,34 +381,6 @@ class Agent:
             text = self.claude_or_codex_reply(output, interrupted)
         self.cut = interrupted or not text
         return "" if self.cut else text
-
-    def posit_reply(self, output):
-        """Posit 0.1 emits visible text and can embed tool records in the stream."""
-        pattern = r'<div><(tool-call|tool-result) (?:id|call-id)="([^"]+)"><script type="application/json">(.*?)</script></\1></div>'
-        pending, texts, offset = {}, [], 0
-        for match in re.finditer(pattern, output, re.S):
-            kind, key, raw = match.groups()
-            texts.append(output[offset:match.start()])
-            offset = match.end()
-            data = json.loads(raw)
-            if kind == "tool-call":
-                if self.tools_first is None:
-                    self.tools_first = not "".join(texts).strip()
-                pending[key] = data["name"], data["input"]
-            else:
-                name, args = pending.pop(key)
-                failed = data["status"] != "success"
-                result = data["result"]
-                if isinstance(result, dict):
-                    result = result.get("value", result)
-                if not isinstance(result, str) and result is not None:
-                    result = json.dumps(result, ensure_ascii=False)
-                self.posit_calls.append((name, args, result, failed))
-                self.started_agent |= bool(data.get("subagentTreeId")) and not failed
-        text = "".join([*texts, output[offset:]]).strip()
-        if pending or "<tool-call" in text or "<tool-result" in text:
-            return ""
-        return text
 
     def host_reply(self, output):
         texts, finished, session = [], False, None
@@ -573,13 +542,6 @@ def isolated(name, base):
                 (skills / skill).symlink_to(SKILL.parent / skill, target_is_directory=True)
         return {"COPILOT_HOME": str(base / ".hosts" / "copilot"), "COPILOT_DISABLE_LOGIN_SHELL_ENV": "1",
                 "COPILOT_SKILLS_DIRS": str(skills)}
-    if name == "posit":
-        home = base / ".hosts" / "posit"
-        (home / ".agents").mkdir(parents=True, exist_ok=True)
-        for source, link in ((SKILL.parent, home / ".agents" / "skills"), (Path.home() / ".cg", home / ".cg")):
-            if source.is_dir() and not link.is_symlink():
-                link.symlink_to(source, target_is_directory=True)
-        return {"HOME": str(home)}
     if name.startswith("kilo"):
         (base / ".hosts" / "config" / "kilo").mkdir(parents=True, exist_ok=True)
         (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
@@ -598,16 +560,48 @@ def isolated(name, base):
     return {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"} if name == "claude" else {}
 
 
-def posit_turn(agent, project, prompt, new, limit, env):
-    """Send one Posit turn and return the visible reply and exit code."""
-    command = agent.command(prompt, new)
-    done = subprocess.run(command, cwd=project, env=env, stdin=subprocess.DEVNULL,
-                          capture_output=True, text=True, timeout=limit)
-    match = re.search(r"(?m)^\[session-id: ([A-Za-z0-9_-]+)\]\s*$", done.stderr)
-    confirmed = bool(match and match[1] == command[command.index("--id") + 1])
-    if confirmed:
-        agent.session = match[1]
-    return agent.reply(done.stdout, interrupted=done.returncode != 0 or not confirmed), done.returncode
+WINDOW = Path(__file__).with_name("window_chat.py")
+
+
+def window(agent, project, limit, *args):
+    """Run window_chat.py on Posit Assistant's window in Positron (D652) and read its one line of JSON."""
+    done = subprocess.run([sys.executable, str(WINDOW), "--host", "posit", "--project", str(project), "--timeout",
+                           str(limit), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                          encoding="utf-8", timeout=limit + 60)
+    return json.loads(done.stdout)
+
+
+def close_window(agent):
+    """Close the trial's window, the only one that may be open (D656). A trial calls this however it ends."""
+    if agent.window:
+        project, agent.window = agent.window, None
+        window(agent, project, 60, "--close")
+
+
+def posit_turn(agent, project, prompt, new, limit):
+    """Send one message in the window. Return the visible reply, and why there is none."""
+    if agent.window != project:
+        close_window(agent)
+    agent.window = project
+    with tempfile.TemporaryDirectory() as folder:
+        said = Path(folder) / "prompt.txt"
+        said.write_text(prompt, encoding="utf-8")
+        answer = window(agent, project, limit, "--prompt-file", str(said), *([] if new else ["--id", agent.session]),
+                        *(["--model", agent.requested] if agent.requested else []))
+    agent.session = answer["id"] or agent.session
+    agent.model, agent.effort = answer["model"] or agent.model, answer["effort"] or agent.effort
+    if answer["extension_version"]:
+        agent.counts["posit_assistant_version"] = answer["extension_version"]
+    agent.posit_calls = []
+    for call in answer["events"] or []:
+        output = call["output"]
+        if isinstance(output, dict):  # a separate agent's answer: its lines apart, as the study reads them
+            output = json.dumps(output, ensure_ascii=False).replace("\\n", "\n")
+        agent.posit_calls.append((call["name"], call["input"], output, call["failed"]))
+    agent.started_agent = any(name == "launchSubagent" and output and not failed
+                              for name, _, output, failed in agent.posit_calls)
+    agent.tools_first = answer.get("tools_first", False)
+    return agent.reply(answer["reply"] or "", interrupted=not answer["complete"]), answer.get("reason") or ""
 
 
 def refused(output):
@@ -643,7 +637,8 @@ def turn(agent, project, prompt, new, log, label, limit=None):
             env = dict(os.environ, PWD=str(project), **isolated(agent.name, project.parent))
             env.pop("OPENROUTER_API_KEY", None)
             if agent.name == "posit":
-                text, code = posit_turn(agent, project, prompt, new, limit, env)
+                text, why = posit_turn(agent, project, prompt, new, limit)
+                code = int(not text)
             else:
                 for last in (False, True):
                     done = subprocess.run(agent.command(prompt, new), cwd=project, env=env,
@@ -664,7 +659,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                 output = output.decode("utf-8", "replace")
             agent.reply(output, interrupted=True)
             end = f"[stopped after {limit} seconds]"
-        except (OSError, UnicodeError):
+        except (OSError, UnicodeError, ValueError, KeyError):
             end = "[could not run or read the agent]"
     agent.cut = not text
     shown = prompt.replace(panel_message(), GUIDE_MARKER) if agent.name == "kilo-panel" else prompt
@@ -1730,7 +1725,10 @@ def short_trials(programs, args, out, facts):
         project = Path(args.dest).expanduser().resolve() / f"toy-r-{name}"
         agent = Agent(name, programs[name], args.kilo_model, args.codex_model, args.codex_effort, **host_settings(args))
         start = time.monotonic()
-        checks, log = run_short(agent, project)
+        try:
+            checks, log = run_short(agent, project)
+        finally:
+            close_window(agent)
         seconds = round(time.monotonic() - start, 3)
         name_kilo_model(agent)
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
@@ -1979,7 +1977,10 @@ def main(argv=None) -> int:
         print(f"{name}: running steps {args.steps.upper()} in {project}", flush=True)
         agent = Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort, **host_settings(args))
         version = cli_version(program)
-        checks, log = run_agent(agent, project, args.steps.upper())
+        try:
+            checks, log = run_agent(agent, project, args.steps.upper())
+        finally:
+            close_window(agent)
         name_kilo_model(agent)
         required, optional, total, stops = verdict(checks)
         results["agents"][name] = {**agent.counts, "model": agent.model or configured_model(name) or "not named",

@@ -32,7 +32,7 @@ def workspace(root, project):
 
 
 def event(name, args, child=False):
-    return dict(name=name, input=args, output=None,
+    return dict(name=name, input=args, output=None, failed=False,
                 subagent=child or name in ("launchSubagent", "task", "runSubagent"))
 
 
@@ -48,6 +48,7 @@ def tool_events(messages, child=False, children=None):
             elif part["type"] == "tool-result" and key in calls:
                 out = part.get("output")
                 calls[key]["output"] = out.get("value", out) if isinstance(out, dict) else out
+                calls[key]["failed"] = isinstance(out, dict) and str(out.get("type")).startswith("error")
     ordered = []
     for key, call in calls.items():
         ordered.append(call)
@@ -61,6 +62,7 @@ def messages(folder, nodes):
 
 
 def answer_text(body):
+    """What the person sees of one message."""
     text = body if isinstance(body, str) else "".join(
         p["text"] for p in body if p["type"] == "text")
     return re.sub(r"<CONVERSATIONSUMMARY>.*?</CONVERSATIONSUMMARY>", "", text,
@@ -95,11 +97,15 @@ def posit_turn(folder, previous, prompt):
             tree = read(child / "conversation.json")
             children[call] = tool_events(messages(child, tree["messages"]), True)
         calls = tool_events(rows, children=children)
-    reply = None
-    if rows[-1]["role"] == "assistant":
-        reply = answer_text(rows[-1]["content"])
+    said = [(answer_text(row["content"]), any(isinstance(part, dict) and part["type"] == "tool-call" for part in row["content"]))
+            for row in rows[1:] if row["role"] == "assistant"]
+    # The whole turn, as the person reads it: a text can stand before the last tool call.
+    reply = "\n\n".join(text for text, _ in said if text) or None
+    if not said or not said[-1][0]:
+        reply = None  # it ended on a tool call, or on nothing: no answer
     ok = end.get("outcome") == "completed"
     return dict(complete=ok, reason=None if ok else end.get("outcome") or "No turn outcome",
+                tools_first=bool(said and not said[0][0] and said[0][1]),
                 reply=reply, events=calls, model=name, effort=model.get("thinkingEffort"))
 
 
@@ -190,6 +196,8 @@ def open_window(folder, args):
         if not config.exists():
             with config.open("x", encoding="utf-8") as stream:
                 json.dump(settings, stream)
+            with (args.project / ".git/info/exclude").open("a", encoding="utf-8") as stream:
+                stream.write("/.vscode/settings.json\n")  # the trial's own file, no change of the project
         elif read(config) != settings:
             raise ValueError("Existing workspace settings differ from the trial settings")
     opening = folder / "opening"
