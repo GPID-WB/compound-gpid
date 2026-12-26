@@ -793,7 +793,8 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
             waiting.append(f"{a['path']} (stops for the human's yes: {'; '.join(held[1]['stop'])})")
     for a in (a for a in found if a["type"] == "work-report" and a["schema"] == SCHEMA and a["status"] != "dropped"):
         final = final_of(project, a)
-        if final and final["written"] and (not final["confirmed"] or any(x["answer"] is None for x in final["actions"])):
+        if final and final["written"] and not final["overtaken"] and (
+                not final["confirmed"] or any(x["answer"] is None for x in final["actions"])):
             waiting.append(f"{a['path']} (its final report waits for the human's one reply; approve records it)")
         plan = final and final["confirmed"] and a["status"] == "completed" and plan_of(project, a)
         if plan and plan["status"] == "in-progress" and amended_by(project, a, final, plan):  # #237, R1
@@ -2376,7 +2377,8 @@ def final_of(project: Path, report: dict):
         r.get("confirms") or r.get("changes"))] or [{}])[-1]
     return {"rows": rows, "digest": digest, "listed": listed, "actions": actions,
             "written": bool(told.strip()) and not unfilled("work-report", told) and not all(map(filler, told.splitlines())),
-            "confirmed": bool(last.get("confirms")) and last.get("plan-hash", now_reads) == now_reads}
+            "confirmed": bool(last.get("confirms")) and last.get("plan-hash", now_reads) == now_reads,
+            "overtaken": last.get("plan-hash", now_reads) != now_reads}  # the work goes on before a reply is asked again
 
 
 def final_gaps(project: Path, report: dict, final: dict):
