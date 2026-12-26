@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D656 is the maintainer's too; D648, D650 to D655 and D657 to D660 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D666 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2184,12 +2184,31 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the m
 | D651 | C138 knows each of the two older proofs by one digest of its four parts: the acceptance comment, the report section, the run and the verdict. `--ready` also needs #299 closed, and every issue closed as completed | Two fresh reviews put another run, report section, comment and verdict in the plan's row, and the check passed. A proof that never changes needs no rule for reading it, only its name. The invitation waits for #299, which `--ready` did not know | Read the parts by rules again |
 | D652 | Posit Assistant is tried in its real window in Positron, driven by a script, in place of its terminal program `pa` | `pa` has no model provider signed in. The window works on the GitHub Copilot sign-in that is already there, and it is what our users see | Sign `pa` in, and run it |
 | D653 | In the trials, Copilot gets for `/cg` and `/cr` the text that the Copilot program itself sends when a person types them | The guide starts only when a person types its word. With `copilot -p` nobody types, and the model sees a bare `/cg` it does not know. A real session of the program loads the guide from `/cg status` | Name the skill's file in the prompt |
-| D654 | ★ In the trials Kilo uses the GitHub Copilot sign-in alone. Its default model is the one it picks there, `gpt-5.6-sol` | With several sign-ins Kilo picks by itself. On this machine it took an image model at OpenRouter, which is paid by use, and was refused. A participant at the Bank has the Copilot sign-in | Name another sign-in |
+| D654 | Replaced by D661. In the trials Kilo uses the GitHub Copilot sign-in alone. Its default model is the one it picks there, `gpt-5.6-sol` | With several sign-ins Kilo picks by itself. On this machine it took an image model at OpenRouter, which is paid by use, and was refused. A participant at the Bank has the Copilot sign-in | Name another sign-in |
 | D655 | The strong model is `gpt-6.3-astra` at medium effort in Copilot, Posit Assistant and Kilo, the one Codex passed with | With one model in all of them, a difference between two results comes from the assistant | Name one per assistant |
 | D656 | At most one test window is open at a time, in VS Code or Positron, and it closes when its test ends | The maintainer's word: too many windows opened while they worked | The maintainer says so |
 | D657 | In the trials Copilot sees only the skills that `install.py` installs | It was offered 129 skills of this machine and cut 107 for lack of room. A participant has only ours | Offer the whole folder |
 | D658 | The descriptions of our skills stay as they are, though Copilot cuts three of them | Copilot gives all skills 15,000 characters together, and ours take nearly all. What it cuts is the description alone: with 107 of 129 cut, it still listed every name and loaded `stata-testing` by it (26 December). The guide reads each pack's lead skill by its path, and that skill names the others | Shorten the longest descriptions |
 | D659 | ★ A message that the service of Copilot or Kilo refused, before the agent wrote or did anything, is sent once more after 30 seconds. The results count it (`service_refusals`), and the transcript keeps the service's words | Kilo's study with the strong model stopped at "The organization policy is unavailable. Inference was not sent." No model saw the message, so it says nothing about the guide, and a person would send it again. A turn in which the agent did anything is never sent again | Count each as a failure |
 | D660 | Kilo's results name the model and the effort that Kilo's own record of the session holds (`kilo export`), and never the ones asked for. In a trial Kilo copies nothing to its own cloud | Its events name no model, and the page tells people which model passed. Kilo tried to copy each trial's session to its service; every try failed. The trials hold made-up data only, but they stay on this machine | Name the model asked for |
+| D661 | In Kilo, the trials use only the models of the maintainer's ChatGPT sign-in (`openai/`). Replaces D654 | The maintainer's decision of 26 December | The maintainer says so |
+| D662 | In GitHub Copilot and Posit Assistant, the trials use a powerful model, chosen with care, and few tokens | The maintainer's decision of 26 December: both are paid by use | The maintainer says so |
+| D663 | ★ The five live trials of 26 December were stopped, and none of their results counts. From now on a change is tried first in Codex, Kilo and Claude Code, on subscriptions. Copilot and Posit Assistant then run one at a time, on the final guide, and only with a limit (`--max-credits`) | The coordinator had started eight trials at once on the paid sign-in, with no estimate. See "What the stopped trials cost" | Remove the limit |
+| D664 | ★ The effort and the models that a result names are the ones that answered. Copilot's effort says "(asked for)" when nothing confirmed it | The review of #298 (finding 10). The page tells people which model passed | Name the last model alone |
+| D665 | In Kilo and Codex, a separate agent that runs before the data rule is recorded fails the study's survey check | The review of #298 (finding 1, P0). Neither shows what a separate agent read, so one could read the survey early and the check passed. The guide has no reason to start one before the rule | Read the separate agent's own record |
+| D666 | No test can start a real assistant: `tests/conftest.py` stops it before it opens | A fault planted in the check of the spending limit let a test open Copilot and play most of a rehearsal, about 155 credits | Remove the file |
+
+**What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
+
+| Trial, not finished | Model | Copilot credits (one US cent each) |
+|---|---|---|
+| Copilot, rehearsal | `claude-sonnet-5.5` | 596 |
+| Copilot, study | `claude-sonnet-5.5` | 794 |
+| Copilot, rehearsal | `gpt-6.3-astra` | 1,720 |
+| Copilot, study | `gpt-6.3-astra` | 1,892 |
+| Kilo, both | `gpt-5.6-sol` | about 2,790 |
+| Kilo, both | `gpt-6.3-astra` | about 5,150 |
+
+Copilot's figures are its own records, without the turns that were cut off. Kilo's are its own estimate at list price. The short tests of the same day took about 230 credits in Copilot and 550 in Kilo. By Copilot's records, a million tokens cost 10 credits read again, 250 read new and 1,000 written with `claude-sonnet-5.5`, and four times that with `gpt-6.3-astra`. The same price holds for the people who try the guide: one study takes a good part of a month's credits.
 
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.
