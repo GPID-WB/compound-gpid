@@ -77,7 +77,7 @@ def observer(name):
 
 def window_answer(**facts):
     return {**dict(id="c1", complete=True, reply="Done.", model="copilot/m", effort="medium", extension_version="1.2",
-                   tools_first=False, reason=None, events=[], sent=True, credits=1.5), **facts}
+                   tools_first=False, reason=None, events=[], sent=True, credits=1.5, cost_known=True), **facts}
 
 
 def posit_call(name, output, failed=False, **args):
@@ -626,6 +626,10 @@ def test_the_cost_of_an_answer_is_known_only_when_its_own_conversation_grew(tmp_
     assert not gate.no_money(window)
     gate.turn(window, tmp_path, "hi", False, [], "B2")
     assert "nobody can say" in gate.no_money(window)
+    monkeypatch.setattr(gate, "SPENT", {})
+    monkeypatch.setattr(gate, "window", lambda *_: window_answer(credits=30, cost_known=False))
+    gate.turn(window, tmp_path, "hi", True, [], "B3")  # narrow check of #298 (P0): one call of the turn named its cost, the next did not
+    assert "nobody can say" in gate.no_money(window) and window.counts["credits"] == "unknown"
 
 
 def test_no_paid_message_follows_a_window_that_did_not_close(tmp_path, monkeypatch):

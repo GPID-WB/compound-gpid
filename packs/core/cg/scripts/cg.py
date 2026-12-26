@@ -2732,9 +2732,9 @@ def unheld(project: Path, mapped, names):
     """The files and folders among names that no commit holds as they now are: changed since the last one, new, or ignored
     by git; every one of them when git cannot say. Nothing would keep what they held after a run or a deletion."""
     head = git(project, "rev-parse", "--verify", "-q", "HEAD")
-    changed = changed_files(project, head or EMPTY_TREE)
-    ignored = git(project, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *mapped)
-    loose = None if changed is None or ignored is None else set(changed) | set(ignored.split("\0"))
+    changed = git(project, "diff", "--name-only", "--no-renames", "--relative", "-z", head or EMPTY_TREE, "--", *mapped)
+    others = git(project, "ls-files", "-z", "--others", "--", *mapped)
+    loose = None if changed is None or others is None else set(changed.split("\0") + others.split("\0"))
     return [name for name in names if loose is None or any(within(other, name) for other in loose)]
 
 

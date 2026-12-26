@@ -677,7 +677,7 @@ def posit_turn(agent, project, prompt, new, limit):
         answer = window(agent, project, limit, "--prompt-file", str(said), *([] if new else ["--id", agent.session]),
                         "--max-credits", str(most), *(["--model", agent.requested] if agent.requested else []))
     said = answer["id"] or agent.session
-    if not answer["sent"] or said and answer["credits"] > SPENT.get(said, 0):
+    if not answer["sent"] or answer["cost_known"] and answer["credits"] > SPENT.get(said, 0):
         del SPENT["unknown"]
     if said:
         SPENT[said] = max(answer["credits"], SPENT.get(said, 0))

@@ -267,6 +267,7 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
     assert (result["sent"], result["credits"], len(windows)) == (bool(opened), costs[-1], opened)
     assert result["id"] == (None if end == "lost" else "talk")
+    assert result["cost_known"] is (end not in ("unread", "lost") and costs[-1] > (costs[0] if end == "again" else 0))
     assert end != "unread" or now[0] < 300  # after a minute without a cost, and not at the end of the time
     assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
 
@@ -285,6 +286,13 @@ def test_a_window_by_hand_and_a_paid_trial_share_one_place(tmp_path, monkeypatch
         answer = json.loads(capsys.readouterr().out)
         assert answer["complete"] is runs and ("another paid trial" in answer.get("reason", "")) is not runs
     held.close()
+    mark = chat.window_folder(chat.argparse.Namespace(host="copilot", project=tmp_path.resolve())) / "live"
+    mark.parent.mkdir(parents=True)
+    mark.touch()  # narrow check of #298 (P1): a window left open by a trial that was stopped took a new conversation
+    for more, runs in (([], False), (["--id", "talk"], True)):
+        monkeypatch.setattr(sys, "argv", ["x", "--host", "copilot", "--project", str(tmp_path), "--max-credits", "40", *more])
+        chat.main()
+        assert json.loads(capsys.readouterr().out)["complete"] is runs
 
 
 def test_a_tool_before_the_first_text_of_the_same_message_is_seen(tmp_path):

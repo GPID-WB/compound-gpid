@@ -378,9 +378,10 @@ def exchange(folder, args, result, deadline):
                 blind = 0
             except (AttributeError, OSError, ValueError, KeyError, TypeError):  # no record yet, or it is being written
                 blind += 1
+            result["cost_known"] = not blind and result["credits"] > first
             if result["credits"] >= args.max_credits:
                 return dict(complete=False, reason=f"stopped at {result['credits']:.1f} of {args.max_credits:g} credits")
-            if looks == 1 and blind < 12 or not blind and result["credits"] > first:
+            if looks == 1 and blind < 12 or result["cost_known"]:
                 return None
             time.sleep(.5)
         return dict(complete=False, reason="stopped: its cost cannot be read")
@@ -462,9 +463,10 @@ def main():
     args.project = args.project.resolve()
     start = time.monotonic()
     result = dict(host=args.host, app_version=None, extension_version=None, model=None,
-                  effort=None, id=None, complete=False, reply=None, events=None, sent=False, credits=0)
+                  effort=None, id=None, complete=False, reply=None, events=None, sent=False, credits=0, cost_known=False)
     try:
-        place = only_paid_trial(args.place, window_folder(args)) if args.host in PAID and not args.close else None
+        own = window_folder(args) if args.id else None  # a new conversation starts in no window that is still open
+        place = only_paid_trial(args.place, own) if args.host in PAID and not args.close else None
         result.update(run(args, result, start + args.timeout))
         del place
     except (OSError, ValueError, KeyError, ImportError) as exc:

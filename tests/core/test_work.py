@@ -480,7 +480,7 @@ def test_tier_names_a_file_that_no_commit_holds(env):
     tracked = next(name for name in FILES if name.startswith("R/"))
     alone = lambda name, facts=ALL_NO: f"no commit holds {name} as" in env["cg"](
         "tier", *facts, "--touches", name, "--reads", "none")[1]
-    assert list(map(alone, (tracked, "[new].csv", "old.dta", "tests", "missing.R"))) == [False, True, True, True, False]
+    assert list(map(alone, (tracked, "[new].csv", "old.dta", "tests", PLAN, "missing.R"))) == [False, True, True, True, True, False]
     (project / tracked).write_text("changed\n")
     assert alone(tracked) and not alone("old.dta", yes("irreversible"))
     git(project, "add", tracked)
