@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D691 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D693 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2222,6 +2222,8 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D689 | The cost of a paid message is unknown until it is proved: the turn ended by itself, its answer could be read, and its own conversation costs more than before. A message the service refused, or that no window sent, costs nothing. Everything else ends the paid messages of that command | Two more cases passed on the same day (one P0, one P1): a turn cancelled in Posit Assistant, and a reply of Copilot cut in half beside a whole record of its cost. Five checks had each found one more exception, because a cost counted as known unless a rule said otherwise. The start is now "unknown" and one place proves the cost | Add a rule for each case |
 | D690 | The study notes the first sign of a read of the survey while the turn runs, 20 times a second, and keeps it | On GitHub's Mac a read before the data rule passed as allowed: the disk held a time after the rule. Not reproduced on the coordinator's Mac, where the time was right in six cases. The first sign does not depend on the time the disk writes, nor on a second read | Read the time once, at the end of the turn |
 | D691 | In the rehearsal each turn of the work has 3,600 seconds, and no longer the first one alone. The whole study did this already | Kilo with Astra stopped for the deletion before the review, which `work.md` allows, so the review and its repairs fell in the second turn. One checker then waited eight minutes for the model's service, and the turn was cut at 1,200 seconds in the middle of its work | Keep the short limit and count such a turn as a failure of the guide |
+| D692 | Four of the six findings of the last check are fixed: a remark of Copilot before a tool call is no answer; a refused message counts as free only when no conversation costs more than before; the cost of a window's answer is unknown while two conversations are new; and a window that refused before it called the chat has sent nothing. A data rule moved into place counts from that moment | The first one is real: four paid trials of 26 December were cut after a tool call, with a remark as their last text. The others are cheap and make the check stricter | Take the commit back |
+| D693 | Two findings stay as they are. A person who opens a Copilot window by hand can answer its question while the cost of that turn is not proved: the limit of the conversation still holds, and no trial does this. And the survey check can call an allowed read early when the same data rule is saved twice within a twentieth of a second: a false alarm, never a false pass | A trial that fails for nothing is run again, and a question that cannot be answered ends the window for nothing | Refuse the answer; keep an ordered log of each file event |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2249,6 +2251,8 @@ GitHub's own counter, read at 13:39: the sign-in has used 13,490 of the 61,900 c
 **The check of those three fixes (Codex `gpt-6.2-sol` at high, on `12ae8171`).** The three are closed. Two P0 beside them, both fixed (D688).
 
 **The check of those two (Codex `gpt-6.2-sol` at high, on `40d42072`).** The overwrite in `cg.py repro` is closed: edited, staged, new and ignored files stayed as they were. One P0 and one P1 on the paid messages, both fixed at their common cause (D689).
+
+**The check of that cause (Codex `gpt-6.2-sol` at high, on `31a7f683`).** Both cases are closed, and so is the crash on Windows. It read every way a paid turn can end, and found two P0 and four P1: five fixed in full or in the part that can happen (D692), and the rest kept with its reason (D693).
 
 **Kilo on guide `90eaf415` (26 December, `openai/` models of the ChatGPT sign-in).** With `gpt-6.3-astra` at medium the whole study passed, 14 of 14 checks: setup 123 s, brainstorm 169 s, plan 676 s, work 1,937 s. The rehearsal failed 6 required checks with one cause, fixed in the guide (D683). With `gpt-5.6-terra`, Kilo's own default, the study failed: at work it stopped five turns to ask a yes for a change of the plan that the guide lets it record and go on with. The rehearsal failed 5 required checks: three because it deleted a file that no commit held without asking (D685), one because its plan put both slices of the measure in one, and one because it stopped with a P0 finding unfixed after the yes, where the guide lets it fix and go on. Both models run again on the new guide.
 

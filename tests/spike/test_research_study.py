@@ -319,6 +319,28 @@ def test_only_a_read_after_the_recorded_rule_is_allowed(tmp_path, monkeypatch):
     assert agent.early and not agent.rule_at
 
 
+@NOTED
+def test_a_rule_moved_into_place_counts_from_then(tmp_path, monkeypatch):
+    """Check of #298 (P0): the rule was written elsewhere, the survey read, and then the rule moved into place."""
+    trial.study.build(tmp_path / "p", "r")
+    agent, staged = trial.Observer("claude", "claude", ""), tmp_path / "staged.json"
+    agent.project, agent.permission_sent, rule = tmp_path / "p", True, tmp_path / "p/.cg-docs/config.json"
+    monkeypatch.setattr(trial, "QUIET", .005)
+    monkeypatch.setattr(agent, "recorded", rule.is_file)
+    agent.arm()
+
+    def turn(*_):
+        rule.parent.mkdir()
+        staged.write_text("{}")
+        trial.time.sleep(.01)
+        agent.survey.read_bytes()
+        trial.os.replace(staged, rule)
+
+    monkeypatch.setattr(trial.gate, "turn", turn)
+    agent.turn()
+    assert agent.rule_at and agent.early
+
+
 @pytest.mark.parametrize("late", [True, False])
 def test_the_first_sign_of_a_read_counts_and_not_the_time_a_mac_writes_later(tmp_path, monkeypatch, late):
     """GitHub's Mac, 26 December: a read before the data rule got a time after it, and passed for a read that was allowed."""

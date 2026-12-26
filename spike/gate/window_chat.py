@@ -372,11 +372,11 @@ def exchange(folder, args, result, deadline):
         if args.host not in PAID:
             return None
         for n in range(looks):
-            path = target or next((p for p, _ in sessions(args.host, args.project) if p not in before), None)
-            try:
+            try:  # two new conversations: nobody can say which cost belongs to the answer
+                path, = [target] if target else [p for p, _ in sessions(args.host, args.project) if p not in before]
                 result.update(id=path.name, credits=spent(args.host, path))
                 blind = 0
-            except (AttributeError, OSError, ValueError, KeyError, TypeError):  # no record yet, or it is being written
+            except (OSError, ValueError, KeyError, TypeError):  # no record yet, or it is being written
                 blind += 1
             if result["credits"] >= args.max_credits:
                 return dict(complete=False, reason=f"stopped at {result['credits']:.1f} of {args.max_credits:g} credits")
@@ -419,6 +419,9 @@ def exchange(folder, args, result, deadline):
             sent = result["sent"] = True
         if not response.exists():
             continue
+        if read(response).get("unsent"):  # the editor refused before it called the chat
+            result["sent"] = False
+            return read(response)
         if read(response).get("reason"):
             stop = over(20)
             return dict(read(response), **({"reason": f"{read(response)['reason']}; {stop['reason']}"} if stop else {}))

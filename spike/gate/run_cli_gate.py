@@ -346,8 +346,8 @@ def conversation_limit(agent, new):
 def count_copilot(agent, base, text="", refusal=""):
     """Read what each conversation has cost: the total that Copilot writes when it ends, if it calls that complete. A run
     that was stopped leaves none. The cost of the last message is unknown until one of two things proves it: the service
-    refused the message, or its answer could be read and its conversation costs more than before. An answer that names no
-    conversation is of a new one that has a cost."""
+    refused the message and no conversation costs more than before, or its answer could be read and its own conversation
+    does. An answer that names no conversation is of a new one that has a cost."""
     before = dict(SPENT)
     for file in (base / ".hosts" / "copilot" / "session-state").glob("*/events.jsonl"):
         try:
@@ -358,7 +358,7 @@ def count_copilot(agent, base, text="", refusal=""):
         except (IndexError, OSError, ValueError, KeyError, TypeError):
             SPENT[file.parent.name] = None
     grown = {name for name, cost in SPENT.items() if cost and cost > (before.get(name) or 0)}
-    if refusal or text and (agent.session in grown if agent.session else grown - set(before)):
+    if refusal and not grown or text and (agent.session in grown if agent.session else grown - set(before)):
         SPENT.pop("unknown", None)
     else:
         SPENT["unknown"] = None
@@ -457,7 +457,7 @@ class Agent:
         return "" if self.cut else text
 
     def host_reply(self, output):
-        texts, finished, session = [], False, None
+        texts, finished, session, over = [], False, None, True
         for line in output.splitlines():
             if not line.strip():
                 continue
@@ -489,11 +489,16 @@ class Agent:
                 elif kind == "session.model_change" and isinstance(data.get("reasoningEffort"), str):
                     self.effort = data["reasoningEffort"] or self.effort
                 elif kind == "assistant.message":
-                    text = data["content"]
+                    asked = data.get("toolRequests") or []
+                    # The last message is the answer. One that calls a tool is a remark on the way: the run was cut there.
+                    # `task_complete` is the exception: it ends the run, and its summary is what the person reads.
+                    done = [one["arguments"].get("summary") or "" for one in asked if one["name"] == "task_complete"]
+                    text = "\n\n".join(filter(None, [data["content"], *done]))
+                    over = bool(text.strip()) and len(done) == len(asked)
                     if data.get("model") and data["model"] not in self.answered:
                         self.answered.append(data["model"])
                     self.model = ", ".join(self.answered) or self.model
-                    tool = bool(data.get("toolRequests"))
+                    tool = len(done) < len(asked)
                 elif kind == "tool.execution_start":
                     tool = True
                 # A resumed turn also reports temporary diagnostics such as prompt_cache_break.
@@ -518,7 +523,7 @@ class Agent:
                 texts.append(text)
             if tool and not texts:
                 self.tools_first = True
-        if not finished or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", session or ""):
+        if not finished or not over or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", session or ""):
             return ""
         if self.session and session != self.session:
             return ""

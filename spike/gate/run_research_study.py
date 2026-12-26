@@ -102,7 +102,8 @@ class Observer(gate.Agent):
         while self.rule_at is None:
             over = ended.is_set()
             self.look()
-            written = config.stat().st_mtime_ns if config.is_file() else None
+            made = config.stat() if config.is_file() else None  # a file moved into place keeps the time it was written
+            written = max(made.st_mtime_ns, made.st_ctime_ns) if made else None
             if written != last:
                 last = written
                 if self.recorded():

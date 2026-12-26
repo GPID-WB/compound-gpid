@@ -286,15 +286,16 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     monkeypatch.setattr(gate, "PAUSE", 0)
     monkeypatch.setattr(gate, "isolated", lambda *_: {})
 
-    def play(*tries, changes=False):
+    def play(*tries, changes=False, charged=0):
         left, log, agent = list(tries), [], gate.Agent(name, name, "", max_credits=100)
         gate.SPENT.clear()
+        gate.shutil.rmtree(tmp_path / ".hosts", ignore_errors=True)
         monkeypatch.setattr(gate, "held", lambda _: ({}, len(left) if changes else None))
 
         def run(command, **_):
             events = left.pop(0)
-            if events is good:
-                costs(tmp_path, "s1", 2)
+            if events is good or charged:
+                costs(tmp_path, "s1", charged or 2)
             return gate.subprocess.CompletedProcess(command, int(events is not good), stream(*events), "")
 
         monkeypatch.setattr(gate.subprocess, "run", run)
@@ -311,6 +312,20 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     assert (text, count, left) == ("", 0, 1) and "No policy." in log  # a file of the project changed meanwhile
     text, count, left, log = play([], good)
     assert (text, count, left) == ("", 0, 1)  # no word from the service: not explained away
+    if name == "copilot":  # check of #298 (P1): the line broke after a call that cost something
+        text, count, left, log = play([REFUSED[name]], good, charged=5)
+        assert (text, count, left, gate.SPENT) == ("", 0, 1, {"s1": 5, "unknown": None})
+
+
+@pytest.mark.parametrize("said,asks,reply", [
+    ("", [], ""), ("I will check.", ["bash"], ""), ("", ["bash"], ""), ("All good.", [], "Done.\n\nAll good."),
+    ("", ["task_complete"], "Done.\n\nThe sum."), ("Bye.", ["task_complete"], "Done.\n\nBye.\n\nThe sum."), ("Bye.", ["task_complete", "bash"], "")])
+def test_a_remark_before_a_tool_call_is_not_copilots_answer(said, asks, reply):
+    """Check of #298 (P1). Four paid trials of 26 December were cut after a tool call, with a remark as their last text."""
+    asked = [{"name": name, "arguments": {"summary": "The sum."}} for name in asks]
+    last = {"type": "assistant.message", "data": {"content": said, "model": "m", "toolRequests": asked}}
+    agent = gate.Agent("copilot", "copilot", "")
+    assert agent.reply(stream(*COPILOT[:-1], last, COPILOT[-1])) == reply and agent.cut is not bool(reply)
 
 
 W = "the-word"

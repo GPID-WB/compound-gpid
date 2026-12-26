@@ -274,6 +274,30 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
 
 
+@pytest.mark.parametrize("response,chats,sent,known,why", [
+    ({}, ["talk"], True, True, None), ({}, ["other", "talk"], True, False, "its cost cannot be read"),
+    ({"reason": "Workspace trust required", "unsent": True}, [], False, False, "Workspace trust required")])
+def test_a_cost_belongs_to_the_one_new_conversation_and_a_refusal_before_the_chat_sent_nothing(
+        tmp_path, monkeypatch, response, chats, sent, known, why):
+    """Check of #298 (P0, P1): the cost of another new conversation passed for the cost of the answer."""
+    import window_chat as chat
+    from types import SimpleNamespace
+    folder, prompt, found = tmp_path / "driver", tmp_path / "prompt.txt", iter([{}])
+    folder.mkdir()
+    prompt.write_text("/cg", encoding="utf-8")
+    write(folder / "live", {"trusted": True, "app_version": "1", "posit": "1.2", "offered": ["m"]})
+    monkeypatch.setattr(chat, "open_window", lambda *_: write(folder / "response", response))
+    monkeypatch.setattr(chat, "live", lambda _: True)
+    monkeypatch.setattr(chat, "sessions", lambda *_: next(found, {tmp_path / name: None for name in chats}).items())
+    monkeypatch.setattr(chat, "spent", lambda *_: 5)
+    monkeypatch.setattr(chat, "posit_turn", lambda path, *_: {"complete": True, "model": "m", "effort": "medium"} if path.name == "talk" else None)
+    monkeypatch.setattr(chat.time, "sleep", lambda _: None)
+    args = SimpleNamespace(host="posit", project=tmp_path, id=None, model="copilot/m", effort="", prompt_file=prompt, timeout=30, max_credits=40)
+    result = {"credits": 0, "sent": False, "id": None, "cost_known": False}
+    answer = chat.exchange(folder, args, result, chat.time.monotonic() + 30)
+    assert (result["sent"], result["cost_known"]) == (sent, known) and (why or "None") in str(answer.get("reason"))
+
+
 def test_windows_has_no_user_number(monkeypatch):
     """GitHub's Windows, 26 December: the name of the folder of the test windows asked for one."""
     import window_chat as chat

@@ -45,14 +45,17 @@ exports.activate = async context => {
         fs.unlinkSync(file('command'));
         try {
             expires = Date.now() + 1000 * cmd.idle;
-            if (!v.workspace.isTrusted) throw Error('Workspace trust required');
+            if (!v.workspace.isTrusted) {
+                write('response', {reason: 'Workspace trust required', unsent: true});
+                return;
+            }
             if (cmd.host === 'posit') {
                 if (!cmd.id && cmd.model?.startsWith('copilot/')) {
                     const id = cmd.model.split('/')[1];
                     const config = v.workspace.getConfiguration('assistant');
                     if (config.get('defaultModel.id') !== id ||
                             config.get('defaultModel.thinkingEffort') !== cmd.effort) {
-                        write('response', {reason: 'Open a fresh project for a different model or effort'});
+                        write('response', {reason: 'Open a fresh project for a different model or effort', unsent: true});
                         return;
                     }
                 }
@@ -71,8 +74,7 @@ exports.activate = async context => {
             }
             write('response', {});
         } catch (error) {
-            write('response', {reason: v.workspace.isTrusted ?
-                'Editor rejected the chat command' : 'Workspace trust required'});
+            write('response', {reason: 'Editor rejected the chat command'});
         } finally { busy = false; }
     }, 400);
     context.subscriptions.push({dispose: () => {
