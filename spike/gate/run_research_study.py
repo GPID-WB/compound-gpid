@@ -310,7 +310,7 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None, k
     if agent and agent.early_command:
         record["early_command"] = gate.sanitize(agent.early_command, project)
     if agent:
-        record.update(agent.skill_counts)
+        record.update(agent.counts)
         gate.name_kilo_model(agent)
     record["seconds"] = seconds
     record["model"], record["effort"] = (agent.model or "unknown", agent.effort or "unknown") if agent else ("unknown", "unknown")

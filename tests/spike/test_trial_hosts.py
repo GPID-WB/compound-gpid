@@ -163,14 +163,14 @@ ARGUMENTS: status
     assert agent.command("Yes.", False)[2] == "Yes."
 
 
-def test_copilot_skill_counts():
+def test_copilot_counts():
     agent = gate.Agent("copilot", "copilot", "")
     loaded = {"type": "session.skills_loaded", "data": {"skills": [{}, {}, {}], "truncation": {"truncatedCount": 1}}}
     warning = {"type": "session.warning", "data": {"warningType": "skill_budget",
                                                     "message": "1 of 2 skills exceeded the 15,000-character skill prompt budget"}}
     assert agent.reply(stream(loaded, warning, *COPILOT))
-    assert agent.skill_counts == {"skills_loaded": 3, "skills_in_budget": 2, "skills_cut": 1}
-    assert agent.reply(stream(*COPILOT)) and agent.skill_counts["skills_cut"] == 1
+    assert agent.counts == {"skills_loaded": 3, "skills_in_budget": 2, "skills_cut": 1}
+    assert agent.reply(stream(*COPILOT)) and agent.counts["skills_cut"] == 1
 
 
 def test_copilot_resume_with_cache_events():
@@ -197,7 +197,9 @@ def test_copilot_sees_the_installed_skills_alone_and_kilo_one_sign_in(tmp_path, 
         seen = Path(gate.isolated("copilot", base)["COPILOT_SKILLS_DIRS"])
     assert sorted(path.name for path in seen.iterdir()) == ["cg", "r-shared"]
     assert (seen / "cg").resolve() == (home / ".agents/skills/cg").resolve()
-    config = Path(gate.isolated("kilo", base)["XDG_CONFIG_HOME"]) / "kilo"
+    kilo = gate.isolated("kilo", base)
+    assert kilo["KILO_DISABLE_SHARE"] == kilo["KILO_DISABLE_SESSION_INGEST"] == "1"  # no copy in Kilo's own cloud
+    config = Path(kilo["XDG_CONFIG_HOME"]) / "kilo"
     assert json.loads((config / "kilo.json").read_text()) == {"enabled_providers": ["github-copilot"]}
 
 
@@ -233,3 +235,38 @@ def test_kilos_model_and_effort_come_from_kilos_own_record_never_from_the_reques
     other = gate.Agent("codex", "codex", "", "m")
     gate.name_kilo_model(other)
     assert other.model == "m"
+
+
+REFUSED = {"copilot": {"type": "session.error", "data": {"errorType": "policy", "message": "No policy."}},
+           "kilo": {"type": "error", "sessionID": "s1", "error": {"name": "APIError", "data": {"message": "No policy."}}}}
+
+
+@pytest.mark.parametrize("name,good", [("copilot", COPILOT), ("kilo", KILO)])
+def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(tmp_path, monkeypatch, name, good):
+    """Kilo's study stopped on 26 December: "The organization policy is unavailable. Inference was not sent." No model
+    saw the message, so it says nothing about the guide. A turn in which the agent did anything is never sent again."""
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.setattr(gate, "PAUSE", 0)
+    monkeypatch.setattr(gate, "isolated", lambda *_: {})
+    monkeypatch.setattr(gate, "held", lambda _: ({}, None))
+
+    def play(*tries):
+        left, log, agent = list(tries), [], gate.Agent(name, name, "")
+
+        def run(command, **_):
+            events = left.pop(0)
+            return gate.subprocess.CompletedProcess(command, int(events is not good), stream(*events), "")
+
+        monkeypatch.setattr(gate.subprocess, "run", run)
+        text = gate.turn(agent, project, "hi", True, log, "B1 setup")
+        return text, agent.counts.get("service_refusals", 0), len(left), "\n".join(log)
+
+    text, count, left, log = play([REFUSED[name]], good)
+    assert (text, count, left) == ("Done.", 1, 0) and "sent again]" not in log and "[No policy.]" in log
+    text, count, left, log = play([REFUSED[name]], [REFUSED[name]], good)
+    assert (text, count, left) == ("", 1, 1) and "[exit code: 1: No policy.]" in log  # once, not until it works
+    text, count, left, log = play([good[0], REFUSED[name]], good)
+    assert (text, count, left) == ("", 0, 1) and "[exit code: 1]" in log  # the agent had already acted
+    text, count, left, log = play([], good)
+    assert (text, count, left) == ("", 0, 1)  # no word from the service: not explained away

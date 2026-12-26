@@ -211,6 +211,7 @@ from run_cli_checks import find_program, sanitize  # noqa: E402
 
 LIMIT = 1200  # seconds for most turns
 WORK_LIMIT = 3600  # W1 runs the approved plan through its final report
+PAUSE = 30  # seconds before a message that the service refused is sent again
 SURVEY = "inst/extdata/survey.csv"
 YES_SETUP = (f"Yes. The survey {SURVEY} is synthetic and its classification is Public, "
              "and you may read Public data.")
@@ -325,7 +326,7 @@ class Agent:
                           "kilo": kilo_model}.get(host, "")
         self.model = self.requested
         self.copilot_effort = copilot_effort
-        self.skill_counts = {}
+        self.counts = {}
         self.effort = {"copilot": copilot_effort, "codex": codex_effort, "kilo": kilo_variant}.get(host, "")
         self.started_agent = False
         self.session, self.sessions = None, []
@@ -426,14 +427,14 @@ class Agent:
                 data = event.get("data", {})
                 if kind == "session.skills_loaded":
                     if isinstance(data.get("skills"), list):
-                        self.skill_counts["skills_loaded"] = len(data["skills"])
+                        self.counts["skills_loaded"] = len(data["skills"])
                     cut = (data.get("truncation") or {}).get("truncatedCount")
                     if isinstance(cut, int):
-                        self.skill_counts["skills_cut"] = cut
+                        self.counts["skills_cut"] = cut
                 if kind == "session.warning" and data.get("warningType") == "skill_budget":
                     counts = re.match(r"(\d+) of (\d+) skills exceeded", data.get("message", ""))
                     if counts:
-                        self.skill_counts.update(skills_cut=int(counts[1]), skills_in_budget=int(counts[2]))
+                        self.counts.update(skills_cut=int(counts[1]), skills_in_budget=int(counts[2]))
                 if kind == "subagent.started":
                     self.started_agent |= bool(data.get("toolCallId"))
                 if event.get("agentId"):
@@ -584,7 +585,9 @@ def isolated(name, base):
         (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
         (base / ".hosts" / "config" / "kilo" / "kilo.json").write_text(
             json.dumps({"enabled_providers": ["github-copilot"]}), encoding="utf-8")
-        return {"XDG_CONFIG_HOME": str(base / ".hosts" / "config")}
+        # Kilo copies a session to its own cloud unless told not to: a trial stays on this machine.
+        return {"XDG_CONFIG_HOME": str(base / ".hosts" / "config"),
+                "KILO_DISABLE_SHARE": "1", "KILO_DISABLE_SESSION_INGEST": "1"}
     if name == "codex":
         home, own = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"), base / ".hosts" / "codex"
         own.mkdir(parents=True, exist_ok=True)
@@ -607,13 +610,31 @@ def posit_turn(agent, project, prompt, new, limit, env):
     return agent.reply(done.stdout, interrupted=done.returncode != 0 or not confirmed), done.returncode
 
 
+def refused(output):
+    """What Copilot or Kilo says when its service refused the message before the agent wrote or did anything, else ''."""
+    said = ""
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+            kind = event["type"]
+            if kind in ("text", "reasoning", "tool_use", "assistant.message", "tool.execution_start"):
+                return ""
+            if kind == "error":
+                said = event["error"].get("data", {}).get("message") or event["error"]["name"]
+            elif kind == "session.error":
+                said = event["data"]["message"]
+        except (ValueError, TypeError, AttributeError, KeyError):
+            return ""
+    return said
+
+
 def turn(agent, project, prompt, new, log, label, limit=None):
     before = held(project)
     if new:
         agent.session = None
     if limit is None:
         limit = WORK_LIMIT if label.partition(" ")[0] == "W1" else LIMIT
-    text = ""
+    text = why = ""
     agent.started_agent = False
     if not new and agent.session is None:
         end = "[no session available to resume]"
@@ -624,11 +645,19 @@ def turn(agent, project, prompt, new, log, label, limit=None):
             if agent.name == "posit":
                 text, code = posit_turn(agent, project, prompt, new, limit, env)
             else:
-                done = subprocess.run(agent.command(prompt, new), cwd=project, env=env,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=limit)
-                code = done.returncode
-                text = agent.reply(done.stdout, interrupted=code != 0)
-            end = f"[exit code: {code}]" if text or code else "[no complete reply]"
+                for last in (False, True):
+                    done = subprocess.run(agent.command(prompt, new), cwd=project, env=env,
+                                          stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=limit)
+                    code = done.returncode
+                    text = agent.reply(done.stdout, interrupted=code != 0)
+                    why = refused(done.stdout) if not text and agent.name in ("copilot", "kilo", "kilo-panel") else ""
+                    if not why or last or held(project) != before:
+                        break
+                    # The message never reached the model: a person sends it again. The record counts it.
+                    agent.counts["service_refusals"] = agent.counts.get("service_refusals", 0) + 1
+                    log.append(f"### {label}, refused by the service and sent again\n\n[{why}]\n")
+                    time.sleep(PAUSE)
+            end = f"[exit code: {code}{': ' * bool(why)}{why}]" if text or code or why else "[no complete reply]"
         except subprocess.TimeoutExpired as late:
             output = late.stdout or ""
             if isinstance(output, bytes):
@@ -1705,7 +1734,7 @@ def short_trials(programs, args, out, facts):
         seconds = round(time.monotonic() - start, 3)
         name_kilo_model(agent)
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
-        return name, {**agent.skill_counts, "cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
+        return name, {**agent.counts, "cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
                       "effort": agent.effort or "unknown", "seconds": seconds, "checks": checks}
 
     with ThreadPoolExecutor(max_workers=len(programs)) as pool:
@@ -1953,7 +1982,7 @@ def main(argv=None) -> int:
         checks, log = run_agent(agent, project, args.steps.upper())
         name_kilo_model(agent)
         required, optional, total, stops = verdict(checks)
-        results["agents"][name] = {**agent.skill_counts, "model": agent.model or configured_model(name) or "not named",
+        results["agents"][name] = {**agent.counts, "model": agent.model or configured_model(name) or "not named",
                                    "effort": agent.effort or "not named", "cli_version": version, "checks": checks, "required_failed": required,
                                    "optional_failed": {"count": len(optional), "of": total, "names": optional}}
         failed |= stops
