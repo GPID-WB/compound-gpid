@@ -217,6 +217,8 @@ def copilot_turn(folder, previous, prompt):
             call = event(data.get("toolName"), data.get("arguments"), bool(row.get("agentId")))
             calls[key] = call
             answer["events"].append(call)
+            if not row.get("agentId"):  # it went on after all
+                final = answer["reply"] = None
             if call["name"] == "ask_user":
                 pending.add(key)
         elif kind == "tool.execution_complete" and key in calls:

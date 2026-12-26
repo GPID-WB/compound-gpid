@@ -694,21 +694,23 @@ def test_the_findings_left_after_the_last_round_may_change_the_plan_after_its_ve
     sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
     import run_cli_gate as gate
     head, name = "---\nstatus: draft\n---\n", "## Findings after the second round\n\n"
+    OLD, NEW, NEVER = (f"- contract plan.md:{n}: carried to S1, whose test covers it.\n" for n in (59, 60, 61))
     plan, rest = "# Plan\n\nR1: a depth table.\n", "\n## Amendments\n\nnone\n"
-    texts = [head + plan + "\n" + name + "- an old one\n" + rest, head + plan + "\n" + name + "- a new one\n" + rest]
+    texts = [head + plan + "\n" + name + OLD + rest, head + plan + "\n" + name + NEW + rest]
 
     def holds(body, texts):
         found = {"missing": [], "verdicts": [{"earlier": True, "on": gate.core().text_hash(body)}]}
         return gate.on_the_plan(found, texts)
-    assert holds(plan + "\n" + name + "- an old one\n" + rest, texts)  # the section rewritten after the round
+    assert holds(plan + "\n" + name + OLD + rest, texts)  # the section rewritten after the round
     assert holds(plan + rest, texts[-1:])  # the section written after the round
-    assert holds(plan + "\n" + name + "- an old one\n", [texts[0].replace(rest, ""), head + plan])  # and taken out
+    assert holds(plan + "\n" + name + OLD, [texts[0].replace(rest, ""), head + plan])  # and taken out
     assert not holds(plan.replace("depth", "wide") + rest, texts)  # a requirement changed after the round
-    assert not holds(plan + "\n" + name + "- never there\n" + rest, texts)  # a section no turn ended with
+    assert not holds(plan + "\n" + name + NEVER + rest, texts)  # a section no turn ended with
     assert gate.on_the_plan({"verdicts": [{"earlier": False}]}, texts)
     # The section holds findings alone: checks written under it are a part of the plan, and were not reviewed.
-    for inside in ("### Checks\n\n| C1 | `true` |\n", "| C1 | `true` |\n", "C1 is now `true`.\n"):
-        assert not holds(plan + "\n" + name + "- an old one\n", [head + plan + "\n" + name + "- an old one\n", head + plan + "\n" + name + inside])
+    for inside in ("### Checks\n\n| C1 | `true` |\n", "| C1 | `true` |\n", "C1 is now `true`.\n",
+                   "- the age limit is 45, no longer 35.\n", OLD + "  ### Checks\n"):
+        assert not holds(plan + "\n" + name + OLD, [head + plan + "\n" + name + OLD, head + plan + "\n" + name + inside])
 
 
 def test_step_w_asks_that_code_ran_its_part_of_p3_on_the_work(monkeypatch, tmp_path):

@@ -194,6 +194,21 @@ def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_
     assert code == 1 and "data: secret/x.csv" in out, out
 
 
+def test_the_same_reply_given_again_after_the_action_it_let_go_ahead_closes_the_plan_and_records_nothing_new(env):
+    """D707. The check that a file is gone passes only after the yes to the final report, so the work is completed after it."""
+    fill(working(env) / REPORT, risk="Delete data/old.csv, which no commit holds.")
+    decide(env, D1, act(1, stop(env)))
+    sign(env)
+    status = lambda path: re.search(r"^status: (.+)$", (env["project"] / path).read_text(encoding="utf-8"), re.M)[1]
+    assert env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0 and status(PLAN) == "in-progress"
+    for cid in ("C1", "C2"):
+        assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
+    (env["project"] / REPORT).write_text((env["project"] / REPORT).read_text(encoding="utf-8").replace(
+        "status: in-progress", "status: completed"), encoding="utf-8")
+    code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
+    assert code == 0 and "already recorded" in out and status(PLAN) == "completed" and len(replies(env)) == 1, out
+
+
 def test_a_work_report_of_a_plan_completed_needs_confirmation_of_its_decisions_as_they_read(env):
     """R76 (C100): no plain yes or "confirm all", numbered changes only, or a list changed after the reply fail
     validate --strict; a report written before S31, and a quick work report, keep today's rule."""

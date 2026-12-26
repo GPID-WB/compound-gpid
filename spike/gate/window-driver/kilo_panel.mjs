@@ -3,7 +3,7 @@
 // the end. It uses Kilo's sign-in and the `openai` models alone. Pictures and answers go to <work folder>/seen.
 // With LOOK=1 it opens the panel, reads the chosen model and sends nothing. Kilo's own record says when an answer has
 // ended and which model gave it. Without that end, or with another model, nothing more is sent and the exit code is 1.
-import {spawn} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -32,6 +32,7 @@ const allowed = Object.fromEntries([['*', skills.length ? 'deny' : 'allow'], ...
 fs.writeFileSync(path.join(conf, 'kilo.json'), JSON.stringify(
   {enabled_providers: ['openai'], model: `openai/${model}`, permission: {skill: allowed}}));
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/(_API_KEY|_TOKEN)$/.test(k)));
+const record = new DatabaseSync(path.join(home, '.local/share/kilo/kilo.db'), {readOnly: true});
 const began = Date.now(), app = spawn('/Applications/Visual Studio Code.app/Contents/MacOS/Code',
   ['--user-data-dir', profile, '--extensions-dir', exts, `--remote-debugging-port=${port}`, '--disable-workspace-trust',
    '--use-inmemory-secretstorage', '--skip-welcome', '--skip-release-notes', '--new-window', project],
@@ -49,7 +50,8 @@ class Page {
   async send(method, params = {}) {
     await this.ready;
     const id = ++this.n;
-    return new Promise(ok => { this.wait.set(id, ok); this.ws.send(JSON.stringify({id, method, params})); });
+    return Promise.race([new Promise(ok => { this.wait.set(id, ok); this.ws.send(JSON.stringify({id, method, params})); }),
+      sleep(30000).then(() => { throw Error('the window does not answer'); })]);
   }
   async js(expression) {
     return (await this.send('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true})).result?.result?.value;
@@ -81,18 +83,21 @@ async function until(page, expression, seconds) {
 }
 const doc = `(document.getElementById('active-frame')?.contentDocument ?? document)`;
 const box = `${doc}.querySelector('textarea, [contenteditable="true"]')`, text = `${doc}.body.innerText`;
-// The messages of this window's conversation, as Kilo records them.
-const record = new DatabaseSync(path.join(home, '.local/share/kilo/kilo.db'), {readOnly: true});
+// The messages of this window's conversation, as Kilo records them: the first one of this project since the window opened.
+let talk;
 function messages() {
-  const talk = record.prepare('select id from session where directory = ? and parent_id is null and time_created >= ? '
-    + 'order by time_created desc').get(fs.realpathSync(project), began);
+  talk ??= record.prepare('select id from session where directory = ? and parent_id is null and time_created >= ? '
+    + 'order by time_created').get(fs.realpathSync(project), began);
   return talk ? record.prepare('select data from message where session_id = ? order by time_created, id').all(talk.id)
     .map(row => JSON.parse(row.data)) : [];
 }
 const say = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
-let failed = false;
+let failed = false, mine = false;
 try {
   const main = await find(t => t.type === 'page' && t.url.includes('workbench'));
+  if (execFileSync('/usr/sbin/lsof', ['-t', `-iTCP:${port}`, '-sTCP:LISTEN']).toString().trim() !== `${app.pid}`)
+    throw Error('another program answers on the port, so nothing is typed');
+  mine = true;
   const icon = `[...document.querySelectorAll('.activitybar a.action-label')].find(a => /kilo/i.test(a.ariaLabel ?? ''))`;
   await until(main, `!!${icon}`, 30);
   await sleep(1500);
@@ -106,12 +111,16 @@ try {
   await until(view, `!!${choice}`, 10);
   await view.js(`${choice}?.click()`);
   const chosen = `${text}.split('\\n').slice(-6).join(' | ')`;
-  await until(view, `${shown}.test(${chosen})`, 25);
+  const wanted = async () => {
+    await until(view, `${shown}.test(${chosen})`, 25);
+    const line = await view.js(chosen) ?? '';
+    say('model:', line);
+    if (!shown.test(line)) throw Error('the wanted model is not chosen, so nothing more is sent');
+  };
+  await wanted();
   await main.shot('panel.png');
-  const line = await view.js(chosen) ?? '';
-  say('model:', line);
-  if (!shown.test(line)) throw Error('the wanted model is not chosen, so nothing is sent');
   for (const [i, prompt] of (process.env.LOOK ? [] : prompts).entries()) {
+    if (i) await wanted();
     await view.js(`${box}.focus()`);
     await view.send('Input.insertText', {text: prompt});
     await sleep(1200);
@@ -141,8 +150,8 @@ try {
   say('stopped:', error.message);
 } finally {
   try {
-    const about = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-    await Promise.race([new Page(about.webSocketDebuggerUrl).send('Browser.close'), sleep(4000)]);
+    const about = mine && await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    if (mine) await Promise.race([new Page(about.webSocketDebuggerUrl).send('Browser.close'), sleep(4000)]);
   } catch { /* it is closed already */ }
   const open = () => app.exitCode === null && app.signalCode === null;
   for (const signal of [null, 'SIGTERM', 'SIGKILL']) {

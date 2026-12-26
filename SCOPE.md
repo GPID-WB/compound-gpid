@@ -42,7 +42,7 @@ Checked in CI. Going over fails the build.
 | A principle file | 120 lines |
 | A lens | 60 lines |
 | Any other skill's `SKILL.md` | 500 lines, with longer material in files beside it |
-| Core tooling, excluding tests | 4,312 lines (ADR 0007, ADR 0015: #283, #268, #294, D628, D671, D685, D705) |
+| Core tooling, excluding tests | 4,341 lines (ADR 0007, ADR 0015: #283, #268, #294, D628, D671, D685, D705) |
 | One pack's tooling, excluding tests | 1,500 lines |
 | Hub tooling (`tools/`, `install.py`), excluding tests | 2,998 lines (ADR 0019) |
 | Tests | at most 1.5 times the code they cover; `tests/core` 631 lines more (ADR 0015, ADR 0017, #273, #281, #237, #283, #238, #261, #268, #294, D628) |

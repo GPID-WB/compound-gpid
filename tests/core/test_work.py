@@ -122,28 +122,44 @@ def test_evidence_runs_only_the_checks_the_approved_plan_declares_and_labels_any
 
 
 def test_an_intent_changed_after_its_plan_was_approved_holds_the_work_until_the_plan_is_amended(env):
-    """D705. A yes to a plan was a yes on the intent of that moment. The human reopens the intent: the work waits."""
-    import datetime
+    """D705. A yes to a plan is a yes on its intents as they then read: the record of the yes holds their digests. When
+    one is open again, reads otherwise or is gone, no command advances the work, and no reply releases an action."""
     project, cg = start(env), load_cg()
-    plan = cg.read_artifact(project / PLAN, "plan", project)
-    (target,) = cg.plan_intents(plan)
-    intent = project / target
-    assert cg.intent_moved(project, plan) == "" and env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
-    intent.write_text(intent.read_text(encoding="utf-8").replace("status: decided", "status: draft"), encoding="utf-8")
+    target, = cg.plan_intents(cg.read_artifact(project / PLAN, "plan", project))
+    intent, other = project / target, project / ".cg-docs" / "brainstorms" / "2026-11-25-rounding.md"
+    yes_to = lambda path: env["cg"]("approve", path.relative_to(project).as_posix(), "--reply", "Yes.")
+    assert env["cg"]("tier", *yes("irreversible"), *SLICE)[0] == 0
+    fill(project / REPORT, risk="Delete data/old.csv, which no commit holds.")
 
-    def waits():
-        code, out = env["cg"]("evidence", "C1", "--report", REPORT)
-        assert code == 1 and "changed after the human approved the plan" in out and not held(env, "check"), out
-        assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 2
-        assert f"{PLAN} (its intent {target} changed" in env["cg"]("status")[1]
-    waits()
-    intent.write_text(intent.read_text(encoding="utf-8").replace("status: draft", "status: decided") + "\nMore.\n", encoding="utf-8")
-    a, later = cg.read_artifact(intent, "intent", project), datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)
-    cg.write_record(project, project / ".cg-docs" / "approvals" / f"{intent.stem}.x.9.json", {
-        "artifact": a["path"], "hash": cg.text_hash(a["body"]), "time": later.strftime("%Y-%m-%dT%H:%M:%SZ")})
-    waits()  # the human said yes to the new intent, and the plan is still on the old one
-    code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
-    assert code == 1 and "## Amendments" in out, out  # the same text again is no answer to the new intent
+    def waits(count):
+        named = target if count < 4 else other.relative_to(project).as_posix()
+        for command in (["evidence", "C1", "--report", REPORT], ["evidence", "--run", f"{PY} check1.py", "--report", REPORT],
+                        ["guard", "--report", REPORT], ["tier", *ALL_NO, *SLICE], ["tier", *ALL_NO, *QUICK],
+                        ["approve", REPORT, "--stop", "--reply", "Yes."], ["approve", REPORT, "--reply", "Yes."]):
+            code, out = env["cg"](*command)
+            assert code == 1 and f"its intent {named} changed after the human approved the plan" in out, (command, out)
+        assert f"{PLAN} (its intent {named} changed" in env["cg"]("status")[1] and not held(env, "check")
+    text = intent.read_text(encoding="utf-8")
+    intent.write_text(text.replace("status: decided", "status: draft"), encoding="utf-8")
+    waits(1)
+    intent.write_text(text + "\nThe line is 45.\n", encoding="utf-8")
+    assert yes_to(intent)[0] == 0
+    waits(2)  # the human said yes to the changed intent, and the plan is still on the old one
+    code, out = yes_to(project / PLAN)
+    assert code == 1 and "## Amendments" in out, out  # the same plan again is no answer to it
+    intent.rename(intent.with_suffix(".old"))
+    waits(3)
+    intent.with_suffix(".old").rename(intent)
+    # The amended plan is approved on the changed intent, and on the one its dated line names.
+    other.write_text(re.sub(r"^approval: .*\n", "", text, flags=re.M), encoding="utf-8")
+    assert yes_to(other)[0] == 0
+    plan = project / PLAN
+    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-27: the line, and rounding as in "
+                    f"`{other.relative_to(project).as_posix()}`.\n", encoding="utf-8")
+    assert yes_to(plan)[0] == 0 and env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
+    other.write_text(other.read_text(encoding="utf-8").replace("status: decided", "status: draft"), encoding="utf-8")
+    waits(4)
+    assert yes_to(other)[0] == 0 and env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0  # the same text: it goes on
 
 
 def test_evidence_stores_a_bounded_digest_and_never_what_a_check_printed(env):
