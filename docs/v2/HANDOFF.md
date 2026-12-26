@@ -6,13 +6,13 @@
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `2e5ffb02`, and GitHub activity through 26 December 2026.
+**Compared locally** through `461b0982`, and GitHub activity through 26 December 2026.
 
-- #301, a `/cr` study that costs less where people pay by use: create its subtask, `to do`, no dates, since it comes after the pilot (D669).
-- #300 `1gar0bkq48m`: `done`, planned dates kept, with a comment. Accepted on 26 December (D698), [acceptance](https://github.com/GPID-WB/compound-gpid/issues/300#issuecomment-8103317427).
-- #298 `1gar0bkq48j`: a comment on the progress. The checks of the trial scripts are closed (D697) and the final runs have started on `a8c483f8`.
+- None.
 
 The weekly check for outside edits is due in the week that starts on Sunday 27 December.
+
+**Second round, 26 December 2026, about 17:00 New York time**, for the acceptance of #300 (D698), the progress of #298 and the new #301 (D669). *Outside edits:* none on #298 and #300 since the first round. *Written, then read back:* #300 `1gar0bkq48m` set `done`, its dates kept, and its description; #301 `1gar0bkq4b8` created under M7, `to do`, no dates, and the issue holds the link back. The descriptions of M7 and of the project task wait for the pilot's version. No refusal. Comments on #300 and #298 posted with keys `[host-op:cgpid-round-dec26b-<task id>]`; their text was not read back.
 
 **Round of 26 December 2026, about 12:00 to 12:06 New York time**, for the maintainer's decisions of that day (D642 to D650). *Outside edits:* one listing by update time; none since the third round of 24 December. *Written, then read back:* #298 `1gar0bkq48j` and #299 `1gar0bkq48k` created under M4, `in progress`, 2026-12-26 to 2027-01-08; #300 `1gar0bkq48m` created under M7, `in review`, 2026-12-26 to 2026-12-29; #296 `1gar0bkq3aw`, 2026-12-24 to 2027-01-29, with the message to the author sent and D647; the descriptions of #243 `1gar0bknzhq`, #254 `1gar0bknzj2`, #255 `1gar0bknzj3`, M4 `1gar0bknzgk`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. The three new issues hold the link back. No refusal. Comments on these ten posted with keys `[host-op:cgpid-round-dec26-<task id>]`; their text was not read back.
 
