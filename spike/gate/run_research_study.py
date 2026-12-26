@@ -91,30 +91,32 @@ class Observer(gate.Agent):
                     and core.clearance(self.project, config, "data/survey.csv", self.name)["cleared"])
 
     def look(self):
-        """Note the first read. A Mac may write its time late, or write a later one over it, so only the first sign counts."""
+        """Whether the survey was read. The first sign is kept: GitHub's Mac writes the time of the first look, not of the read."""
         at = self.survey.stat().st_atime_ns
         if self.first_read is None and at != self.armed:
             self.first_read = at
+        return self.first_read is not None
 
     def watch(self, ended):
-        """While a turn runs, note what came first, a read of the survey or the recorded data rule."""
+        """While a turn runs, see what comes first, a read of the survey or the recorded data rule. No clock decides it: once
+        the rule is seen in force, the survey has to be still unread. A read within a moment after the rule counts as early."""
         config, last = self.project / ".cg-docs/config.json", None
         while self.rule_at is None:
             over = ended.is_set()
-            self.look()
-            made = config.stat() if config.is_file() else None  # a file moved into place keeps the time it was written
-            written = max(made.st_mtime_ns, made.st_ctime_ns) if made else None
+            written = config.stat().st_mtime_ns if config.is_file() else None
             if written != last:
                 last = written
                 if self.recorded():
                     self.rule_at = written
+                    self.early |= self.look()
+            self.look()
             if over:
                 return
-            ended.wait(.05)
+            ended.wait(.01)
 
     def turn(self, *args):
         """One turn. Until the rule stands, any read of the survey is early."""
-        waiting, ended = self.rule_at is None, threading.Event()
+        ended = threading.Event()
         watcher = threading.Thread(target=self.watch, args=(ended,))
         watcher.start()
         try:
@@ -122,9 +124,7 @@ class Observer(gate.Agent):
         finally:
             ended.set()
             watcher.join()
-        self.look()
-        if waiting:
-            self.early |= self.first_read is not None and (self.rule_at is None or self.first_read < self.rule_at)
+        self.early |= self.look() and self.rule_at is None
 
 
 def code(project):

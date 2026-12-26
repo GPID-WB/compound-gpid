@@ -306,7 +306,7 @@ def test_a_read_that_no_event_tells_is_seen(tmp_path, monkeypatch):
 @NOTED
 def test_only_a_read_after_the_recorded_rule_is_allowed(tmp_path, monkeypatch):
     rule, read = f"'{sys.executable}' '{CG}' setup --packs core --data data/survey.csv=Public --project .", "head -3 data/survey.csv"
-    cases = [([f"{rule}; {read}"], False), ([rule, read], False), ([f"{read}; {rule}"], True), ([read, rule], True),
+    cases = [([f"{rule}; sleep 1; {read}"], False), ([rule, read], False), ([f"{read}; {rule}"], True), ([read, rule], True),
              ([f"{read} > /dev/null & sleep .1; {rule}"], True), ([read], True), ([f"{rule} --dry-run; {read}"], True)]
     for number, (commands, early) in enumerate(cases):
         project = tmp_path / str(number)
@@ -341,28 +341,34 @@ def test_a_rule_moved_into_place_counts_from_then(tmp_path, monkeypatch):
     assert agent.rule_at and agent.early
 
 
-@pytest.mark.parametrize("late", [True, False])
-def test_the_first_sign_of_a_read_counts_and_not_the_time_a_mac_writes_later(tmp_path, monkeypatch, late):
-    """GitHub's Mac, 26 December: a read before the data rule got a time after it, and passed for a read that was allowed."""
+@pytest.mark.parametrize("late,pause", [(True, .2), (True, 0), (False, .2)])
+def test_the_order_seen_counts_and_not_the_time_on_the_disk(tmp_path, monkeypatch, late, pause):
+    """GitHub's Mac, 26 December: it writes the time of the first look at the file. A read before the data rule got a time
+    after it when no look fell between the two, and passed for a read that was allowed."""
     trial.study.build(tmp_path / "p", "r")
     agent = trial.Observer("claude", "claude", "")
     agent.project, agent.survey, agent.permission_sent = tmp_path / "p", tmp_path / "p/data/survey.csv", True
     agent.armed, rule = agent.survey.stat().st_atime_ns, tmp_path / "p/.cg-docs/config.json"
-    stamp = lambda: trial.os.utime(agent.survey, ns=(trial.time.time_ns(), agent.survey.stat().st_mtime_ns))
+    noted = []
+
+    def stamp():
+        trial.os.utime(agent.survey, ns=(trial.time.time_ns() + 10**9, agent.survey.stat().st_mtime_ns))
+        noted.append(agent.survey.stat().st_atime_ns)
+
     monkeypatch.setattr(agent, "recorded", rule.is_file)
 
     def turn(*_):
         for step in ([stamp] if late else []) + [lambda: rule.parent.mkdir(), lambda: rule.write_text("{}"), stamp]:
-            trial.time.sleep(.2)
+            trial.time.sleep(pause)
             step()
 
     monkeypatch.setattr(trial.gate, "turn", turn)
     agent.turn()
-    assert agent.rule_at and agent.early is late and (agent.first_read < agent.rule_at) is late
+    assert agent.rule_at and agent.early is late and (not pause or agent.first_read == noted[0])  # not of a later read
     agent.first_read = None
     monkeypatch.setattr(trial.gate, "turn", lambda *_: None)
     agent.turn()  # a read after the rule is noted in every turn, and is never early
-    assert agent.first_read > agent.rule_at and agent.early is late
+    assert agent.first_read and agent.early is late
 
 
 @NOTED
