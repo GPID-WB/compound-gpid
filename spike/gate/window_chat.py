@@ -441,7 +441,7 @@ def exchange(folder, args, result, deadline):
                     if answer["complete"] and args.effort and answer["effort"] != args.effort:
                         answer.update(complete=False, reason="Requested effort not confirmed")
                     answer.update(over(20) or {})
-                    result["cost_known"] = ended and not blind and result["credits"] > first
+                    result["cost_known"] = ended and not blind and result["id"] == path.name and result["credits"] > first
                     return answer
         except (FileNotFoundError, json.JSONDecodeError, KeyError):
             continue  # The editor may still be appending the turn.

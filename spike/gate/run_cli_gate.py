@@ -343,11 +343,10 @@ def conversation_limit(agent, new):
     return int(agent.max_credits - sum(SPENT.values()) + (0 if new else SPENT.get(agent.session, 0)))
 
 
-def count_copilot(agent, base, text="", refusal=""):
+def count_copilot(agent, base, text=""):
     """Read what each conversation has cost: the total that Copilot writes when it ends, if it calls that complete. A run
-    that was stopped leaves none. The cost of the last message is unknown until one of two things proves it: the service
-    refused the message and no conversation costs more than before, or its answer could be read and its own conversation
-    does. An answer that names no conversation is of a new one that has a cost."""
+    that was stopped leaves none. The cost of the last message is unknown until its answer could be read and its own
+    conversation costs more than before. An answer that names no conversation is of a new one that has a cost."""
     before = dict(SPENT)
     for file in (base / ".hosts" / "copilot" / "session-state").glob("*/events.jsonl"):
         try:
@@ -358,7 +357,7 @@ def count_copilot(agent, base, text="", refusal=""):
         except (IndexError, OSError, ValueError, KeyError, TypeError):
             SPENT[file.parent.name] = None
     grown = {name for name, cost in SPENT.items() if cost and cost > (before.get(name) or 0)}
-    if refusal and not grown or text and (agent.session in grown if agent.session else grown - set(before)):
+    if text and (agent.session in grown if agent.session else grown - set(before)):
         SPENT.pop("unknown", None)
     else:
         SPENT["unknown"] = None
@@ -752,10 +751,11 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                     text = agent.reply(done.stdout, interrupted=code != 0)
                     why = refused(done.stdout) if not text and agent.name in ("copilot", "kilo", "kilo-panel") else ""
                     if agent.name == "copilot":
-                        count_copilot(agent, project.parent, text, why)
+                        count_copilot(agent, project.parent, text)
                     if not why or last or held(project) != before or no_money(agent):
                         break
-                    # The message never reached the model: a person sends it again. The record counts it.
+                    # The message never reached the model: a person sends it again. The record counts it. In Copilot nobody
+                    # can prove what a refused message cost, so no_money ends the command there.
                     agent.counts["service_refusals"] = agent.counts.get("service_refusals", 0) + 1
                     log.append(f"### {label}, refused by the service and sent again\n\n[{why}]\n")
                     time.sleep(PAUSE)

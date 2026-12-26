@@ -286,22 +286,23 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     monkeypatch.setattr(gate, "PAUSE", 0)
     monkeypatch.setattr(gate, "isolated", lambda *_: {})
 
-    def play(*tries, changes=False, charged=0):
+    def play(*tries, changes=False):
         left, log, agent = list(tries), [], gate.Agent(name, name, "", max_credits=100)
         gate.SPENT.clear()
-        gate.shutil.rmtree(tmp_path / ".hosts", ignore_errors=True)
         monkeypatch.setattr(gate, "held", lambda _: ({}, len(left) if changes else None))
 
         def run(command, **_):
             events = left.pop(0)
-            if events is good or charged:
-                costs(tmp_path, "s1", charged or 2)
             return gate.subprocess.CompletedProcess(command, int(events is not good), stream(*events), "")
 
         monkeypatch.setattr(gate.subprocess, "run", run)
         text = gate.turn(agent, project, "hi", True, log, "B1 setup")
         return text, agent.counts.get("service_refusals", 0), len(left), "\n".join(log)
 
+    if name == "copilot":  # checks of #298: nobody can prove that a refusal cost nothing, and a paid message goes out once
+        text, count, left, log = play([REFUSED[name]], good)
+        assert (text, count, left, gate.SPENT) == ("", 0, 1, {"unknown": None}) and "[exit code: 1: No policy.]" in log
+        return
     text, count, left, log = play([REFUSED[name]], good)
     assert (text, count, left) == ("Done.", 1, 0) and "sent again]" not in log and "[No policy.]" in log
     text, count, left, log = play([REFUSED[name]], [REFUSED[name]], good)
@@ -312,9 +313,6 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     assert (text, count, left) == ("", 0, 1) and "No policy." in log  # a file of the project changed meanwhile
     text, count, left, log = play([], good)
     assert (text, count, left) == ("", 0, 1)  # no word from the service: not explained away
-    if name == "copilot":  # check of #298 (P1): the line broke after a call that cost something
-        text, count, left, log = play([REFUSED[name]], good, charged=5)
-        assert (text, count, left, gate.SPENT) == ("", 0, 1, {"s1": 5, "unknown": None})
 
 
 @pytest.mark.parametrize("said,asks,reply", [
@@ -786,16 +784,6 @@ def test_a_window_that_never_answered_leaves_the_cost_unknown_and_one_that_never
     monkeypatch.setattr(gate, "window", lost)
     gate.turn(agent, tmp_path, "hi", True, [], "B2")
     assert "nobody can say" in gate.no_money(agent)
-
-
-def test_a_refused_message_is_not_sent_again_past_the_limit(tmp_path, monkeypatch):
-    sent, project = paid(monkeypatch, tmp_path, [80, 80])
-    monkeypatch.setattr(gate, "PAUSE", 0)
-    monkeypatch.setattr(gate, "refused", lambda _: "No policy.")
-    agent = gate.Agent("copilot", "copilot", "", max_credits=100)
-    monkeypatch.setattr(agent, "reply", lambda *_, **__: "")
-    gate.turn(agent, project, "hi", True, [], "B1")
-    assert len(sent) == 1
 
 
 def test_paid_assistants_are_tried_one_after_the_other(tmp_path, monkeypatch):

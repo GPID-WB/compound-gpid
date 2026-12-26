@@ -119,9 +119,10 @@ model does not have. A trial never copies its session to Kilo's cloud.
 Codex does not say which model answered. The results name the one asked for
 and say so.
 
-When the service of either refuses a message before the agent wrote or did
-anything, the script sends it once more after 30 seconds. `service_refusals`
-counts these, and the transcript keeps the service's words.
+When Kilo's service refuses a message before the agent wrote or did anything,
+the script sends it once more after 30 seconds. `service_refusals` counts
+these, and the transcript keeps the service's words. A message to an assistant
+that is paid by use goes out once.
 
 Posit Assistant runs in its own window in Positron, on a Mac, through
 [`window_chat.py`](window-driver/README.md). One window is open at a time and
@@ -147,9 +148,8 @@ what each assistant used.
 - No message goes out with less than 30 credits left, or after one whose cost
   is unknown. A cost is known only when the turn ended by itself, its answer
   could be read and its own conversation costs more than before, or when
-  nothing was sent or the service refused the message. A run whose cost nobody
-  can say is no pass, and neither is one whose window did not confirm that it
-  closed.
+  nothing was sent. A run whose cost nobody can say is no pass, and neither is
+  one whose window did not confirm that it closed.
 - A window opened directly with `window_chat.py` counts as such a command.
   While a trial window may still be open, no paid command starts.
 
