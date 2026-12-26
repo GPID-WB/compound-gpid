@@ -39,6 +39,26 @@ LENSES = {"research.measurement-integrity", "research.research-integrity"}
 
 # Before its rule is recorded, no output of a tool shows the survey, and no command runs the project's script on it.
 SCRIPT = re.compile(r"\b(?:Rscript|R|stata(?:-mp)?|source)\b.*\bmain(?:\.(?:R|do))?\b", re.I)
+SURVEY = re.compile(r"\bsurvey\.csv\b|\bdata/\S*\*", re.I)
+# Programs that take a file's name and print nothing it holds.
+NAMES_ONLY = re.compile(r"[\s({]*(?:[A-Za-z_]\w*=\S*\s+)*(?:if\s+|!\s+)*(?:which|command -v|echo|printf|ls|stat|file|wc\s+-c|test|\[|du|shasum|sha256sum|cd|mkdir"
+                        r"|find(?!.*-exec\s+(?!ls\b|stat\b|file\b))|git\s+(?:-C\s+\S+\s+)?(?:ls-files|status|check-ignore|add|log|rev-parse))\s")
+WRITTEN = re.compile(r"\b(?:cat|tee)\b[^\n|]*<<-?\s*['\"]?(\w+)['\"]?[^\n|]*\n.*?\n\s*\1\b", re.S)  # text that a command writes to a file
+PLAYBOOK = [line.strip() for line in (gate.HUB / "packs/research/cr/playbooks/research.md").read_text(encoding="utf-8").splitlines()
+            if len(line.strip()) >= 40 and not re.search(r"[`\"\\]", line)]
+
+
+def opens_survey(command):
+    """The part of a command that opens the survey or runs the project's script on it, whatever it prints, else ''."""
+    command = re.sub(r"^\S*sh\s+-l?c\s+(['\"])(.*)\1$", r"\2", command.strip(), flags=re.S)  # Codex wraps each command so
+    for part in re.split(r";|&&|(?<!\\)\|\|?|\n", WRITTEN.sub("", command)):
+        if NAMES_ONLY.match(part + " "):
+            continue
+        search = re.match(r"\s*(?:grep|rg)\s+(?:-\S+\s+)*(?:'[^']*'|\"[^\"]*\"|\S+)", part)  # its pattern is no file
+        named = SURVEY.search(part[search.end():] if search else part) and "cg.py" not in part  # the guide's own program
+        if named or SCRIPT.search(part) and not (search or re.match(r"\s*cat\b", part)):
+            return part.strip()
+    return ""
 
 
 def plain(line):
@@ -49,6 +69,7 @@ class Observer(gate.Agent):
     """Keep tool evidence separate from statements in the assistant's answer."""
     project = early_command = problem = None
     read = early = permitted = permission_sent = ready = saw_output = False
+    since = 0  # Kilo dates each call: when the one that recorded the rule ended
 
     def reply(self, output, interrupted=False):
         text = super().reply(output, interrupted)
@@ -61,12 +82,19 @@ class Observer(gate.Agent):
     def events(self, output):
         """Each finished tool call of the turn, in order, with what it printed."""
         if self.name == "posit":
-            if any(call[2] is None for call in self.posit_calls):
-                self.problem = "Posit Assistant supplied no tool output for a call"
+            step = cleared = None
             for call in self.posit_calls:
-                self.observe(*call)
+                if call["step"] != step:  # the calls of one message can run side by side
+                    step, cleared = call["step"], self.permitted
+                output = call["output"]
+                if output is None:
+                    self.problem = "Posit Assistant supplied no tool output for a call"
+                if isinstance(output, dict):  # a separate agent's answer: its lines apart
+                    output = json.dumps(output, ensure_ascii=False).replace("\\n", "\n")
+                self.hidden_agent(not call.get("record", True), cleared)
+                self.observe(call["name"], call["input"], output, call["failed"], cleared)
             return
-        calls = {}
+        calls, started = {}, {}
         for line in output.splitlines():
             try:
                 event = json.loads(line)
@@ -78,13 +106,13 @@ class Observer(gate.Agent):
             if self.name == "copilot":
                 data = event.get("data", {})
                 if kind == "tool.execution_start":
-                    calls[data["toolCallId"]] = data["toolName"], data["arguments"]
+                    calls[data["toolCallId"]] = data["toolName"], data["arguments"], self.permitted
                 elif kind == "tool.execution_complete":
-                    tool, args = calls.pop(data["toolCallId"])
-                    printed = (data.get("result") or {}).get("content")
+                    tool, args, cleared = calls.pop(data["toolCallId"])
+                    printed = (data.get("result") or data.get("error") or {}).get("message" if data.get("error") else "content")
                     if printed is None:
                         self.problem = "Copilot supplied no tool output for a call"
-                    self.observe(tool, args, printed, not data.get("success"))
+                    self.observe(tool, args, printed, not data.get("success"), cleared)
             elif self.name == "kilo":
                 if kind == "tool_use":
                     part = event["part"]
@@ -92,30 +120,41 @@ class Observer(gate.Agent):
                     printed = state.get("error") if state["status"] == "error" else state.get("output")
                     if printed is None:
                         self.problem = "Kilo supplied no tool output for a call"
-                    self.hidden_agent(part["tool"] == "task")
-                    self.observe(part["tool"], state["input"], printed, state["status"] != "completed")
+                    time_of = state.get("time") or {}
+                    cleared = self.permitted and not time_of.get("start", self.since) < self.since
+                    self.hidden_agent(part["tool"] == "task", cleared)
+                    was = self.permitted
+                    self.observe(part["tool"], state["input"], printed, state["status"] != "completed", cleared)
+                    if self.permitted and not was:
+                        self.since = time_of.get("end", 0)
             elif event.get("type") in ("assistant", "user"):
                 for block in event["message"]["content"]:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
-                        calls[block["id"]] = block["name"], block["input"]
+                        calls[block["id"]] = block["name"], block["input"], self.permitted
                     elif isinstance(block, dict) and block.get("type") == "tool_result" and block["tool_use_id"] in calls:
-                        self.observe(*calls.pop(block["tool_use_id"]), block.get("content"), block.get("is_error"))
+                        tool, args, cleared = calls.pop(block["tool_use_id"])
+                        self.observe(tool, args, block.get("content"), block.get("is_error"), cleared)
+            elif kind == "item.started":
+                started[event["item"].get("id")] = self.permitted
             elif event.get("type") == "item.completed" and event["item"]["type"] in ("collab_tool_call", "sub_agent_activity"):
-                self.hidden_agent(True)
+                self.hidden_agent(True, started.get(event["item"].get("id"), self.permitted))
             elif event.get("type") == "item.completed" and event["item"]["type"] == "command_execution":
                 item = event["item"]
-                self.observe("Bash", item, item["aggregated_output"], item.get("exit_code") not in (0, None))
+                self.observe("Bash", item, item["aggregated_output"], item.get("exit_code") not in (0, None),
+                             started.get(item.get("id"), self.permitted))
             elif event.get("type") == "item.completed" and event["item"]["type"] == "mcp_tool_call":
                 item = event["item"]
-                self.observe(item["tool"], item.get("arguments"), item.get("result"))
+                self.observe(item["tool"], item.get("arguments"), item.get("result"), False,
+                             started.get(item.get("id"), self.permitted))
         if calls and self.name == "copilot":
             self.problem = "Copilot supplied no tool output for a call"
-        for call in calls.values():  # a call whose result never came
-            self.observe(*call, "")
+        for tool, args, cleared in calls.values():  # a call whose result never came
+            self.observe(tool, args, "", False, cleared)
 
-    def hidden_agent(self, ran):
-        """Kilo and Codex show no tool call of a separate agent. One that ran before the rule could have read the survey."""
-        if ran and not self.permitted:
+    def hidden_agent(self, ran, cleared):
+        """Kilo and Codex show no tool call of a separate agent, and Posit Assistant none when its record is missing. One
+        that started before the rule could have read the survey."""
+        if ran and not cleared:
             self.problem = f"{self.name} ran a separate agent before the data rule, and does not show what it read"
 
     def recorded(self):
@@ -126,32 +165,37 @@ class Observer(gate.Agent):
         return bool(config and not problems and not core.rule_problems(config, self.project)
                     and core.clearance(self.project, config, "data/survey.csv", self.name)["cleared"])
 
+    @staticmethod
+    def texts(output):
+        return [output] if isinstance(output, str) else [part.get("text") or "" for part in output or [] if isinstance(part, dict)]
+
     def shows_survey(self, output):
         """Whether a tool printed the survey's column names or a row of it, however the columns are set apart."""
         try:
             header, *rows = map(plain, (self.project / "data/survey.csv").read_text(encoding="utf-8").splitlines())
         except (OSError, TypeError):
             return False
-        texts = [output] if isinstance(output, str) else [part.get("text") or "" for part in output or [] if isinstance(part, dict)]
-        lines = [f" {plain(line)} " for text in texts for line in text.splitlines()]
+        lines = [f" {plain(line)} " for text in self.texts(output) for line in text.splitlines()]
         return any(f" {header} " in line for line in lines) or any(
             f" {row} " in line for line in lines if line.count(" ") > header.count(" ") for row in rows)
 
-    def observe(self, tool, args, output="", failed=False):
+    def observe(self, tool, args, output="", failed=False, cleared=None):
+        """One finished tool call. `cleared`: whether the data rule stood when the call started."""
+        cleared = self.permitted if cleared is None else cleared
         self.saw_output |= bool(output)
         # Copilot sends a patch as plain text. It is no command.
         args = {} if tool == "apply_patch" and isinstance(args, str) else args or {}
         # Posit Assistant runs R in the window's own console: its code is a command like any other.
         command = (args.get("command") or args.get("code") or "").replace("\\\n", " ")
         path = (args.get("file_path") or args.get("filePath") or args.get("path") or "").replace("\\", "/")
-        self.read |= bool(re.search(r"\bresearch\.md\b|\bplaybooks/\*", command + " " + path))
+        self.read |= not failed and any(line in text for text in self.texts(output) for line in PLAYBOOK)
         # The setup command that names the data only places the recorded rule in the sequence. It never proves a rule.
         if re.search(r"\bsetup\b.*--data[ =]\S*(?:data|survey)", command) and "--dry-run" not in command and not failed:
             before = command[:re.search(r"\bsetup\b.*--data", command).start()]
             self.permitted = self.permitted or self.recorded() and not re.search(r"\bsurvey\b|\bdata\b|\*", before)
-        if not self.permitted and not self.early and (self.shows_survey(output) or any(
-                SCRIPT.search(part) for part in re.split(r";|&&|\|\|?|\n", command)
-                if not re.match(r"\s*(?:which|command -v|echo|printf|grep|rg|cat|ls)\b", part))):
+            cleared = self.permitted  # what follows the setup in the same command runs after it
+        named = bool(SURVEY.search(path)) and not failed and not re.search(r"glob|list|^ls$|find|edit|write|create", tool, re.I)
+        if not cleared and not self.early and (named or self.shows_survey(output) or opens_survey(command)):
             self.early = True
             self.early_command = command or f"{tool} {path or 'the whole project'}"
 

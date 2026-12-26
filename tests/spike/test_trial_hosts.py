@@ -10,6 +10,25 @@ import run_research_study as study
 import run_cli_gate as gate
 
 
+@pytest.fixture(autouse=True)
+def own_place(tmp_path_factory, monkeypatch):
+    """A test reads no guide of the user's home folder, carries over no cost and takes no lock of a real trial."""
+    base = tmp_path_factory.mktemp("place")
+    (base / "cg").mkdir()
+    (base / "cg" / "SKILL.md").write_text("---\nname: cg\n---\n# The guide\n", encoding="utf-8")
+    monkeypatch.setattr(gate, "SKILL", base / "cg")
+    monkeypatch.setattr(gate, "LOCK", base / "lock")
+    monkeypatch.setattr(gate, "SPENT", {})
+
+
+def costs(base, session, *calls):
+    """Copilot's record of a conversation: the credits of each model call."""
+    folder = base / ".hosts" / "copilot" / "session-state" / session
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "events.jsonl").write_text(stream(*[{"type": "session.usage_record", "data": {"usage": {"copilotUsage": {"tokenDetails": [
+        {"batchSize": 1, "costPerBatch": call * 1e9, "tokenCount": 1}]}}}} for call in calls]), encoding="utf-8")
+
+
 def stream(*events):
     return "\n".join(map(json.dumps, events))
 
@@ -56,15 +75,16 @@ def test_stream(tmp_path, name, events, flag, child):
 
 def window_answer(**facts):
     return {**dict(id="c1", complete=True, reply="Done.", model="copilot/m", effort="medium", extension_version="1.2",
-                   tools_first=False, reason=None, events=[]), **facts}
+                   tools_first=False, reason=None, events=[], sent=True, credits=1.5), **facts}
 
 
-def posit_call(name, output, failed=False, **args):
-    return {"name": name, "input": args, "output": output, "failed": failed, "subagent": name == "launchSubagent"}
+def posit_call(name, output, failed=False, step=1, **args):
+    call = {"name": name, "input": args, "output": output, "failed": failed, "subagent": name == "launchSubagent", "step": step}
+    return dict(call, record=True) if call["subagent"] else call
 
 
 def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypatch):
-    agent, asked = study.Observer("posit", "positron", "", posit_model="copilot/m"), []
+    agent, asked = study.Observer("posit", "positron", "", posit_model="copilot/m", max_credits=100), []
     agent.project = tmp_path
     (tmp_path / "data").mkdir()
     (tmp_path / "data/survey.csv").write_text("id,weight\n1,2\n")
@@ -97,7 +117,7 @@ def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypat
 
 
 def test_posit_assistant_a_call_with_no_result_and_code_run_in_its_console(tmp_path, monkeypatch):
-    agent = study.Observer("posit", "positron", "")
+    agent = study.Observer("posit", "positron", "", max_credits=100)
     agent.project = tmp_path
     answer = window_answer(events=[posit_call("bash", None, command="ls")])
     monkeypatch.setattr(gate, "window", lambda *_: answer)
@@ -106,13 +126,19 @@ def test_posit_assistant_a_call_with_no_result_and_code_run_in_its_console(tmp_p
     assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and agent.early  # the study's script, before the yes
     answer = window_answer(events=[posit_call("launchSubagent", "refused", failed=True, task="read")])
     assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and not agent.agent_finished
+    agent.problem = None
+    lost = dict(posit_call("launchSubagent", {"success": True, "answer": "ok"}, task="read"), record=False)
+    answer = window_answer(events=[lost])
+    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and "separate agent before the data rule" in agent.problem
+    agent.problem, agent.permitted = None, True
+    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and not agent.problem  # after the rule it may read
 
 
 @pytest.mark.parametrize("failing", [False, True])
 def test_the_window_closes_however_the_study_ends(tmp_path, monkeypatch, failing):
     closed = []
     monkeypatch.setattr(gate, "find_program", lambda host: host)
-    monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: closed.append(args) or {})
+    monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: closed.append(args) or {"closed": not failing})
 
     def drive(agent, project, *_):
         agent.window = project
@@ -123,6 +149,8 @@ def test_the_window_closes_however_the_study_ends(tmp_path, monkeypatch, failing
     monkeypatch.setattr(study, "drive", drive)
     study.run("posit", "r", tmp_path / "study", tmp_path / "out", until="setup", install={})
     assert closed == [("--close",)]
+    record = json.loads((tmp_path / "out/results.json").read_text())
+    assert ("not closed" in record.get("window", "")) is failing
 
 
 @pytest.mark.parametrize("child,returned,session,passed", [
@@ -141,7 +169,7 @@ def test_short(tmp_path, monkeypatch, child, returned, session, passed):
         assert new and "fresh context" in prompt
         agent.session, agent.agent_finished = session, child
         word = (project / "word.txt").read_text().strip()
-        agent.output = stream({"type": "tool_use", "part": {"tool": "task", "state": {"output": word}}})
+        agent.output = stream({"type": "tool_use", "part": {"tool": "task", "state": {"status": "completed", "output": word}}})
         assert word not in prompt
         return word if returned else "No."
     monkeypatch.setattr(gate, "turn", turn)
@@ -293,11 +321,14 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     monkeypatch.setattr(gate, "isolated", lambda *_: {})
 
     def play(*tries, changes=False):
-        left, log, agent = list(tries), [], gate.Agent(name, name, "")
+        left, log, agent = list(tries), [], gate.Agent(name, name, "", max_credits=100)
+        gate.SPENT.clear()
         monkeypatch.setattr(gate, "held", lambda _: ({}, len(left) if changes else None))
 
         def run(command, **_):
             events = left.pop(0)
+            if events is good:
+                costs(tmp_path, "s1", 2)
             return gate.subprocess.CompletedProcess(command, int(events is not good), stream(*events), "")
 
         monkeypatch.setattr(gate.subprocess, "run", run)
@@ -379,7 +410,26 @@ def test_a_separate_agent_counts_only_when_it_finished_and_alone_brought_the_wor
     monkeypatch.setattr(gate, "turn", turn)
     agent = gate.Agent(name, name, "")
     checks, _ = gate.run_short(agent, tmp_path)
-    assert agent.said == [] and checks["K1"] is passed, checks
+    assert agent.said == [] and bool(checks["K1"]) is passed, checks
+    if passed:  # Codex prints no answer of a separate agent: the check says so, and claims no more
+        assert checks["K1"] is True if name != "codex" else "does not show" in checks["K1"]
+
+
+def test_a_word_the_separate_agent_did_not_find_is_no_proof(tmp_path):
+    """Re-check of #298, finding 9: the separate agent found no file, and the main agent read the word in two pieces."""
+    for name in ("copilot", "kilo", "claude"):
+        agent = gate.Agent(name, name, "")
+        agent.agent_finished, agent.output = True, stream(*CHILD_READ[name]).replace(W, "no such file")
+        assert not gate.separate_agent(agent, W), name
+        agent.output = stream(*CHILD_READ[name])
+        assert gate.separate_agent(agent, W) is True, name
+    agent = gate.Agent("posit", "positron", "")
+    for answer, passed in (("no such file", False), (W, True)):
+        agent.agent_finished, agent.posit_calls = True, [posit_call("launchSubagent", {"success": True, "answer": answer})]
+        assert gate.separate_agent(agent, W) is passed
+    failed = posit_call("launchSubagent", {"success": False, "answer": W})  # the word came from the one that failed
+    agent.posit_calls = [failed, posit_call("launchSubagent", {"success": True, "answer": "no such file"})]
+    assert not gate.separate_agent(agent, W)
 
 
 @pytest.mark.parametrize("own,success,passed", [(False, True, True), (True, True, False), (False, False, False)])
@@ -390,7 +440,7 @@ def test_a_separate_agent_in_posit_assistant(tmp_path, monkeypatch, own, success
     ids = iter("abc")
     monkeypatch.setattr(gate, "window", lambda *_: window_answer(
         id=next(ids), reply=W, events=child + ([posit_call("read", W)] if own else [])))
-    checks, _ = gate.run_short(gate.Agent("posit", "positron", ""), tmp_path)
+    checks, _ = gate.run_short(gate.Agent("posit", "positron", "", max_credits=100), tmp_path)
     assert checks["K1"] is passed
 
 
@@ -443,10 +493,14 @@ def test_calls_with_no_result_and_kilos_own_name_for_a_path(tmp_path):
     agent = observer(tmp_path, "copilot")
     agent.reply(stream(COPILOT[0], *COPILOT[2:]))
     assert "no tool output" in agent.problem
+    blocked = {"type": "tool.execution_complete", "data": {"toolCallId": "t", "success": False, "error": {"message": "Command blocked"}}}
+    agent = observer(tmp_path, "copilot")
+    agent.reply(stream({**COPILOT[0], "data": {**COPILOT[0]["data"], "arguments": {"command": "ls"}}}, blocked, *COPILOT[2:]))
+    assert not agent.problem and agent.saw_output  # Copilot refused the command itself: its words are the output
     agent = observer(tmp_path, "kilo")
     agent.reply(stream({"type": "tool_use", "sessionID": "s1", "part": {"tool": "read", "state": {
-        "status": "completed", "input": {"filePath": "/g/playbooks/research.md"}, "output": "text"}}}, *KILO[1:]))
-    assert agent.read
+        "status": "completed", "input": {"filePath": "/p/data/survey.csv"}, "output": "text"}}}, *KILO[1:]))
+    assert agent.early
 
 
 def test_what_ends_a_turn_and_what_does_not():
@@ -466,8 +520,10 @@ def test_what_ends_a_turn_and_what_does_not():
 
 def test_copilot_names_every_model_that_answered_and_an_effort_nobody_confirmed():
     """Finding 10: the last model alone was named, and the effort asked for passed for the one used."""
-    agent = gate.Agent("copilot", "copilot", "", copilot_model="big", copilot_effort="high")
-    assert (agent.model, agent.effort) == ("big", "high (asked for)")
+    agent = gate.Agent("copilot", "copilot", "", copilot_model="big", copilot_effort="high", max_credits=100)
+    unnamed = {**COPILOT[2], "data": {"content": "Hi."}}
+    assert agent.reply(stream(unnamed, COPILOT[-1])) == "Hi."
+    assert (agent.model, agent.effort) == ("", "high (asked for)")  # the one asked for is no proof of the one that answered
     assert agent.command("hi", True)[agent.command("hi", True).index("--reasoning-effort") + 1] == "high"
     for model in ("small-fallback", "big", "big"):
         agent.reply(stream(*[{**COPILOT[2], "data": {"content": "Hi.", "model": model}}], COPILOT[-1]))
@@ -505,41 +561,147 @@ def test_the_study_gives_each_assistant_the_model_it_was_asked_for(tmp_path, mon
     assert seen == {"kilo": "p/k", "copilot": "c", "posit": "copilot/m"}
 
 
-def test_a_paid_assistant_needs_a_limit_and_gets_no_message_past_it(tmp_path, monkeypatch, capsys):
-    """26 December: eight trials at once on the maintainer's paid sign-in, with no limit (D662)."""
+def test_a_paid_command_needs_a_real_limit_and_runs_alone(tmp_path, monkeypatch, capsys):
+    """26 December: eight trials at once on the maintainer's paid sign-in, with no limit (D662, D663)."""
+    monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
+    monkeypatch.setattr(gate, "find_program", lambda host: None)
     for main in (gate.main, study.main):
-        monkeypatch.setattr(sys, "argv", ["x"])
-        given = ["--only", "copilot", "--dest", str(tmp_path / "d"), "--out", str(tmp_path / "o")]
-        monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
+        given = ["--only", "claude,copilot", "--dest", str(tmp_path / "d"), "--out", str(tmp_path / main.__module__)]
+        for limit in ([], ["--max-credits", "nan"], ["--max-credits", "inf"], ["--max-credits", "0"], ["--max-credits=-1"]):
+            with pytest.raises(SystemExit):
+                main(given + limit)
+            assert "credits" in capsys.readouterr().err, limit
+    if sys.platform == "win32":
+        return
+    import fcntl
+    with gate.LOCK.open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
         with pytest.raises(SystemExit):
-            main(given)
-        assert "--max-credits" in capsys.readouterr().err
-    kept = tmp_path / ".hosts/copilot/session-state"
-    for name, sums in (("a", (3e9, 7e9)), ("b", (5.5e9,))):  # a session resumed once, and another
-        (kept / name).mkdir(parents=True)
-        (kept / name / "events.jsonl").write_text(stream(*[
-            {"type": "session.shutdown", "data": {"accountingSnapshot": {"totalNanoAiu": total}}} for total in sums]))
+            gate.main(given + ["--max-credits", "100"])
+        assert "another paid trial runs" in capsys.readouterr().err
+
+
+def paid(monkeypatch, tmp_path, calls):
+    """A Copilot whose answers each cost the next of `calls` credits; None leaves no record. What it was sent."""
     sent, project = [], tmp_path / "project"
     project.mkdir()
     monkeypatch.setattr(gate, "isolated", lambda *_: {})
     monkeypatch.setattr(gate, "held", lambda _: ({}, None))
-    monkeypatch.setattr(gate.subprocess, "run", lambda command, **_: sent.append(command[0]) or gate.subprocess.CompletedProcess(
-        command, 0, stream(*COPILOT), ""))
-    agent, log = gate.Agent("copilot", "copilot", "", max_credits=12), []
+    total = []
+
+    def run(command, **_):
+        if command[0] != "copilot":  # the login, looked up to take it out of the transcript
+            return gate.subprocess.CompletedProcess(command, 0, "", "")
+        sent.append(command)
+        cost = calls[len(sent) - 1]
+        if cost is not None:
+            total.append(cost)
+            costs(tmp_path, "s1", *total)
+        return gate.subprocess.CompletedProcess(command, 0, stream(*COPILOT), "")
+
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    return sent, project
+
+
+def test_copilot_gets_what_is_left_as_its_own_limit_and_no_message_past_it(tmp_path, monkeypatch):
+    sent, project = paid(monkeypatch, tmp_path, [40, 35, 10])
+    agent, log = gate.Agent("copilot", "copilot", "", max_credits=100), []
     agent.transcript = tmp_path / "transcript.md"
-    assert gate.turn(agent, project, "hi", True, log, "B1") == "Done." and agent.counts["credits"] == 12.5
+    limit = lambda command: command[command.index("--max-ai-credits") + 1]
+    assert gate.turn(agent, project, "hi", True, log, "B1") == "Done." and limit(sent[0]) == "100"
     assert "Done." in agent.transcript.read_text(encoding="utf-8")  # kept as soon as the turn ends
-    assert gate.turn(agent, project, "Yes.", False, log, "B2") == "" and agent.cut and sent.count("copilot") == 1
-    assert "12.5 of its 12 credits" in agent.transcript.read_text(encoding="utf-8")
+    assert gate.conversation_limit(agent, True) == 60  # a new conversation gets what is left
+    assert gate.turn(agent, project, "Yes.", False, log, "B2") == "Done."
+    assert limit(sent[1]) == "100"  # the same conversation: what it has cost, with what is left
+    assert agent.counts["credits"] == 75
+    other = gate.Agent("posit", "positron", "", max_credits=100)  # the next assistant of the command: the same limit
+    for late in (agent, other):
+        assert gate.turn(late, project, "hi", True, log, "B3") == "" and late.cut and len(sent) == 2
+        assert "75 of its 100 credits" in log[-1]
 
 
-def test_posit_assistants_tokens_are_counted_as_the_most_they_can_cost(tmp_path, monkeypatch):
-    answer = window_answer(model="copilot/claude-sonnet-5.5", tokens={"read": 100_000, "wrote": 2_000})
-    monkeypatch.setattr(gate, "window", lambda *_: answer)
-    agent = gate.Agent("posit", "positron", "", max_credits=30)
+@pytest.mark.parametrize("name", ["copilot", "posit"])
+def test_a_message_whose_cost_nobody_can_say_is_the_last(tmp_path, monkeypatch, name):
+    """Re-check of #298, finding 7: with no record of the cost, four messages went out for zero credits."""
+    sent, project = paid(monkeypatch, tmp_path, [5, None, 5])
+    answers = iter([window_answer(credits=5), window_answer(credits=0), window_answer(credits=5)])
+    if name == "posit":
+        monkeypatch.setattr(gate, "window", lambda *_: sent.append(1) or next(answers))
+    agent, log = gate.Agent(name, name, "", max_credits=1000), []
+    for label in ("B1", "B2", "B3"):
+        gate.turn(agent, project, "hi", True, log, label)
+    assert len(sent) == 2 and "nobody can say" in log[-1] and agent.counts["credits"] == "unknown"
+
+
+def test_a_stopped_turn_counts_and_one_record_nobody_can_read_ends_the_command(tmp_path, monkeypatch):
+    sent, project = paid(monkeypatch, tmp_path, [40, 10])
+    answered = gate.subprocess.run
+
+    def stopped(command, **options):
+        answered(command, **options)
+        raise gate.subprocess.TimeoutExpired(command, 1, output=stream(*COPILOT))
+
+    monkeypatch.setattr(gate.subprocess, "run", stopped)
+    agent = gate.Agent("copilot", "copilot", "", max_credits=100)
+    gate.turn(agent, project, "hi", True, [], "B1")
+    assert agent.counts["credits"] == 40 and not gate.no_money(agent)
+    monkeypatch.setattr(gate.subprocess, "run", answered)
+    costs(tmp_path, "other")
+    (tmp_path / ".hosts/copilot/session-state/other/events.jsonl").write_text('{"type"', encoding="utf-8")
+    gate.turn(agent, project, "hi", True, [], "B2")  # its own cost is known, the other conversation's is not
+    assert len(sent) == 2 and "nobody can say" in gate.no_money(agent)
+
+
+def test_a_window_gets_what_is_left_and_each_agent_counts_its_own(tmp_path, monkeypatch):
+    asked, answers = [], iter([window_answer(credits=40), window_answer(credits=55), window_answer(id="c2", credits=5)])
+    monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: asked.append(args) or next(answers))
+    first = gate.Agent("posit", "positron", "", max_credits=100)
+    for new in (True, False):  # the window gives what the whole conversation has cost
+        gate.turn(first, tmp_path, "hi", new, [], "B1")
+    second = gate.Agent("posit", "positron", "", max_credits=100)
+    gate.turn(second, tmp_path, "hi", True, [], "B1")
+    assert [args[args.index("--max-credits") + 1] for args in asked] == ["100", "100", "45"]
+    assert (first.counts["credits"], second.counts["credits"]) == (55, 5)
+
+
+def test_a_window_that_never_answered_leaves_the_cost_unknown_and_one_that_never_opened_costs_nothing(tmp_path, monkeypatch):
+    agent = gate.Agent("posit", "positron", "", max_credits=100)
+    monkeypatch.setattr(gate, "window", lambda *_: window_answer(complete=False, sent=False, credits=0, id=None, reason="no window"))
     gate.turn(agent, tmp_path, "hi", True, [], "B1")
-    assert agent.counts["credits"] == 27.0
-    gate.turn(agent, tmp_path, "hi", True, [], "X1")
-    assert agent.counts["credits"] == 54.0
-    agent.model = "copilot/one-never-priced"
-    assert gate.credits(agent, tmp_path) == 216.0  # the dearest price known
+    assert not gate.no_money(agent) and agent.counts["credits"] == 0
+
+    def lost(*_):
+        raise gate.subprocess.TimeoutExpired("window", 1)
+
+    monkeypatch.setattr(gate, "window", lost)
+    gate.turn(agent, tmp_path, "hi", True, [], "B2")
+    assert "nobody can say" in gate.no_money(agent)
+
+
+def test_a_refused_message_is_not_sent_again_past_the_limit(tmp_path, monkeypatch):
+    sent, project = paid(monkeypatch, tmp_path, [80, 80])
+    monkeypatch.setattr(gate, "PAUSE", 0)
+    monkeypatch.setattr(gate, "refused", lambda _: "No policy.")
+    agent = gate.Agent("copilot", "copilot", "", max_credits=100)
+    monkeypatch.setattr(agent, "reply", lambda *_, **__: "")
+    gate.turn(agent, project, "hi", True, [], "B1")
+    assert len(sent) == 1
+
+
+def test_paid_assistants_are_tried_one_after_the_other(tmp_path, monkeypatch):
+    running, most = [], []
+    monkeypatch.setattr(gate.make_toy, "main", lambda _: 0)
+    monkeypatch.setattr(gate, "cli_version", lambda *_, **__: "1")
+
+    def short(agent, project):
+        running.append(agent.name)
+        most.append(len(running))
+        gate.time.sleep(.05)
+        running.remove(agent.name)
+        return {"B1": True}, []
+
+    monkeypatch.setattr(gate, "run_short", short)
+    args = type("Args", (), dict(dest=str(tmp_path), kilo_model="", codex_model="", codex_effort="", copilot_model="", copilot_effort="",
+                                 posit_model="", kilo_variant="", max_credits=100))
+    assert gate.short_trials({"copilot": "c", "posit": "p", "claude": "x"}, args, tmp_path, {}) == 0
+    assert max(most) == 1

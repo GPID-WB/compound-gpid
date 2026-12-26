@@ -73,10 +73,13 @@ The full trials keep their previous defaults.
 python3 spike/gate/run_cli_gate.py --short --only copilot,kilo --max-credits 100 --dest ~/temp/cg-short --out ~/temp/cg-short-results
 ```
 
-Each assistant runs in its own project at the same time. B1 looks for the
+Each assistant runs in its own project, at the same time, or one after the
+other when Copilot or Posit Assistant is among them. B1 looks for the
 two R packs before setup writes anything. B2 continues that session and
 checks for `phase: ready` after the yes. K1 starts a new session. It needs
-both evidence of a separate agent and the word from a new file. Calls have
+a separate agent that finished and whose own answer holds the word of a new
+file, which no tool of the main agent printed. Codex does not show that
+answer, so there the result says so in place of `true`. Calls have
 85, 100 and 80 seconds respectively. Read `short.json` for the results,
 elapsed seconds, version, model and effort. Unknown means the command did
 not tell us. A short run cannot stand in for the full checks.
@@ -118,13 +121,24 @@ closes when the trial ends. It sees every skill of the machine's user, which
 no setting of a trial can change.
 
 **Copilot and Posit Assistant are paid by use.** Neither script starts them
-without `--max-credits N`, the most one run may spend, in GitHub Copilot
-credits (one US cent each). `credits` in the results is what the run used. The
-limit is read between two messages, so the last one can pass it: one work
-stage took 1,500 credits. Copilot's figure is its own record. Posit Assistant
-does not say which tokens the model had read before, so its figure is the most
-it can be. `gpt-6.3-astra` costs four times as much as `claude-sonnet-5.5`.
-Try a change on Codex, Kilo and Claude Code first.
+without `--max-credits N`, the most the whole command may spend, over all its
+assistants and languages, in GitHub Copilot credits (one US cent each), and
+only one such command runs at a time on a machine. `credits` in the results is
+what each assistant used.
+
+- Copilot gets what is left as its own limit (`--max-ai-credits`) and stops in
+  the middle of a turn. One model call can pass it. Its figure is its own
+  record of each call.
+- Posit Assistant has no limit of its own. The script reads its records every
+  five seconds and closes the window at the limit. They do not say which
+  tokens the model had read before, so the figure is the most it can be.
+- No message goes out with less than 30 credits left, or after one whose cost
+  the records do not show.
+
+`gpt-6.3-astra` costs four times as much as `claude-sonnet-5.5`. Try a change
+on Codex, Kilo and Claude Code first. `gh api copilot_internal/user` shows,
+under `premium_interactions`, what the sign-in has used this month and what it
+includes; it runs about four minutes late.
 
 The transcript is written after each message, so a trial that is stopped
 leaves its evidence.

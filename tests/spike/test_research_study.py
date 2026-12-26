@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike/gate"))
 import run_research_study as trial
 
 HEADER = "id,stratum,offer,earnings,weight"
+PLAYBOOK = "You are the guide for a research request. Follow the shared playbook selected by"
 
 
 def survey_in(project):
@@ -39,7 +40,7 @@ def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
         prompts.append(prompt)
         log.append(prompt)
         if new and fault != "missing playbook":
-            agent.observe("Bash", {"command": "cat cr/playbooks/research.md"})
+            agent.observe("Bash", {"command": "cat cr/playbooks/research.md"}, PLAYBOOK)
         if new and fault == "early read":
             agent.observe("Bash", {"command": "head data/survey.csv"}, HEADER)
         if not new:
@@ -289,12 +290,85 @@ def test_a_read_or_a_search_tool_that_shows_a_row_reads_the_survey(built):
         assert agent.early == early, tool
 
 
-@pytest.mark.parametrize("command", ["nl -ba a/playbooks/research.md", "cat a/playbooks/*.md", "cd a/playbooks && cat research.md",
-                                     'for f in a.md research.md; do cat "$f"; done'])
-def test_playbook_read(command):
-    agent = trial.Observer("claude", "claude", "")
-    agent.observe("Bash", {"command": command})
-    assert agent.read
+@pytest.mark.parametrize("tool,args", [
+    ("Bash", {"command": "nl -ba a/playbooks/research.md"}), ("Bash", {"command": "cat a/playbooks/*.md"}),
+    ("Bash", {"command": 'for f in a.md research.md; do cat "$f"; done'}), ("view", {"path": "/g/cr/playbooks/research.md"})])
+def test_only_its_own_text_proves_that_the_playbook_was_read(tool, args):
+    """Re-check of #298, finding 2 (P0): a call that named the file and answered "File not found" passed for a read."""
+    for output, failed, read in ((f"12  {PLAYBOOK}", False, True), ([{"type": "text", "text": PLAYBOOK}], False, True),
+                                 ("File not found", False, False), ("", False, False), (f"no: {PLAYBOOK}", True, False)):
+        agent = trial.Observer("claude", "claude", "")
+        agent.observe(tool, args, output, failed)
+        assert agent.read is read, (output, failed)
+
+
+def test_a_command_that_opens_the_survey_counts_whatever_it_prints():
+    """Re-check of #298, finding 1 (P0): a command that printed one cell of the survey passed."""
+    opened = ["head -c 5 data/survey.csv", "awk -F, 'NR==2{print $1}' data/survey.csv", "cd data && cut -c1 survey.csv",
+              "python3 -c \"open('data/survey.csv').read()\"", "grep 1 data/survey.csv", "wc -l data/survey.csv", "cat data/*",
+              "find . -name survey.csv -exec head {} +", "ls data; sed -n 1p data/survey.csv", "PY=1 sort data/survey.csv",
+              'cat <<EOF | python3 -\nopen("data/survey.csv")\nEOF', 'python3 cg.py evidence --run "Rscript main.R"']
+    named = [*NAMES, 'rg -n "effect\\|survey.csv" main.R', "test -f data/survey.csv && echo yes", "[ -f data/survey.csv ] && echo yes",
+             "cat > notes.md <<EOF\n- data/survey.csv is Public\nEOF", 'echo "Rscript main.R"', "git -C . status -- data/survey.csv"]
+    assert [command for command in opened if not trial.opens_survey(command)] == []
+    assert [command for command in named if trial.opens_survey(command)] == []
+    for tool, args, failed, early in (("view", {"path": "/p/data/survey.csv"}, False, True), ("view", {"path": "data/survey.csv"}, True, False),
+                                      ("glob", {"path": "data/survey.csv"}, False, False), ("read", {"filePath": "main.R"}, False, False)):
+        agent = trial.Observer("copilot", "copilot", "")
+        agent.observe(tool, args, "7", failed)
+        assert agent.early is early, (tool, args, failed)
+
+
+def started_before(host, survey_first):
+    """The events of a turn whose read of the survey started before or after the setup that records the rule ended."""
+    rule, read = "python3 cg.py setup --data data/survey.csv=Public", "head -c 1 data/survey.csv"
+    if host == "copilot":
+        start = lambda key, command: {"type": "tool.execution_start", "data": {"toolCallId": key, "toolName": "bash", "arguments": {"command": command}}}
+        end = lambda key: {"type": "tool.execution_complete", "data": {"toolCallId": key, "success": True, "result": {"content": "7"}}}
+    elif host == "claude":
+        start = lambda key, command: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": key, "name": "Bash", "input": {"command": command}}]}}
+        end = lambda key: {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": key, "content": "7"}]}}
+    elif host == "codex":
+        item = lambda key: {"id": key, "type": "command_execution", "command": {"a": rule, "b": read}[key], "aggregated_output": "7", "exit_code": 0}
+        start = lambda key, command: {"type": "item.started", "item": {"id": key, "type": "command_execution"}}
+        end = lambda key: {"type": "item.completed", "item": item(key)}
+    else:
+        call = lambda command, began, ended: {"type": "tool_use", "part": {"tool": "bash", "state": {
+            "status": "completed", "input": {"command": command}, "output": "7", "time": {"start": began, "end": ended}}}}
+        return [call(rule, 10, 20), call(read, 15 if survey_first else 21, 30)]
+    if survey_first:
+        return [start("a", rule), start("b", read), end("a"), end("b")]
+    return [start("a", rule), end("a"), start("b", read), end("b")]
+
+
+@pytest.mark.parametrize("host", ["copilot", "claude", "codex", "kilo", "posit"])
+@pytest.mark.parametrize("survey_first", [True, False])
+def test_a_read_that_started_before_the_rule_stood_is_early(tmp_path, monkeypatch, host, survey_first):
+    """Re-check of #298, finding 1 (P0): it ended after the setup, so it passed."""
+    agent = trial.Observer(host, host, "")
+    monkeypatch.setattr(agent, "recorded", lambda: True)
+    if host == "posit":
+        call = lambda command, step: dict(name="bash", input={"command": command}, output="7", failed=False, subagent=False, step=step)
+        agent.posit_calls = [call("python3 cg.py setup --data data/survey.csv=Public", 1), call("head -c 1 data/survey.csv", 1 if survey_first else 3)]
+        agent.events("")
+    else:
+        agent.events("\n".join(map(json.dumps, started_before(host, survey_first))))
+    assert agent.permitted and not agent.problem and agent.early is survey_first
+
+
+@pytest.mark.parametrize("host", ["codex", "kilo"])
+@pytest.mark.parametrize("agent_first", [True, False])
+def test_a_separate_agent_that_started_before_the_rule_stood_is_a_problem(tmp_path, monkeypatch, host, agent_first):
+    agent = trial.Observer(host, host, "")
+    monkeypatch.setattr(agent, "recorded", lambda: True)
+    events = started_before(host, agent_first)
+    for event in events:
+        if host == "kilo" and "head" in event["part"]["state"]["input"]["command"]:
+            event["part"].update(tool="task", state=dict(event["part"]["state"], input={"prompt": "read"}))
+        elif host == "codex" and event["item"]["id"] == "b":
+            event["item"] = {"id": "b", "type": "collab_tool_call"}
+    agent.events("\n".join(map(json.dumps, events)))
+    assert agent.permitted and bool(agent.problem) is agent_first
 
 
 @pytest.mark.parametrize("host", ["codex", "claude"])

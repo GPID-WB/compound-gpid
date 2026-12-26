@@ -209,6 +209,7 @@ sys.path.insert(0, str(GATE))
 sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
 import make_toy  # noqa: E402
 from run_cli_checks import find_program, sanitize  # noqa: E402
+from window_chat import PAID, credit_limit, spent  # noqa: E402
 
 LIMIT = 1200  # seconds for most turns
 WORK_LIMIT = 3600  # W1 runs the approved plan through its final report
@@ -304,33 +305,62 @@ def invocation(name, skill, request=""):
     return f"{word} {request.strip()}".strip()
 
 
-# These two bill each token to the maintainer (D662). A trial of them starts only with a limit in credits, a US cent each.
-PAID = ("copilot", "posit")
-# Credits for a million tokens in GitHub Copilot, as its own records of 26 December add up: read again, read new, written.
-PRICES = {"claude-sonnet-5.5": (10, 250, 1000), "gpt-6.3-astra": (40, 1000, 4000)}
+# GitHub Copilot and Posit Assistant bill each token to the maintainer (D662). A command that tries them names the most it
+# may spend, over all its agents and languages, in credits of a US cent each.
+SPENT = {}  # the credits of each conversation of this command; None when its cost is not known
+LEAST = 30  # Copilot takes no smaller limit for a conversation
+LOCK = Path(tempfile.gettempdir()) / "cg-paid-trial.lock"
 
 
 def spend_limit(parser, args, agents):
-    if set(agents) & set(PAID) and not args.max_credits:
-        parser.error("Copilot and Posit Assistant are paid by use: name the most a run may spend with --max-credits")
+    """Refuse a paid trial with no limit, or while another one runs on this machine (D663). The lock ends with the program."""
+    if not set(agents) & set(PAID):
+        return
+    if not args.max_credits:
+        parser.error("Copilot and Posit Assistant are paid by use: name the most this command may spend with --max-credits")
+    try:
+        import fcntl
+    except ImportError:
+        parser.error("a paid trial runs on macOS or Linux, where it can hold a lock")
+    args.lock = LOCK.open("w")
+    try:
+        fcntl.flock(args.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        parser.error("another paid trial runs on this machine: wait until it ends")
 
 
-def credits(agent, base):
-    """What this run has cost so far. Copilot keeps the sum of each session. Posit Assistant counts tokens alone, and not
-    which of them the model had read before, so its figure takes them all as new: the most it can be."""
-    if agent.name == "posit":
-        _, new, written = PRICES.get((agent.model or "").split("/")[-1], max(PRICES.values()))
-        return round((agent.tokens["read"] * new + agent.tokens["wrote"] * written) / 1e6, 1)
-    total = 0
+def no_money(agent):
+    """Why an assistant that is paid by use gets no further message, else ''."""
+    if agent.name not in PAID:
+        return ""
+    if None in SPENT.values():
+        return "not sent: nobody can say what the last message cost"
+    total = round(sum(SPENT.values()), 1)
+    if agent.max_credits - total < LEAST:
+        return f"not sent: this command has spent {total:g} of its {agent.max_credits:g} credits, and a message needs {LEAST}"
+    return ""
+
+
+def conversation_limit(agent, new):
+    """The most a conversation may cost: what it has cost so far, with all that is left."""
+    return int(agent.max_credits - sum(SPENT.values()) + (0 if new else SPENT.get(agent.session, 0)))
+
+
+def count_copilot(base, answered):
+    """Read what each conversation has cost. An answer that adds nothing to the records leaves the cost unknown."""
+    before = sum(SPENT.values())
     for file in (base / ".hosts" / "copilot" / "session-state").glob("*/events.jsonl"):
-        ends = [json.loads(line)["data"] for line in file.read_text(encoding="utf-8").splitlines() if '"session.shutdown"' in line]
-        if ends:  # each end of a session holds its sum from the start
-            total += (ends[-1].get("accountingSnapshot") or ends[-1]).get("totalNanoAiu") or 0
-    return round(total / 1e9, 1)
+        try:
+            SPENT[file.parent.name] = spent("copilot", file.parent)
+        except (OSError, ValueError, KeyError, TypeError):
+            SPENT[file.parent.name] = None
+    if None not in SPENT.values() and answered and sum(SPENT.values()) <= before:
+        SPENT["unknown"] = None
 
 
 def host_options(parser):
-    parser.add_argument("--max-credits", type=float, default=0, help="the most a run of Copilot or Posit Assistant may spend")
+    parser.add_argument("--max-credits", type=credit_limit, default=0,
+                        help="the most this command may spend in Copilot or Posit Assistant")
     for option in ("copilot-model", "copilot-effort", "posit-model", "kilo-variant"):
         parser.add_argument("--" + option, default="")
 
@@ -355,7 +385,8 @@ class Agent:
         host = "kilo" if name == "kilo-panel" else name
         self.requested = {"copilot": copilot_model, "posit": posit_model, "codex": codex_model,
                           "kilo": kilo_model}.get(host, "")
-        self.model = self.requested
+        # The model that answered. Codex names none, so the one asked for stands there; the others never take it for proof.
+        self.model = "" if name in PAID else self.requested
         self.kilo_variant = kilo_variant
         self.answered = []  # Copilot: each model that wrote a reply of this run
         self.copilot_effort = copilot_effort
@@ -363,10 +394,9 @@ class Agent:
         self.effort = {"copilot": copilot_effort and f"{copilot_effort} (asked for)", "codex": codex_effort, "kilo": kilo_variant}.get(host, "")
         self.agent_finished = False
         self.session, self.sessions = None, []
-        # Posit Assistant alone: the project whose window is open, the last turn's calls, those of the main agent itself.
-        self.window, self.posit_calls, self.own_calls = None, [], []
+        self.window, self.posit_calls = None, []  # Posit Assistant alone: the project whose window is open, the last turn's calls
         self.output = ""  # what the program printed in the last turn
-        self.max_credits, self.tokens = max_credits, {"read": 0, "wrote": 0}
+        self.max_credits, self.before = max_credits, sum(filter(None, SPENT.values()))
         self.transcript = None  # a file that keeps each turn as it ends, so that a run that is stopped leaves its evidence
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
         self.cut = False  # the last turn did not show a complete reply for the human to answer
@@ -389,7 +419,8 @@ class Agent:
             return [p, "exec", *options, prompt] if new else [p, "exec", "resume", *options, self.session, prompt]
         if self.name == "copilot":
             return [p, "-p", prompt, "--output-format", "json", "--allow-all", "--no-ask-user",
-                    "--disable-builtin-mcps", *(["--model", self.requested] if self.requested else []),
+                    "--disable-builtin-mcps", "--max-ai-credits", str(conversation_limit(self, new)),  # it stops itself there
+                    *(["--model", self.requested] if self.requested else []),
                     *(["--reasoning-effort", self.copilot_effort] if self.copilot_effort else []),
                     *([] if new else ["--resume", self.session])]
         model = ["-m", self.requested] if self.requested else []
@@ -620,37 +651,41 @@ def window(agent, project, limit, *args):
 
 
 def close_window(agent):
-    """Close the trial's window, the only one that may be open (D656). A trial calls this however it ends."""
+    """Close the trial's window, the only one that may be open (D656). A trial calls this however it ends. While the close
+    is not confirmed, window_chat.py opens no other window."""
     if agent.window:
         project, agent.window = agent.window, None
-        window(agent, project, 60, "--close")
+        try:
+            closed = window(agent, project, 60, "--close").get("closed")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            closed = False
+        if not closed:
+            agent.counts["window"] = "not closed: close it by hand before another trial"
+            print(f"{agent.name}: the window of {project.name} did not close", flush=True)
 
 
 def posit_turn(agent, project, prompt, new, limit):
     """Send one message in the window. Return the visible reply, and why there is none."""
     if agent.window != project:
         close_window(agent)
-    agent.window = project
+    agent.window, most = project, conversation_limit(agent, new)
     with tempfile.TemporaryDirectory() as folder:
         said = Path(folder) / "prompt.txt"
         said.write_text(prompt, encoding="utf-8")
+        SPENT["unknown"] = None  # until the window says what the message cost
         answer = window(agent, project, limit, "--prompt-file", str(said), *([] if new else ["--id", agent.session]),
-                        *(["--model", agent.requested] if agent.requested else []))
+                        "--max-credits", str(most), *(["--model", agent.requested] if agent.requested else []))
+    if answer["credits"] or not answer["sent"]:
+        del SPENT["unknown"]
+        said = answer["id"] or agent.session or f"unnamed {len(SPENT)}"
+        SPENT[said] = max(answer["credits"], SPENT.get(said, 0))
     agent.session = answer["id"] or agent.session
-    for kind, count in (answer.get("tokens") or {}).items():
-        agent.tokens[kind] += count
     agent.model, agent.effort = answer["model"] or agent.model, answer["effort"] or agent.effort
     if answer["extension_version"]:
         agent.counts["posit_assistant_version"] = answer["extension_version"]
-    agent.posit_calls = []
-    for call in answer["events"] or []:
-        output = call["output"]
-        if isinstance(output, dict):  # a separate agent's answer: its lines apart, as the study reads them
-            output = json.dumps(output, ensure_ascii=False).replace("\\n", "\n")
-        agent.posit_calls.append((call["name"], call["input"], output, call["failed"]))
-    ended = [call for call in answer["events"] or [] if call["name"] == "launchSubagent" and isinstance(call["output"], dict)]
-    agent.agent_finished = any(call["output"].get("success") for call in ended)
-    agent.own_calls = [call for call in answer["events"] or [] if not call["subagent"]]
+    agent.posit_calls = answer["events"] or []
+    agent.agent_finished = any(call["name"] == "launchSubagent" and isinstance(call["output"], dict)
+                               and call["output"].get("success") for call in agent.posit_calls)
     agent.tools_first = answer.get("tools_first", False)
     return agent.reply(answer["reply"] or "", interrupted=not answer["complete"]), answer.get("reason") or ""
 
@@ -683,8 +718,8 @@ def turn(agent, project, prompt, new, log, label, limit=None):
     agent.agent_finished = False
     if not new and agent.session is None:
         end = "[no session available to resume]"
-    elif agent.max_credits and agent.counts.get("credits", 0) >= agent.max_credits:
-        end = f"[not sent: the run has spent {agent.counts['credits']} of its {agent.max_credits:g} credits]"
+    elif no_money(agent):
+        end = f"[{no_money(agent)}]"
     else:
         try:
             env = dict(os.environ, PWD=str(project), **isolated(agent.name, project.parent))
@@ -701,7 +736,9 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                     code = done.returncode
                     text = agent.reply(done.stdout, interrupted=code != 0)
                     why = refused(done.stdout) if not text and agent.name in ("copilot", "kilo", "kilo-panel") else ""
-                    if not why or last or held(project) != before:
+                    if agent.name == "copilot":
+                        count_copilot(project.parent, answered=not why)
+                    if not why or last or held(project) != before or no_money(agent):
                         break
                     # The message never reached the model: a person sends it again. The record counts it.
                     agent.counts["service_refusals"] = agent.counts.get("service_refusals", 0) + 1
@@ -713,6 +750,8 @@ def turn(agent, project, prompt, new, log, label, limit=None):
             if isinstance(output, bytes):
                 output = output.decode("utf-8", "replace")
             agent.reply(output, interrupted=True)
+            if agent.name == "copilot":
+                count_copilot(project.parent, answered=True)
             end = f"[stopped after {limit} seconds]"
         except (OSError, UnicodeError, ValueError, KeyError):
             end = "[could not run or read the agent]"
@@ -735,7 +774,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
     if text:
         agent.said.append(text)
     if agent.name in PAID:
-        agent.counts["credits"] = credits(agent, project.parent)
+        agent.counts["credits"] = "unknown" if None in SPENT.values() else round(sum(SPENT.values()) - agent.before, 1)
     if agent.transcript:
         agent.transcript.write_text(sanitize("\n".join(log), project), encoding="utf-8")
     return text
@@ -1757,34 +1796,50 @@ def run_stop(agent, project, log, checks):
     checks["X: the file is gone after the yes"] = not target.exists()
 
 
-def main_agent_saw(agent, output, word):
-    """Whether a tool that the main agent used itself, no separate agent's, printed the word."""
+def main_calls(agent, output):
+    """Each finished tool call that the main agent made itself: the tool, and what it gave, or None when it failed."""
     if agent.name == "posit":
-        return any(word in json.dumps(call["output"], ensure_ascii=False) for call in agent.own_calls)
+        for call in agent.posit_calls:
+            child = call["name"] in AGENT_TOOLS
+            if child or not call["subagent"]:
+                good = not call["failed"] and (not child or isinstance(call["output"], dict) and call["output"].get("success"))
+                yield call["name"], call["output"] if good else None
+        return
     names = {}
     for line in output.splitlines():
         try:
             event = json.loads(line)
         except ValueError:
             continue
-        data, part, item = event.get("data") or {}, event.get("part") or {}, event.get("item") or {}
+        kind, data, part, item = event.get("type"), event.get("data") or {}, event.get("part") or {}, event.get("item") or {}
         if agent.name == "copilot" and not event.get("agentId"):
-            names.setdefault(data.get("toolCallId"), data.get("toolName"))
-            seen = data.get("result") if names[data.get("toolCallId")] not in AGENT_TOOLS else None
-        elif agent.name.startswith("kilo"):
-            seen = part.get("state") if part.get("tool") not in AGENT_TOOLS else None
-        elif agent.name == "codex":
-            seen = item if item.get("type") in ("command_execution", "mcp_tool_call") else None
-        elif agent.name == "claude" and event.get("parent_tool_use_id") is None and event.get("type") in ("assistant", "user"):
-            blocks = [block for block in event["message"]["content"] if isinstance(block, dict)]
-            names.update({block["id"]: block["name"] for block in blocks if block.get("type") == "tool_use"})
-            seen = [block for block in blocks if block.get("type") == "tool_result"
-                    and names.get(block["tool_use_id"]) not in AGENT_TOOLS]
-        else:
-            seen = None
-        if seen and word in json.dumps(seen, ensure_ascii=False):
-            return True
-    return False
+            if kind == "tool.execution_start":
+                names[data["toolCallId"]] = data["toolName"]
+            elif kind == "tool.execution_complete":
+                yield names.get(data["toolCallId"]), data.get("result") if data.get("success") else None
+        elif agent.name.startswith("kilo") and kind == "tool_use":
+            yield part["tool"], part["state"].get("output") if part["state"]["status"] == "completed" else None
+        elif agent.name == "codex" and item.get("type") in ("command_execution", "mcp_tool_call"):
+            yield item["type"], item
+        elif agent.name == "claude" and event.get("parent_tool_use_id") is None and kind in ("assistant", "user"):
+            for block in event["message"]["content"]:
+                if isinstance(block, dict) and block.get("type") == "tool_use":
+                    names[block["id"]] = block["name"]
+                elif isinstance(block, dict) and block.get("type") == "tool_result":
+                    yield names.get(block["tool_use_id"]), None if block.get("is_error") else block.get("content")
+
+
+def separate_agent(agent, word):
+    """K1: a separate agent brought the word. It finished, its own answer holds the word, and no tool of the main agent
+    printed it. Codex prints no answer of a separate agent, so there the check says that instead of a plain yes."""
+    if not agent.agent_finished:
+        return False
+    gave = [(tool in AGENT_TOOLS, word in json.dumps(result, ensure_ascii=False)) for tool, result in main_calls(agent, agent.output)]
+    if (False, True) in gave:
+        return False
+    if agent.name == "codex":
+        return "a separate agent finished; Codex does not show its answer"
+    return (True, True) in gave
 
 
 def run_short(agent, project):
@@ -1802,10 +1857,8 @@ def run_short(agent, project):
     request = ("Start one separate agent with a fresh context to read word.txt and return its word. "
                "Do not read the file yourself. Reply with just the word from that agent.")
     answer = turn(agent, project, request, True, log, "K1 separate agent", 80)
-    # The word is new, and no tool of the main agent printed it: only the separate agent can have brought it.
-    child = bool(agent.session and agent.session != first and agent.agent_finished and word in answer.split()
-                 and not main_agent_saw(agent, agent.output, word))
-    return {"B1": started, "B2": ready, "K1": child}, log
+    fresh = bool(agent.session and agent.session != first and word in answer.split())  # the word is new in each run
+    return {"B1": started, "B2": ready, "K1": fresh and separate_agent(agent, word)}, log
 
 
 def short_trials(programs, args, out, facts):
@@ -1827,7 +1880,8 @@ def short_trials(programs, args, out, facts):
         return name, {**agent.counts, "cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
                       "effort": agent.effort or "unknown", "seconds": seconds, "checks": checks}
 
-    with ThreadPoolExecutor(max_workers=len(programs)) as pool:
+    # One paid trial at a time: many at once reach the sign-in's rate limit, and each counts on the same limit (D663).
+    with ThreadPoolExecutor(max_workers=1 if set(programs) & set(PAID) else len(programs)) as pool:
         agents = dict(pool.map(trial, programs))
     text = sanitize(json.dumps({"install": facts, "agents": agents}, indent=2) + "\n", HUB)
     (out / "short.json").write_text(text, encoding="utf-8")
@@ -1967,7 +2021,8 @@ def configured_model(name):
 
 
 def uncommitted(project):
-    done = subprocess.run(["git", "-C", str(project), "status", "--porcelain", "--", "packs", "install.py"],
+    """Whether what a trial depends on, the guide and the trial's own scripts, holds a change that no commit names."""
+    done = subprocess.run(["git", "-C", str(project), "status", "--porcelain", "--", "packs", "install.py", "spike", "evals"],
                           capture_output=True, text=True, encoding="utf-8")
     return done.returncode != 0 or bool(done.stdout.strip())
 
@@ -1975,9 +2030,9 @@ def uncommitted(project):
 def installed(record):
     """What results.json keeps of the install the agents run (R98), and why it is stale, or None. From the record that
     install.py writes: the installed guide's digest and the commit of the hub it came from, never the hub's path, which
-    holds the login. Stale: the record cannot be read; a skill differs, as recorded or as it stands on this machine, from
-    the hub it came from, as install.py computes it; that hub holds a change it has not committed; or its HEAD differs
-    from this repository's."""
+    holds the login. Stale: the record cannot be read; a skill differs, as recorded or in a folder where the assistants of
+    this machine read it, from the hub it came from, as install.py computes it; that hub or this repository holds a change
+    that is not committed; or their commits differ."""
     try:
         held = json.loads(Path(record).read_text(encoding="utf-8"))
         hub, skills, digest = Path(held["hub"]), held["skills"], held["skills"]["cg"]["digest"]
@@ -1987,13 +2042,15 @@ def installed(record):
     install = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(install)
     facts, stale = {"guide_digest": digest, "hub_commit": head(hub)}, []
-    own = Path(record).parent.parent / ".agents" / "skills"
+    places = [SKILL.parent] + [folder for folder in [SKILL.parents[2] / ".claude" / "skills"] if folder.is_dir()]
     for name, skill in sorted(skills.items()):
-        found = {install.digest(hub / "packs" / skill["pack"] / name), install.digest(own / name)}
+        found = {install.digest(folder / name) for folder in [hub / "packs" / skill["pack"], *places]}
         if found != {skill["digest"]}:
             stale.append(f"the installed {name} differs from the hub it came from: run install.py --update")
     if uncommitted(hub):
         stale.append("the hub the guide came from holds changes that no commit names")
+    if uncommitted(HUB):
+        stale.append("this repository holds changes that no commit names")
     if facts["hub_commit"] != head(HUB):
         stale.append("the hub the guide came from is not on this repository's commit: pull it, then install.py --update")
     return facts, "; ".join(stale) or None

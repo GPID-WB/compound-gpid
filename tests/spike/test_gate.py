@@ -999,6 +999,7 @@ def made_up_install(monkeypatch, tmp_path, gate, commit="c0ffee", hub_commit=Non
     record.write_text(json.dumps({"hub": str(hub), "packs": {"core": "2.0.0"}, "skills": {"cg": {
         "pack": "core", "claude": "link", "digest": install.digest(hub / "packs" / "core" / "cg")}}}), encoding="utf-8")
     shutil.copytree(hub / "packs" / "core" / "cg", home / ".agents" / "skills" / "cg")
+    monkeypatch.setattr(gate, "SKILL", home / ".agents" / "skills" / "cg")
     monkeypatch.setattr(gate, "uncommitted", lambda hub: False)
     heads = {hub.resolve(): hub_commit or commit, gate.HUB.resolve(): commit}
     monkeypatch.setattr(gate, "head", lambda project: heads.get(Path(project).resolve(), "HEAD"))
@@ -1180,15 +1181,30 @@ def test_298_a_stale_install_is_seen_in_any_skill_in_the_copy_on_this_machine_an
     assert "installed cg differs" in gate.installed(record)[1]
     (own / "cg" / "SKILL.md").write_text("# The guide\n", encoding="utf-8")
     assert gate.installed(record)[1] is None
-    monkeypatch.setattr(gate, "uncommitted", really)
-    assert "no commit names" in gate.installed(record)[1]  # not even a repository
+    monkeypatch.setattr(gate, "SKILL", tmp_path / "another home" / ".agents" / "skills" / "cg")
+    assert "installed cg differs" in gate.installed(record)[1]  # the assistants of this machine read another guide
+    monkeypatch.setattr(gate, "SKILL", own / "cg")
+    claude = own.parents[1] / ".claude" / "skills"
+    shutil.copytree(own, claude)
+    assert gate.installed(record)[1] is None
+    (claude / "cg" / "SKILL.md").write_text("# An older guide\n", encoding="utf-8")
+    assert "installed cg differs" in gate.installed(record)[1]  # Claude Code reads its own folder
+    shutil.rmtree(claude)
+    monkeypatch.setattr(gate, "uncommitted", lambda project: project == gate.HUB)
+    assert "this repository holds changes" in gate.installed(record)[1]
+    monkeypatch.setattr(gate, "uncommitted", lambda project: project != gate.HUB and really(project))
+    assert "the hub the guide came from holds changes" in gate.installed(record)[1]  # not even a repository
     git = ["git", "-C", str(hub), "-c", "user.name=t", "-c", "user.email=t@example.com"]
     subprocess.run([*git, "init", "-q"], check=True)
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-qm", "all"], check=True)
     assert gate.installed(record)[1] is None
-    (hub / "packs" / "core" / "extra.md").write_text("new\n", encoding="utf-8")
-    assert "no commit names" in gate.installed(record)[1]
+    for name in ("packs/core/extra.md", "spike/trial.py"):  # a trial's own script counts too
+        (hub / name).parent.mkdir(exist_ok=True)
+        (hub / name).write_text("new\n", encoding="utf-8")
+        assert "the hub the guide came from holds changes" in gate.installed(record)[1], name
+        (hub / name).unlink()
+    assert gate.installed(record)[1] is None
 
 
 def test_260_missing_agent_fails_the_gate(monkeypatch, tmp_path, capsys):

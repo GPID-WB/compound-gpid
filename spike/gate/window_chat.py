@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -12,6 +13,10 @@ import time
 
 POSIT = Path.home() / ".posit/assistant/workspaces"
 COPILOT = Path.home() / ".copilot/session-state"
+PAID = ("copilot", "posit")  # these bill each token to the maintainer (D662)
+# Credits for a million tokens on the GitHub Copilot sign-in, a US cent each: read new, written.
+PRICES = {"claude-sonnet-5.5": (250, 1000), "claude-haiku-5.5": (13, 50), "gpt-6.1-terra": (125, 500),
+          "gpt-6.3-astra": (1000, 4000)}
 
 
 def read(path):
@@ -37,22 +42,27 @@ def event(name, args, child=False):
 
 
 def tool_events(messages, child=False, children=None):
+    """Each tool call in order, with the message that made it (`step`: calls of one message can run side by side). The
+    calls of a separate agent follow the call that started it, at its step; `record` says whether they could be read."""
     calls = {}
-    for msg in messages:
+    for step, msg in enumerate(messages):
         for part in msg.get("content", []):
             if not isinstance(part, dict):
                 continue
             key = part.get("toolCallId")
             if part["type"] == "tool-call":
                 calls[key] = event(part.get("toolName"), part.get("input"), child)
+                calls[key]["step"] = step
             elif part["type"] == "tool-result" and key in calls:
                 out = part.get("output")
                 calls[key]["output"] = out.get("value", out) if isinstance(out, dict) else out
                 calls[key]["failed"] = isinstance(out, dict) and str(out.get("type")).startswith("error")
     ordered = []
     for key, call in calls.items():
+        if call["subagent"] and not child:
+            call["record"] = key in (children or {})
         ordered.append(call)
-        ordered.extend((children or {}).get(key, []))
+        ordered.extend(dict(made, step=call["step"]) for made in (children or {}).get(key, []))
     return ordered
 
 
@@ -61,17 +71,37 @@ def messages(folder, nodes):
     return [by_id[i] for node in nodes for i in node["lmMessageIds"]]
 
 
-def tokens(value):
-    """What the model read and wrote, as the records of one turn count it, separate agents included."""
-    if isinstance(value, list):
-        found = [tokens(part) for part in value]
-    elif isinstance(value, dict):
+def credit_limit(text):
+    value = float(text)
+    if not 0 < value < math.inf:  # nan is refused here too
+        raise argparse.ArgumentTypeError("a number of credits above zero")
+    return value
+
+
+def spent(host, folder):
+    """The credits a conversation has cost so far, its separate agents and a turn that was stopped included; 0 when its
+    records name no cost. Copilot records the price of each call. Posit Assistant counts the tokens of each call, and not
+    which of them the model had read before, so all count as new: the most the conversation can have cost."""
+    def cost(value, model=None):
+        if isinstance(value, list):
+            return sum(cost(part, model) for part in value)
+        if not isinstance(value, dict):
+            return 0
+        model = value.get("modelId", model)
+        if "costPerBatch" in value:
+            return value["costPerBatch"] * value["tokenCount"] / value["batchSize"] / 1e9
         if "inputTokens" in value:
-            return dict(read=value["inputTokens"] or 0, wrote=value.get("outputTokens") or 0)
-        found = [tokens(part) for part in value.values()]
+            new, written = PRICES.get(model, max(PRICES.values()))
+            return ((value["inputTokens"] or 0) * new + (value.get("outputTokens") or 0) * written) / 1e6
+        return sum(cost(part, model) for part in value.values())
+
+    if host == "copilot":
+        records = [row["data"]["usage"]["copilotUsage"]["tokenDetails"] for row in lines(folder / "events.jsonl")
+                   if row["type"] == "session.usage_record"]
     else:
-        found = []
-    return dict(read=sum(part["read"] for part in found), wrote=sum(part["wrote"] for part in found))
+        records = [row["message"].get("providerOptions") if "message" in row else row
+                   for name in ("lm-messages.jsonl", "usage-events.jsonl") for file in folder.rglob(name) for row in lines(file)]
+    return round(cost(records), 1)
 
 
 def answer_text(body):
@@ -99,7 +129,7 @@ def posit_turn(folder, previous, prompt):
     name = model.get("id")
     if name and model.get("providerId"):
         name = model["providerId"] + "/" + name
-    calls, used = tool_events(rows), [rows]
+    calls = tool_events(rows)
     if any(c["subagent"] for c in calls):
         ui = lines(folder / "ui-messages.jsonl")
         body = next((r["content"] for r in reversed(ui) if r["nodeId"] == nodes[-1]["id"]), [])
@@ -108,19 +138,18 @@ def posit_turn(folder, previous, prompt):
         for key, call in dict.fromkeys(links):
             child = folder / "subagents" / key
             tree = read(child / "conversation.json")
-            said = messages(child, tree["messages"])
-            used.append(said)
-            children[call] = tool_events(said, True)
+            children[call] = tool_events(messages(child, tree["messages"]), True)
         calls = tool_events(rows, children=children)
-    said = [(answer_text(row["content"]), any(isinstance(part, dict) and part["type"] == "tool-call" for part in row["content"]))
-            for row in rows[1:] if row["role"] == "assistant"]
+    said = [row["content"] for row in rows[1:] if row["role"] == "assistant"]
     # The whole turn, as the person reads it: a text can stand before the last tool call.
-    reply = "\n\n".join(text for text, _ in said if text) or None
-    if not said or not said[-1][0]:
+    reply = "\n\n".join(filter(None, map(answer_text, said))) or None
+    if not said or not answer_text(said[-1]):
         reply = None  # it ended on a tool call, or on nothing: no answer
+    # The parts in the order the person sees them: True for a tool call, False for a text.
+    parts = [part["type"] == "tool-call" for body in said for part in ([{"type": "text", "text": body}] if isinstance(body, str) else body)
+             if part["type"] == "tool-call" or part["type"] == "text" and answer_text([part])]
     ok = end.get("outcome") == "completed"
-    return dict(complete=ok, reason=None if ok else end.get("outcome") or "No turn outcome", tokens=tokens(used),
-                tools_first=bool(said and not said[0][0] and said[0][1]),
+    return dict(complete=ok, reason=None if ok else end.get("outcome") or "No turn outcome", tools_first=parts[:1] == [True],
                 reply=reply, events=calls, model=name, effort=model.get("thinkingEffort"))
 
 
@@ -300,10 +329,25 @@ def exchange(folder, args, result, deadline):
         args.effort = args.effort or "medium"
     command.unlink(missing_ok=True)
     response.unlink(missing_ok=True)
+
+    def count():
+        """Read what the conversation has cost, at each look and at each end of the turn."""
+        path = target or next((p for p, _ in sessions(args.host, args.project) if p not in before), None)
+        if args.host in PAID and path:
+            try:
+                result.update(id=path.name, credits=spent(args.host, path))
+            except (OSError, ValueError, KeyError):
+                pass  # the editor is writing the record: the last figure stands until the next look
+
     open_window(folder, args)
-    sent = False
+    sent, look = False, 0
     while time.monotonic() < deadline:
         time.sleep(.4)
+        if sent and args.host in PAID and time.monotonic() > look:  # a turn can go on for an hour: stop it at the limit
+            look = time.monotonic() + 5
+            count()
+            if result["credits"] >= args.max_credits:
+                return dict(reason=f"stopped at {result['credits']} of {args.max_credits:g} credits")
         if not sent:
             if not live(folder):
                 continue
@@ -322,10 +366,11 @@ def exchange(folder, args, result, deadline):
                                             idle=args.timeout, model=args.model, effort=args.effort)),
                             encoding="utf-8")
             temp.replace(command)
-            sent = True
+            sent = result["sent"] = True
         if not response.exists():
             continue
         if read(response).get("reason"):
+            count()
             return read(response)
         try:
             candidates = [target] if target else [p for p, _ in sessions(args.host, args.project)
@@ -335,6 +380,7 @@ def exchange(folder, args, result, deadline):
                 answer = parse(path, before.get(path, 0), prompt)
                 if answer:
                     result["id"] = path.name
+                    count()
                     current.write_text(json.dumps(path.name), encoding="utf-8")
                     if (answer["complete"] and args.model and
                             answer["model"] not in (args.model, args.model.split("/", 1)[1])):
@@ -345,6 +391,8 @@ def exchange(folder, args, result, deadline):
         except (FileNotFoundError, json.JSONDecodeError, KeyError):
             continue  # The editor may still be appending the turn.
     command.unlink(missing_ok=True)
+    if sent:
+        count()
     return dict(reason="Timed out waiting for the window or a terminal turn")
 
 
@@ -358,11 +406,14 @@ def main():
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--prompt-file", type=Path)
     parser.add_argument("--close", action="store_true")
+    parser.add_argument("--max-credits", type=credit_limit, help="the most the whole conversation may cost")
     args = parser.parse_args()
+    if args.host in PAID and not args.close and not args.max_credits:
+        parser.error("Copilot and Posit Assistant are paid by use: name the most the conversation may cost with --max-credits")
     args.project = args.project.resolve()
     start = time.monotonic()
     result = dict(host=args.host, app_version=None, extension_version=None, model=None,
-                  effort=None, id=None, complete=False, reply=None, events=None)
+                  effort=None, id=None, complete=False, reply=None, events=None, sent=False, credits=0)
     try:
         result.update(run(args, result, start + args.timeout))
     except (OSError, ValueError, KeyError, ImportError) as exc:

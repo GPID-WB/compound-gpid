@@ -40,7 +40,7 @@ def test_posit_reports_the_new_terminal_turn_and_all_it_said(tmp_path):
     assert answer["complete"] and answer["reply"] == "I read it.\n\npear" and not answer["tools_first"]
     assert (answer["model"], answer["effort"]) == ("copilot/m", "high")
     assert answer["events"] == [{"name": "read", "input": {"file_path": "word"},
-                                  "output": "pear", "subagent": False, "failed": False}]
+                                  "output": "pear", "subagent": False, "failed": False, "step": 1}]
     turn["lastTerminalTurn"]["outcome"] = "cancelled"
     write(tmp_path / "conversation.json", turn)
     answer = chat.posit_turn(tmp_path, "old", "read")
@@ -60,7 +60,7 @@ def test_only_exact_project_matches(tmp_path):
 @pytest.mark.parametrize("host", ["posit", "copilot", "kilo"])
 def test_bad_project_returns_one_failure_without_opening_editor(tmp_path, host):
     done = subprocess.run([sys.executable, str(GATE / "window_chat.py"), "--host", host,
-                           "--project", str(tmp_path / "missing"), "--prompt-file", __file__],
+                           "--project", str(tmp_path / "missing"), "--prompt-file", __file__, "--max-credits", "40"],
                           capture_output=True, text=True)
     result = json.loads(done.stdout)
     assert result["host"] == host and result["complete"] is False and result["reason"]
@@ -72,7 +72,7 @@ def test_subagent_is_marked_and_an_unfinished_tool_has_no_output():
         {"type": "tool-call", "toolName": "launchSubagent", "toolCallId": "a",
          "input": {"task": "read"}}]}])
     assert events == [{"name": "launchSubagent", "input": {"task": "read"},
-                       "output": None, "subagent": True, "failed": False}]
+                       "output": None, "subagent": True, "failed": False, "step": 0, "record": False}]
 
 
 def test_copilot_waits_for_final_answer_and_matching_turn_end(tmp_path):
@@ -141,9 +141,10 @@ def test_child_calls_follow_their_launch_before_the_next_parent_call():
     parent = [{"role": "assistant", "content": [
         {"type": "tool-call", "toolName": "launchSubagent", "toolCallId": "one"},
         {"type": "tool-call", "toolName": "bash", "toolCallId": "two"}]}]
-    children = {"one": [{"name": "read", "subagent": True}]}
-    assert [e["name"] for e in chat.tool_events(parent, children=children)] == [
-        "launchSubagent", "read", "bash"]
+    children = {"one": [{"name": "read", "subagent": True, "step": 7}]}
+    events = chat.tool_events(parent, children=children)
+    assert [e["name"] for e in events] == ["launchSubagent", "read", "bash"]
+    assert events[0]["record"] and {e["step"] for e in events} == {0}  # one message: they can run side by side
 
 
 def test_second_editor_is_refused_even_between_turns(tmp_path, monkeypatch):
@@ -180,9 +181,79 @@ def test_errors_and_timeouts_request_window_cleanup(tmp_path, monkeypatch, failu
     assert closed == [folder]
 
 
-def test_tokens_of_a_turn_are_added_up_with_those_of_its_separate_agents():
+def usage(model, read, wrote):
+    return {"id": 1, "message": {"role": "assistant", "content": [{"type": "text", "text": "inputTokens"}], "providerOptions": {
+        "providerMetadata": {"positai": {"modelId": model, "usage": {"inputTokens": read, "outputTokens": wrote}}}}}}
+
+
+def test_a_conversation_costs_each_call_at_the_price_of_its_own_model(tmp_path):
+    """Re-check of #298, finding 7: a change of model gave the calls before it the new price."""
     import window_chat as chat
-    said = {"role": "assistant", "content": "hi", "providerOptions": {"databot": {"usage": {
-        "inputTokens": 10, "outputTokens": 2, "totalTokens": 12, "cacheReadTokens": 0}}}}
-    assert chat.tokens([[{"role": "user", "content": "x"}, said, said], [said]]) == {"read": 30, "wrote": 6}
-    assert chat.tokens([[{"role": "assistant", "content": [{"type": "text", "text": "inputTokens"}]}]]) == {"read": 0, "wrote": 0}
+    child = tmp_path / "subagents" / "a"
+    child.mkdir(parents=True)
+    rows = [usage("claude-sonnet-5.5", 100_000, 1_000), usage("claude-haiku-5.5", 100_000, 2_000), usage("never-priced", 1_000, 0)]
+    (tmp_path / "lm-messages.jsonl").write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    (child / "lm-messages.jsonl").write_text(json.dumps(usage("gpt-6.1-terra", 8_000, 0)), encoding="utf-8")
+    (tmp_path / "usage-events.jsonl").write_text(json.dumps(
+        {"modelId": "gpt-6.1-terra", "inputTokens": 8_000, "outputTokens": 0}), encoding="utf-8")
+    assert chat.spent("posit", tmp_path) == 30.4  # 26 + 1.4 + 1 (the dearest price known), 1 and 1
+    call = {"type": "session.usage_record", "data": {"usage": {"copilotUsage": {"tokenDetails": [
+        {"batchSize": 1_000_000, "costPerBatch": 250_000_000_000, "tokenCount": 40_000}]}}}}
+    (tmp_path / "events.jsonl").write_text("\n".join(map(json.dumps, [{"type": "user.message", "data": {}}, call, call])))
+    assert chat.spent("copilot", tmp_path) == 20  # no end of the session: a stopped turn counts too
+
+
+@pytest.mark.parametrize("limit", [None, "nan", "inf", "0", "-5"])
+def test_a_message_to_a_paid_assistant_needs_a_real_limit(tmp_path, limit):
+    done = subprocess.run([sys.executable, str(GATE / "window_chat.py"), "--host", "posit", "--project", str(tmp_path),
+                           "--prompt-file", __file__, *(["--max-credits", limit] if limit else [])], capture_output=True, text=True)
+    assert done.returncode == 2 and "credits" in done.stderr and not done.stdout
+
+
+@pytest.mark.parametrize("end,costs,limit,left", [
+    ("limit", [10, 39, 40.5], 40, "stopped at 40.5 of 40 credits"), ("error", [10, 12], 40, "no reply"),
+    ("answer", [10, 12], 40, None), ("time", [10, 13], 40, "Timed out")])
+def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monkeypatch, end, costs, limit, left):
+    import window_chat as chat
+    from types import SimpleNamespace
+    folder, talk, prompt = tmp_path / "driver", tmp_path / "talk", tmp_path / "prompt.txt"
+    folder.mkdir()
+    prompt.write_text("/cg", encoding="utf-8")
+    write(folder / "live", {"trusted": True, "app_version": "1", "posit": "1.2", "offered": ["m"]})
+    given, found, looks = list(costs), iter([{}]), []
+
+    def spent(*_):
+        looks.append(1)
+        if end in ("error", "answer") and len(looks) == 1:
+            write(folder / "response", {"reason": "no reply"} if end == "error" else {"sent": True})
+        if end == "time":
+            return costs[-1] if now[0] >= 24 else costs[0]  # the last cost came after the last look
+        return given.pop(0) if len(given) > 1 else given[0]
+
+    monkeypatch.setattr(chat, "open_window", lambda *_: None)
+    monkeypatch.setattr(chat, "live", lambda _: True)
+    monkeypatch.setattr(chat, "sessions", lambda *_: next(found, {talk: None}).items())
+    monkeypatch.setattr(chat, "spent", spent)
+    monkeypatch.setattr(chat, "posit_turn", lambda *_: {"complete": True, "model": "m", "effort": "medium"})
+    monkeypatch.setattr(chat.time, "sleep", lambda _: None)
+    now = [0]
+    monkeypatch.setattr(chat.time, "monotonic", lambda: now.__setitem__(0, now[0] + 2) or now[0])
+    args = SimpleNamespace(host="posit", project=tmp_path, id=None, model="copilot/m", effort="", prompt_file=prompt,
+                           timeout=300, max_credits=limit)
+    result = {"credits": 0}
+    answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
+    assert (result["sent"], result["id"], result["credits"]) == (True, "talk", costs[-1])
+    assert answer.get("reason") is None if left is None else answer["reason"].startswith(left)
+
+
+def test_a_tool_before_the_first_text_of_the_same_message_is_seen(tmp_path):
+    """Re-check of #298, finding 4 (P0): a tool call and then the warning in one message passed for the warning first."""
+    import window_chat as chat
+    text, tool = {"type": "text", "text": "Hello."}, {"type": "tool-call", "toolCallId": "x", "toolName": "read", "input": {}}
+    hidden = {"type": "text", "text": "<CONVERSATIONSUMMARY>x</CONVERSATIONSUMMARY>"}
+    write(tmp_path / "conversation.json", {"lastTerminalTurn": {"turnId": "t", "outcome": "completed"}, "root": {"metadata": {}},
+                                           "messages": [{"lmMessageIds": [0]}, {"lmMessageIds": [1, 2]}]})
+    for first, tools_first in (([text, tool], False), ([tool, text], True), ([tool], True), ([hidden, tool, text], True), ("Hello.", False)):
+        (tmp_path / "lm-messages.jsonl").write_text("\n".join(json.dumps({"id": i, "message": {"role": role, "content": body}})
+            for i, (role, body) in enumerate([("user", "hi"), ("assistant", first), ("assistant", "Done.")])), encoding="utf-8")
+        assert chat.posit_turn(tmp_path, None, "hi")["tools_first"] is tools_first, first

@@ -11,8 +11,8 @@ the trial runner stops early.
 From the repository root, with a file containing exactly `/cg` or `/cr`, run
 
 ```sh
-python3 spike/gate/window_chat.py --host posit --project "$toy" --prompt-file "$prompt"
-python3 spike/gate/window_chat.py --host posit --project "$toy" --id "$id" --prompt-file "$answer"
+python3 spike/gate/window_chat.py --host posit --project "$toy" --max-credits 40 --prompt-file "$prompt"
+python3 spike/gate/window_chat.py --host posit --project "$toy" --id "$id" --max-credits 80 --prompt-file "$answer"
 python3 spike/gate/window_chat.py --host posit --project "$toy" --close
 ```
 
