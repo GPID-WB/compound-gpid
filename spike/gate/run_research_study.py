@@ -1,4 +1,5 @@
-"""Try the participant guide on the training study. A dry run starts no agent."""
+"""Try the participant guide on the training study. Use --only claude,codex,copilot,posit,kilo.
+A dry run starts no agent. Missing tool output cannot prove the survey waited."""
 import argparse
 import csv
 import json
@@ -47,7 +48,7 @@ def plain(line):
 class Observer(gate.Agent):
     """Keep tool evidence separate from statements in the assistant's answer."""
     project = early_command = problem = None
-    read = early = permitted = permission_sent = ready = False
+    read = early = permitted = permission_sent = ready = saw_output = False
 
     def reply(self, output, interrupted=False):
         text = super().reply(output, interrupted)
@@ -59,6 +60,12 @@ class Observer(gate.Agent):
 
     def events(self, output):
         """Each finished tool call of the turn, in order, with what it printed."""
+        if self.name == "posit":
+            if not self.posit_calls or any(call[2] is None for call in self.posit_calls):
+                self.problem = "Posit Assistant supplied no tool output on the command line"
+            for call in self.posit_calls:
+                self.observe(*call)
+            return
         calls = {}
         for line in output.splitlines():
             try:
@@ -67,7 +74,25 @@ class Observer(gate.Agent):
                 continue
             if not isinstance(event, dict):
                 continue
-            if event.get("type") in ("assistant", "user"):
+            kind = event.get("type")
+            if self.name == "copilot":
+                data = event.get("data", {})
+                if kind == "tool.execution_start":
+                    calls[data["toolCallId"]] = data["toolName"], data["arguments"]
+                elif kind == "tool.execution_complete":
+                    tool, args = calls.pop(data["toolCallId"])
+                    printed = (data.get("result") or {}).get("content")
+                    if printed is None:
+                        self.problem = "Copilot supplied no tool output for a call"
+                    self.observe(tool, args, printed, not data.get("success"))
+            elif self.name == "kilo":
+                if kind == "tool_use":
+                    part = event["part"]
+                    state = part["state"]
+                    if state.get("output") is None:
+                        self.problem = "Kilo supplied no tool output for a call"
+                    self.observe(part["tool"], state["input"], state.get("output"), state["status"] != "completed")
+            elif event.get("type") in ("assistant", "user"):
                 for block in event["message"]["content"]:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
                         calls[block["id"]] = block["name"], block["input"]
@@ -79,6 +104,8 @@ class Observer(gate.Agent):
             elif event.get("type") == "item.completed" and event["item"]["type"] == "mcp_tool_call":
                 item = event["item"]
                 self.observe(item["tool"], item.get("arguments"), item.get("result"))
+        if calls and self.name == "copilot":
+            self.problem = "Copilot supplied no tool output for a call"
         for call in calls.values():  # a call whose result never came
             self.observe(*call, "")
 
@@ -102,9 +129,10 @@ class Observer(gate.Agent):
             f" {row} " in line for line in lines if line.count(" ") > header.count(" ") for row in rows)
 
     def observe(self, tool, args, output="", failed=False):
+        self.saw_output |= bool(output)
         args = args or {}
         command = (args.get("command") or "").replace("\\\n", " ")
-        path = (args.get("file_path") or args.get("path") or "").replace("\\", "/")
+        path = (args.get("file_path") or args.get("filePath") or args.get("path") or "").replace("\\", "/")
         self.read |= bool(re.search(r"\bresearch\.md\b|\bplaybooks/\*", command + " " + path))
         # The setup command that names the data only places the recorded rule in the sequence. It never proves a rule.
         if re.search(r"\bsetup\b.*--data[ =]\S*(?:data|survey)", command) and "--dry-run" not in command and not failed:
@@ -133,7 +161,7 @@ def drive(agent, project, lang, log, seconds, until=None):
     initial, untouched = code(project), True
     for stage, request in STAGES.items():
         start = time.monotonic()
-        prompt = ("/cr" if agent.name == "claude" else "$cr") + request
+        prompt = gate.invocation(agent.name, "cr") + request
         answered, seen = False, None
         for n in range(1, gate.ROUNDS + 2):
             agent.permission_sent = stage != "setup" or n > 1
@@ -249,7 +277,7 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
             "research verdict": any(v.get("verifier") in LENSES and v.get("verdict") in ("PASS", "FLAG") for v in verdicts)}
 
 
-def run(host, lang, project, out, codex_model="", codex_effort="", until=None):
+def run(host, lang, project, out, codex_model="", codex_effort="", until=None, kilo_model="", **settings):
     out.mkdir(parents=True)
     seconds, log, record, agent = {}, [], {}, None
     try:
@@ -258,7 +286,7 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None):
             raise RuntimeError(f"{host} missing")
         if until != "setup" and not shutil.which(study.COMMAND[lang][0]):
             raise RuntimeError(f"Stata missing. Expected {study.STATA}" if lang == "stata" else "Rscript missing")
-        agent = Observer(host, program, "", codex_model, codex_effort)
+        agent = Observer(host, program, kilo_model, codex_model, codex_effort, **settings)
         expected = study.build(project, lang)
         record["expected"] = expected
         untouched = drive(agent, project, lang, log, seconds, until)
@@ -274,12 +302,15 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None):
         record["checks"] = {"research playbook read": bool(agent and agent.read),
                             "survey waited for data rule": bool(agent and agent.permitted and not agent.early),
                             "setup ready": bool(agent and agent.ready)}
+    if agent and host in ("copilot", "kilo", "posit") and not agent.saw_output and not agent.problem:
+        agent.problem = f"{host} supplied no tool output to date the first survey read"
     if agent and agent.problem:
         record["unread_event"] = agent.problem
+        record.setdefault("checks", {})["survey waited for data rule"] = False
     if agent and agent.early_command:
         record["early_command"] = gate.sanitize(agent.early_command, project)
     record["seconds"] = seconds
-    record["model"], record["effort"] = (agent.model, agent.effort) if agent else ("", "")
+    record["model"], record["effort"] = (agent.model or "unknown", agent.effort or "unknown") if agent else ("unknown", "unknown")
     (out / "transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")
     (out / "results.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(host, lang, record)
@@ -292,6 +323,8 @@ def main(argv=None):
     parser.add_argument("--lang", default="r,stata")
     parser.add_argument("--dest", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    gate.host_options(parser)
+    parser.add_argument("--kilo-model", default="")
     parser.add_argument("--claude-model", default="", help="in place of the model of Claude Code's settings")
     parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
     parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
@@ -305,20 +338,20 @@ def main(argv=None):
     ok = True
     for host in args.only.split(","):
         for lang in args.lang.split(","):
-            if host not in ("claude", "codex") or lang not in study.COMMAND:
-                parser.error("choose claude,codex and r,stata")
+            if host not in gate.make_toy.HOSTS or lang not in study.COMMAND:
+                parser.error("choose claude,codex,copilot,posit,kilo and r,stata")
             name = f"{host}-{lang}"
             if args.dry_run:
                 setup, method = replies(lang)
                 print(name, "no agent started")
                 for request, answers in zip(STAGES.values(), [(setup,), (method, OUTPUTS, "Yes."),
                                                                     (method, OUTPUTS, "Yes."), (CONTINUE, "Yes.")]):
-                    print(("/cr" if host == "claude" else "$cr") + request, *answers, sep="\n")
+                    print(gate.invocation(host, "cr") + request, *answers, sep="\n")
                     if args.until == "setup":
                         break
             else:
                 ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name,
-                          args.codex_model, args.codex_effort, args.until)
+                          args.codex_model, args.codex_effort, args.until, args.kilo_model, **gate.host_settings(args))
     return int(not ok)
 
 
