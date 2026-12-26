@@ -473,6 +473,21 @@ def test_the_tier_record_names_no_file_the_work_does_not_declare(env):
     assert "FAIL outside: data/interviews/jane_roe.csv" in env["cg"]("guard", "--report", REPORT)[1]
 
 
+def test_tier_names_a_file_that_no_commit_holds(env):
+    project = start(env)  # #298: Kilo deleted one, irreversible=no, as "the repository retains deletion history"
+    (project / ".gitignore").write_text("*.dta\n")
+    (project / "notes").mkdir()
+    for name in ("[new].csv", "old.dta", "notes/a.txt"):
+        (project / name).write_text("1\n")
+    tracked = next(name for name in FILES if name.startswith("R/"))
+    for name, alone in ((tracked, False), ("[new].csv", True), ("old.dta", True), ("notes", True), ("missing.R", False)):
+        out = env["cg"]("tier", *ALL_NO, "--touches", name, "--reads", "none")[1]
+        assert (f"no copy: no commit holds {name} as it now stands" in out) is alone, (name, out)
+    (project / tracked).write_text("changed\n")
+    assert "no copy" in env["cg"]("tier", *ALL_NO, "--touches", tracked, "--reads", "none")[1]
+    assert "no copy" not in env["cg"]("tier", *yes("irreversible"), "--touches", "old.dta", "--reads", "none")[1]
+
+
 def test_a_work_report_that_will_not_be_finished_is_dropped_and_then_blocks_nothing(env):
     """Gate rerun 18 (#227): an open work report held back the next piece of work for two agents,
     and no status closed a work report unfinished. A dropped one keeps its text, needs no evidence,

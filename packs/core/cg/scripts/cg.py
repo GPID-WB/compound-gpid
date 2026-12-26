@@ -2036,6 +2036,11 @@ def cmd_tier(args) -> int:
                 if d["decision"] else "") for d in data]
     print(f"tier: {state['tier']}\nreasons: {'; '.join(reasons) or 'none'}\n"
           f"data: {'; '.join(shown) or 'none'}\nfiles: {len(files)}")
+    alone = [f for f in files if (project / f).exists() and git(  # an agent deleted one as "in git's history" (#298)
+        project, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", f":(literal){f}") != ""]
+    if alone and facts["irreversible"] == "no":
+        print(f"no copy: no commit holds {', '.join(alone)} as it now stands. If the change deletes or replaces it, that "
+              "cannot be undone: run this line again with irreversible=yes")
     if report:
         print(f"stop: {'; '.join(state['stop']) or 'none'}\nrecord: {state['record']}")
         if state["stop"] and not any(r.startswith("data: ") for r in state["stop"]):  # a yes to Risk answers it (#260)
