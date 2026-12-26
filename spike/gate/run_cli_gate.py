@@ -328,7 +328,7 @@ class Agent:
         self.skill_counts = {}
         self.effort = {"copilot": copilot_effort, "codex": codex_effort, "kilo": kilo_variant}.get(host, "")
         self.started_agent = False
-        self.session = None
+        self.session, self.sessions = None, []
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
         self.cut = False  # the last turn did not show a complete reply for the human to answer
         self.tools_first = False  # the last turn: the agent called a tool before its first visible text (Q4)
@@ -480,6 +480,8 @@ class Agent:
         if self.session and session != self.session:
             return ""
         self.session = session
+        if session not in self.sessions:
+            self.sessions.append(session)
         return "\n\n".join(texts)
 
     def claude_or_codex_reply(self, output, interrupted):
@@ -1701,6 +1703,7 @@ def short_trials(programs, args, out, facts):
         start = time.monotonic()
         checks, log = run_short(agent, project)
         seconds = round(time.monotonic() - start, 3)
+        name_kilo_model(agent)
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
         return name, {**agent.skill_counts, "cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
                       "effort": agent.effort or "unknown", "seconds": seconds, "checks": checks}
@@ -1809,6 +1812,27 @@ def cli_version(program, timeout=60):
     except (OSError, subprocess.TimeoutExpired):
         return "unknown"
     return next((line.strip() for line in (done.stdout + done.stderr).splitlines() if line.strip()), "unknown")
+
+
+def name_kilo_model(agent):
+    """Kilo's events name no model, and the one asked for proves nothing. So read which models answered, and at what
+    effort, from Kilo's own record of each session of this run, its texts left out; else ''."""
+    if not agent.name.startswith("kilo"):
+        return
+    models, efforts = set(), set()
+    for session in agent.sessions:
+        try:
+            done = subprocess.run([agent.program, "export", session, "--sanitize"], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, encoding="utf-8", timeout=60)
+            replies = [message["info"] for message in json.loads(done.stdout)["messages"]
+                       if message["info"]["role"] == "assistant"]
+            models |= {f"{reply['providerID']}/{reply['modelID']}" for reply in replies} or {"unknown"}
+            efforts |= {reply.get("variant") or "default" for reply in replies}
+        except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+            models.add("unknown")
+    if models <= {"unknown"}:
+        models, efforts = set(), set()  # each caller has its own word for it
+    agent.model, agent.effort = ", ".join(sorted(models)), ", ".join(sorted(efforts))
 
 
 def configured_model(name):
@@ -1927,6 +1951,7 @@ def main(argv=None) -> int:
         agent = Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort, **host_settings(args))
         version = cli_version(program)
         checks, log = run_agent(agent, project, args.steps.upper())
+        name_kilo_model(agent)
         required, optional, total, stops = verdict(checks)
         results["agents"][name] = {**agent.skill_counts, "model": agent.model or configured_model(name) or "not named",
                                    "effort": agent.effort or "not named", "cli_version": version, "checks": checks, "required_failed": required,

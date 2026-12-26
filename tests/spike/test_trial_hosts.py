@@ -199,3 +199,37 @@ def test_copilot_sees_the_installed_skills_alone_and_kilo_one_sign_in(tmp_path, 
     assert (seen / "cg").resolve() == (home / ".agents/skills/cg").resolve()
     config = Path(gate.isolated("kilo", base)["XDG_CONFIG_HOME"]) / "kilo"
     assert json.loads((config / "kilo.json").read_text()) == {"enabled_providers": ["github-copilot"]}
+
+
+def test_kilos_model_and_effort_come_from_kilos_own_record_never_from_the_request(monkeypatch):
+    """Its events name no model: the result said "unknown", or named the model asked for as if it had answered."""
+    def reply(**facts):
+        return {"info": {"role": "assistant", "providerID": "p", "modelID": "big", **facts}}
+
+    records = {"s1": {"messages": [{"info": {"role": "user", "modelID": "asked"}}, reply(variant="medium")]},
+               "s2": {"messages": [reply(modelID="small")]}, "empty": {"messages": []}}
+    calls = []
+
+    def run(command, **_):
+        calls.append(command)
+        text = json.dumps(records[command[2]]) if command[2] in records else "Session not found"
+        return gate.subprocess.CompletedProcess(command, 0, text, "")
+
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    agent = gate.Agent("kilo", "kilo", "p/asked")
+    for session in ("s1", "s1", "s2"):  # two sessions of one run, the first resumed once
+        agent.session = session
+        assert agent.reply(stream(*[dict(event, sessionID=session) for event in KILO])) == "Done."
+    gate.name_kilo_model(agent)
+    assert (agent.model, agent.effort) == ("p/big, p/small", "default, medium")
+    assert calls == [["kilo", "export", "s1", "--sanitize"], ["kilo", "export", "s2", "--sanitize"]]
+    agent.sessions = ["s2", "gone"]
+    gate.name_kilo_model(agent)
+    assert agent.model == "p/small, unknown"  # one session of the run is unaccounted for
+    for sessions in (["gone"], ["empty"], []):
+        agent.model, agent.sessions = "p/asked", sessions
+        gate.name_kilo_model(agent)
+        assert (agent.model, agent.effort) == ("", "")
+    other = gate.Agent("codex", "codex", "", "m")
+    gate.name_kilo_model(other)
+    assert other.model == "m"

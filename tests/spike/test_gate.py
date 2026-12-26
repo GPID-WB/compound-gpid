@@ -1109,8 +1109,9 @@ def test_260_optional_count_printed_and_written_under_each_agent(monkeypatch, tm
 
 def test_260_model_and_version_recorded_for_each_agent(monkeypatch, tmp_path, capsys):
     """R40 (#260, plan Q10): the gate pins no model and writes the model that ran and the CLI's version into
-    results.json, for each agent: Claude Code names its model in its events, Kilo runs the one --kilo-model names, and
-    Codex the one its config.toml names."""
+    results.json, for each agent: Claude Code names its model in its events, and Codex runs the one its config.toml names.
+    Kilo's come from its own record of the sessions (#298, tests/spike/test_trial_hosts.py): with no session here, the
+    one that --kilo-model asks for is not named as if it had answered."""
     gate = gate_module()
     version = gate.cli_version(sys.executable)  # the first line `<program> --version` prints
     assert version.startswith("Python 3."), version
@@ -1123,8 +1124,8 @@ def test_260_model_and_version_recorded_for_each_agent(monkeypatch, tmp_path, ca
     code, printed, results, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {n: good for n in (
         "claude", "codex", "kilo", "kilo-panel")}, "claude,codex,kilo,kilo-panel", record, "--kilo-model", "openai/m-3")
     assert code == 0, printed
-    for name, model in (("claude", "claude-test-1"), ("codex", "gpt-test-2"), ("kilo", "openai/m-3"),
-                        ("kilo-panel", "openai/m-3")):
+    for name, model in (("claude", "claude-test-1"), ("codex", "gpt-test-2"), ("kilo", "not named"),
+                        ("kilo-panel", "not named")):
         assert results["agents"][name]["model"] == model, results["agents"][name]
         program = "kilo" if name == "kilo-panel" else name
         assert results["agents"][name]["cli_version"] == f"{program} 9.9.9", results["agents"][name]

@@ -311,6 +311,7 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None, k
         record["early_command"] = gate.sanitize(agent.early_command, project)
     if agent:
         record.update(agent.skill_counts)
+        gate.name_kilo_model(agent)
     record["seconds"] = seconds
     record["model"], record["effort"] = (agent.model or "unknown", agent.effort or "unknown") if agent else ("unknown", "unknown")
     (out / "transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")
