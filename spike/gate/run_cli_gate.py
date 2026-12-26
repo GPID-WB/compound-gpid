@@ -209,7 +209,7 @@ sys.path.insert(0, str(GATE))
 sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
 import make_toy  # noqa: E402
 from run_cli_checks import find_program, sanitize  # noqa: E402
-from window_chat import PAID, credit_limit, only_paid_trial, spent  # noqa: E402
+from window_chat import PAID, credit_limit, lines, only_paid_trial  # noqa: E402
 
 LIMIT = 1200  # seconds for most turns
 WORK_LIMIT = 3600  # W1 runs the approved plan through its final report
@@ -343,13 +343,17 @@ def conversation_limit(agent, new):
 
 
 def count_copilot(agent, base, answered):
-    """Read what each conversation has cost. While the one of an answer cost nothing more by its record, the cost of the
-    answer is unknown. A turn that was stopped may name no conversation: then it is a new one that has a cost."""
+    """Read what each conversation has cost: the total that Copilot writes when it ends, if it calls that complete. A run
+    that was stopped leaves none. While the conversation of an answer cost nothing more by its record, the cost of the
+    answer is unknown. An answer that names no conversation is of a new one that has a cost."""
     before = dict(SPENT)
     for file in (base / ".hosts" / "copilot" / "session-state").glob("*/events.jsonl"):
         try:
-            SPENT[file.parent.name] = spent("copilot", file.parent)
-        except (OSError, ValueError, KeyError, TypeError):
+            end = lines(file)[-1]
+            total = end["data"]["accountingSnapshot"]
+            known = end["type"] == "session.shutdown" and total["aiCreditsStatus"] == "complete"
+            SPENT[file.parent.name] = total["totalNanoAiu"] / 1e9 if known else None
+        except (IndexError, OSError, ValueError, KeyError, TypeError):
             SPENT[file.parent.name] = None
     grown = {name for name, cost in SPENT.items() if cost and cost > (before.get(name) or 0)}
     if answered and not (agent.session in grown if agent.session else grown - set(before)):
@@ -757,6 +761,8 @@ def turn(agent, project, prompt, new, log, label, limit=None):
             end = f"[stopped after {limit} seconds]"
         except (OSError, UnicodeError, ValueError, KeyError):
             end = "[could not run or read the agent]"
+            if agent.name in PAID:
+                SPENT["unknown"] = None
     agent.cut = not text
     shown = prompt.replace(panel_message(), GUIDE_MARKER) if agent.name == "kilo-panel" else prompt
     if agent.name == "copilot" and prompt.startswith('The user explicitly invoked the "/'):

@@ -24,12 +24,12 @@ def own_place(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(gate, "SPENT", {})
 
 
-def costs(base, session, *calls):
-    """Copilot's record of a conversation: the credits of each model call."""
+def costs(base, session, credits, end="session.shutdown", status="complete"):
+    """The end of Copilot's record of a conversation: the credits of all of it."""
     folder = base / ".hosts" / "copilot" / "session-state" / session
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "events.jsonl").write_text(stream(*[{"type": "session.usage_record", "data": {"usage": {"copilotUsage": {"tokenDetails": [
-        {"batchSize": 1, "costPerBatch": call * 1e9, "tokenCount": 1}]}}}} for call in calls]), encoding="utf-8")
+    total = {"totalNanoAiu": credits * 1e9, "aiCreditsStatus": status}
+    (folder / "events.jsonl").write_text(stream({"type": end, "data": {"accountingSnapshot": total}}), encoding="utf-8")
 
 
 def stream(*events):
@@ -547,7 +547,7 @@ def paid(monkeypatch, tmp_path, calls):
         cost = calls[len(sent) - 1]
         if cost is not None:
             total.append(cost)
-            costs(tmp_path, "s1", *total)
+            costs(tmp_path, "s1", sum(total))
         return gate.subprocess.CompletedProcess(command, 0, stream(*COPILOT), "")
 
     monkeypatch.setattr(gate.subprocess, "run", run)
@@ -586,23 +586,39 @@ def test_a_message_whose_cost_nobody_can_say_is_the_last(tmp_path, monkeypatch, 
     assert len(sent) == 2 and "nobody can say" in log[-1] and agent.counts["credits"] == "unknown"
 
 
-def test_a_stopped_turn_counts_and_one_record_nobody_can_read_ends_the_command(tmp_path, monkeypatch):
-    sent, project = paid(monkeypatch, tmp_path, [40, 10])
+def test_a_stopped_turn_or_one_record_nobody_can_read_ends_the_command(tmp_path, monkeypatch):
+    sent, project = paid(monkeypatch, tmp_path, [40, 10, 5])
     answered = gate.subprocess.run
 
     def stopped(command, **options):
         answered(command, **options)
+        if command[0] == "copilot":
+            costs(tmp_path, "s1", 40, end="assistant.turn_start")
         raise gate.subprocess.TimeoutExpired(command, 1, output=stream(*COPILOT))
 
     monkeypatch.setattr(gate.subprocess, "run", stopped)
     agent = gate.Agent("copilot", "copilot", "", max_credits=100)
-    gate.turn(agent, project, "hi", True, [], "B1")
-    assert agent.counts["credits"] == 40 and not gate.no_money(agent)
+    gate.turn(agent, project, "hi", True, [], "B1")  # check of #298 (P0): the call it was in may have cost more
+    assert gate.SPENT["s1"] is None and agent.counts["credits"] == "unknown" and "nobody can say" in gate.no_money(agent)
+    gate.SPENT.clear()
     monkeypatch.setattr(gate.subprocess, "run", answered)
-    costs(tmp_path, "other")
+    costs(tmp_path, "other", 0)
     (tmp_path / ".hosts/copilot/session-state/other/events.jsonl").write_text('{"type"', encoding="utf-8")
     gate.turn(agent, project, "hi", True, [], "B2")  # its own cost is known, the other conversation's is not
     assert len(sent) == 2 and "nobody can say" in gate.no_money(agent)
+    gate.SPENT.clear()
+    costs(tmp_path, "other", 5, status="partial")  # Copilot says that its own figure is not complete
+    gate.count_copilot(agent, tmp_path, answered=True)
+    assert gate.SPENT["other"] is None
+    gate.SPENT.clear()
+
+    def unread(*_, **__):
+        raise ValueError("half a line")
+
+    monkeypatch.setattr(agent, "reply", unread)
+    costs(tmp_path, "other", 5)
+    gate.turn(agent, project, "hi", True, [], "B3")  # it answered, and the answer could not be read
+    assert "nobody can say" in gate.no_money(agent)
 
 
 def test_the_cost_of_an_answer_is_known_only_when_its_own_conversation_grew(tmp_path, monkeypatch):

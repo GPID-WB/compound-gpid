@@ -135,8 +135,9 @@ only one such command runs at a time on a machine. `credits` in the results is
 what each assistant used.
 
 - Copilot gets what is left as its own limit (`--max-ai-credits`) and stops in
-  the middle of a turn. One model call can pass it. Its figure is its own
-  record of each call.
+  the middle of a turn. One model call can pass it. Its figure is the
+  total that Copilot writes when a run ends, taken only when Copilot calls it
+  complete. A run that was stopped leaves none.
 - Posit Assistant has no limit of its own. The script reads its records before
   it sends, every five seconds and at the end, and closes the window at the
   limit or after a minute without a readable record. An answer whose record
@@ -144,7 +145,7 @@ what each assistant used.
   one call can pass the limit. The records do not say which tokens the model
   had read before, so the figure is the most it can be.
 - No message goes out with less than 30 credits left, or after one whose cost
-  the records do not show. A run whose cost nobody can say is no pass, and
+  the records do not show, such as one that was stopped. A run whose cost nobody can say is no pass, and
   neither is one whose window did not confirm that it closed.
 - A window opened directly with `window_chat.py` counts as such a command.
   While a trial window may still be open, no paid command starts.

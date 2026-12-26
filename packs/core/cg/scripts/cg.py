@@ -2036,7 +2036,7 @@ def cmd_tier(args) -> int:
                 if d["decision"] else "") for d in data]
     print(f"tier: {state['tier']}\nreasons: {'; '.join(reasons) or 'none'}\n"
           f"data: {'; '.join(shown) or 'none'}\nfiles: {len(files)}")
-    alone = [f for f in unheld(project, files, files) if os.path.lexists(project / f)]
+    alone = [f for f in unheld(project, files) if os.path.lexists(project / f)]
     if alone and facts["irreversible"] == "no":  # an agent deleted such a file as "in git's history" (#298)
         print(f"no copy: no commit holds {', '.join(alone)} as it now stands. If the change deletes or replaces it, that "
               "cannot be undone: run this line again with irreversible=yes")
@@ -2728,12 +2728,12 @@ def pins(path: Path) -> bool:
     return bool(items) and all(re.match(r"[\w.\-\[\], ]+={2,3}\s*\d[^*]*$", item) for item in items)  # -r, -e: no pin
 
 
-def unheld(project: Path, mapped, names):
+def unheld(project: Path, names):
     """The files and folders among names that no commit holds as they now are: changed since the last one, new, or ignored
     by git; every one of them when git cannot say. Nothing would keep what they held after a run or a deletion."""
     head = git(project, "rev-parse", "--verify", "-q", "HEAD")
-    changed = git(project, "diff", "--name-only", "--no-renames", "--relative", "-z", head or EMPTY_TREE, "--", *mapped)
-    others = git(project, "ls-files", "-z", "--others", "--", *mapped)
+    changed = git(project, "diff", "--name-only", "--no-renames", "--relative", "-z", head or EMPTY_TREE, "--")
+    others = git(project, "ls-files", "-z", "--others")
     loose = None if changed is None or others is None else set(changed.split("\0") + others.split("\0"))
     return [name for name in names if loose is None or any(within(other, name) for other in loose)]
 
@@ -2828,7 +2828,7 @@ def cmd_repro(args) -> int:
                         r["outputs"].items()] + [i for _, r in records(project, report, "check") for i in
                                                  (r.get("outputs") or {}).items()]:
         recorded.setdefault(key, set()).add(digest)
-    loose = [name for name in unheld(project, mapped, list(now) * bool(command))
+    loose = [name for name in unheld(project, list(now) * bool(command))
              if now[name] not in recorded.get(output_key(name, mapped), ())]
     tier = tier_of(project, report)
     asked = " ".join(a.get("text", "") for a in approvals(project, report) if a.get("hash") == tier[2]

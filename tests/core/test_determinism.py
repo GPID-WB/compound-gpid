@@ -243,18 +243,18 @@ def test_230_repro_lets_through_what_a_recorded_run_of_this_work_wrote_and_nothi
     """#230, option 3 (V12): repro refused at every close while git ignored the outputs, its own runs and the work's
     included. Each record of evidence now keeps a digest of each output of the map after its run, a file under a mapped
     folder by its name key, and repro refuses only an output that differs from the last commit, from the second run of
-    the newest repro record and from every record of evidence of this work report. Another work's record counts for
-    nothing."""
+    the newest repro record and from every record of evidence of this work report, no other work's."""
     project, cg, run = env["project"], load_cg(), "import os\nos.makedirs('out', exist_ok=True)\n" \
         "open('out.csv', 'w').write('1')\nopen('out/a.csv', 'w').write('2')\n"
     (project / "run.py").write_text(run)
     (project / ".gitignore").write_text("out.csv\nout/\n")
     (project / ".cg-docs").mkdir()
     (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=f"{PY} run.py").replace(
-        "`out.csv`", "`out.csv`, `out/`"), encoding="utf-8")
+        "`out.csv`", "`out.csv`, `out/**/*.csv`"), encoding="utf-8")  # git reads the pattern otherwise than Python (#298)
     report = begin(env)
-    (project / "out.csv").write_bytes(b"typed\n")
-    assert "refused: " in repro(env, report)[1]  # typed, and no record holds it
+    (project / "out").mkdir()
+    assert all((project / name).write_bytes(b"typed\n") for name in ("out.csv", "out/a.csv"))
+    assert ": out.csv, out/a.csv." in repro(env, report)[1]  # typed, and no record holds them
     assert env["cg"]("evidence", "--run", f"{PY} run.py", "--report", report)[0] == 0
     held = json.loads(sorted((project / ".cg-docs" / "evidence").rglob("*-ad-hoc.json"))[-1].read_text(encoding="utf-8"))
     assert held["outputs"] == {"out.csv": cg.digests(project, ["out.csv"])["out.csv"],

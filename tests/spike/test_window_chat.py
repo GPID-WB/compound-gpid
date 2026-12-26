@@ -263,11 +263,12 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     monkeypatch.setattr(chat.time, "monotonic", lambda: now.__setitem__(0, now[0] + 2) or now[0])
     args = SimpleNamespace(host="posit", project=tmp_path, id="talk" if old else None, model="copilot/m", effort="",
                            prompt_file=prompt, timeout=300, max_credits=40)
-    result = {"credits": 0, "sent": False, "id": None}
+    result = {"credits": 0, "sent": False, "id": None, "cost_known": False}
     answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
     assert (result["sent"], result["credits"], len(windows)) == (bool(opened), costs[-1], opened)
     assert result["id"] == (None if end == "lost" else "talk")
-    assert result["cost_known"] is (end not in ("unread", "lost") and costs[-1] > (costs[0] if end == "again" else 0))
+    ended = end in ("answer", "again")  # check of #298 (P0): a turn that was stopped may still be in a call that costs
+    assert result["cost_known"] is (ended and costs[-1] > (costs[0] if end == "again" else 0))
     assert end != "unread" or now[0] < 300  # after a minute without a cost, and not at the end of the time
     assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
 

@@ -378,10 +378,9 @@ def exchange(folder, args, result, deadline):
                 blind = 0
             except (AttributeError, OSError, ValueError, KeyError, TypeError):  # no record yet, or it is being written
                 blind += 1
-            result["cost_known"] = not blind and result["credits"] > first
             if result["credits"] >= args.max_credits:
                 return dict(complete=False, reason=f"stopped at {result['credits']:.1f} of {args.max_credits:g} credits")
-            if looks == 1 and blind < 12 or result["cost_known"]:
+            if looks == 1 and blind < 12 or not blind and result["credits"] > first:
                 return None
             time.sleep(.5)
         return dict(complete=False, reason="stopped: its cost cannot be read")
@@ -438,6 +437,7 @@ def exchange(folder, args, result, deadline):
                     if answer["complete"] and args.effort and answer["effort"] != args.effort:
                         answer.update(complete=False, reason="Requested effort not confirmed")
                     answer.update(over(20) or {})
+                    result["cost_known"] = not blind and result["credits"] > first  # only the cost of a turn that ended is
                     return answer
         except (FileNotFoundError, json.JSONDecodeError, KeyError):
             continue  # The editor may still be appending the turn.
