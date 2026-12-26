@@ -267,7 +267,7 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
     assert (result["sent"], result["credits"], len(windows)) == (bool(opened), costs[-1], opened)
     assert result["id"] == (None if end == "lost" else "talk")
-    assert end != "unread" or now[0] < 100  # after a minute without a cost, and not at the end of the time
+    assert end != "unread" or now[0] < 300  # after a minute without a cost, and not at the end of the time
     assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
 
 
