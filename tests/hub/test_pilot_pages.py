@@ -1,0 +1,65 @@
+"""The pilot's pages (#299): one exact version, and commands that install it as they are written."""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HUB = Path(__file__).resolve().parents[2]
+PILOT = HUB / ".cg-docs" / "pilot"
+GUIDE = (PILOT / "participant-guide.md").read_text(encoding="utf-8")
+ADDRESS = "https://github.com/GPID-WB/compound-gpid"
+MAIN_ASSISTANTS = ("Copilot", "Posit Assistant", "Kilo", "Claude Code", "Codex")
+
+
+def install_lines(shell):
+    return re.search(rf"```{shell}\n(.*?)\n```", GUIDE, re.S).group(1).splitlines()
+
+
+def version():
+    named = [re.findall(r"checkout --detach ([0-9a-f]{40})$", line) for shell in ("powershell", "bash")
+             for line in install_lines(shell)]
+    named = [sha for found in named for sha in found]
+    assert len(named) == 2 and len(set(named)) == 1, named
+    return named[0]
+
+
+def git(*args, folder=HUB):
+    return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, check=True).stdout
+
+
+def test_the_pilots_pages_name_one_version_and_the_same_assistants():
+    sha = version()
+    checklist = (PILOT / "README.md").read_text(encoding="utf-8")
+    plan = (HUB / ".cg-docs" / "release" / "2.0.md").read_text(encoding="utf-8")
+    pilot_row = next(line for line in plan.splitlines() if re.match(r"\| \[#243\]\(\S+\) · ", line))
+    assert re.findall(r"pilot's version is `([0-9a-f]+)`", checklist) == [sha]
+    assert re.findall(r"pilot's version is `([0-9a-f]+)`", pilot_row) == [sha[:8]]
+    assert f"HEAD is now at {sha[:7]}" in GUIDE  # what git answers, so that a person can compare
+    invitation = (PILOT / "invitation.md").read_text(encoding="utf-8")
+    for name in MAIN_ASSISTANTS:
+        assert name in GUIDE and invitation.count(name) == 2, name  # one text for economists, one for the developer
+
+
+def test_the_pages_commands_as_written_install_that_version(tmp_path):
+    """Each line runs as a person pastes it, in an empty home folder. Only the address leads to a copy of this clone,
+    whose `v2` is the newest commit, so a page that forgets to choose the version installs the wrong one."""
+    copy, home = tmp_path / "copy.git", tmp_path / "home folder"
+    home.mkdir()
+    subprocess.run(["git", "clone", "-q", "--bare", str(HUB), str(copy)], check=True)
+    git("update-ref", "refs/heads/v2", "HEAD", folder=copy)
+    env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), GIT_CONFIG_COUNT="1",
+               GIT_CONFIG_KEY_0=f"url.{copy.as_posix()}.insteadOf", GIT_CONFIG_VALUE_0=ADDRESS)
+    windows = sys.platform == "win32"
+    shell = ["powershell", "-NoProfile", "-Command"] if windows else ["bash", "-c"]
+    for line in install_lines("powershell" if windows else "bash"):
+        done = subprocess.run([*shell, line], env=env, cwd=home, capture_output=True, text=True)
+        assert done.returncode == 0, f"{line}\n{done.stdout}{done.stderr}"
+    sha = version()
+    assert git("rev-parse", "HEAD", folder=home / "compound-gpid").decode().strip() == sha
+    packs = json.loads((home / ".cg" / "installed.json").read_text(encoding="utf-8"))["packs"]
+    assert set(packs) == {"core", "research", "lang-stata", "lang-r", "lang-python"}
+    for skill, path in (("cg", "packs/core/cg/SKILL.md"), ("cr", "packs/research/cr/SKILL.md")):
+        installed = (home / ".agents" / "skills" / skill / "SKILL.md").read_bytes()
+        assert installed.replace(b"\r\n", b"\n") == git("show", f"{sha}:{path}")

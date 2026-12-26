@@ -79,12 +79,13 @@ def test_doctor_distinguishes_installed_research_skills_from_version_one(env):
     assert "(cr-review, cr-skill-research-workflow)" in out
 
 
-def test_research_getting_started_uses_the_pilot_install_and_four_commands():
+def test_research_getting_started_uses_the_pilot_install_without_its_fixed_version_and_four_commands():
     page = (HUB / "docs/research/index.md").read_text(encoding="utf-8")
     pilot = (HUB / ".cg-docs/pilot/participant-guide.md").read_text(encoding="utf-8")
     assert len(page.split()) <= 450
     for block in re.findall(r"```(?:powershell|bash)\n.*?\n```", pilot, re.S):
-        assert block in page
+        everyone, fixed = re.subn(r"(?m)^git .*checkout --detach .*\n", "", block)  # the pilot alone keeps one version
+        assert fixed == 1 and everyone in page
     commands = re.search(r"```text\n(.*?)\n```", page, re.S).group(1).splitlines()
     assert len(commands) == 4 and commands[0] == "/cr" and commands[1].startswith("/cr brainstorm ")
     assert commands[1].endswith("?") and commands[2:] == ["/cr plan", "/cr work"]

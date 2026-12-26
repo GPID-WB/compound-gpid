@@ -27,6 +27,14 @@ A "gate" here is a hard stop: a point where the guide ends its turn and waits fo
 
 The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. It prints `ok` only once #294 and #299 are closed too. Verify the underlying evidence directly too. Keep the original start time as evidence.
 
+The pilot's version is `0daaf29c82cd9b8e62a6b0478156bc7e6d28e9d7` (D641). The participant's page installs that commit and no other, and a test runs its commands on Windows and on a Mac. A new version during the pilot means one new commit with green `v2 checks`, named here, on that page and in the plan. Whoever has installed already types these on a Mac, with the new commit; on Windows, `py -3` in place of `python3` and `"$env:USERPROFILE\compound-gpid"` in place of `~/compound-gpid`:
+
+```bash
+git -C ~/compound-gpid fetch
+git -C ~/compound-gpid checkout --detach <commit>
+python3 ~/compound-gpid/install.py --update
+```
+
 ## Your checklist
 
 Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary file in `~/temp/pilot/`, outside the repository and outside OneDrive; delete that folder once #243 is closed.
@@ -40,7 +48,7 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
    for n in 230 232 233 234 236 237 239 259 260 262 263 264 267 294 299; do gh issue view $n --repo GPID-WB/compound-gpid --json number,state --jq 'select(.state != "CLOSED") | "#\(.number) is open"'; done
    ```
 
-3. **Invite the people.** Send `invitation.md` as your own message to two or three economists, at least one of them not a developer and working in Stata or R, and to one developer. It links to `participant-guide.md`, the only page they need.
+3. **Invite the first person**, one who works on Windows (D649). Send `invitation.md` as your own message. It links to `participant-guide.md`, the only page they need. Most of our users have Windows, and nearly every trial ran on a Mac, so this person finds what the trials cannot.
 4. **Start the pilot.** Have the coordinator confirm readiness again. Only then post the comment and run the check. The check must print `ok`:
 
    ```bash
@@ -52,10 +60,11 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
 
 **During the pilot**
 
-5. Watch at least one session of each person, by shared screen, and fill one `observation-sheet.md` per person.
-6. People send you three lines per problem. Write each as a note on `friction-template.md`, check it against the rules there, file it with the command there, and send the issue's number to the dispatching session.
+5. **Invite the others two or three days later**, once what stopped the first person is fixed: two or three economists in all, at least one of them not a developer and working in Stata or R, and one developer.
+6. Watch at least one session of each person, by shared screen, and fill one `observation-sheet.md` per person.
+7. People send you three lines per problem. Write each as a note on `friction-template.md`, check it against the rules there, file it with the command there, and send the issue's number to the dispatching session.
 
 **After the pilot**
 
-7. Fill `closing-sheet.md`, post its comment on #243 and close the issue, with the commands there. C26 then passes.
-8. C27 passes only when no `dogfood` issue is open. None is open today; the pilot's issues are fixed and closed before the release.
+8. Fill `closing-sheet.md`, post its comment on #243 and close the issue, with the commands there. C26 then passes.
+9. C27 passes only when no `dogfood` issue is open. None is open today; the pilot's issues are fixed and closed before the release.

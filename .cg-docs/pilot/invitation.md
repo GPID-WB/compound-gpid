@@ -1,6 +1,10 @@
 # Invitation to the pilot
 
-**Ready to send.** #294 is closed, so the hold of D541 (release work report) is over. The time in it: six whole studies on a small made-up survey took the assistant 25 to 47 minutes, of which it worked alone for 17 to 35 after the plan was approved (D558, D573). The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version.
+**Not ready yet.** It waits for #298 and #299, both due January 8: an assistant that still fails then comes out of the text (D644 of the release work report).
+
+Send it first to one person who works on Windows, on January 11, with the dates "any day between January 11 and January 13". Send it to the others two or three days later, once what stopped the first person is fixed, with the dates "any day between January 14 and January 22" (D649).
+
+The time in it: six whole studies on a small made-up survey took the assistant 25 to 47 minutes, of which it worked alone for 17 to 35 after the plan was approved (D558, D573). The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version.
 
 Fill the blanks in angle brackets and send the text below as your own message. Keep the paragraph on privacy: the plan asks for it (S17). For the developer, use the second version of the request.
 
@@ -10,9 +14,9 @@ Fill the blanks in angle brackets and send the text below as your own message. K
 
 Dear <name>,
 
-We have built a research module for Compound GPID. It works inside your AI coding assistant (Copilot, Claude Code, Codex or Kilo). You type `/cr` and a research question. It helps you define the question, plan the analysis, run it in Stata, R or Python, and check the result for errors that are easy to miss, such as dropped survey weights.
+We have built a research module for Compound GPID. It works inside your AI coding assistant (Copilot, Posit Assistant, Kilo, Claude Code or Codex). You type `/cr` and a research question. It helps you define the question, plan the analysis, run it in Stata, R or Python, and check the result for errors that are easy to miss, such as dropped survey weights.
 
-Could you try it on one small question from your own work before we release it? Set aside about an hour and a half, any day between January 11 and January 22. For about half of it the assistant works alone and you can do something else.
+Could you try it on one small question from your own work before we release it? Set aside about an hour and a half, any day between <first day> and <last day>. For about half of it the assistant works alone and you can do something else.
 
 Everything you need is on this page, including how to install it: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md)
 
@@ -28,6 +32,6 @@ Would you like to take part?
 
 **For the developer**, replace the first two paragraphs with:
 
-> We are about to release Compound GPID 2.0. It works inside your AI coding assistant (Copilot, Claude Code, Codex or Kilo). You type `/cg` and what you want to change in your code. It helps you plan the change, make it, test it and review it.
+> We are about to release Compound GPID 2.0. It works inside your AI coding assistant (Copilot, Posit Assistant, Kilo, Claude Code or Codex). You type `/cg` and what you want to change in your code. It helps you plan the change, make it, test it and review it.
 >
-> Could you try it on one small bug or missing function in an R or Python package you maintain? Set aside about an hour and a half, any day between January 11 and January 22.
+> Could you try it on one small bug or missing function in an R or Python package you maintain? Set aside about an hour and a half, any day between <first day> and <last day>.

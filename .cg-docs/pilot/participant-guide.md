@@ -2,14 +2,17 @@
 
 Thank you for helping. This page is all you need. You install the tool, ask it one small research question, and tell us what went wrong.
 
-You need an AI coding assistant that your organization allows (GitHub Copilot, Claude Code, Codex or Kilo), [git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) 3.9 or later. Python runs the tool. Your analysis can be in Stata, R or Python.
+You need an AI coding assistant that your organization allows (GitHub Copilot, Posit Assistant, Kilo, Claude Code or Codex), [git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) 3.9 or later. Python runs the tool. Your analysis can be in Stata, R or Python.
 
 ## 1. Install
+
+Everyone in the test uses the same version. The second line chooses it, and git answers `HEAD is now at 0daaf29`.
 
 **Windows.** Open PowerShell from the Start menu. Paste one line at a time:
 
 ```powershell
 git clone --branch v2 https://github.com/GPID-WB/compound-gpid "$env:USERPROFILE\compound-gpid"
+git -C "$env:USERPROFILE\compound-gpid" checkout --detach 0daaf29c82cd9b8e62a6b0478156bc7e6d28e9d7
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
@@ -17,6 +20,7 @@ py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-st
 
 ```bash
 git clone --branch v2 https://github.com/GPID-WB/compound-gpid ~/compound-gpid
+git -C ~/compound-gpid checkout --detach 0daaf29c82cd9b8e62a6b0478156bc7e6d28e9d7
 python3 ~/compound-gpid/install.py --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
@@ -24,7 +28,7 @@ Close your assistant and open it again. If a command fails, see [the longer Wind
 
 ## 2. Choose one small question
 
-Pick a project of yours whose code already runs, and one question you could answer in an afternoon. **Make a copy of the project folder and work in the copy**, so nothing you care about can change. For example:
+Pick a project of yours whose code already runs, and one question you could answer in an afternoon. **Make a copy of the project folder and work in the copy**, so nothing you care about can change. If the project already uses version 1 of Compound GPID, choose another project or write to me first. For example:
 
 | Your code is in | A question could be |
 |---|---|
