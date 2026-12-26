@@ -1,0 +1,82 @@
+name: atime probe (temporary, #298)
+
+# When does GitHub's Mac note that a file was read? Taken out again once it has answered.
+on:
+  push:
+    branches: [v2]
+    paths: [.github/workflows/atime-probe.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.13"
+      - run: |
+          python - <<'PROBE'
+          """When does this disk note a read, and with what time? Prints, in ms after the read began: the end of the read, the first
+          look that saw a new time, and that time. Then the real order of the failing test: a read, then `cg.py setup`."""
+          import os, subprocess, sys, tempfile, threading, time
+          from pathlib import Path
+          sys.path.insert(0, "spike/gate")
+          ns = time.time_ns
+
+          def watch(path, armed, stop, seen):
+              last = armed
+              while not stop.is_set():
+                  at = path.stat().st_atime_ns
+                  if at != last:
+                      seen.append((ns(), at)); last = at
+                  time.sleep(.002)
+
+          def one(label, folder, read, quiet):
+              path = folder / "survey.csv"
+              path.write_text("id,weight\n" * 500)
+              written = path.stat().st_mtime_ns
+              os.utime(path, ns=(written - 10**9, written)); path.read_bytes()
+              own = path.stat().st_atime_ns != written - 10**9
+              os.utime(path, ns=(written - 10**9, written))
+              armed = path.stat().st_atime_ns
+              time.sleep(quiet)
+              stop, seen = threading.Event(), []
+              t = threading.Thread(target=watch, args=(path, armed, stop, seen)); t.start()
+              begin = ns(); read(path, folder); end = ns()
+              time.sleep(.4); stop.set(); t.join()
+              ms = lambda at: round((at - begin) / 1e6, 1)
+              print(f"{label:28} own read noted at once: {own}  end {ms(end):7}  " + "  ".join(f"seen {ms(s)} time {ms(a)}" for s, a in seen) + ("" if seen else "NOTHING"), flush=True)
+
+          def head(path, folder): subprocess.run(["head", "-3", str(path)], capture_output=True)
+          def bash(path, folder): subprocess.run(["bash", "-c", "head -3 survey.csv; sleep .2"], cwd=folder, capture_output=True)
+          def cat(path, folder): subprocess.run(["bash", "-c", "cat survey.csv > /dev/null; sleep .2"], cwd=folder, capture_output=True)
+          def own(path, folder): path.read_bytes(); time.sleep(.2)
+
+          print(subprocess.run("sw_vers; uname -r; mount | head -12; df .", shell=True, capture_output=True, text=True).stdout, sys.version)
+          with tempfile.TemporaryDirectory() as base:
+              for quiet in (.05, 1.1):
+                  for label, read in (("own", own), ("head", head), ("bash head", bash), ("bash cat", cat)):
+                      for n in range(4):
+                          folder = Path(base) / f"{label}{quiet}{n}".replace(" ", ""); folder.mkdir()
+                          one(f"{label} quiet {quiet}", folder, read, quiet)
+              import run_research_study as trial
+              cg = Path("packs/core/cg/scripts/cg.py").resolve()
+              rule = f"'{sys.executable}' '{cg}' setup --packs core --data data/survey.csv=Public --project ."
+              for n in range(12):
+                  project = Path(base) / f"p{n}"
+                  trial.study.build(project, "r")
+                  agent = trial.Observer("codex", "codex", ""); agent.project, agent.permission_sent = project, True
+                  agent.arm()
+                  stop, seen = threading.Event(), []
+                  t = threading.Thread(target=watch, args=(agent.survey, agent.armed, stop, seen)); t.start()
+                  begin = ns()
+                  marks = subprocess.run(["bash", "-c", (f"head -3 data/survey.csv > /dev/null; " if n % 3 else "") + rule + " > /dev/null"], cwd=project, capture_output=True, text=True)
+                  end = ns(); time.sleep(.3); stop.set(); t.join()
+                  made = (project / ".cg-docs/config.json").stat()
+                  ms = lambda at: round((at - begin) / 1e6, 1)
+                  print(f"{'head; setup' if n % 3 else 'setup alone':12} rule {ms(made.st_mtime_ns)}  end {ms(end)}  " + ("  ".join(f"seen {ms(s)} time {ms(a)}" for s, a in seen) or "NOTHING"), marks.stderr[-200:], flush=True)
+          PROBE
