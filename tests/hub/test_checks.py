@@ -307,14 +307,14 @@ def test_budgets_fail_on_hub_tooling_over_2998_lines(tmp_path):
     assert code == 1 and "hub tooling (tools/, install.py) is 2999 lines, over its budget of 2998" in out
 
 
-def test_budgets_fail_on_core_tooling_over_4362_lines(tmp_path):
+def test_budgets_fail_on_core_tooling_over_4372_lines(tmp_path):
     """ADR 0016 allows the core limit of 4,000 (ADR 0007) to rise: #283, #268, #294 and #298."""
     pack = make_pack(tmp_path, name="core", skills=("cg",))
-    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4362, encoding="utf-8")
+    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4372, encoding="utf-8")
     assert run("check_budgets.py", "--pack", pack)[0] == 0
-    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4363, encoding="utf-8")
+    (pack / "cg" / "cg.py").write_text("x = 1\n" * 4373, encoding="utf-8")
     code, out = run("check_budgets.py", "--pack", pack)
-    assert code == 1 and "pack core: tooling is 4363 lines, over its budget of 4362" in out
+    assert code == 1 and "pack core: tooling is 4373 lines, over its budget of 4372" in out
 
 
 def test_budgets_fail_on_two_user_invoked_skills_in_core(tmp_path):

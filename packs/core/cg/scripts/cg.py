@@ -1311,11 +1311,15 @@ def intent_moved(project: Path, plan: dict) -> str:
 
 
 def held_back(project: Path, report: dict) -> str:
-    """Why the work of a report does not go on: the human ended it, or its plan waits for its intent. Else an empty text."""
+    """Why the work of a report does not go on: the human ended it, or its plan waits for their yes or for its intent. Else
+    an empty text."""
     plan = plan_of(project, report)
     for a in (report, plan):
         if a and a["status"] in SETTLED:
             return f"{a['path']} is {a['status']}: the human ended this work"
+    if plan and plan["status"] != "completed" and not is_approved(project, plan):
+        return (f"the plan {plan['path']} is not approved as it now reads; a change to an approved plan is an amendment, "
+                f"which the human approves before the work goes on")
     why = intent_moved(project, plan) if plan else ""
     return why and f"the plan {plan['path']} waits: {why}"
 
@@ -2365,10 +2369,12 @@ def final_of(project: Path, report: dict):
                             "data": any(str(s).startswith("data: ") for s in stops),
                             "answer": answer_to(found, name, digest)})
     digest = text_hash(listed)
+    # The newest reply counts: a change the human asks for after a yes to the same list takes that yes back (D707).
+    last = ([r for r in found if r.get("kind") == "final-reply" and r.get("hash") == digest and (
+        r.get("confirms") or r.get("changes"))] or [{}])[-1]
     return {"rows": rows, "digest": digest, "listed": listed, "actions": actions,
             "written": bool(told.strip()) and not unfilled("work-report", told) and not all(map(filler, told.splitlines())),
-            "confirmed": any(r.get("kind") == "final-reply" and r.get("confirms") and r.get("hash") == digest
-                             for r in found)}
+            "confirmed": bool(last.get("confirms")), "plan-hash": last.get("plan-hash")}
 
 
 def final_gaps(project: Path, report: dict, final: dict):
@@ -2489,6 +2495,7 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
         return say(refused)
     plan = plan_of(project, report)
     record = {"artifact": report["path"], "kind": "final-reply", "hash": final["digest"], "reply": reply, "name": name,
+              "plan-hash": text_hash(plan["body"]) if plan else "",
               "email": email, "time": now(), "confirms": (whole or confirms) and not changes, "changes": changes,
               "actions": [{"id": i, "tier": waiting[i]["tier"], "hash": waiting[i]["hash"], "answer": answers[i]}
                           for i in sorted(answers)], "text": approved_text(final["listed"]), "risk": asked}
@@ -2506,11 +2513,15 @@ def approve_final(project: Path, report: dict, final: dict, reply: str) -> int:
 def close_plan(project: Path, report: dict) -> int:
     """Set the plan of a work report completed when the reply on record confirms the decisions of completed work, or say
     what keeps it open: at that reply, or after an action it let go ahead and that action's check (D707)."""
-    plan, final = plan_of(project, report, True), final_of(project, report)
+    plan, final, named = plan_of(project, report, True), final_of(project, report), plan_of(project, report)
+    if named and named["status"] == "completed":
+        print(f"plan: {named['path']} is completed already")
+        return 0
     left = [held_back(project, report) or "the work report names no plan that is open and approved as it now reads"] * (not plan)
     left += [] if report["status"] == "completed" else ["the work report is not completed"]
     left += artifact_problems(project, report)[0]
-    left += [] if final and final["confirmed"] else ["no reply confirms the decisions list as it now reads"]
+    left += [] if final and final["confirmed"] and (not plan or final["plan-hash"] == text_hash(plan["body"])) else [
+        "no reply confirms the decisions list as it now reads, on the plan as it now reads"]
     left += [f"{a['id']} waits for the human's reply" for a in (final or {"actions": []})["actions"] if a["answer"] is None]
     if plan and final and amended_by(project, report, final, plan):  # it stays open until the plan's next yes
         left.append("a proposed amendment waits for /cg plan")
@@ -2579,8 +2590,7 @@ def cmd_evidence(args) -> int:
         refused.append("this work report names no plan, so no check is declared for it; give the command with "
                        "--run, and it is recorded as ad hoc")
     elif (args.check or args.rerun) and not plan_of(project, report, True):
-        refused.append(f"the plan {plan['path']} is not approved as it now reads; a change to an approved plan is "
-                       f"an amendment, which the human approves before a check of it runs")
+        refused.append(f"the plan {plan['path']} is {plan['status']}, so no check of it runs")
     elif args.check and args.check not in checks:
         refused.append(f"{args.check} is not a check of the approved plan, whose checks are {', '.join(checks)}; any "
                        f"other command is given with --run and recorded as ad hoc")

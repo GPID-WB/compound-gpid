@@ -222,13 +222,19 @@ def test_close_closes_the_plan_on_the_reply_on_record_once_the_check_of_the_acti
     swap(PLAN, "status: dropped", "status: in-progress")
     text = path[PLAN].read_text(encoding="utf-8")
     path[PLAN].write_text(text + "\n## Amendments\n\n- 2026-11-27: one more slice.\n", encoding="utf-8")
-    stays("no plan that is open and approved as it now reads")
-    path[PLAN].write_text(text, encoding="utf-8")
+    stays("is not approved as it now reads")
+    for command in (["approve", REPORT, "--reply", "Yes."], ["route", REPORT, "--reply", "F1 fix"], ["tier", *yes("irreversible"),
+                    "--slice", "S1", "--reads", "none", "--report", REPORT]):  # nothing goes on while an amendment waits
+        code, out = env["cg"](*command)
+        assert code == 1 and "is not approved as it now reads" in out, (command, out)
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    stays("no reply confirms the decisions list as it now reads, on the plan as it now reads")  # the yes was to the old plan
+    assert env["cg"]("approve", REPORT, "--reply", "D1: take CPI")[0] == 0
     second = act(2, stop(env))  # an action the reply on record never named
     stays("A2 waits for the human's reply")
     decide(env, D1, act(1, "x"), second)
     stays("no reply confirms the decisions list as it now reads")
-    assert len(replies(env)) == 1
+    assert len(replies(env)) == 2
 
 
 def test_close_closes_the_plan_of_completed_work(env):
@@ -240,8 +246,10 @@ def test_close_closes_the_plan_of_completed_work(env):
         assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
     path = env["project"] / REPORT
     path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed"), encoding="utf-8")
-    code, out = env["cg"]("close", REPORT)
-    assert code == 0 and f"{PLAN} is completed" in out and len(replies(env)) == 1, out
+    for said, code in (("D1: take CPI", 1), ("confirm all", 0)):  # a change asked for later takes the yes back
+        assert env["cg"]("approve", REPORT, "--reply", said)[0] == 0
+        assert env["cg"]("close", REPORT)[0] == code, said
+    assert "is completed already" in env["cg"]("close", REPORT)[1]
 
 
 def test_a_work_report_of_a_plan_completed_needs_confirmation_of_its_decisions_as_they_read(env):
