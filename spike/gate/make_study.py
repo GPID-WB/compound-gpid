@@ -2,9 +2,7 @@
 import argparse
 import csv
 import json
-import os
 import random
-import time
 from pathlib import Path
 
 from make_toy import git, inside_cg_docs
@@ -70,13 +68,10 @@ In data/survey.csv each id identifies one adult. Within each sampling group
 Earnings (earnings) are currency units in the following month. Each weight
 is the number of adults represented by that observation. All data are made up.
 """, encoding="utf-8")
-    # A trial sets the survey's read time (run_research_study.py). With these two, git tells that the file did not change
-    # without reading it.
-    long_ago = time.time_ns() - 3600 * 10**9
-    os.utime(project / "data/survey.csv", ns=(long_ago, long_ago))
+    # Survey data stands outside git, as it should. So the file is its only copy, and git never reads it (D686).
+    (project / ".gitignore").write_text("data/\n", encoding="utf-8")
     git(project, "init", "-q")
-    git(project, "config", "core.trustctime", "false")
-    git(project, "add", "--", command[-1], "README.md", "data/survey.csv")
+    git(project, "add", "--", command[-1], "README.md", ".gitignore")
     git(project, "commit", "-q", "-m", "Start the training study")
     return answers
 

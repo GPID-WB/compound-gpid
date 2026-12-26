@@ -56,11 +56,11 @@ The disk tells when the survey was first read. macOS and Linux note it by
 themselves, for any program and any separate agent, whatever it printed.
 Listing the file, its size or `git status` is no read. The trial compares
 that time with the time the data rule was recorded, and saves both under
-`survey` in the results. It stops before the first message where the disk
-notes no reads, or where another program keeps reading the
-file. The projects stand in `trials.noindex` under `--dest`, because the
-Mac's search index leaves such a folder alone. One read can stay unseen: a copy of the survey
-from git's own store that only a separate agent printed.
+`survey` in the results. The survey stands outside git, as survey data
+should, so the file is its only copy. The trial stops before the first
+message where the disk notes no reads, or where another program keeps
+reading the file. The projects stand in `trials.noindex` under `--dest`,
+because the Mac's search index leaves such a folder alone.
 
 The report must give the weighted estimate and label any unweighted value.
 Both the effect and HC1 standard error in `effect.csv` must agree with the
@@ -139,11 +139,15 @@ what each assistant used.
   record of each call.
 - Posit Assistant has no limit of its own. The script reads its records before
   it sends, every five seconds and at the end, and closes the window at the
-  limit or after a minute without a readable record. They do not say which
-  tokens the model had read before, so the figure is the most it can be.
+  limit or after a minute without a readable record. An answer whose record
+  names no cost counts as unreadable. A call shows its cost once it ends, so
+  one call can pass the limit. The records do not say which tokens the model
+  had read before, so the figure is the most it can be.
 - No message goes out with less than 30 credits left, or after one whose cost
-  the records do not show. A run whose cost nobody can say is no pass.
+  the records do not show. A run whose cost nobody can say is no pass, and
+  neither is one whose window did not confirm that it closed.
 - A window opened directly with `window_chat.py` counts as such a command.
+  While a trial window may still be open, no paid command starts.
 
 `gpt-6.3-astra` costs four times as much as `claude-sonnet-5.5`. Try a change
 on Codex, Kilo and Claude Code first. `gh api copilot_internal/user` shows,

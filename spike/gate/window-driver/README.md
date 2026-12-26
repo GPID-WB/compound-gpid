@@ -18,8 +18,8 @@ python3 spike/gate/window_chat.py --host posit --project "$toy" --close
 
 Copilot and Posit Assistant are paid by use, so both need `--max-credits`, the
 most the whole conversation may cost. Such a command waits for no other paid
-trial: it refuses while one runs. The trial scripts pass `--within-trial`,
-because they hold that place themselves.
+trial: it refuses while one runs. The trial scripts hold that place themselves
+and hand it over with `--place`, the open lock file.
 
 Use the returned `id` to continue. Omit it to start a fresh conversation. The
 program waits up to `--timeout` seconds (300 by default). A timeout or error requests closure of the trial window. A pending question

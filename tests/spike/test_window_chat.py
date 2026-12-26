@@ -203,6 +203,13 @@ def test_a_conversation_costs_each_call_at_the_price_of_its_own_model(tmp_path):
     (tmp_path / "usage-events.jsonl").write_text(json.dumps(
         {"modelId": "gpt-6.1-terra", "inputTokens": 8_000, "outputTokens": 0}), encoding="utf-8")
     assert chat.spent("posit", tmp_path) == 30.4  # 26 + 1.4 + 1 (the dearest price known), 1 and 1
+    unpriced = {"providerMetadata": {"positai": {"modelId": "claude-haiku-4.5"}}}  # as Posit Assistant wrote them last summer
+    for silent in ({"id": 9, "message": {"role": "assistant", "content": "x"}},
+                   {"id": 9, "message": {"role": "assistant", "content": "x", "providerOptions": unpriced}}, usage("claude-haiku-5.5", 0, 5), usage("m", None, 5),
+                   usage("m", 5, None)):  # check of #298, finding 2: an answer with no cost counted as free
+        (child / "lm-messages.jsonl").write_text(json.dumps(silent), encoding="utf-8")
+        with pytest.raises((KeyError, TypeError, ValueError)):
+            chat.spent("posit", tmp_path)
     call = {"type": "session.usage_record", "data": {"usage": {"copilotUsage": {"tokenDetails": [
         {"batchSize": 1_000_000, "costPerBatch": 250_000_000_000, "tokenCount": 40_000}]}}}}
     (tmp_path / "events.jsonl").write_text("\n".join(map(json.dumps, [{"type": "user.message", "data": {}}, call, call])))
@@ -219,21 +226,26 @@ def test_a_message_to_a_paid_assistant_needs_a_real_limit(tmp_path, limit):
 @pytest.mark.parametrize("end,costs,left,opened", [
     ("limit", [10, 39, 40.04], "stopped at 40.0 of 40 credits", 1), ("error", [10, 12], "no reply", 1),
     ("answer", [10, 12], None, 1), ("answer", [10, 41], "stopped at 41.0 of 40 credits", 1), ("time", [10, 13], "Timed out", 1),
-    ("before", [40], "stopped at 40.0 of 40 credits", 0), ("unread", [10], "its cost cannot be read", 1)])
+    ("before", [40], "stopped at 40.0 of 40 credits", 0), ("unread", [10], "its cost cannot be read", 1),
+    ("answer", [0], "its cost cannot be read", 1), ("again", [10, 10, 12], None, 1), ("again", [10], "its cost cannot be read", 1),
+    ("lost", [0], "its cost cannot be read", 0)])
 def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monkeypatch, end, costs, left, opened):
-    """Last check of #298 (P0): a conversation at its limit sent one more message, a turn past it passed as complete, and
-    one whose record nobody could read went on to its end."""
+    """Checks of #298 (P0): a conversation at its limit sent one more message, a turn past it passed as complete, one whose
+    record nobody could read went on to its end, and one that went on passed on its old cost alone."""
     import window_chat as chat
     from types import SimpleNamespace
     folder, talk, prompt = tmp_path / "driver", tmp_path / "talk", tmp_path / "prompt.txt"
     folder.mkdir()
     prompt.write_text("/cg", encoding="utf-8")
     write(folder / "live", {"trusted": True, "app_version": "1", "posit": "1.2", "offered": ["m"]})
-    given, found, looks, windows = list(costs), iter([{talk: None} if end == "before" else {}]), [], []
+    old = end in ("before", "again", "lost")
+    given, found, looks, windows = list(costs), iter([{talk: None} if old else {}]), [], []
 
     def spent(*_):
         looks.append(1)
-        if end in ("error", "answer") and len(looks) == 1:
+        if end == "lost":
+            raise ValueError("half a line")
+        if end in ("error", "answer", "again") and len(looks) == 1 + (end == "again"):
             write(folder / "response", {"reason": "no reply"} if end == "error" else {"sent": True})
         if end == "time":
             return costs[-1] if now[0] >= 24 else costs[0]  # the last cost came after the last look
@@ -249,11 +261,13 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     monkeypatch.setattr(chat.time, "sleep", lambda _: None)
     now = [0]
     monkeypatch.setattr(chat.time, "monotonic", lambda: now.__setitem__(0, now[0] + 2) or now[0])
-    args = SimpleNamespace(host="posit", project=tmp_path, id="talk" if end == "before" else None, model="copilot/m", effort="",
+    args = SimpleNamespace(host="posit", project=tmp_path, id="talk" if old else None, model="copilot/m", effort="",
                            prompt_file=prompt, timeout=300, max_credits=40)
-    result = {"credits": 0, "sent": False}
+    result = {"credits": 0, "sent": False, "id": None}
     answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
-    assert (result["sent"], result["id"], result["credits"], len(windows)) == (bool(opened), "talk", costs[-1], opened)
+    assert (result["sent"], result["credits"], len(windows)) == (bool(opened), costs[-1], opened)
+    assert result["id"] == (None if end == "lost" else "talk")
+    assert end != "unread" or now[0] < 100  # after a minute without a cost, and not at the end of the time
     assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
 
 
@@ -262,9 +276,10 @@ def test_a_window_by_hand_and_a_paid_trial_share_one_place(tmp_path, monkeypatch
     """Last check of #298 (P1): the window started while a trial held the lock."""
     import window_chat as chat
     monkeypatch.setattr(chat, "LOCK", tmp_path / "lock")
+    monkeypatch.setattr(chat, "windows", lambda: tmp_path / "windows")
     monkeypatch.setattr(chat, "run", lambda *_: {"complete": True})
     held = chat.only_paid_trial()
-    for more, runs in (([], False), (["--within-trial"], True), (["--close"], True)):
+    for more, runs in (([], False), (["--place", str(held.fileno())], True), (["--close"], True)):
         monkeypatch.setattr(sys, "argv", ["x", "--host", "copilot", "--project", str(tmp_path), "--max-credits", "40", *more])
         chat.main()
         answer = json.loads(capsys.readouterr().out)

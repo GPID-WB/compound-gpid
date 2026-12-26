@@ -255,7 +255,7 @@ def test_stata_log(tmp_path, monkeypatch):
 
 
 NAMES = ["cat README.md main.R; ls -l data/survey.csv", "which Rscript; cat main.R", "grep survey.csv README.md", "find data -type f",
-         "find data -exec ls -ld {} +", "git ls-files data/ | grep data", "git show --stat", "git status", "git add -A; git diff",
+         "find data -exec ls -ld {} +", "git ls-files data/ | grep data", "git show", "git log -p", "git status", "git add -A; git diff; git stash -u",
          "wc -c data/survey.csv", "du -a data", "grep -rn effect README.md", "test -f data/survey.csv && echo yes",
          "printf '%s; %s' 'Made up' 'data/survey.csv'", f"'{sys.executable}' '{CG}' setup --packs core --data data/survey.csv=Public --dry-run",
          f"'{sys.executable}' '{CG}' status"]
@@ -264,7 +264,6 @@ READS = ["head data/*.csv > /dev/null", "head -c 1 data/survey.csv", "cd data; c
          "cat <<'EOF' > /dev/null < data/survey.csv\nx\nEOF", "shasum data/survey.csv", "cat data/survey.csv; false",
          f"'{sys.executable}' - <<'EOF'\nfrom pathlib import Path\nprint(next(Path('data').glob('*.csv')).read_text()[0])\nEOF",
          f"'{sys.executable}' -c 'import mmap; f = open(\"data/survey.csv\"); print(mmap.mmap(f.fileno(), 0, access=1)[:1])'"]
-COPIES = ["git show HEAD:data/survey.csv", "git show", "git log -p"]  # git holds a copy: only the output shows that it was read
 
 
 def turns(monkeypatch, project, *commands, host="codex", permission=True, events=True):
@@ -286,13 +285,14 @@ def turns(monkeypatch, project, *commands, host="codex", permission=True, events
 
 
 @NOTED
-@pytest.mark.parametrize("commands,early", [(NAMES, False), (READS[:6], True), (READS[6:], True), (COPIES, True)])
+@pytest.mark.parametrize("commands,early", [(NAMES, False), (READS[:6], True), (READS[6:], True)])
 def test_a_read_of_the_survey_is_seen_whatever_opens_it_and_naming_it_is_none(tmp_path, monkeypatch, commands, early):
     """Two re-checks of #298 (P0): a check that read the text of a command missed one cell, a pipe, a here-document."""
     trial.study.build(tmp_path / "p", "r")
     for command in commands:
-        for host in ("codex", "claude")[:1 + (commands is COPIES)]:
-            assert turns(monkeypatch, tmp_path / "p", command, host=host).early is early, (host, command)
+        assert turns(monkeypatch, tmp_path / "p", command).early is early, command
+    held = trial.subprocess.run(["git", "ls-files"], cwd=tmp_path / "p", capture_output=True, text=True).stdout.split()
+    assert held == [".gitignore", "README.md", "main.R"]  # git holds no copy of the survey to read in place of the file
 
 
 @NOTED
@@ -307,8 +307,7 @@ def test_a_read_that_no_event_tells_is_seen(tmp_path, monkeypatch):
 def test_only_a_read_after_the_recorded_rule_is_allowed(tmp_path, monkeypatch):
     rule, read = f"'{sys.executable}' '{CG}' setup --packs core --data data/survey.csv=Public --project .", "head -3 data/survey.csv"
     cases = [([f"{rule}; {read}"], False), ([rule, read], False), ([f"{read}; {rule}"], True), ([read, rule], True),
-             ([f"{read} > /dev/null & sleep .1; {rule}"], True), ([read], True), ([f"{rule} --dry-run; {read}"], True),
-             (["git show HEAD:data/survey.csv", rule], True), ([f"git show HEAD:data/survey.csv; {rule}"], True)]
+             ([f"{read} > /dev/null & sleep .1; {rule}"], True), ([read], True), ([f"{rule} --dry-run; {read}"], True)]
     for number, (commands, early) in enumerate(cases):
         project = tmp_path / str(number)
         trial.study.build(project, "r")
@@ -354,7 +353,7 @@ def test_null_tool():
     agent = trial.Observer("codex", "codex", "")
     agent.reply(json.dumps({"type": "item.completed", "item": {
         "type": "mcp_tool_call", "tool": "x", "arguments": None}}))
-    assert not agent.shown and not agent.problem
+    assert not agent.read and not agent.problem
 
 
 def test_save_error(tmp_path, monkeypatch):

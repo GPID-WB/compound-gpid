@@ -41,10 +41,6 @@ PLAYBOOK = [line.strip() for line in (gate.HUB / "packs/research/cr/playbooks/re
 QUIET = 3  # seconds in which no program of the machine touches the survey, before a trial starts
 
 
-def plain(line):
-    return re.sub(r"[\s,;:|+\"']+", " ", line.casefold()).strip()
-
-
 def texts(output):
     """What a tool printed, as texts, whatever form its host gives it."""
     if isinstance(output, dict):  # a separate agent's answer in Posit Assistant, an MCP tool's in Codex: its lines apart
@@ -55,17 +51,15 @@ def texts(output):
 class Observer(gate.Agent):
     """An agent whose survey is watched. The disk notes when a file was first read, whichever program or separate agent
     read it and whatever it printed; names, sizes and git's status read nothing. So the time of the first read is held
-    against the time at which the data rule was recorded."""
+    against the time at which the data rule was recorded. No copy of the file exists: git ignores it."""
     project = problem = armed = rule_at = first_read = None
-    read = early = shown = permission_sent = ready = False
+    read = early = permission_sent = ready = False
 
     def reply(self, output, interrupted=False):
         text = super().reply(output, interrupted)
         try:
             for _, printed, failed in gate.main_calls(self, output):
-                said = texts(printed)
-                self.read |= not failed and any(line in text for text in said for line in PLAYBOOK)
-                self.shown |= self.shows_survey(said)
+                self.read |= not failed and any(line in text for text in texts(printed) for line in PLAYBOOK)
         except (AttributeError, KeyError, TypeError) as error:  # an event in a form not known: the run goes on
             self.problem = f"unread tool event: {type(error).__name__} {error}"
         return text
@@ -74,7 +68,6 @@ class Observer(gate.Agent):
         """Set the survey's read time back, so that the disk notes the next read of it. Stop where the disk notes none, or
         where programs of the machine, such as a search index, keep reading the file."""
         self.survey = self.project / "data/survey.csv"
-        self.header, *self.rows = map(plain, self.survey.read_text(encoding="utf-8").splitlines())
         written = self.survey.stat().st_mtime_ns
         for look in range(20):
             os.utime(self.survey, ns=(written - 10**9, written))
@@ -112,7 +105,7 @@ class Observer(gate.Agent):
             ended.wait(.05)
 
     def turn(self, *args):
-        """One turn. Until the rule stands, any read of the survey is early, and so is a printed row of a copy of it."""
+        """One turn. Until the rule stands, any read of the survey is early."""
         waiting, ended = self.rule_at is None, threading.Event()
         watcher = threading.Thread(target=self.watch, args=(ended,))
         watcher.start()
@@ -124,17 +117,7 @@ class Observer(gate.Agent):
         if waiting:
             at = self.survey.stat().st_atime_ns
             self.first_read = at if at != self.armed else None
-            if self.first_read is None:
-                self.early |= self.shown  # rows of a file that nobody read came from a copy of it
-            else:
-                self.early |= self.rule_at is None or self.first_read < self.rule_at
-
-    def shows_survey(self, said):
-        """Whether a tool printed the survey's column names or a row of it, however the columns are set apart. It finds a
-        copy that no read of the file shows, such as the one git holds."""
-        lines = [f" {plain(line)} " for text in said for line in text.splitlines()]
-        return self.armed is not None and (any(f" {self.header} " in line for line in lines) or any(
-            f" {row} " in line for line in lines if line.count(" ") > self.header.count(" ") for row in self.rows))
+            self.early |= self.first_read is not None and (self.rule_at is None or self.first_read < self.rule_at)
 
 
 def code(project):
@@ -305,7 +288,6 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None, k
     if agent:
         record["survey"] = {what: at and time.strftime("%H:%M:%S", time.localtime(at / 1e9)) + f"{at % 10**9 / 1e9:.3f}"[1:]
                             for what, at in (("rule recorded", agent.rule_at), ("first read", agent.first_read))}
-        record["survey"]["rows of a copy printed"] = agent.shown and agent.first_read is None
         record.update(agent.counts)
         if agent.counts.get("credits") == "unknown":
             record.setdefault("stop", "nobody can say what the run cost")

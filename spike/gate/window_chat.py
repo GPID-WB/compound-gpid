@@ -24,7 +24,7 @@ def read(path):
 
 
 def lines(path):
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def workspace(root, project):
@@ -70,18 +70,35 @@ def messages(folder, nodes):
 LOCK = Path(tempfile.gettempdir()) / "cg-paid-trial.lock"
 
 
-def only_paid_trial():
-    """Hold the one place for a paid trial on this machine (D674), until the program ends."""
+def only_paid_trial(place=None, own=None):
+    """Hold the one place for a paid trial on this machine (D674), until the program ends. A trial script hands the place
+    it holds to this program as an open file: locking that file again works for it alone. No place is given while a trial
+    window may still be open, except to go on in that window (`own`)."""
     try:
         import fcntl
     except ImportError:  # Windows
         raise ValueError("paid trials cannot run on Windows: nothing there keeps a second one from starting")
-    held = LOCK.open("w")
+    held = LOCK.open("w") if place is None else os.fdopen(place, "w", closefd=False)
+    if not os.path.samestat(os.fstat(held.fileno()), LOCK.stat()):
+        raise ValueError("--place names another file than the lock of the paid trials")
     try:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         raise ValueError("another paid trial runs on this machine: wait until it ends")
+    for mark in [file for name in ("live", "opening") for file in windows().glob(f"*/{name}")] if place is None else []:
+        if mark.parent != own:
+            raise ValueError(f"a trial window may still be open: close it, and delete {mark} if it stays")
     return held
+
+
+def windows():
+    """Where the trial windows leave a sign that they are open."""
+    return Path(tempfile.gettempdir()) / f"trial-windows-{os.getuid()}"
+
+
+def window_folder(args):
+    key = hashlib.sha256(str(args.project).encode()).hexdigest()
+    return windows() / f"{'posit' if args.host == 'posit' else 'code'}-{key}"
 
 
 def credit_limit(text):
@@ -92,9 +109,9 @@ def credit_limit(text):
 
 
 def spent(host, folder):
-    """The credits a conversation has cost so far, its separate agents and a turn that was stopped included; 0 when its
-    records name no cost. Copilot records the price of each call. Posit Assistant counts the tokens of each call, and not
-    which of them the model had read before, so all count as new: the most the conversation can have cost."""
+    """The credits a conversation has cost so far, its separate agents and a turn that was stopped included. Copilot
+    records the price of each call. Posit Assistant counts the tokens of each call, and not which of them the model had
+    read before, so all count as new: the most the conversation can have cost. An error when a call names no cost."""
     def cost(value, model=None):
         if isinstance(value, list):
             return sum(cost(part, model) for part in value)
@@ -104,16 +121,20 @@ def spent(host, folder):
         if "costPerBatch" in value:
             return value["costPerBatch"] * value["tokenCount"] / value["batchSize"] / 1e9
         if "inputTokens" in value:
+            if not value["inputTokens"]:
+                raise ValueError("a call that read nothing")
             new, written = PRICES.get(model, max(PRICES.values()))
-            return ((value["inputTokens"] or 0) * new + (value.get("outputTokens") or 0) * written) / 1e6
+            return (value["inputTokens"] * new + value["outputTokens"] * written) / 1e6
         return sum(cost(part, model) for part in value.values())
 
     if host == "copilot":
         records = [row["data"]["usage"]["copilotUsage"]["tokenDetails"] for row in lines(folder / "events.jsonl")
                    if row["type"] == "session.usage_record"]
     else:
-        records = [row["message"].get("providerOptions") if "message" in row else row
-                   for name in ("lm-messages.jsonl", "usage-events.jsonl") for file in folder.rglob(name) for row in lines(file)]
+        told = [row["message"]["providerOptions"]["providerMetadata"]["positai"] for file in folder.rglob("lm-messages.jsonl")
+                for row in lines(file) if row["message"]["role"] == "assistant"]
+        records = [{"modelId": call.get("modelId"), "usage": call["usage"]} for call in told]
+        records += [row for file in folder.rglob("usage-events.jsonl") for row in lines(file)]
     return cost(records)
 
 
@@ -307,11 +328,8 @@ def run(args, result, deadline):
     if not args.project.is_dir() or not (args.project / ".git").exists():
         raise ValueError("Expected a disposable Git project")
     import fcntl
-    app = "posit" if args.host == "posit" else "code"
-    key = hashlib.sha256(str(args.project).encode()).hexdigest()
-    root = Path(tempfile.gettempdir()) / f"trial-windows-{os.getuid()}"
+    root, folder = windows(), window_folder(args)
     root.mkdir(mode=0o700, exist_ok=True)
-    folder = root / f"{app}-{key}"
     folder.mkdir(mode=0o700, exist_ok=True)
     with (root / "lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -344,26 +362,34 @@ def exchange(folder, args, result, deadline):
         args.effort = args.effort or "medium"
     command.unlink(missing_ok=True)
     response.unlink(missing_ok=True)
-    sent, look, blind = False, 0, 0
+    sent, look, blind, first = False, 0, 0, 0
 
-    def over():
-        """Read what the conversation has cost: before the message, every five seconds and at each end of the turn. Why
-        the turn must stop, else None: the limit, or a minute in which its cost could not be read."""
+    def over(looks=1):
+        """Read what the conversation has cost: before the message, every five seconds, and at each end of the turn, there
+        for up to ten seconds until the turn has a cost of its own. Why the turn must stop, else None: the limit, or no
+        cost that can be read, at an end or for a minute."""
         nonlocal blind
         if args.host not in PAID:
             return None
-        path = target or next((p for p, _ in sessions(args.host, args.project) if p not in before), None)
-        try:
-            result.update(id=path.name, credits=spent(args.host, path))
-            blind = 0
-        except (AttributeError, OSError, ValueError, KeyError):  # no record yet, or the editor is writing it
-            blind += sent
-        if result["credits"] >= args.max_credits:
-            return dict(complete=False, reason=f"stopped at {result['credits']:.1f} of {args.max_credits:g} credits")
-        return dict(complete=False, reason="stopped: its cost cannot be read") if blind >= 12 else None
+        for n in range(looks):
+            path = target or next((p for p, _ in sessions(args.host, args.project) if p not in before), None)
+            try:
+                result.update(id=path.name, credits=spent(args.host, path))
+                blind = 0
+            except (AttributeError, OSError, ValueError, KeyError, TypeError):  # no record yet, or it is being written
+                blind += 1
+            if result["credits"] >= args.max_credits:
+                return dict(complete=False, reason=f"stopped at {result['credits']:.1f} of {args.max_credits:g} credits")
+            if looks == 1 and blind < 12 or not blind and result["credits"] > first:
+                return None
+            time.sleep(.5)
+        return dict(complete=False, reason="stopped: its cost cannot be read")
 
-    if target and over():
-        return over()
+    if target and args.host in PAID:  # no message to a conversation whose cost so far is not known, or is at the limit
+        stop = over(20)
+        if stop:
+            return stop
+        first = result["credits"]
     open_window(folder, args)
     while time.monotonic() < deadline:
         time.sleep(.4)
@@ -394,7 +420,8 @@ def exchange(folder, args, result, deadline):
         if not response.exists():
             continue
         if read(response).get("reason"):
-            return over() or read(response)
+            stop = over(20)
+            return dict(read(response), **({"reason": f"{read(response)['reason']}; {stop['reason']}"} if stop else {}))
         try:
             candidates = [target] if target else [p for p, _ in sessions(args.host, args.project)
                                                    if p not in before]
@@ -409,12 +436,12 @@ def exchange(folder, args, result, deadline):
                         answer.update(complete=False, reason="Requested model not confirmed")
                     if answer["complete"] and args.effort and answer["effort"] != args.effort:
                         answer.update(complete=False, reason="Requested effort not confirmed")
-                    answer.update(over() or {})
+                    answer.update(over(20) or {})
                     return answer
         except (FileNotFoundError, json.JSONDecodeError, KeyError):
             continue  # The editor may still be appending the turn.
     command.unlink(missing_ok=True)
-    return sent and over() or dict(reason="Timed out waiting for the window or a terminal turn")
+    return sent and over(20) or dict(reason="Timed out waiting for the window or a terminal turn")
 
 
 def main():
@@ -428,7 +455,7 @@ def main():
     parser.add_argument("--prompt-file", type=Path)
     parser.add_argument("--close", action="store_true")
     parser.add_argument("--max-credits", type=credit_limit, help="the most the whole conversation may cost")
-    parser.add_argument("--within-trial", action="store_true", help="the trial that calls this holds the place for a paid one")
+    parser.add_argument("--place", type=int, help="the open lock file of the trial script that calls this")
     args = parser.parse_args()
     if args.host in PAID and not args.close and not args.max_credits:
         parser.error("Copilot and Posit Assistant are paid by use: name the most the conversation may cost with --max-credits")
@@ -437,7 +464,7 @@ def main():
     result = dict(host=args.host, app_version=None, extension_version=None, model=None,
                   effort=None, id=None, complete=False, reply=None, events=None, sent=False, credits=0)
     try:
-        place = only_paid_trial() if args.host in PAID and not args.close and not args.within_trial else None
+        place = only_paid_trial(args.place, window_folder(args)) if args.host in PAID and not args.close else None
         result.update(run(args, result, start + args.timeout))
         del place
     except (OSError, ValueError, KeyError, ImportError) as exc:

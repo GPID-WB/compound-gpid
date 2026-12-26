@@ -2036,9 +2036,8 @@ def cmd_tier(args) -> int:
                 if d["decision"] else "") for d in data]
     print(f"tier: {state['tier']}\nreasons: {'; '.join(reasons) or 'none'}\n"
           f"data: {'; '.join(shown) or 'none'}\nfiles: {len(files)}")
-    alone = [f for f in files if (project / f).exists() and git(  # an agent deleted one as "in git's history" (#298)
-        project, "status", "--porcelain", "--ignored", "--untracked-files=all", "--", f":(literal){f}") != ""]
-    if alone and facts["irreversible"] == "no":
+    alone = [f for f in unheld(project, files, files) if os.path.lexists(project / f)]
+    if alone and facts["irreversible"] == "no":  # an agent deleted such a file as "in git's history" (#298)
         print(f"no copy: no commit holds {', '.join(alone)} as it now stands. If the change deletes or replaces it, that "
               "cannot be undone: run this line again with irreversible=yes")
     if report:
@@ -2730,13 +2729,13 @@ def pins(path: Path) -> bool:
 
 
 def unheld(project: Path, mapped, names):
-    """The outputs among names that no commit holds as they now are: changed since the last one, new, or ignored by
-    git; every one of them when git cannot say. A run writes over them, and nothing would keep what they held."""
+    """The files and folders among names that no commit holds as they now are: changed since the last one, new, or ignored
+    by git; every one of them when git cannot say. Nothing would keep what they held after a run or a deletion."""
     head = git(project, "rev-parse", "--verify", "-q", "HEAD")
     changed = changed_files(project, head or EMPTY_TREE)
     ignored = git(project, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *mapped)
     loose = None if changed is None or ignored is None else set(changed) | set(ignored.split("\0"))
-    return [name for name in names if loose is None or name in loose]
+    return [name for name in names if loose is None or any(within(other, name) for other in loose)]
 
 
 def profile(project: Path):

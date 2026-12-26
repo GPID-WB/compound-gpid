@@ -19,6 +19,8 @@ def own_place(tmp_path_factory, monkeypatch):
     (base / "cg" / "SKILL.md").write_text("---\nname: cg\n---\n# The guide\n", encoding="utf-8")
     monkeypatch.setattr(gate, "SKILL", base / "cg")
     monkeypatch.setattr(chat, "LOCK", base / "lock")
+    monkeypatch.setattr(chat, "windows", lambda: base / "windows")
+    monkeypatch.setattr(gate, "PLACE", None)
     monkeypatch.setattr(gate, "SPENT", {})
 
 
@@ -58,7 +60,7 @@ KILO = [
 def test_stream(tmp_path, name, events, flag, child):
     agent = observer(name)
     assert agent.reply(stream(child, *events)) == "Done."
-    assert agent.tools_first and agent.agent_finished and agent.shown and not agent.problem
+    assert agent.tools_first and agent.agent_finished and not agent.problem
     assert agent.session == "s1"
     command = agent.command("Yes.", False)
     assert command[command.index(flag) + 1] == "s1"
@@ -70,10 +72,7 @@ def test_stream(tmp_path, name, events, flag, child):
 
 
 def observer(name):
-    """An agent whose study holds a survey of one row."""
-    agent = study.Observer(name, name, "", max_credits=100)
-    agent.armed, agent.header, agent.rows = 1, "id weight", ["1 2"]
-    return agent
+    return study.Observer(name, name, "", max_credits=100)
 
 
 def window_answer(**facts):
@@ -88,8 +87,8 @@ def posit_call(name, output, failed=False, **args):
 def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypatch):
     agent, asked = observer("posit"), []
     agent.requested = "copilot/m"
-    answers = [window_answer(events=[posit_call("bash", "x", command="ls")]),
-               window_answer(events=[posit_call("launchSubagent", {"success": True, "answer": "head:\nid,weight\n1,2"}, task="read")], credits=2),
+    answers = [window_answer(events=[posit_call("read", study.PLAYBOOK[0], failed=True)]),
+               window_answer(events=[posit_call("launchSubagent", {"success": True, "answer": f"It says:\n{study.PLAYBOOK[0]}"}, task="read")], credits=2),
                window_answer(complete=False, reason="Timed out", reply="partial", credits=3), {"closed": True}, window_answer(id="c2"),
                {"closed": True}]
 
@@ -103,10 +102,10 @@ def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypat
     monkeypatch.setattr(gate.subprocess, "run", run)
     log, other = [], tmp_path / "other"
     other.mkdir()
-    assert gate.turn(agent, tmp_path, "/cg", True, log, "B1") == "Done." and not agent.agent_finished and not agent.shown
+    assert gate.turn(agent, tmp_path, "/cg", True, log, "B1") == "Done." and not agent.agent_finished and not agent.read
     assert (agent.model, agent.effort, agent.counts["posit_assistant_version"]) == ("copilot/m", "medium", "1.2")
     assert gate.turn(agent, tmp_path, "Yes.", False, log, "B2") == "Done." and agent.agent_finished
-    assert agent.shown and not agent.problem  # the separate agent's answer shows the survey
+    assert agent.read and not agent.problem  # the separate agent's answer shows the playbook
     assert gate.turn(agent, tmp_path, "Go", False, log, "B3") == "" and agent.cut and "Timed out" in log[-1]
     assert gate.turn(agent, other, "/cg", True, log, "X1") == "Done." and agent.session == "c2"
     gate.close_window(agent)
@@ -432,15 +431,18 @@ def test_each_call_of_the_main_agent_is_read_with_what_it_printed(tmp_path):
                start("w", "bash", {}), end("w", success=False, result={"content": "half"}, error={"message": "exit 1"}),
                {**end("c", success=True, result={"content": "child"}), "agentId": "a"}, start("n", "view", {})]
     assert list(gate.main_calls(gate.Agent("copilot", "c", ""), stream(*copilot))) == [
-        ("apply_patch", "ok", False), ("bash", "Command blocked", True), ("bash", "half", True)]
+        ("apply_patch", "ok", False), ("bash", [None, {"message": "Command blocked"}], True),
+        ("bash", [{"content": "half"}, {"message": "exit 1"}], True)]
     state = lambda **more: {"type": "tool_use", "sessionID": "s1", "part": {"tool": "read", "state": {"input": {}, **more}}}
     kilo = [state(status="completed", output="text"), state(status="error", error="File not found"), state(status="error")]
     assert list(gate.main_calls(gate.Agent("kilo", "k", ""), stream(*kilo))) == [
-        ("read", "text", False), ("read", "File not found", True), ("read", None, True)]
+        ("read", "text", False), ("read", [None, "File not found"], True), ("read", [None, None], True)]
     item = lambda **more: {"type": "item.completed", "item": more}
     codex = [item(type="command_execution", aggregated_output="no", exit_code=1), {"type": "item.started", "item": {"type": "command_execution"}},
-             item(type="mcp_tool_call", tool="t", result={"content": []}, error=None), item(type="agent_message", text="x")]
-    assert list(gate.main_calls(gate.Agent("codex", "c", ""), stream(*codex))) == [("Bash", "no", True), ("t", {"content": []}, False)]
+             item(type="mcp_tool_call", tool="t", result={"content": []}, error=None), item(type="agent_message", text="x"),
+             item(type="mcp_tool_call", tool="t", result=None, error={"message": "it says pear"})]
+    assert list(gate.main_calls(gate.Agent("codex", "c", ""), stream(*codex))) == [
+        ("Bash", "no", True), ("t", {"content": []}, False), ("t", [None, {"message": "it says pear"}], True)]
     posit = gate.Agent("posit", "p", "")
     posit.posit_calls = [posit_call("bash", "x"), posit_call("launchSubagent", {"success": False}), dict(posit_call("read", "y"), subagent=True)]
     assert list(gate.main_calls(posit, "")) == [("bash", "x", False), ("launchSubagent", {"success": False}, True)]
@@ -634,11 +636,59 @@ def test_no_paid_message_follows_a_window_that_did_not_close(tmp_path, monkeypat
     assert "window may still run" in gate.no_money(gate.Agent("copilot", "copilot", "", max_credits=1000))
 
 
-@pytest.mark.parametrize("known", [True, False])
-def test_a_run_whose_cost_nobody_can_say_is_no_pass(tmp_path, monkeypatch, known):
+@pytest.mark.skipif(sys.platform == "win32", reason="the lock needs macOS or Linux")
+def test_the_window_program_runs_on_the_place_its_trial_holds(tmp_path, monkeypatch):
+    """Check of #298, finding 4: a flag alone let any caller past the lock."""
+    program = tmp_path / "program.py"
+    program.write_text(f"""import json, sys
+from pathlib import Path
+sys.path.insert(0, {str(Path(chat.__file__).parent)!r})
+import window_chat as chat
+chat.LOCK, chat.windows = Path({str(chat.LOCK)!r}), lambda: Path({str(tmp_path)!r})
+place = int(sys.argv[sys.argv.index("--place") + 1]) if "--place" in sys.argv else None
+try:
+    chat.only_paid_trial(place)
+    print(json.dumps("runs"))
+except ValueError as why:
+    print(json.dumps(str(why)))
+""", encoding="utf-8")
+    monkeypatch.setattr(gate, "WINDOW", program)
+    agent = gate.Agent("posit", "positron", "", max_credits=100)
+    assert gate.window(agent, tmp_path, 9) == "runs"
+    held = chat.only_paid_trial()
+    assert "another paid trial" in gate.window(agent, tmp_path, 9)
+    monkeypatch.setattr(gate, "PLACE", held)
+    assert gate.window(agent, tmp_path, 9) == "runs"
+    with (tmp_path / "other").open("w") as other:
+        monkeypatch.setattr(gate, "PLACE", other)
+        assert "another file" in gate.window(agent, tmp_path, 9)
+    held.close()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the lock needs macOS or Linux")
+def test_no_paid_trial_starts_while_a_window_may_be_open(tmp_path):
+    """The same finding: the lock ended with the program that could not close its window."""
+    for name in ("live", "opening"):
+        mark = chat.windows() / "posit-a" / name
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.touch()
+        with pytest.raises(ValueError, match="window may still be open"):
+            chat.only_paid_trial()
+        chat.only_paid_trial(own=mark.parent).close()  # the next message of a conversation by hand
+        mark.unlink()
+    chat.only_paid_trial().close()
+
+
+@pytest.mark.parametrize("name,known,closed", [("copilot", True, True), ("copilot", False, True), ("posit", True, True),
+                                               ("posit", True, False)])
+def test_a_run_whose_cost_nobody_can_say_is_no_pass(tmp_path, monkeypatch, name, known, closed):
     def run_agent(agent, *_):
         agent.counts["credits"] = 5 if known else "unknown"
+        agent.window = tmp_path if name == "posit" else None
         return {"B: phase ready": True}, []
+
+    known = known and closed  # check of #298, finding 3: the last window stayed open, and the run passed
+    monkeypatch.setattr(gate, "window", lambda *_: {"closed": closed})
 
     monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
     monkeypatch.setattr(gate, "find_program", lambda host: host)
@@ -648,12 +698,12 @@ def test_a_run_whose_cost_nobody_can_say_is_no_pass(tmp_path, monkeypatch, known
     monkeypatch.setattr(gate, "run_agent", run_agent)
     monkeypatch.setattr(gate, "run_short", run_agent)
     monkeypatch.setattr(study, "drive", lambda agent, *_: run_agent(agent) and setattr(agent, "ready", True) or True)
-    given = ["--only", "copilot", "--dest", str(tmp_path / "d"), "--out", str(tmp_path / "o"), "--max-credits", "50"]
+    given = ["--only", name, "--dest", str(tmp_path / "d"), "--out", str(tmp_path / "o"), "--max-credits", "50"]
     (tmp_path / "o").mkdir()
     assert gate.main(given + ["--short"]) == int(not known)
     assert gate.main(given) == int(not known)
     study.main([*given, "--lang", "r", "--until", "setup"])
-    assert ("stop" in json.loads((tmp_path / "o/copilot-r/results.json").read_text())) is not known
+    assert ("stop" in json.loads((tmp_path / f"o/{name}-r/results.json").read_text())) is not known
 
 
 def test_a_window_gets_what_is_left_and_each_agent_counts_its_own(tmp_path, monkeypatch):
@@ -665,7 +715,6 @@ def test_a_window_gets_what_is_left_and_each_agent_counts_its_own(tmp_path, monk
     second = gate.Agent("posit", "positron", "", max_credits=100)
     gate.turn(second, tmp_path, "hi", True, [], "B1")
     assert [args[args.index("--max-credits") + 1] for args in asked] == ["100", "100", "45"]
-    assert all("--within-trial" in args for args in asked)
     assert (first.counts["credits"], second.counts["credits"]) == (55, 5)
 
 

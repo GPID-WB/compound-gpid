@@ -1127,7 +1127,7 @@ def test_260_model_and_version_recorded_for_each_agent(monkeypatch, tmp_path, ca
     code, printed, results, _ = run_gate(monkeypatch, tmp_path, capsys, gate, {n: good for n in (
         "claude", "codex", "kilo", "kilo-panel")}, "claude,codex,kilo,kilo-panel", record, "--kilo-model", "openai/m-3")
     assert code == 0, printed
-    for name, model in (("claude", "claude-test-1"), ("codex", "gpt-test-2"), ("kilo", "not named"),
+    for name, model in (("claude", "claude-test-1"), ("codex", "gpt-test-2 (from its settings)"), ("kilo", "not named"),
                         ("kilo-panel", "not named")):
         assert results["agents"][name]["model"] == model, results["agents"][name]
         program = "kilo" if name == "kilo-panel" else name

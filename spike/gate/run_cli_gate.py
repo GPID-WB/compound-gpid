@@ -309,6 +309,7 @@ def invocation(name, skill, request=""):
 # may spend, over all its agents and languages, in credits of a US cent each.
 SPENT = {}  # the credits of each conversation of this command; None when its cost is not known
 LEAST = 30  # Copilot takes no smaller limit for a conversation
+PLACE = None  # the lock this command holds as the one paid trial of the machine
 
 
 def spend_limit(parser, args, agents):
@@ -317,8 +318,9 @@ def spend_limit(parser, args, agents):
         return
     if not args.max_credits:
         parser.error("Copilot and Posit Assistant are paid by use: name the most this command may spend with --max-credits")
+    global PLACE
     try:
-        args.lock = only_paid_trial()
+        PLACE = only_paid_trial()
     except ValueError as why:
         parser.error(str(why))
 
@@ -640,9 +642,10 @@ WINDOW = Path(__file__).with_name("window_chat.py")
 
 def window(agent, project, limit, *args):
     """Run window_chat.py on Posit Assistant's window in Positron (D652) and read its one line of JSON."""
+    place = [PLACE.fileno()] if PLACE else []
     done = subprocess.run([sys.executable, str(WINDOW), "--host", "posit", "--project", str(project), "--timeout",
-                           str(limit), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                          encoding="utf-8", timeout=limit + 60)
+                           str(limit), *(["--place", str(place[0])] if place else []), *args], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, encoding="utf-8", timeout=limit + 60, pass_fds=place)
     return json.loads(done.stdout)
 
 
@@ -658,6 +661,7 @@ def close_window(agent):
         if not closed:
             agent.counts["window"] = "not closed: close it by hand before another trial"
             SPENT[f"the window of {project.name}"] = None  # it may still run and cost: no paid message follows
+            agent.counts["credits"] = "unknown"  # the last turn may be over: this result is no pass either
             print(f"{agent.name}: the window of {project.name} did not close", flush=True)
 
 
@@ -671,7 +675,7 @@ def posit_turn(agent, project, prompt, new, limit):
         said.write_text(prompt, encoding="utf-8")
         SPENT["unknown"] = None  # until the window says what the message cost
         answer = window(agent, project, limit, "--prompt-file", str(said), *([] if new else ["--id", agent.session]),
-                        "--max-credits", str(most), "--within-trial", *(["--model", agent.requested] if agent.requested else []))
+                        "--max-credits", str(most), *(["--model", agent.requested] if agent.requested else []))
     said = answer["id"] or agent.session
     if not answer["sent"] or said and answer["credits"] > SPENT.get(said, 0):
         del SPENT["unknown"]
@@ -1814,17 +1818,16 @@ def main_calls(agent, output):
             if kind == "tool.execution_start":
                 names[data["toolCallId"]] = data["toolName"]
             elif kind == "tool.execution_complete":
-                gave = data.get("result") or {}
-                printed = gave.get("content") if data.get("success") else gave.get("content") or (data.get("error") or {}).get("message")
+                printed = (data.get("result") or {}).get("content") if data.get("success") else [data.get("result"), data.get("error")]
                 yield names.get(data["toolCallId"]), printed, not data.get("success")
         elif agent.name.startswith("kilo") and kind == "tool_use":
             state = part["state"]
             failed = state["status"] != "completed"
-            yield part["tool"], state.get("error") or state.get("output") if failed else state.get("output"), failed
+            yield part["tool"], [state.get("output"), state.get("error")] if failed else state.get("output"), failed
         elif agent.name == "codex" and kind == "item.completed" and item["type"] == "command_execution":
             yield "Bash", item["aggregated_output"], item.get("exit_code") not in (0, None)
         elif agent.name == "codex" and kind == "item.completed" and item["type"] == "mcp_tool_call":
-            yield item["tool"], item.get("result"), bool(item.get("error"))
+            yield item["tool"], [item.get("result"), item["error"]] if item.get("error") else item.get("result"), bool(item.get("error"))
         elif agent.name == "claude" and event.get("parent_tool_use_id") is None and kind in ("assistant", "user"):
             for block in event["message"]["content"]:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
@@ -2017,7 +2020,7 @@ def name_kilo_model(agent):
 
 
 def configured_model(name):
-    """The model an agent runs when its events name none (R40): Codex's, from the config.toml it reads; else ''."""
+    """The model an agent is set to when its events name none (R40): Codex's, from the config.toml it reads; else ''."""
     if name != "codex":
         return ""
     try:  # the top-level `model = "..."` line, read without tomllib, which Python 3.9 lacks
@@ -2025,7 +2028,7 @@ def configured_model(name):
     except OSError:
         return ""
     found = re.search(r'^model\s*=\s*"([^"]*)"', re.split(r"^\[", text, maxsplit=1, flags=re.M)[0], re.M)
-    return found.group(1) if found else ""
+    return f"{found.group(1)} (from its settings)" if found else ""
 
 
 def uncommitted(project):

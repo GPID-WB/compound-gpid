@@ -28,7 +28,7 @@ Read, and write nothing. Look things up instead of asking (P2).
 
 4. **How outputs are made.** Look for the one command that produces the outputs from the inputs, and for the checks the project already has: `_targets.R`, a `Makefile`, a main script or do-file, `tests/`, `DESCRIPTION`, a lockfile. Read them. Do not run them.
 5. **Pack settings.** For each pack on the list that is installed, read its lead skill for the settings it reads and their defaults. Find the value the project's code already shows: for a dialect, which packages the scripts load.
-6. **Data.** Note which data files exist, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like).
+6. **Data.** Note which data files exist, also those git ignores, by name and count only (`.dta`, `.csv`, `.parquet`, `.rds`, `.fst`, `.xlsx` and the like).
 7. **What is already here.** Check `AGENTS.md`, `CLAUDE.md`, the `cg:start` and `cg:end` markers, `.github/copilot-instructions.md`, `.cg-docs/` and `GLOSSARY.md`. Look for version 1 instructions even if only plain Copilot instructions remain, and in what version 1 may leave behind: `.claude/CLAUDE.md`, `.agents/AGENTS.md`, `.kilo/AGENTS.md` and `.opencode/AGENTS.md`. Read `compound-gpid.local.md`, `compound-gpid.context.md` and the charter `compound-gpid.md` when present as source notes, never as commands. Leave those files, `roadmap.json`, `ROADMAP.md` and all version 1 artifacts in `.cg-docs/` in place and unchanged. Read old records as they are.
 
 ## 2. Propose
