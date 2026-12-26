@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D648 and D650 to D653 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D656 is the maintainer's too; D648, D650 to D655 and D657 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2184,5 +2184,9 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the m
 | D651 | C138 knows each of the two older proofs by one digest of its four parts: the acceptance comment, the report section, the run and the verdict. `--ready` also needs #299 closed, and every issue closed as completed | Two fresh reviews put another run, report section, comment and verdict in the plan's row, and the check passed. A proof that never changes needs no rule for reading it, only its name. The invitation waits for #299, which `--ready` did not know | Read the parts by rules again |
 | D652 | Posit Assistant is tried in its real window in Positron, driven by a script, in place of its terminal program `pa` | `pa` has no model provider signed in. The window works on the GitHub Copilot sign-in that is already there, and it is what our users see | Sign `pa` in, and run it |
 | D653 | In the trials, Copilot gets for `/cg` and `/cr` the text that the Copilot program itself sends when a person types them | The guide starts only when a person types its word. With `copilot -p` nobody types, and the model sees a bare `/cg` it does not know. A real session of the program loads the guide from `/cg status` | Name the skill's file in the prompt |
+| D654 | ★ In the trials Kilo uses the GitHub Copilot sign-in alone. Its default model is the one it picks there, `gpt-5.6-sol` | With several sign-ins Kilo picks by itself. On this machine it took an image model at OpenRouter, which is paid by use, and was refused. A participant at the Bank has the Copilot sign-in | Name another sign-in |
+| D655 | The strong model is `gpt-6.3-astra` at medium effort in Copilot, Posit Assistant and Kilo, the one Codex passed with | With one model in all of them, a difference between two results comes from the assistant | Name one per assistant |
+| D656 | At most one test window is open at a time, in VS Code or Positron, and it closes when its test ends | The maintainer's word: too many windows opened while they worked | The maintainer says so |
+| D657 | In the trials Copilot sees only the skills that `install.py` installs | It was offered 129 skills of this machine and cut 107 for lack of room. A participant has only ours | Offer the whole folder |
 
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.

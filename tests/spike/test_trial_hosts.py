@@ -182,3 +182,20 @@ def test_copilot_resume_with_cache_events():
     assert agent.reply(stream(*events, *COPILOT)) == "Done."
     assert agent.session == "s1"
     assert not agent.reply(stream(*events, *COPILOT[:-1]))
+
+
+def test_copilot_sees_the_installed_skills_alone_and_kilo_one_sign_in(tmp_path, monkeypatch):
+    """A participant's machine has the skills install.py put there, not the many of this machine's owner."""
+    home, base = tmp_path / "home", tmp_path / "run"
+    for name in ("cg", "r-shared", "someone-elses"):
+        (home / ".agents/skills" / name).mkdir(parents=True)
+    (home / ".cg").mkdir()
+    (home / ".cg/installed.json").write_text(json.dumps({"skills": {"cg": {}, "r-shared": {}}}))
+    monkeypatch.setattr(gate, "SKILL", home / ".agents/skills/cg")
+    monkeypatch.setattr(gate.Path, "home", lambda: home)
+    for _ in range(2):  # each turn of a run asks again
+        seen = Path(gate.isolated("copilot", base)["COPILOT_SKILLS_DIRS"])
+    assert sorted(path.name for path in seen.iterdir()) == ["cg", "r-shared"]
+    assert (seen / "cg").resolve() == (home / ".agents/skills/cg").resolve()
+    config = Path(gate.isolated("kilo", base)["XDG_CONFIG_HOME"]) / "kilo"
+    assert json.loads((config / "kilo.json").read_text()) == {"enabled_providers": ["github-copilot"]}

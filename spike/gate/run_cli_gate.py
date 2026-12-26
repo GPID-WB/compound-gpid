@@ -559,10 +559,17 @@ def isolated(name, base):
     folder of the run under base/.hosts, with the login kept. Kilo reads the AGENTS.md of its config folder, and without
     one `~/.claude/CLAUDE.md`: its turns get a config folder that holds an empty AGENTS.md. Codex reads the AGENTS.md of
     its CODEX_HOME: its turns get one that holds links to the user's auth.json and config.toml and nothing else. Claude
-    Code keeps no memory of its own; its command leaves the user's CLAUDE.md out (Agent.command)."""
+    Code keeps no memory of its own; its command leaves the user's CLAUDE.md out (Agent.command). Copilot sees the skills
+    install.py put there and no other of this machine, and Kilo uses the GitHub Copilot sign-in alone, as most
+    participants will (#298): of several sign-ins it picks its default itself, here an image model that is paid by use."""
     if name == "copilot":
+        skills, record = base / ".hosts" / "skills", Path.home() / ".cg" / "installed.json"
+        skills.mkdir(parents=True, exist_ok=True)
+        for skill in json.loads(record.read_text(encoding="utf-8"))["skills"] if record.is_file() else ():
+            if not (skills / skill).is_symlink():
+                (skills / skill).symlink_to(SKILL.parent / skill, target_is_directory=True)
         return {"COPILOT_HOME": str(base / ".hosts" / "copilot"), "COPILOT_DISABLE_LOGIN_SHELL_ENV": "1",
-                "COPILOT_SKILLS_DIRS": str(SKILL.parent)}
+                "COPILOT_SKILLS_DIRS": str(skills)}
     if name == "posit":
         home = base / ".hosts" / "posit"
         (home / ".agents").mkdir(parents=True, exist_ok=True)
@@ -573,6 +580,8 @@ def isolated(name, base):
     if name.startswith("kilo"):
         (base / ".hosts" / "config" / "kilo").mkdir(parents=True, exist_ok=True)
         (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
+        (base / ".hosts" / "config" / "kilo" / "kilo.json").write_text(
+            json.dumps({"enabled_providers": ["github-copilot"]}), encoding="utf-8")
         return {"XDG_CONFIG_HOME": str(base / ".hosts" / "config")}
     if name == "codex":
         home, own = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"), base / ".hosts" / "codex"
