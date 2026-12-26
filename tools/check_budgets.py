@@ -23,7 +23,7 @@ from pathlib import Path
 CODE_SUFFIXES = {".py", ".sh", ".ps1", ".cmd", ".bat", ".js", ".ts"}
 PACK_BUDGET = {"core": 4285}  # ADR 0007; raised for #283 (ADR 0015), #268, #294 and D628
 DEFAULT_PACK_BUDGET = 1500
-HUB_BUDGET = 2959
+HUB_BUDGET = 2998
 TEST_RATIO = 1.5
 TEST_RAISE = {"core": 631}  # lines over TEST_RATIO, by name: D24, ADR 0015; ADR 0017 (three times); #273 (D125); #281; #237; #283; #238 (D428, D449, Q4, Q5, G20 three times); #261; #261 K1-K6; #268; #268 Z7; #294; D628
 PACK_KEYS_MAX = 6

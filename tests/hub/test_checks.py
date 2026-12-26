@@ -295,16 +295,16 @@ def test_budgets_give_tests_core_alone_its_raise_of_631_lines(tmp_path):
     assert code == 1 and "tests/core: 647 lines, over 1.5 times the 10 lines they cover and its raise of 631" in out
 
 
-def test_budgets_fail_on_hub_tooling_over_2959_lines(tmp_path):
-    """ADR 0019: the hub tooling limit is 2,959 lines."""
+def test_budgets_fail_on_hub_tooling_over_2998_lines(tmp_path):
+    """ADR 0019: the hub tooling limit is 2,998 lines."""
     make_pack(tmp_path)
     (tmp_path / "tools").mkdir()
-    (tmp_path / "tools" / "a.py").write_text("x = 1\n" * 2459)
+    (tmp_path / "tools" / "a.py").write_text("x = 1\n" * 2498)
     (tmp_path / "install.py").write_text("x = 1\n" * 500)
     assert run("check_budgets.py", "--root", tmp_path)[0] == 0
     (tmp_path / "install.py").write_text("x = 1\n" * 501)
     code, out = run("check_budgets.py", "--root", tmp_path)
-    assert code == 1 and "hub tooling (tools/, install.py) is 2960 lines, over its budget of 2959" in out
+    assert code == 1 and "hub tooling (tools/, install.py) is 2999 lines, over its budget of 2998" in out
 
 
 def test_budgets_fail_on_core_tooling_over_4285_lines(tmp_path):

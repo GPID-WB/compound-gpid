@@ -35,7 +35,12 @@ D294 = datetime(2026, 12, 15, 21, 50, 51, tzinfo=timezone.utc)  # First recorded
 GITHUB = f"https://github.com/{REPO}"
 ISSUE_COMMENT = rf"{GITHUB}/issues/(\d+)#issuecomment-(\d+)"
 WORK_REPORT = r"\.cg-docs/work-reports/[\w.-]+\.md"
+# The amendment of 26 December 2026 (#300, D646): these two closed under D294 with a comment in another form. Reopening
+# them would break C152, so their older proof counts, whole. No other issue closes on it.
+BEFORE_CLOSE = (238, 240)
+VERDICTS = r"\.cg-docs/release/c138-proof\.md"
 TRIAL_RESULT = r"\.cg-docs/gate-m1/[\w.-]+(?:/[\w.-]+)?/results\.json"
+RUN = "{id,head_sha,name,path,status,conclusion,updated_at}"
 TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
@@ -239,7 +244,8 @@ def acceptance_links(text):
         sha, run_id = runs[0] if runs else (None, None)
         if number in anchors or int(match[3]) != number or len(reports) != 1 or len(runs) > 1:
             raise ValueError(f"#{number}: ambiguous or mismatched acceptance evidence in the plan")
-        anchors[number] = (int(match[4]), reports[0], int(run_id) if run_id else None, sha)
+        anchors[number] = (int(match[4]), reports[0], int(run_id) if run_id else None, sha,
+                           *(url for url in urls if number in BEFORE_CLOSE and pinned_ref(url, VERDICTS)))
     return anchors
 
 
@@ -303,8 +309,38 @@ def final_review(number, accepted_at):
                 and not re.search(UNRESOLVED, verdict, re.I))
 
 
+def changed_since(old, new):
+    """The files that differ between two commits, or none that can be trusted when the first does not lead to the second."""
+    git = ["git", "-C", str(ROOT)]
+    subprocess.run([*git, "merge-base", "--is-ancestor", old, new], check=True)
+    return subprocess.run([*git, "diff", "--name-only", old, new], encoding="utf-8", capture_output=True,
+                          check=True).stdout.split()
+
+
+def only_records(old, new):
+    return all(name.startswith(".cg-docs/") or name == "docs/v2/HANDOFF.md" for name in changed_since(old, new))
+
+
+def proved_before_close(number, body, accepted_at, run, evidence):
+    """The older proof of BEFORE_CLOSE: a green run on the commit the acceptance names, the report as it stood at that
+    commit, and a fresh reviewer's verdict on the last commit that changed more than records, each before the acceptance.
+    GitHub dates all but the verdict, whose time is the one its published record holds."""
+    _, report_url, run_id, sha, url = evidence
+    report, verdict = pinned_text(report_url, WORK_REPORT), pinned_text(url, VERDICTS)
+    said, clean = fields(verdict), r"\bno P0 (?:and no |or )P1\b"
+    answered = timestamp(said.get("Answered"))
+    return bool(re.match(r"(?:#+ )?Accepted\b", body) and re.search(clean, body, re.I) and sha in body
+                and successful_run(run, run_id, sha, accepted_at)
+                and pinned_ref(report_url, WORK_REPORT)[1] == run["head_sha"]
+                and re.search(rf"(?m)^### .*#{number}\b", report) and re.search(r"\bfixed\b", report)
+                and re.search(rf"(?m)^## Review of #{number}\b", verdict)
+                and re.match(r"a fresh\b", said.get("Reviewer", "")) and re.fullmatch(clean + " open", said.get("Verdict", ""))
+                and answered and answered < accepted_at
+                and only_records(said.get("Reviewed commit", "").strip("`"), run["head_sha"]))
+
+
 def corroborates(number, close, evidence, *, maintainer=False):
-    comment_id, report_url, run_id, plan_sha = evidence
+    comment_id, report_url, run_id, plan_sha, *older = evidence
     comment = api(f"issues/comments/{comment_id}",
                   "{id,node_id,issue_url,body,created_at,updated_at,author_association}")
     if comment.get("id") != comment_id or comment.get("issue_url") != f"https://api.github.com/repos/{REPO}/issues/{number}":
@@ -316,6 +352,9 @@ def corroborates(number, close, evidence, *, maintainer=False):
     if close < D294 or maintainer:
         day = timestamp(comment["created_at"]).astimezone(ZoneInfo("America/New_York")).date().isoformat()
         return run_id is None and historical_acceptance(number, body, report, day)
+    if older and number in BEFORE_CLOSE:
+        return proved_before_close(number, body, timestamp(comment["created_at"]),
+                                   api(f"actions/runs/{run_id}", RUN), evidence)
     if run_id is None or not reviewed(body, report, number):
         return False
     sha = re.search(rf"v2 checks.*?green on (?:the task's last commit )?\x60([0-9a-f]{{7,40}})\x60"
@@ -323,7 +362,7 @@ def corroborates(number, close, evidence, *, maintainer=False):
     accepted_at = timestamp(comment["created_at"])
     if not sha or not final_review(number, accepted_at):
         return False
-    run = api(f"actions/runs/{run_id}", "{id,head_sha,name,path,status,conclusion,updated_at}")
+    run = api(f"actions/runs/{run_id}", RUN)
     return (successful_run(run, run_id, sha[1], min(close, accepted_at))
             and run["head_sha"].startswith(plan_sha))
 

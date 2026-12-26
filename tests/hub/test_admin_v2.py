@@ -94,7 +94,7 @@ def test_payload_from_plan_dates_reads_the_real_plan():
         for key in re.findall(r"`([^`]+)`", issue) or [int(n) for n in re.findall(r"#(\d+)", issue)]:
             named.setdefault(key, []).append((start, due))
     assert lv.plan_dates(text) == {k: (min(s for s, _ in v), max(d for _, d in v)) for k, v in named.items()}
-    assert 267 in named and len(named) == 28
+    assert {267, 296} <= set(named) and len(named) == 29
     assert lv.release_dates(text) == lv.plan_dates(text)
 
 
@@ -534,6 +534,65 @@ def test_supplemental_evidence_demands_independent_review_and_issue_activity(mon
     verdict["body"] = f"## Fresh independent review of #{number}\nNo P0 and no P1 open. All findings fixed."
     verdict["created_at"] = "2026-12-18T11:01:00Z"
     assert not po.corroborates(number, close, evidence)
+
+
+def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(monkeypatch):
+    """The amendment of 26 December (#300, D646). Each part taken away, or dated after the close, fails the check."""
+    po = load("check_pilot_order")
+    number, sha, reviewed = 240, "a" * 40, "b" * 40
+    assert po.BEFORE_CLOSE == (238, 240)
+    held = {
+        "comment": {"id": 12, "issue_url": f"https://api.github.com/repos/{po.REPO}/issues/{number}",
+                    "created_at": "2026-12-21T06:40:00Z", "updated_at": "2026-12-21T06:40:00Z",
+                    "author_association": "MEMBER",
+                    "body": f"Accepted. The review leaves no P0 or P1. Checks are green on \x60{sha[:8]}\x60."},
+        "run": {"id": 34, "status": "completed", "conclusion": "success", "name": "v2 checks", "head_sha": sha,
+                "path": ".github/workflows/v2.yml", "updated_at": "2026-12-21T06:39:00Z"},
+        "report": f"### 2026-12-21: #{number}, the last check\nEvery finding is fixed.",
+        "verdict": (f"## Review of #{number}\n\n- Reviewer: a fresh session, which built none of it\n"
+                    f"- Reviewed commit: \x60{reviewed}\x60\n- Answered: 2026-12-21T06:28:29Z\n"
+                    "- Verdict: no P0 and no P1 open"),
+        "changed": [".cg-docs/work-reports/report.md", "docs/v2/HANDOFF.md"]}
+    report_url = f"{po.GITHUB}/blob/{sha}/.cg-docs/work-reports/report.md#L1"
+    evidence = (12, report_url, 34, sha[:8], "verdict")
+    close = po.timestamp("2026-12-21T06:41:00Z")
+
+    def passes(evidence=evidence, issue=number, **changes):
+        now = dict(held, **changes)
+        monkeypatch.setattr(po, "api", lambda at, *_: now["comment"] if at.startswith("issues/") else now["run"])
+        monkeypatch.setattr(po, "pinned_text", lambda url, _: now["verdict" if url == "verdict" else "report"])
+        monkeypatch.setattr(po, "changed_since", lambda *_: now["changed"])
+        monkeypatch.setattr(po, "comments", lambda _: [])
+        return po.corroborates(issue, close, evidence)
+
+    assert passes()
+    other = {key: json.loads(json.dumps(value).replace("240", "241")) for key, value in held.items()}
+    assert not passes(issue=241, **other)  # the same proof, for an issue the amendment does not name
+    assert not passes(evidence=evidence[:4])
+    assert not passes(evidence=(12, report_url.replace(sha, "c" * 40), *evidence[2:]))  # a report of another commit
+    for part, old, new in (("comment", "Accepted.", "Not yet."), ("comment", "no P0 or P1", "one P1"),
+                           ("comment", sha[:8], "c" * 8), ("run", "success", "failure"),
+                           ("run", "06:39:00", "06:40:30"), ("report", "#240", "#241"), ("report", "fixed", "read"),
+                           ("verdict", "#240", "#241"), ("verdict", "a fresh", "the same"),
+                           ("verdict", "no P0 and no P1 open", "P1 still open"),
+                           ("verdict", "2026-12-21T06:28:29Z", "2026-12-21T06:40:30Z"),
+                           ("verdict", "- Answered", "- Asked"), ("changed", "docs/v2/HANDOFF.md", "install.py")):
+        text = json.dumps(held[part])
+        assert old in text, (part, old)
+        assert not passes(**{part: json.loads(text.replace(old, new))}), (part, old, new)
+
+
+def test_the_older_proof_in_the_plan_is_whole_in_git():
+    """What git alone can hold of the two real rows: the report and the verdict each link names, and what changed since."""
+    po = load("check_pilot_order")
+    links = po.acceptance_links(PLAN.read_text(encoding="utf-8"))
+    for number in po.BEFORE_CLOSE:
+        _, report, _, sha, verdict = links[number]
+        assert po.pinned_ref(report, po.WORK_REPORT)[1].startswith(sha)
+        assert re.search(rf"^### .*#{number}\b", po.pinned_text(report, po.WORK_REPORT))
+        text = po.pinned_text(verdict, po.VERDICTS)
+        assert re.search(rf"^## Review of #{number}\b", text)
+        assert po.only_records(po.fields(text)["Reviewed commit"].strip("\x60"), po.pinned_ref(report, po.WORK_REPORT)[1])
 
 
 def test_acceptance_links_come_from_plan_rows_and_bind_the_same_issue():
