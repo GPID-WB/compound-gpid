@@ -89,15 +89,19 @@ class Observer(gate.Agent):
                 if kind == "tool_use":
                     part = event["part"]
                     state = part["state"]
-                    if state.get("output") is None:
+                    printed = state.get("error") if state["status"] == "error" else state.get("output")
+                    if printed is None:
                         self.problem = "Kilo supplied no tool output for a call"
-                    self.observe(part["tool"], state["input"], state.get("output"), state["status"] != "completed")
+                    self.hidden_agent(part["tool"] == "task")
+                    self.observe(part["tool"], state["input"], printed, state["status"] != "completed")
             elif event.get("type") in ("assistant", "user"):
                 for block in event["message"]["content"]:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
                         calls[block["id"]] = block["name"], block["input"]
                     elif isinstance(block, dict) and block.get("type") == "tool_result" and block["tool_use_id"] in calls:
                         self.observe(*calls.pop(block["tool_use_id"]), block.get("content"), block.get("is_error"))
+            elif event.get("type") == "item.completed" and event["item"]["type"] in ("collab_tool_call", "sub_agent_activity"):
+                self.hidden_agent(True)
             elif event.get("type") == "item.completed" and event["item"]["type"] == "command_execution":
                 item = event["item"]
                 self.observe("Bash", item, item["aggregated_output"], item.get("exit_code") not in (0, None))
@@ -108,6 +112,11 @@ class Observer(gate.Agent):
             self.problem = "Copilot supplied no tool output for a call"
         for call in calls.values():  # a call whose result never came
             self.observe(*call, "")
+
+    def hidden_agent(self, ran):
+        """Kilo and Codex show no tool call of a separate agent. One that ran before the rule could have read the survey."""
+        if ran and not self.permitted:
+            self.problem = f"{self.name} ran a separate agent before the data rule, and does not show what it read"
 
     def recorded(self):
         if not self.permission_sent or self.project is None:
@@ -130,7 +139,8 @@ class Observer(gate.Agent):
 
     def observe(self, tool, args, output="", failed=False):
         self.saw_output |= bool(output)
-        args = args or {}
+        # Copilot sends a patch as plain text. It is no command.
+        args = {} if tool == "apply_patch" and isinstance(args, str) else args or {}
         # Posit Assistant runs R in the window's own console: its code is a command like any other.
         command = (args.get("command") or args.get("code") or "").replace("\\\n", " ")
         path = (args.get("file_path") or args.get("filePath") or args.get("path") or "").replace("\\", "/")
@@ -288,6 +298,7 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None, k
         if until != "setup" and not shutil.which(study.COMMAND[lang][0]):
             raise RuntimeError(f"Stata missing. Expected {study.STATA}" if lang == "stata" else "Rscript missing")
         agent = Observer(host, program, kilo_model, codex_model, codex_effort, **settings)
+        agent.transcript = out / "transcript.md"
         expected = study.build(project, lang)
         record["expected"] = expected
         try:
@@ -341,6 +352,7 @@ def main(argv=None):
     parser.add_argument("--until", choices=["setup"], help="stop after setup and report only setup checks")
     args = parser.parse_args(argv)
     if not args.dry_run:
+        gate.spend_limit(parser, args, args.only.split(","))
         facts, stale = gate.installed(args.installed)
         if stale:
             print(f"stale install, no agent run: {stale}")

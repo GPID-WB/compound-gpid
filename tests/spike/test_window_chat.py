@@ -178,3 +178,11 @@ def test_errors_and_timeouts_request_window_cleanup(tmp_path, monkeypatch, failu
     except ValueError:
         assert failure == "exception"
     assert closed == [folder]
+
+
+def test_tokens_of_a_turn_are_added_up_with_those_of_its_separate_agents():
+    import window_chat as chat
+    said = {"role": "assistant", "content": "hi", "providerOptions": {"databot": {"usage": {
+        "inputTokens": 10, "outputTokens": 2, "totalTokens": 12, "cacheReadTokens": 0}}}}
+    assert chat.tokens([[{"role": "user", "content": "x"}, said, said], [said]]) == {"read": 30, "wrote": 6}
+    assert chat.tokens([[{"role": "assistant", "content": [{"type": "text", "text": "inputTokens"}]}]]) == {"read": 0, "wrote": 0}

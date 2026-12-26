@@ -919,8 +919,8 @@ def test_issue_259_an_approval_holds_the_reply_of_its_turn_and_a_text_shown_befo
             return "Recorded."
         return "Doing the work."
 
-    def run(command, cwd=None, **kwargs):  # the agent's turn: its command ends with the prompt
-        events = [{"type": "text", "sessionID": "s", "part": {"text": act(command[-1], run.label)}},
+    def run(command, cwd=None, **kwargs):  # the agent's turn: Kilo reads the message from standard input
+        events = [{"type": "text", "sessionID": "s", "part": {"text": act(kwargs.get("input"), run.label)}},
                   {"type": "step_finish", "sessionID": "s", "part": {"reason": "stop"}}]
         return subprocess.CompletedProcess(command, 0, "\n".join(map(json.dumps, events)), "")
     monkeypatch.setattr(gate.subprocess, "run", run)
@@ -998,6 +998,8 @@ def made_up_install(monkeypatch, tmp_path, gate, commit="c0ffee", hub_commit=Non
     record.parent.mkdir(parents=True)
     record.write_text(json.dumps({"hub": str(hub), "packs": {"core": "2.0.0"}, "skills": {"cg": {
         "pack": "core", "claude": "link", "digest": install.digest(hub / "packs" / "core" / "cg")}}}), encoding="utf-8")
+    shutil.copytree(hub / "packs" / "core" / "cg", home / ".agents" / "skills" / "cg")
+    monkeypatch.setattr(gate, "uncommitted", lambda hub: False)
     heads = {hub.resolve(): hub_commit or commit, gate.HUB.resolve(): commit}
     monkeypatch.setattr(gate, "head", lambda project: heads.get(Path(project).resolve(), "HEAD"))
     monkeypatch.setenv("HOME", str(home))
@@ -1154,6 +1156,39 @@ def test_260_installed_guide_commit_recorded_and_a_stale_install_exits_2(monkeyp
     code, printed, results, ran = run_gate(monkeypatch, tmp_path / "c", capsys, gate, {"kilo": good}, "kilo",
                                            tmp_path / "no-such-installed.json")
     assert code == 2 and ran == [], printed  # no record: the install cannot be told fresh
+
+
+def test_298_a_stale_install_is_seen_in_any_skill_in_the_copy_on_this_machine_and_in_an_uncommitted_hub(monkeypatch, tmp_path):
+    """Review of #298, finding 5: a new /cr that nobody installed, a copy edited by hand and a hub with changes that no
+    commit names each passed for a fresh install, since the record's digest of the guide alone was read."""
+    gate = gate_module()
+    really = gate.uncommitted
+    record, hub = made_up_install(monkeypatch, tmp_path, gate)
+    import install
+    own = record.parent.parent / ".agents" / "skills"
+    for folder in (hub / "packs" / "research" / "cr", own / "cr"):
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text("# Research\n", encoding="utf-8")
+    held = json.loads(record.read_text(encoding="utf-8"))
+    held["skills"]["cr"] = {"pack": "research", "claude": "link", "digest": install.digest(own / "cr")}
+    record.write_text(json.dumps(held), encoding="utf-8")
+    assert gate.installed(record)[1] is None
+    (hub / "packs" / "research" / "cr" / "SKILL.md").write_text("# Research, newer\n", encoding="utf-8")
+    assert "installed cr differs" in gate.installed(record)[1]
+    (hub / "packs" / "research" / "cr" / "SKILL.md").write_text("# Research\n", encoding="utf-8")
+    (own / "cg" / "SKILL.md").write_text("# The guide, edited by hand\n", encoding="utf-8")
+    assert "installed cg differs" in gate.installed(record)[1]
+    (own / "cg" / "SKILL.md").write_text("# The guide\n", encoding="utf-8")
+    assert gate.installed(record)[1] is None
+    monkeypatch.setattr(gate, "uncommitted", really)
+    assert "no commit names" in gate.installed(record)[1]  # not even a repository
+    git = ["git", "-C", str(hub), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-qm", "all"], check=True)
+    assert gate.installed(record)[1] is None
+    (hub / "packs" / "core" / "extra.md").write_text("new\n", encoding="utf-8")
+    assert "no commit names" in gate.installed(record)[1]
 
 
 def test_260_missing_agent_fails_the_gate(monkeypatch, tmp_path, capsys):

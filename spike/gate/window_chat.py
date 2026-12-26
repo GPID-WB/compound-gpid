@@ -61,6 +61,19 @@ def messages(folder, nodes):
     return [by_id[i] for node in nodes for i in node["lmMessageIds"]]
 
 
+def tokens(value):
+    """What the model read and wrote, as the records of one turn count it, separate agents included."""
+    if isinstance(value, list):
+        found = [tokens(part) for part in value]
+    elif isinstance(value, dict):
+        if "inputTokens" in value:
+            return dict(read=value["inputTokens"] or 0, wrote=value.get("outputTokens") or 0)
+        found = [tokens(part) for part in value.values()]
+    else:
+        found = []
+    return dict(read=sum(part["read"] for part in found), wrote=sum(part["wrote"] for part in found))
+
+
 def answer_text(body):
     """What the person sees of one message."""
     text = body if isinstance(body, str) else "".join(
@@ -86,7 +99,7 @@ def posit_turn(folder, previous, prompt):
     name = model.get("id")
     if name and model.get("providerId"):
         name = model["providerId"] + "/" + name
-    calls = tool_events(rows)
+    calls, used = tool_events(rows), [rows]
     if any(c["subagent"] for c in calls):
         ui = lines(folder / "ui-messages.jsonl")
         body = next((r["content"] for r in reversed(ui) if r["nodeId"] == nodes[-1]["id"]), [])
@@ -95,7 +108,9 @@ def posit_turn(folder, previous, prompt):
         for key, call in dict.fromkeys(links):
             child = folder / "subagents" / key
             tree = read(child / "conversation.json")
-            children[call] = tool_events(messages(child, tree["messages"]), True)
+            said = messages(child, tree["messages"])
+            used.append(said)
+            children[call] = tool_events(said, True)
         calls = tool_events(rows, children=children)
     said = [(answer_text(row["content"]), any(isinstance(part, dict) and part["type"] == "tool-call" for part in row["content"]))
             for row in rows[1:] if row["role"] == "assistant"]
@@ -104,7 +119,7 @@ def posit_turn(folder, previous, prompt):
     if not said or not said[-1][0]:
         reply = None  # it ended on a tool call, or on nothing: no answer
     ok = end.get("outcome") == "completed"
-    return dict(complete=ok, reason=None if ok else end.get("outcome") or "No turn outcome",
+    return dict(complete=ok, reason=None if ok else end.get("outcome") or "No turn outcome", tokens=tokens(used),
                 tools_first=bool(said and not said[0][0] and said[0][1]),
                 reply=reply, events=calls, model=name, effort=model.get("thinkingEffort"))
 
