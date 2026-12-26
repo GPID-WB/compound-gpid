@@ -135,7 +135,8 @@ def test_an_intent_changed_after_its_plan_was_approved_holds_the_work_until_the_
         named = target if count < 4 else other.relative_to(project).as_posix()
         for command in (["evidence", "C1", "--report", REPORT], ["evidence", "--run", f"{PY} check1.py", "--report", REPORT],
                         ["guard", "--report", REPORT], ["tier", *ALL_NO, *SLICE], ["tier", *ALL_NO, *QUICK],
-                        ["approve", REPORT, "--stop", "--reply", "Yes."], ["approve", REPORT, "--reply", "Yes."]):
+                        ["approve", REPORT, "--stop", "--reply", "Yes."], ["approve", REPORT, "--reply", "Yes."],
+                        ["route", REPORT, "--reply", "F1 fix"]):
             code, out = env["cg"](*command)
             assert code == 1 and f"its intent {named} changed after the human approved the plan" in out, (command, out)
         assert f"{PLAN} (its intent {named} changed" in env["cg"]("status")[1] and not held(env, "check")
@@ -159,6 +160,11 @@ def test_an_intent_changed_after_its_plan_was_approved_holds_the_work_until_the_
     assert yes_to(plan)[0] == 0 and env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
     other.write_text(other.read_text(encoding="utf-8").replace("status: decided", "status: draft"), encoding="utf-8")
     waits(4)
+    text = plan.read_text(encoding="utf-8")
+    plan.write_text(text + "- 2026-11-28: one more word.\n", encoding="utf-8")
+    code, out = yes_to(plan)  # a yes to the plan never rests on an intent that is open again
+    assert code == 1 and "2026-11-25-rounding.md is not decided as it now reads" in out, out
+    plan.write_text(text, encoding="utf-8")
     assert yes_to(other)[0] == 0 and env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0  # the same text: it goes on
 
 
@@ -573,14 +579,14 @@ def test_the_lines_the_work_playbook_and_quick_work_run_work_as_written(env):
     work = lines_run(WORK.read_text(encoding="utf-8"))
     assert [line.split()[0] for line in work] == ["evidence", "new", "tier", "evidence", "guard", "evidence", "repro",
                                                   "scope", "claims", "validate", "verifiers", "conformance",
-                                                  "approve"]  # #232, #267, #233
-    listing, new, tier, check, guard, push, repro, scope, claims, validate, verifiers, table, approve = work
+                                                  "approve", "close"]  # #232, #267, #233, D707
+    listing, new, tier, check, guard, push, repro, scope, claims, validate, verifiers, table, approve, close = work
     assert "--plan" in new and "--slice" in tier and "--touches" not in tier and check.startswith('evidence "<check ID>"')
     assert run_line(env, new + " --date 2026-11-26", **values)[0] == 0
     no_agent = tier.replace(' --agent "<this coding agent>"', "")
     assert tier != no_agent and "\nstop: none\n" in run_line(env, no_agent, **values)[1]
     assert "verdict: verified" in run_line(env, check, **values)[1]
-    assert "S1: C1 verified; C2 not run" in run_line(env, listing, **values)[1]
+    assert "S1: C1 verified; C2 not run" in run_line(env, listing, **values)[1] and "stays open" in run_line(env, close, **values)[1]
     assert "FAIL no-evidence: check C2" in run_line(env, guard, **values)[1]
     assert "(ad hoc)" in run_line(env, push, **values)[1] and "ownership (P2)" in run_line(env, verifiers, **values)[1]
     assert "\n| sign-off | P8 | record | no verdict | none | 0 |" in run_line(env, table, **values)[1]

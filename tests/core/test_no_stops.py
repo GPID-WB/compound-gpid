@@ -572,7 +572,7 @@ def test_ownership_before_the_final_report_is_the_sign_off_and_a_push_that_adds_
     the decisions list, the table of verdicts is pasted, and then it is shown, with one question; check-push before a push."""
     final = work_md()[1]["7"]
     assert lines_run(final) == ['verifiers "<the work report>" --stage sign-off', 'conformance "<the work report>" --table',
-                                'approve "<the work report>" --reply "<the human\'s reply, word for word>"']
+                                'approve "<the work report>" --reply "<the human\'s reply, word for word>"', 'close "<the work report>"']
     assert -1 < final.index("against each slice") < final.index("--stage sign-off") < final.index("`ownership`") < \
         final.index("--table") < final.index("Show the final report") < final.index("one question")
     assert "`ownership` verifier flags goes to the human: its row of the decisions list cites it" in final

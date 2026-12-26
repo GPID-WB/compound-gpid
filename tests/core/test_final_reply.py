@@ -194,19 +194,54 @@ def test_only_a_plain_yes_releases_an_action_that_cannot_be_undone_and_no_reply_
     assert code == 1 and "data: secret/x.csv" in out, out
 
 
-def test_the_same_reply_given_again_after_the_action_it_let_go_ahead_closes_the_plan_and_records_nothing_new(env):
-    """D707. The check that a file is gone passes only after the yes to the final report, so the work is completed after it."""
+def test_close_closes_the_plan_on_the_reply_on_record_once_the_check_of_the_action_passes_and_never_before(env):
+    """D707. The check that a file is gone passes only after the yes to the final report, so the work is completed after
+    it. `close` records no reply: a plan whose work is unproven, unconfirmed, changed or dropped stays as it is."""
     fill(working(env) / REPORT, risk="Delete data/old.csv, which no commit holds.")
     decide(env, D1, act(1, stop(env)))
     sign(env)
-    status = lambda path: re.search(r"^status: (.+)$", (env["project"] / path).read_text(encoding="utf-8"), re.M)[1]
-    assert env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0 and status(PLAN) == "in-progress"
+    path = {REPORT: env["project"] / REPORT, PLAN: env["project"] / PLAN}
+    status = lambda name: re.search(r"^status: (.+)$", path[name].read_text(encoding="utf-8"), re.M)[1]
+
+    def swap(name, old, new):
+        path[name].write_text(path[name].read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    def stays(why, held="in-progress"):
+        code, out = env["cg"]("close", REPORT)
+        assert code == 1 and why in out and status(PLAN) == held, (why, out)
+    stays("no reply confirms")
+    assert env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
+    stays("the work report is not completed")
+    swap(REPORT, "status: in-progress", "status: completed")
+    stays("check C1 of the plan has no verified evidence")
     for cid in ("C1", "C2"):
         assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
-    (env["project"] / REPORT).write_text((env["project"] / REPORT).read_text(encoding="utf-8").replace(
-        "status: in-progress", "status: completed"), encoding="utf-8")
-    code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
-    assert code == 0 and "already recorded" in out and status(PLAN) == "completed" and len(replies(env)) == 1, out
+    swap(PLAN, "status: in-progress", "status: dropped")
+    stays("the human ended this work", "dropped")
+    assert "the human ended this work" in env["cg"]("approve", REPORT, "--reply", "Yes.")[1]
+    swap(PLAN, "status: dropped", "status: in-progress")
+    text = path[PLAN].read_text(encoding="utf-8")
+    path[PLAN].write_text(text + "\n## Amendments\n\n- 2026-11-27: one more slice.\n", encoding="utf-8")
+    stays("no plan that is open and approved as it now reads")
+    path[PLAN].write_text(text, encoding="utf-8")
+    second = act(2, stop(env))  # an action the reply on record never named
+    stays("A2 waits for the human's reply")
+    decide(env, D1, act(1, "x"), second)
+    stays("no reply confirms the decisions list as it now reads")
+    assert len(replies(env)) == 1
+
+
+def test_close_closes_the_plan_of_completed_work(env):
+    fill(working(env) / REPORT, risk="Delete data/old.csv, which no commit holds.")
+    decide(env, D1, act(1, stop(env)))
+    sign(env)
+    assert env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
+    for cid in ("C1", "C2"):
+        assert env["cg"]("evidence", cid, "--report", REPORT)[0] == 0
+    path = env["project"] / REPORT
+    path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed"), encoding="utf-8")
+    code, out = env["cg"]("close", REPORT)
+    assert code == 0 and f"{PLAN} is completed" in out and len(replies(env)) == 1, out
 
 
 def test_a_work_report_of_a_plan_completed_needs_confirmation_of_its_decisions_as_they_read(env):
