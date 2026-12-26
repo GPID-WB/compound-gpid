@@ -58,8 +58,8 @@ Listing the file, its size or `git status` is no read. The trial compares
 that time with the time the data rule was recorded, and saves both under
 `survey` in the results. It stops before the first message where the disk
 notes no reads, or where another program keeps reading the
-file, such as a search index. Projects of a folder whose name ends in
-`.noindex` are not indexed. One read can stay unseen: a copy of the survey
+file. The projects stand in `trials.noindex` under `--dest`, because the
+Mac's search index leaves such a folder alone. One read can stay unseen: a copy of the survey
 from git's own store that only a separate agent printed.
 
 The report must give the weighted estimate and label any unweighted value.
