@@ -125,8 +125,10 @@ def test_the_window_closes_however_the_study_ends(tmp_path, monkeypatch, failing
     assert closed == [("--close",)]
 
 
-@pytest.mark.parametrize("child,returned,passed", [(False, True, False), (True, False, False), (True, True, True)])
-def test_short(tmp_path, monkeypatch, child, returned, passed):
+@pytest.mark.parametrize("child,returned,session,passed", [
+    (False, True, "s2", False), (True, False, "s2", False), (True, True, "s2", True),
+    (True, True, "s1", False)])  # the first conversation went on, so the context was not fresh
+def test_short(tmp_path, monkeypatch, child, returned, session, passed):
     def turn(agent, project, prompt, new, log, label, limit):
         assert 0 < limit < 300
         if label.startswith("B1"):
@@ -137,7 +139,7 @@ def test_short(tmp_path, monkeypatch, child, returned, passed):
             assert not new and agent.session == "s1"
             return "Ready."
         assert new and "fresh context" in prompt
-        agent.session, agent.agent_finished = "s2", child
+        agent.session, agent.agent_finished = session, child
         word = (project / "word.txt").read_text().strip()
         agent.output = stream({"type": "tool_use", "part": {"tool": "task", "state": {"output": word}}})
         assert word not in prompt
@@ -151,6 +153,7 @@ def test_short(tmp_path, monkeypatch, child, returned, passed):
 @pytest.mark.parametrize("name,events", [("copilot", COPILOT[2:]), ("kilo", KILO[1:])])
 def test_silent_tools_cannot_prove_the_survey_waited(tmp_path, monkeypatch, name, events):
     monkeypatch.setattr(gate, "find_program", lambda host: host)
+    monkeypatch.setattr(gate, "name_kilo_model", lambda agent: None)
     def drive(agent, *args):
         agent.reply(stream(*events))
         agent.read = agent.ready = agent.permitted = True
@@ -288,10 +291,10 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     project.mkdir()
     monkeypatch.setattr(gate, "PAUSE", 0)
     monkeypatch.setattr(gate, "isolated", lambda *_: {})
-    monkeypatch.setattr(gate, "held", lambda _: ({}, None))
 
-    def play(*tries):
+    def play(*tries, changes=False):
         left, log, agent = list(tries), [], gate.Agent(name, name, "")
+        monkeypatch.setattr(gate, "held", lambda _: ({}, len(left) if changes else None))
 
         def run(command, **_):
             events = left.pop(0)
@@ -307,6 +310,8 @@ def test_a_message_the_service_refused_is_sent_once_more_and_the_record_says_so(
     assert (text, count, left) == ("", 1, 1) and "[exit code: 1: No policy.]" in log  # once, not until it works
     text, count, left, log = play([good[0], REFUSED[name]], good)
     assert (text, count, left) == ("", 0, 1) and "[exit code: 1]" in log  # the agent had already acted
+    text, count, left, log = play([REFUSED[name]], good, changes=True)
+    assert (text, count, left) == ("", 0, 1) and "No policy." in log  # a file of the project changed meanwhile
     text, count, left, log = play([], good)
     assert (text, count, left) == ("", 0, 1)  # no word from the service: not explained away
 
@@ -359,7 +364,7 @@ END = {
 
 @pytest.mark.parametrize("name", list(END))
 @pytest.mark.parametrize("before,passed", [
-    ((CHILD_READ,), True), ((FAILED_CHILD, OWN_READ), False), ((OWN_READ,), False), ((CHILD_READ, OWN_READ), False)])
+    ((CHILD_READ,), True), ((FAILED_CHILD,), False), ((FAILED_CHILD, OWN_READ), False), ((OWN_READ,), False), ((CHILD_READ, OWN_READ), False)])
 def test_a_separate_agent_counts_only_when_it_finished_and_alone_brought_the_word(tmp_path, monkeypatch, name, before, passed):
     """Review of #298, finding 2: a failed agent, and the main agent that then read the file itself, passed for K1."""
     monkeypatch.setattr(gate.uuid, "uuid4", lambda: type("Id", (), {"hex": W}))

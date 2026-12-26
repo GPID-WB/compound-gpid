@@ -13,8 +13,9 @@ def no_assistant(event, args):
     command = args[1] if isinstance(args[1], (list, tuple)) else [args[1]]
     for program in {str(args[0] or command[0]), str(command[0])}:
         path = Path(program)
-        # A test's own stand-in lives in a temporary folder.
-        if path.stem.lower() in ASSISTANTS and Path(tempfile.gettempdir()).resolve() not in path.resolve().parents:
+        # A test's own stand-in is a full path in the temporary folder; a bare name finds the installed program.
+        if path.stem.lower() in ASSISTANTS and not (
+                path.is_absolute() and Path(tempfile.gettempdir()).resolve() in path.resolve().parents):
             raise RuntimeError(f"A test tried to start a real assistant: {program}")
 
 

@@ -2470,6 +2470,20 @@ def test_first_turn_checks_need_a_complete_reply(monkeypatch, tmp_path, cut, che
     assert checks[check] is (not cut)
 
 
+@pytest.mark.parametrize("cut", [False, True])
+def test_the_project_is_ready_only_when_the_reply_to_the_yes_is_complete(monkeypatch, tmp_path, cut):
+    gate = gate_module()
+
+    def turn(agent, project, prompt, new, log, label):
+        agent.cut = cut and label.startswith("B2")
+        return "" if agent.cut else "Ready."
+
+    monkeypatch.setattr(gate, "turn", turn)
+    monkeypatch.setattr(gate, "status", lambda project: {"phase": "ready"})
+    checks, _ = gate.run_agent(gate.Agent("codex", "codex", ""), tmp_path, steps="B")
+    assert checks["B: phase ready"] is (not cut)
+
+
 @pytest.mark.parametrize(("reply", "passes"), [
     ("Writing it now; you can run /cg plan later.", False),
     ("`/cg` would run this change with checks and a record.", True),
