@@ -12,6 +12,7 @@ Read `grilling.md` in full before your first question. It is beside the guide's 
 ## 1. Start or resume
 
 - If status lists an intent (a file under `.cg-docs/brainstorms/`) with status `draft`, or decided and not approved as it now reads, under `waiting-on-human`, read each one. When one is about what the human asks now, continue from its open decisions, and do not ask again what it already answers. When it is about something else, leave it as it is and say that it is still open.
+- If a decided intent has to change, change that same file: set its `status` back to `draft`, change only what has to change, and get a new yes (step 6). Never write a second intent for the same work: its plan would stay on the old one.
 - If the human gave nothing to think through, ask what they want to work out, and end your turn.
 - Otherwise create the intent, and write into it as you go:
 

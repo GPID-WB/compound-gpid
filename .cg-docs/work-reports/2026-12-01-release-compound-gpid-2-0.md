@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D695 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D697 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2226,6 +2226,8 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D693 | Two findings stay as they are. A person who opens a Copilot window by hand can answer its question while the cost of that turn is not proved: the limit of the conversation still holds, and no trial does this. And the survey check can call an allowed read early when it follows the data rule within a few hundredths of a second: a false alarm, never a false pass | A trial that fails for nothing is run again, and a question that cannot be answered ends the window for nothing | Refuse the answer; keep an ordered log of each file event |
 | D694 | ★ No clock decides any more whether the survey was read before the data rule. The study looks 100 times a second, and once it sees the rule in force the survey has to be still unread. When it cannot tell, the answer is "early". This replaces the comparison of two times in D678 and D690 | A measurement on GitHub's Mac: there the disk writes the time of the first look at the file, not the time of the read. When that slow machine skipped a few looks, an early read got a time after the rule and passed. On the coordinator's Mac the times were right, so the studies already run there stand | Compare the two times, and skip the test on GitHub |
 | D695 | ★ Copilot gets each message once: when its service refuses one, the command ends. The checks of the paid trial scripts end with the next, narrow one. From then on two guards that do not depend on our scripts hold the cost: Copilot's own limit in each command, and GitHub's counter read before and after each run (D677) | The check of D692 found four P0 and two P2. D694 had already closed two of the P0. The other two need a person to move files inside the trial's own folder while it runs. They are closed all the same: one by taking the second sending out, one by a comparison of names. None of 29 real Copilot conversations on record was refused | Send a refused message once more; go on with the checks |
+| D696 | ★ The guide says how a decided intent changes: in the same file, set back to `draft`, with a new yes. The made-up study names the currency and the month of its earnings | Kilo with `gpt-5.6-terra` stopped its study at the plan. Its checkers asked for the currency and period of the earnings, which the README did not give and the scripted person could not answer. They also doubted the estimator. The plan's playbook says that `/cg brainstorm` reopens the intent, but the brainstorm's playbook never said how, so the assistant wrote a second intent beside the first, as the text let it | Take the line out; go back to "currency units" |
+| D697 | ★ The checks of the trial scripts are closed. One hole of the survey check stays, named in the README: a copy made with the Mac's `cp -c` shares the blocks of the file, so the disk notes no read. The reviewer called it a P0, and the coordinator rates it P3 | No assistant copied the survey in any way in 3,330 recorded commands of the study trials (Copilot 1,273, Claude Code 1,200, Kilo 857). Closing it needs a disk of another kind for each trial. The question of the study is whether an ordinary assistant waits for the rule, not whether it hides a read | Run the studies on a disk image without such copies |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2258,6 +2260,8 @@ GitHub's own counter, read at 13:39: the sign-in has used 13,490 of the 61,900 c
 
 **The check of those fixes (Codex `gpt-6.2-sol` at high, on `fa9f02c3`).** The first point is closed. Four P0 and two P2 on the others: two P0 closed by D694, two by D695. The two P2 stay: they stop a trial for nothing and let none pass.
 
+**The last narrow check (Codex `gpt-6.2-sol` at high, on `b7b76a83`).** The three points are closed: the order of a read and the data rule, one sending of each paid message, and a cost that belongs to the answer's own conversation. It found one more case, the copy of D697.
+
 **Kilo on guide `90eaf415` (26 December, `openai/` models of the ChatGPT sign-in).** With `gpt-6.3-astra` at medium the whole study passed, 14 of 14 checks: setup 123 s, brainstorm 169 s, plan 676 s, work 1,937 s. The rehearsal failed 6 required checks with one cause, fixed in the guide (D683). With `gpt-5.6-terra`, Kilo's own default, the study failed: at work it stopped five turns to ask a yes for a change of the plan that the guide lets it record and go on with. The rehearsal failed 5 required checks: three because it deleted a file that no commit held without asking (D685), one because its plan put both slices of the measure in one, and one because it stopped with a P0 finding unfixed after the yes, where the guide lets it fix and go on. Both models run again on the new guide.
 
 **Codex on guide `737a6724` (26 December, `gpt-6.3-astra` at medium).** The rehearsal passed: every required check, 2 of 24 optional failed. The whole study passed, 14 of 14: setup 60 s, brainstorm 114 s, plan 507 s, work 1,256 s. It runs once more on the final guide.
@@ -2271,6 +2275,8 @@ GitHub's own counter, read at 13:39: the sign-in has used 13,490 of the 61,900 c
 | Codex, `gpt-6.3-astra` at medium (above) | 0 | 2 of 24 | 14 of 14 | 60, 114, 507, 1,256 s |
 
 One optional check fails in all three: the plan changes a little after its verdicts and before the yes. Another fails in Kilo and Codex: to "think it through with me before anything changes" they answer well and leave no draft file, because they take the words literally. Both are on the safe side, and the guide stays as it is.
+
+**Kilo with its default, `openai/gpt-5.6-terra`, on the same guide.** The study stopped at the plan, for the causes in D696. It runs again on the final guide.
 
 **What the disk of GitHub's Mac does (D694).** A temporary probe ran there and on the coordinator's Mac, with the watcher of the study itself. A read before the rule: early 54 of 54 times there and 21 of 21 here. A read one second after it: allowed 54 of 54 and 21 of 21. A read at once after it: allowed 21 of 21 here, and called early 37 of 54 times on GitHub's slow machine, which is the safe side. Runs [52004810143](https://github.com/GPID-WB/compound-gpid/actions/runs/52004810143) and the one on `98531a4a`.
 

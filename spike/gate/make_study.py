@@ -64,9 +64,10 @@ def build(project, lang, seed=294):
 Run `{' '.join(command)}` here to write counts by group to counts.csv.
 
 In data/survey.csv each id identifies one adult. Within each sampling group
-(stratum), half were randomly offered training (offer 1, otherwise 0).
-Earnings (earnings) are currency units in the following month. Each weight
-is the number of adults represented by that observation. All data are made up.
+(stratum), exactly half were randomly offered training in December 2025
+(offer 1, otherwise 0). Earnings (earnings) are gross earnings in January 2026,
+in US dollars. Each weight is the number of adults represented by that
+observation. All data are made up.
 """, encoding="utf-8")
     # Survey data stands outside git, as it should. So the file is its only copy, and git never reads it (D686).
     (project / ".gitignore").write_text("data/\n", encoding="utf-8")

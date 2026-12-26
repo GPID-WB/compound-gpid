@@ -52,11 +52,15 @@ dropped weights, HC0, HC2 and HC3 all miss them. An outlier rule that
 removes nobody here does not, so read the plan for that.
 Plan and work turns each have an hour.
 
-The disk tells when the survey was first read. macOS and Linux note it by
+The disk tells whether the survey was read. macOS and Linux note it by
 themselves, for any program and any separate agent, whatever it printed.
-Listing the file, its size or `git status` is no read. The trial compares
-that time with the time the data rule was recorded, and saves both under
-`survey` in the results. The survey stands outside git, as survey data
+Listing the file, its size or `git status` is no read. The trial looks 100
+times a second. Once it sees the data rule in force, the survey has to be
+still unread. A read within a moment after the rule can count as early, on a
+slow machine above all. The two times stand under `survey` in the results,
+and decide nothing. One read goes unseen: that of a copy made with the Mac's
+`cp -c`, which reads nothing itself. No assistant has made one in the studies
+on record (D697). The survey stands outside git, as survey data
 should, so the file is its only copy. The trial stops before the first
 message where the disk notes no reads, or where another program keeps
 reading the file. The projects stand in `trials.noindex` under `--dest`,
