@@ -37,9 +37,9 @@ GITHUB = f"https://github.com/{REPO}"
 ISSUE_COMMENT = rf"{GITHUB}/issues/(\d+)#issuecomment-(\d+)"
 WORK_REPORT = r"\.cg-docs/work-reports/[\w.-]+\.md"
 # D646 (#300): these two closed under D294 with a comment in another form, and reopening them would break C152. So their
-# older proof counts, and theirs alone: the last run before each close, and the digest of the reviewer's verdict.
-BEFORE_CLOSE = {238: (50585202435, "sha256:a84d963c3d0d7ac9dc9e535f2b3e5372970d634355bc4389398d5dc404aa18ad"),
-                240: (50743044001, "sha256:b13243fb428865bba4fee3b980addafe757dbc61b091f029ad9f5ca2fbbdfb66")}
+# older proof counts, and theirs alone. It never changes, so one digest names it whole: see proved_before_close.
+BEFORE_CLOSE = {238: "sha256:66f6ebc10897e8c3ef671b21fa4b9e670834fe944fa7c4c538a2941a0b8ad6bb",
+                240: "sha256:f84fcc34717e9dbb1788207709aaab3f16b2a573341f9c56cb959957a29182cd"}
 VERDICTS = r"\.cg-docs/release/c138-proof\.md"
 TRIAL_RESULT = r"\.cg-docs/gate-m1/[\w.-]+(?:/[\w.-]+)?/results\.json"
 RUN = "{id,head_sha,name,path,status,conclusion,updated_at}"
@@ -105,8 +105,8 @@ def problems(start, issues, closed, opened):
     for key in closed:
         issue = issues.get(key, {})
         at = timestamp(issue.get("closedAt"))
-        if issue.get("state") != "CLOSED" or not at or at >= cutoff:
-            out.append(f"#{key}: must be closed before {cutoff.isoformat()}")
+        if (issue.get("state"), issue.get("stateReason")) != ("CLOSED", "COMPLETED") or not at or at >= cutoff:
+            out.append(f"#{key}: must be closed as completed before {cutoff.isoformat()}")
     for key in opened:
         at = timestamp(issues.get(key, {}).get("createdAt"))
         if not at or at >= cutoff:
@@ -322,21 +322,21 @@ def only_records(old, new):
     return all(name.startswith(".cg-docs/") or name == "docs/v2/HANDOFF.md" for name in changed_since(old, new))
 
 
+def proof_digest(body, report, run_id, verdict):
+    return cg.text_hash("\n".join((body, report, str(run_id), verdict)))
+
+
 def proved_before_close(number, body, accepted_at, run, evidence):
-    """The proof of BEFORE_CLOSE: the known run on a commit the acceptance names, the report at that commit, and the known
-    verdict on the last commit that changed more than records. GitHub dates all but the verdict, which dates itself."""
+    """The proof of BEFORE_CLOSE, exactly: the acceptance comment, the report section, the run and the reviewer's verdict.
+    GitHub dates the run and the comment. The verdict dates itself, and only records changed after the commit it read."""
     _, report_url, run_id, sha, url = evidence
     report, verdict = pinned_text(report_url, WORK_REPORT), pinned_text(url, VERDICTS)
     said = fields(verdict)
     answered = timestamp(said.get("Answered"))
-    return bool((run_id, cg.text_hash(verdict)) == BEFORE_CLOSE[number]
-                and re.match(r"(?:#+ )?Accepted\b", body) and re.search(r"\bno P0 (?:and no |or )P1\b", body, re.I)
-                and sha in body
+    return bool(proof_digest(body, report, run_id, verdict) == BEFORE_CLOSE[number]
                 and successful_run(run, run_id, sha, accepted_at)
                 and pinned_ref(report_url, WORK_REPORT)[1] == run["head_sha"]
-                and re.search(rf"(?m)^### .*#{number}\b", report) and re.search(r"\bfixed\b", report)
-                and answered and answered < accepted_at
-                and only_records(said.get("Reviewed commit", "").strip("`"), run["head_sha"]))
+                and answered < accepted_at and only_records(said["Reviewed commit"].strip("`"), run["head_sha"]))
 
 
 def corroborates(number, close, evidence, *, maintainer=False):

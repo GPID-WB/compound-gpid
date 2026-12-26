@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D648 and D650 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D648 and D650 to D653 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2181,5 +2181,8 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the m
 | D648 | #296 joins the release list as S40, due 29 January, and carries the label and the tag `v2.0`. #298, #299 and #300 stay outside the list, as #294 did, and are accepted by the same rule | #296 blocks #255 and was missing from its text and from the list. 29 January leaves a week after the pilot for the join and comes before #257 | Remove the row, the label and the tag |
 | D649 | The pilot starts with one Windows tester. The others follow two or three days later | The maintainer's decision. Most users have Windows, and nearly every run so far was on a Mac | The maintainer says so |
 | D650 | The reviewer's verdict that closed #240 is published now with its original time (`.cg-docs/release/c138-proof.md`), with the one of #238 | The report of #240 stopped at a check that had found a P0 (X1). The verdict on its fix, "accept", came twelve minutes before the close and was never written down | none needed |
+| D651 | C138 knows each of the two older proofs by one digest of its four parts: the acceptance comment, the report section, the run and the verdict. `--ready` also needs #299 closed, and every issue closed as completed | Two fresh reviews put another run, report section, comment and verdict in the plan's row, and the check passed. A proof that never changes needs no rule for reading it, only its name. The invitation waits for #299, which `--ready` did not know | Read the parts by rules again |
+| D652 | Posit Assistant is tried in its real window in Positron, driven by a script, in place of its terminal program `pa` | `pa` has no model provider signed in. The window works on the GitHub Copilot sign-in that is already there, and it is what our users see | Sign `pa` in, and run it |
+| D653 | In the trials, Copilot gets for `/cg` and `/cr` the text that the Copilot program itself sends when a person types them | The guide starts only when a person types its word. With `copilot -p` nobody types, and the model sees a bare `/cg` it does not know. A real session of the program loads the guide from `/cg status` | Name the skill's file in the prompt |
 
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.

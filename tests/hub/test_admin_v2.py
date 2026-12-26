@@ -144,11 +144,11 @@ def test_pilot_order_fails_while_a_prerequisite_closes_after_the_start():
     po = load("check_pilot_order")
     closed, opened = po.prerequisites(TABLE)
     start = "2026-12-16T12:00:00Z"
-    issues = {k: {"state": "CLOSED", "closedAt": "2026-12-10T00:00:00Z", "createdAt": "2026-12-01T00:00:00Z"}
+    issues = {k: {"state": "CLOSED", "stateReason": "COMPLETED", "closedAt": "2026-12-10T00:00:00Z",
+                  "createdAt": "2026-12-01T00:00:00Z"}
               for k in closed + opened}
     assert po.problems(start, issues, closed, opened) == []
-    late = {**issues, closed[0]: {"state": "CLOSED", "closedAt": "2026-12-20T00:00:00Z",
-                                  "createdAt": "2026-12-01T00:00:00Z"}}
+    late = {**issues, closed[0]: dict(issues[closed[0]], closedAt="2026-12-20T00:00:00Z")}
     assert po.problems(start, late, closed, opened)
     still_open = {**issues, closed[1]: {"state": "OPEN", "closedAt": None, "createdAt": "2026-12-01T00:00:00Z"}}
     assert po.problems(start, still_open, closed, opened)
@@ -537,27 +537,24 @@ def test_supplemental_evidence_demands_independent_review_and_issue_activity(mon
     assert not po.corroborates(number, close, evidence)
 
 
-def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(monkeypatch):
-    """The amendment of 26 December (#300, D646). Each part taken away, or dated after the close, fails the check."""
+@pytest.mark.parametrize("number", [238, 240])
+def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(monkeypatch, number):
+    """The amendment of 26 December (#300, D646). Each part changed, or dated after the acceptance, fails the check."""
     po = load("check_pilot_order")
-    number, sha, reviewed = 240, "a" * 40, "b" * 40
+    sha, reviewed = "a" * 40, "b" * 40
     assert set(po.BEFORE_CLOSE) == {238, 240}
     held = {
         "comment": {"id": 12, "issue_url": f"https://api.github.com/repos/{po.REPO}/issues/{number}",
                     "created_at": "2026-12-21T06:40:00Z", "updated_at": "2026-12-21T06:40:00Z",
-                    "author_association": "MEMBER",
-                    "body": f"Accepted. The review leaves no P0 or P1. Checks are green on \x60{sha[:8]}\x60."},
+                    "author_association": "MEMBER", "body": "Accepted. The review leaves no P0 or P1."},
         "run": {"id": 34, "status": "completed", "conclusion": "success", "name": "v2 checks", "head_sha": sha,
-                "path": ".github/workflows/v2.yml", "updated_at": "2026-12-21T06:39:00Z"},
+                "path": ".github/workflows/v2.yml", "updated_at": "2026-12-21T06:20:00Z"},
         "report": f"### 2026-12-21: #{number}, the last check\nEvery finding is fixed.",
-        "verdict": (f"## Review of #{number}\n\n- Reviewer: a fresh session, which built none of it\n"
-                    f"- Reviewed commit: \x60{reviewed}\x60\n- Answered: 2026-12-21T06:28:29Z\n"
-                    "- Verdict: no P0 and no P1 open"),
+        "verdict": f"## Review of #{number}\n\n- Reviewed commit: \x60{reviewed}\x60\n- Answered: 2026-12-21T06:28:29Z",
         "changed": [".cg-docs/work-reports/report.md", "docs/v2/HANDOFF.md"]}
     report_url = f"{po.GITHUB}/blob/{sha}/.cg-docs/work-reports/report.md#L1"
     evidence = (12, report_url, 34, sha[:8], "verdict")
-    close = po.timestamp("2026-12-21T06:41:00Z")
-    known = {number: (34, po.cg.text_hash(held["verdict"]))}
+    known = {number: po.proof_digest(held["comment"]["body"], held["report"], 34, held["verdict"])}
 
     def passes(evidence=evidence, issue=number, **changes):
         now = dict(held, **changes)
@@ -566,44 +563,40 @@ def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(
         monkeypatch.setattr(po, "changed_since", lambda *_: now["changed"])
         monkeypatch.setattr(po, "comments", lambda _: [])
         monkeypatch.setattr(po, "BEFORE_CLOSE", known)
-        return po.corroborates(issue, close, evidence)
+        return po.corroborates(issue, po.timestamp("2026-12-21T06:41:00Z"), evidence)
 
     assert passes()
-    other = {key: json.loads(json.dumps(value).replace("240", "241")) for key, value in held.items()}
+    other = {key: json.loads(json.dumps(value).replace(str(number), "241")) for key, value in held.items()}
     assert not passes(issue=241, **other)  # the same proof, for an issue the amendment does not name
     assert not passes(evidence=evidence[:4])
     assert not passes(evidence=(12, report_url.replace(sha, "c" * 40), *evidence[2:]))  # a report of another commit
-    earlier = json.loads(json.dumps(held["run"]).replace("34", "33"))
-    assert not passes(evidence=(12, report_url, 33, sha[:8], "verdict"), run=earlier)  # green too, but not the last run
-    for part, old, new in (("comment", "Accepted.", "Not yet."), ("comment", "no P0 or P1", "one P1"),
-                           ("comment", sha[:8], "c" * 8), ("run", "success", "failure"),
-                           ("run", "06:39:00", "06:40:30"), ("report", "#240", "#241"), ("report", "fixed", "read"),
-                           ("verdict", "#240", "#241"), ("verdict", "a fresh", "the same"),
-                           ("verdict", reviewed, sha),  # a commit made after the answer
-                           ("verdict", "no P0 and no P1 open", "P1 still open"),
-                           ("verdict", "2026-12-21T06:28:29Z", "2026-12-21T06:40:30Z"),
-                           ("verdict", "- Answered", "- Asked"), ("changed", "docs/v2/HANDOFF.md", "install.py")):
+    assert not passes(evidence=(12, report_url, 33, sha[:8], "verdict"), run=dict(held["run"], id=33))  # an earlier run
+    for part, old, new in (("comment", "Accepted.", "Accepted provisionally."), ("report", "is fixed", "is being fixed"),
+                           ("verdict", reviewed, sha), ("run", "success", "failure"),
+                           ("run", "06:20:00", "06:40:30"),  # finished after the acceptance
+                           ("comment", "06:40:00", "06:28:00"),  # accepted before the reviewer answered
+                           ("changed", "docs/v2/HANDOFF.md", "install.py")):
         text = json.dumps(held[part])
         assert old in text, (part, old)
         assert not passes(**{part: json.loads(text.replace(old, new))}), (part, old, new)
 
 
 def test_the_older_proof_in_the_plan_is_whole_in_git():
-    """What git alone can hold of the two real rows: the report and the verdict each link names, and what changed since."""
+    """What git alone can hold of the two real rows. The digest needs the comment, which `--acceptances` reads."""
     po = load("check_pilot_order")
     links = po.acceptance_links(PLAN.read_text(encoding="utf-8"))
-    git = ["git", "-C", str(HUB), "show", "-s", "--format=%cI"]
-    for number, known in po.BEFORE_CLOSE.items():
-        _, report, run, sha, verdict = links[number]
+    for number, decision in ((238, "D476"), (240, "X1 rated P0, X2 at P2")):
+        _, report, _, sha, verdict = links[number]
         assert po.pinned_ref(report, po.WORK_REPORT)[1].startswith(sha)
-        assert re.search(rf"^### .*#{number}\b", po.pinned_text(report, po.WORK_REPORT))
+        section = po.pinned_text(report, po.WORK_REPORT)
+        assert re.search(rf"^### .*#{number}\b", section) and decision in section
         text = po.pinned_text(verdict, po.VERDICTS)
         said = po.fields(text)
         reviewed = said["Reviewed commit"].strip("\x60")
-        assert (run, po.cg.text_hash(text)) == known
         assert re.search(rf"^## Review of #{number}\b", text) and said["Verdict"] == "no P0 and no P1 open"
-        made = po.timestamp(subprocess.run([*git, reviewed], capture_output=True, text=True, check=True).stdout.strip())
-        assert made < po.timestamp(said["Asked"]) < po.timestamp(said["Answered"])
+        made = subprocess.run(["git", "-C", str(HUB), "show", "-s", "--format=%cI", reviewed],
+                              capture_output=True, text=True, check=True).stdout.strip()
+        assert po.timestamp(made) < po.timestamp(said["Asked"]) < po.timestamp(said["Answered"])
         assert po.only_records(reviewed, po.pinned_ref(report, po.WORK_REPORT)[1])
 
 
@@ -653,24 +646,25 @@ def test_ready_checks_conditions_before_first_comment_and_start_check_keeps_earl
     activity.extend({"created_at": at, "updated_at": at, "body": "Pilot started", "author_association": "MEMBER"}
                     for at in (late, early))
     assert po.main([]) == 1
-    assert "must be closed before" in capsys.readouterr().out
+    assert "must be closed as completed before" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("missing", [238, 294])
-def test_ready_requires_both_trials_to_close(monkeypatch, capsys, missing):
+@pytest.mark.parametrize("state", [{"state": "OPEN", "stateReason": ""}, {"stateReason": "NOT_PLANNED"}])
+@pytest.mark.parametrize("missing", [238, 294, 299])
+def test_ready_requires_both_trials_and_the_pilots_pages_done(monkeypatch, capsys, missing, state):
     po = load("check_pilot_order")
     body = "**Depends on:** #233, #234, #236, #237, #239, #262, #263, #264, #267."
     def issue(*args):
         if args[-1] == "body":
             return {"body": body}
-        return {"state": "OPEN" if int(args[-3]) == missing else "CLOSED",
-                "closedAt": "2026-12-20T13:00:00Z", "createdAt": "2026-12-01T00:00:00Z"}
+        return {"state": "CLOSED", "stateReason": "COMPLETED", "closedAt": "2026-12-20T13:00:00Z",
+                "createdAt": "2026-12-01T00:00:00Z", **(state if int(args[-3]) == missing else {})}
 
     monkeypatch.setattr(po, "gh", issue)
     monkeypatch.setattr(po, "comments", lambda _: [])
     monkeypatch.setattr(po, "trial_problems", lambda *_: [])
     assert po.main(["--ready"]) == 1
-    assert f"#{missing}: must be closed before" in capsys.readouterr().out
+    assert capsys.readouterr().out.startswith(f"#{missing}: must be closed as completed before")
 
 
 def test_pilot_checks_actual_trial_cases_instead_of_trusting_summary():
