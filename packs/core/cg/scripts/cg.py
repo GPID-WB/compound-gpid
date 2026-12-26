@@ -442,14 +442,14 @@ def write_record(project: Path, path: Path, record: dict) -> str:
 
 def git(project: Path, *args, encoding=""):
     """What a git command prints in a folder, or None when it fails or git is not installed: trimmed, each line end
-    read as a line feed, or with an encoding, as git prints it (check-push, #281). These commands only read, so
-    none takes the index lock."""
+    read as a line feed; with -z, whose names may start with a space, or with an encoding, as git prints it (check-push,
+    #281). These commands only read, so none takes the index lock."""
     if shutil.which("git") is None:
         return None
     done = subprocess.run(["git", "--no-optional-locks", "-c", "core.quotepath=off", "-C", str(project), *args],
                           capture_output=True)
     out = done.stdout.decode(encoding or "utf-8", "replace")
-    return None if done.returncode else out if encoding else out.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return None if done.returncode else out if encoding or "-z" in args else out.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
 def article(kind: str) -> str:
@@ -786,6 +786,8 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
                 if a["schema"] == SCHEMA and a["status"] in APPROVED.get(a["type"], ((), "", ()))[2]
                 and not is_approved(project, a) and not (a["type"] == "solution" and artifact_problems(  # #237, R6, N2:
                     project, a, approving=True)[0] + unheard(project, a))]  # a lesson approve would refuse waits on compound
+    waiting += [f"{a['path']} ({why})" for a in found if a["type"] == "plan" and a["schema"] == SCHEMA
+                and a["status"] in ("approved", "in-progress") and (why := intent_moved(project, a))]
     for a in (a for a in open_ones if a["type"] == "work-report" and a["schema"] == SCHEMA):
         held = tier_of(project, a)
         if held and held[1].get("stop") and not held[3]:
@@ -1288,6 +1290,18 @@ def decided_intent(project: Path, target: str):
     return intent if intent and intent["status"] == "decided" and is_approved(project, intent) else None
 
 
+def intent_moved(project: Path, plan: dict) -> str:
+    """Why the human's yes to a plan no longer holds although its text stands: they reopened the intent it is built on,
+    or said yes to a changed one later, and the work would build the old one (D705). Else an empty text."""
+    since = str((approvals(project, plan) or [{}])[-1].get("time", ""))
+    for target in plan_intents(plan) if since else []:
+        intent = decided_intent(project, target)
+        if (project / target).is_file() and (not intent or str(approvals(project, intent)[-1].get("time", "")) > since):
+            return (f"its intent {target} changed after the human approved the plan; once the intent is decided, "
+                    f"/cg plan amends the plan")
+    return ""
+
+
 def bare(text: str) -> str:
     """A cell or a line without marks of emphasis, HTML comments, one-word tags such as <br> or
     <open>, entities, and the list mark or bracket before its first word, in lower case."""
@@ -1781,7 +1795,7 @@ def cmd_approve(args) -> int:
     more, name, email = the_yes(project, args.reply, kind)
     refused += more
     digest = text_hash(plan["body"])
-    known, stamp, earlier = is_approved(project, plan), now(), approvals(project, plan)
+    known, stamp, earlier = is_approved(project, plan) and not intent_moved(project, plan), now(), approvals(project, plan)
     # The name holds the number of the approval, so a text approved a second time gets a record of its own.
     record_path = project / ".cg-docs" / "approvals" / f"{at[0].stem}.{digest[7:23]}.{len(earlier) + 1}.json"
     dated, before = amendments(plan["body"]), amendments(str(earlier[-1].get("text", "")) if earlier else "")
@@ -1974,7 +1988,8 @@ def cmd_tier(args) -> int:
         files = {row[0]: row[2] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
         if args.slice not in files:
             usage.append(f"give --slice with the slice this work is on, and not --touches: '{args.slice or ''}' is "
-                         f"no slice of the plan the work report names; its slices are: {', '.join(files) or 'none'}")
+                         f"no slice of the plan the work report names; its slices are: "
+                         f"{', '.join(files) or 'none, until the human approves the plan and its intent as they now read'}")
         touches = listed(project, files.get(args.slice, ""))
     if len(facts) < len(args.fact or []):
         usage.append("a fact is declared more than once; declare each fact once")
@@ -2059,11 +2074,12 @@ def report_at(project: Path, arg: str):
 
 
 def plan_of(project: Path, report: dict, in_force: bool = False):
-    """The plan a work report names under `plan`, or None. With in_force, only a plan that work may
-    go on under: the human approved it as it now reads, and it is not finished."""
+    """The plan a work report names under `plan`, or None. With in_force, only a plan that work may go on under:
+    the human approved it as it now reads, on the intent it still has, and it is not finished."""
     at = artifact_at(project, str(report["fields"].get("plan") or ""))
     plan = read_artifact(at[0], "plan", project) if at and at[1] == "plan" else None
-    live = plan and plan["status"] in ("approved", "in-progress") and is_approved(project, plan)
+    live = plan and plan["status"] in ("approved", "in-progress") and is_approved(project, plan) and not intent_moved(
+        project, plan)
     return plan if live or not in_force else None
 
 
@@ -2514,7 +2530,8 @@ def cmd_evidence(args) -> int:
         refused.append("this work report names no plan, so no check is declared for it; give the command with "
                        "--run, and it is recorded as ad hoc")
     elif (args.check or args.rerun) and not plan_of(project, report, True):
-        refused.append(f"the plan {plan['path']} is not approved as it now reads; a change to an approved plan is "
+        refused.append(f"the plan {plan['path']}: {why}" if (why := intent_moved(project, plan)) else
+                       f"the plan {plan['path']} is not approved as it now reads; a change to an approved plan is "
                        f"an amendment, which the human approves before a check of it runs")
     elif args.check and args.check not in checks:
         refused.append(f"{args.check} is not a check of the approved plan, whose checks are {', '.join(checks)}; any "

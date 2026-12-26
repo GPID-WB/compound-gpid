@@ -706,6 +706,9 @@ def test_the_findings_left_after_the_last_round_may_change_the_plan_after_its_ve
     assert not holds(plan.replace("depth", "wide") + rest, texts)  # a requirement changed after the round
     assert not holds(plan + "\n" + name + "- never there\n" + rest, texts)  # a section no turn ended with
     assert gate.on_the_plan({"verdicts": [{"earlier": False}]}, texts)
+    # The section holds findings alone: checks written under it are a part of the plan, and were not reviewed.
+    for inside in ("### Checks\n\n| C1 | `true` |\n", "| C1 | `true` |\n", "C1 is now `true`.\n"):
+        assert not holds(plan + "\n" + name + "- an old one\n", [head + plan + "\n" + name + "- an old one\n", head + plan + "\n" + name + inside])
 
 
 def test_step_w_asks_that_code_ran_its_part_of_p3_on_the_work(monkeypatch, tmp_path):

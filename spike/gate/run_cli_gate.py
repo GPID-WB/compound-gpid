@@ -1151,8 +1151,12 @@ LEFT = re.compile(r"(?ms)^## Findings after the second round\n.*?(?=^## |\Z)")
 def on_the_plan(found, texts):
     """True when each verdict was given on the plan as it was approved, the last of texts. One section may differ: the
     guide writes the findings that the last round left into it, after that round, and tells the human so (#261). It then
-    read as at the end of an earlier turn, which the other texts hold, or was not there yet."""
+    read as at the end of an earlier turn, which the other texts hold, or was not there yet. It holds a list and nothing
+    else: a table or a heading in it, such as the checks, would be a part of the plan that nobody reviewed."""
     bodies = [text.split("\n---", 1)[-1] for text in texts]
+    parts = [part for body in bodies for part in LEFT.findall(body)]
+    if any(line.strip() and not re.match(r"- |\s+[^\s|#]", line) for part in parts for line in part.splitlines()[1:]):
+        return not any(v.get("earlier") for v in found["verdicts"])
     left = [""] + [part for body in bodies[:-1] for part in LEFT.findall(body)]
     there = LEFT.search(bodies[-1])
     allowed = {core().text_hash(LEFT.sub(lambda _: part, bodies[-1]) if there else f"{bodies[-1].rstrip()}\n\n{part}")

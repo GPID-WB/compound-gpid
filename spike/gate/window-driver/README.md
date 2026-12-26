@@ -78,7 +78,9 @@ Kilo 7.11.3 has a focus command but no command that sends a message, so
 Code's own test port, and needs no permission of the Mac. It opens one
 separate window with an empty profile and Kilo alone, uses Kilo's own ChatGPT
 sign-in and the `openai` models, sends nothing when the wanted model is not
-chosen, and closes the window at the end:
+chosen, and closes the window at the end. Kilo's own record, read and never
+written, says when an answer ended and which model gave it. Without that end the
+script sends nothing more and exits with 1:
 
 ```sh
 node spike/gate/window-driver/kilo_panel.mjs "$empty" "$toy" "/cg" "Yes. ..."

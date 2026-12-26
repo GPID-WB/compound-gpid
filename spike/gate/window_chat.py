@@ -211,6 +211,8 @@ def copilot_turn(folder, previous, prompt):
             if data.get("phase") == "final_answer" or "phase" not in data and data.get("toolRequests") == [] and data.get("content"):
                 final = data.get("turnId")
                 answer["reply"] = data.get("content")
+            elif data.get("toolRequests"):  # it went on after all
+                final = answer["reply"] = None
         elif kind == "tool.execution_start":
             call = event(data.get("toolName"), data.get("arguments"), bool(row.get("agentId")))
             calls[key] = call
@@ -220,7 +222,7 @@ def copilot_turn(folder, previous, prompt):
         elif kind == "tool.execution_complete" and key in calls:
             pending.discard(key)
             calls[key]["output"] = (data.get("result") or {}).get("content")
-        elif kind == "assistant.turn_end" and final and data.get("turnId") == final:
+        elif kind == "assistant.turn_end" and final and data.get("turnId") == final and not pending:
             return dict(answer, complete=True)
         elif kind in ("abort", "session.error", "session.shutdown", "user.message"):
             return dict(answer, reason=kind)

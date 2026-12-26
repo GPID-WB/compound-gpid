@@ -125,6 +125,21 @@ def test_an_answer_of_claude_ends_the_turn_though_no_phase_marks_it(tmp_path):
     assert answer["complete"] and answer["reply"] == "ready"
 
 
+def test_a_question_after_a_message_without_a_tool_is_no_end(tmp_path):
+    """A first message of a turn can ask for no tool, and the next one a question: nothing has ended yet (D706)."""
+    import window_chat as chat
+    rows = [("user.message", {"content": "yes"}),
+            ("assistant.message", {"content": "one moment", "toolRequests": [], "turnId": "1"}),
+            ("assistant.message", {"content": "", "toolRequests": [{"name": "ask_user"}], "turnId": "1"}),
+            ("tool.execution_start", {"toolCallId": "q", "toolName": "ask_user", "arguments": {}}),
+            ("assistant.turn_end", {"turnId": "1"})]
+    for held in (rows, rows[:2] + rows[3:]):  # each of the two signs is enough
+        (tmp_path / "events.jsonl").write_text("".join(
+            json.dumps({"type": kind, "data": data}) + "\n" for kind, data in held), encoding="utf-8")
+        answer = chat.copilot_turn(tmp_path, 0, "yes")
+        assert not answer["complete"] and "ask_user" in answer["reason"], answer
+
+
 def test_failed_before_first_message_is_not_a_timeout(tmp_path):
     import window_chat as chat
     write(tmp_path / "conversation.json", {

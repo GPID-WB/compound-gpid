@@ -1,14 +1,21 @@
 // Kilo's real panel in VS Code, on a Mac: node kilo_panel.mjs <empty work folder> <toy project> "<message>" ...
 // One separate window with an empty profile and Kilo alone, typed into through VS Code's own test port, and closed at
 // the end. It uses Kilo's sign-in and the `openai` models alone. Pictures and answers go to <work folder>/seen.
-// With LOOK=1 it opens the panel, reads the chosen model and sends nothing.
+// With LOOK=1 it opens the panel, reads the chosen model and sends nothing. Kilo's own record says when an answer has
+// ended and which model gave it. Without that end, or with another model, nothing more is sent and the exit code is 1.
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 
 const [,, base, project, ...prompts] = process.argv;
 const model = process.env.MODEL ?? 'gpt-6.3-astra', shown = new RegExp(model.replace(/^gpt-/, '').replace(/[-.]/g, '.'), 'i');
-const port = 9300 + Math.floor(Math.random() * 500), sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// A port that nobody listens on, so that what answers there is the window this script opens.
+const port = await new Promise(ok => {
+  const server = net.createServer().listen(0, '127.0.0.1', () => { const free = server.address().port; server.close(() => ok(free)); });
+});
 const home = process.env.HOME, seen = path.join(base, 'seen');
 const profile = path.join(base, 'profile'), exts = path.join(base, 'ext'), conf = path.join(base, 'config', 'kilo');
 for (const d of [path.join(profile, 'User'), exts, conf, seen]) fs.mkdirSync(d, {recursive: true});
@@ -25,7 +32,7 @@ const allowed = Object.fromEntries([['*', skills.length ? 'deny' : 'allow'], ...
 fs.writeFileSync(path.join(conf, 'kilo.json'), JSON.stringify(
   {enabled_providers: ['openai'], model: `openai/${model}`, permission: {skill: allowed}}));
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/(_API_KEY|_TOKEN)$/.test(k)));
-const app = spawn('/Applications/Visual Studio Code.app/Contents/MacOS/Code',
+const began = Date.now(), app = spawn('/Applications/Visual Studio Code.app/Contents/MacOS/Code',
   ['--user-data-dir', profile, '--extensions-dir', exts, `--remote-debugging-port=${port}`, '--disable-workspace-trust',
    '--use-inmemory-secretstorage', '--skip-welcome', '--skip-release-notes', '--new-window', project],
   {stdio: 'ignore', env: {...env, XDG_CONFIG_HOME: path.join(base, 'config'), KILO_DISABLE_SHARE: '1',
@@ -74,6 +81,14 @@ async function until(page, expression, seconds) {
 }
 const doc = `(document.getElementById('active-frame')?.contentDocument ?? document)`;
 const box = `${doc}.querySelector('textarea, [contenteditable="true"]')`, text = `${doc}.body.innerText`;
+// The messages of this window's conversation, as Kilo records them.
+const record = new DatabaseSync(path.join(home, '.local/share/kilo/kilo.db'), {readOnly: true});
+function messages() {
+  const talk = record.prepare('select id from session where directory = ? and parent_id is null and time_created >= ? '
+    + 'order by time_created desc').get(fs.realpathSync(project), began);
+  return talk ? record.prepare('select data from message where session_id = ? order by time_created, id').all(talk.id)
+    .map(row => JSON.parse(row.data)) : [];
+}
 const say = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 let failed = false;
 try {
@@ -106,16 +121,20 @@ try {
     await view.js(`${box}.focus()`);
     await view.key('Enter', 13);
     say('sent', JSON.stringify(prompt).slice(0, 80));
-    let last = '', still = 0;
-    for (let s = 0; s < 900 && still < 45; s += 3) {  // the panel says no end of a turn: 45 seconds with no change
+    let end;
+    for (let s = 0; s < 900 && !end; s += 3) {
       await sleep(3000);
-      const now = await view.js(text) ?? '';
-      still = now === last ? still + 3 : 0;
-      last = now;
+      const all = messages(), last = all.at(-1);
+      if (all.filter(m => m.role === 'user').length > i && last.role === 'assistant' && last.time?.completed
+          && last.finish !== 'tool-calls') end = last.error ? `error ${last.error.name}` : last.finish ?? 'no finish';
     }
-    say('ended after', last.length, 'characters');
-    fs.writeFileSync(path.join(seen, `${i + 1}-answer.txt`), last);
+    await sleep(1500);
+    fs.writeFileSync(path.join(seen, `${i + 1}-answer.txt`), await view.js(text) ?? '');
     await main.shot(`${i + 1}-answer.png`);
+    const used = [...new Set(messages().filter(m => m.role === 'assistant').map(m => `${m.providerID}/${m.modelID}`))];
+    say('ended:', end ?? 'not within 15 minutes', '| model:', used.join(', '));
+    if (end !== 'stop') throw Error('the answer has no end, so it counts for nothing and nothing more is sent');
+    if (used.join() !== `openai/${model}`) throw Error('another model answered, so nothing more is sent');
   }
 } catch (error) {
   failed = true;
@@ -125,8 +144,12 @@ try {
     const about = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
     await Promise.race([new Page(about.webSocketDebuggerUrl).send('Browser.close'), sleep(4000)]);
   } catch { /* it is closed already */ }
-  for (let i = 0; i < 20 && app.exitCode === null; i++) await sleep(500);
-  if (app.exitCode === null) app.kill();
-  say('window closed');
+  const open = () => app.exitCode === null && app.signalCode === null;
+  for (const signal of [null, 'SIGTERM', 'SIGKILL']) {
+    if (signal && open()) app.kill(signal);
+    for (let i = 0; i < 20 && open(); i++) await sleep(500);
+  }
+  failed ||= open();
+  say(open() ? `THE WINDOW IS STILL OPEN: process ${app.pid}` : 'window closed');
   process.exit(failed ? 1 : 0);
 }

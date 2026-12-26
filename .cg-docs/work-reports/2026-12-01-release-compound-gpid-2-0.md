@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D704 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D708 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2234,6 +2234,10 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D702 | ★ A plan's check must also pass when all the work is done; the plan's reviewer looks for one that cannot | Codex planned the check that the old notes file is still there before its deletion. Every check runs again at the end, so that one failed and the work could never be completed without a changed plan | Let the end of the work skip a check that a later slice makes fail |
 | D703 | `/cg brainstorm` writes its record also when the human wants nothing changed yet | Asked to think "before anything changes", an assistant took its own record for a change and left none. The conversation is then the only record | Leave it to the assistant |
 | D704 | ★ The rehearsal accepts one difference between the plan that was reviewed and the plan that was approved: the section with the findings of the last round | The guide itself writes that section after the last round and tells the human (D520). The rehearsal counted this as a fault in nearly every good run. It still fails a plan whose own words changed | Have the reviewers read the section too, which never ends |
+| D705 | ★ When the human reopens an intent, or says yes to a changed one, the work on its approved plan waits until `/cg plan` amends the plan. Code holds it (`intent_moved`), and the core code limit goes up by 16 lines, to 4,312 (ADR 0015) | The review of D696 found it: the threshold in the intent was changed, and the old plan went on with every check green. That is a silent wrong result. On the 33 finished trial projects with an approved plan the rule holds back none | Tell the agent in the text alone |
+| D706 | A chat window's answer counts only when the assistant's own record says that it ended. Kilo's panel is read from Kilo's record, which also names the model; without an end nothing more is sent. In Copilot, a later tool call or an open question takes the end back | The review found that both scripts could take half an answer for a whole one. The three short tests of 26 December are not touched: their records hold each end | Wait for 45 seconds without a change |
+| D707 | The work playbook says when the check of a deletion runs: after the final reply let the deletion go ahead, and before the work is set completed | The guide left it unsaid. The good runs did it by themselves | None |
+| D708 | Not fixed: the verdicts and the yes cover the text of a plan, and not its header, so a changed `intent:` link there goes unseen | Status and dates in the header must be able to change. Only an agent that rewrites its own record does this, and no run did. The reviewer had it inside a P0; the coordinator rates it P3 | Put the link into the digest, which voids every yes on record |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2301,6 +2305,10 @@ In Copilot's window the setup proposal and its question come in a box, and the p
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.
 
 **The first full round on `a8c483f8` (26 December).** Codex with `gpt-6.3-astra` at medium passed the whole study, 14 of 14. Its rehearsal failed no required check and 4 of 24 optional ones, one more than the limit, so it does not pass. The causes are D702 (two checks), D703 and D704. The corrected check was run again on the real files of Codex and Claude Code: both plans are the reviewed ones, apart from that section. All five assistants run again on the corrected guide.
+
+Kilo with `openai/gpt-6.3-astra` at medium passed both parts on the same guide: the rehearsal with no required check failed and 2 of 24 optional ones, the two of D703 and D704, and the study 14 of 14.
+
+**The fresh review of D696 and D699 to D704 (Codex `gpt-6.2-sol` at high, on `6ce17f88`).** 2 P0 and 6 P1. Fixed: the section of findings may hold a list alone (D704), D705, D706, D707, a file name that starts with a space in `tier`, and a Kilo window that is known to be this script's own and known to be closed. One part of the first P0 stays (D708). The corrected Kilo script was tried once in the real panel, with one short message.
 
 ### 26 December 2026 · #300 accepted
 

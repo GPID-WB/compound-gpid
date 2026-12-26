@@ -121,6 +121,31 @@ def test_evidence_runs_only_the_checks_the_approved_plan_declares_and_labels_any
     assert code == 1 and "is not approved as it now reads" in out and "amendment" in out and len(held(env)) == count + 1, out
 
 
+def test_an_intent_changed_after_its_plan_was_approved_holds_the_work_until_the_plan_is_amended(env):
+    """D705. A yes to a plan was a yes on the intent of that moment. The human reopens the intent: the work waits."""
+    import datetime
+    project, cg = start(env), load_cg()
+    plan = cg.read_artifact(project / PLAN, "plan", project)
+    (target,) = cg.plan_intents(plan)
+    intent = project / target
+    assert cg.intent_moved(project, plan) == "" and env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0
+    intent.write_text(intent.read_text(encoding="utf-8").replace("status: decided", "status: draft"), encoding="utf-8")
+
+    def waits():
+        code, out = env["cg"]("evidence", "C1", "--report", REPORT)
+        assert code == 1 and "changed after the human approved the plan" in out and not held(env, "check"), out
+        assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 2
+        assert f"{PLAN} (its intent {target} changed" in env["cg"]("status")[1]
+    waits()
+    intent.write_text(intent.read_text(encoding="utf-8").replace("status: draft", "status: decided") + "\nMore.\n", encoding="utf-8")
+    a, later = cg.read_artifact(intent, "intent", project), datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)
+    cg.write_record(project, project / ".cg-docs" / "approvals" / f"{intent.stem}.x.9.json", {
+        "artifact": a["path"], "hash": cg.text_hash(a["body"]), "time": later.strftime("%Y-%m-%dT%H:%M:%SZ")})
+    waits()  # the human said yes to the new intent, and the plan is still on the old one
+    code, out = env["cg"]("approve", PLAN, "--reply", "Yes.")
+    assert code == 1 and "## Amendments" in out, out  # the same text again is no answer to the new intent
+
+
 def test_evidence_stores_a_bounded_digest_and_never_what_a_check_printed(env):
     """Done when (#227), and P12. The agent sees what a check prints. The record holds a digest
     and two counts of it, whatever its size, and a long command is cut and kept as a digest."""
@@ -475,12 +500,12 @@ def test_the_tier_record_names_no_file_the_work_does_not_declare(env):
 
 def test_tier_names_a_file_that_no_commit_holds(env):
     project = start(env)  # #298: Kilo deleted one, irreversible=no, as "the repository retains deletion history"
-    for name, text in ((".gitignore", "*.dta\n"), ("[new].csv", "1\n"), ("old.dta", "1\n"), ("tests/a.dta", "1\n")):
+    for name, text in ((".gitignore", "*.dta\n"), ("[new].csv", "1\n"), ("old.dta", "1\n"), ("tests/a.dta", "1\n"), (" a.dta", "1\n")):
         (project / name).write_text(text)
     tracked = next(name for name in FILES if name.startswith("R/"))
     alone = lambda name, facts=ALL_NO: f"no commit holds {name} as" in env["cg"](
         "tier", *facts, "--touches", name, "--reads", "none")[1]
-    assert list(map(alone, (tracked, "[new].csv", "old.dta", "tests", PLAN, "missing.R"))) == [False, True, True, True, True, False]
+    assert list(map(alone, (tracked, "[new].csv", "old.dta", "tests", PLAN, " a.dta", "missing.R"))) == [False] + [True] * 5 + [False]
     (project / tracked).write_text("changed\n")
     assert alone(tracked) and not alone("old.dta", yes("irreversible"))
     git(project, "add", tracked)
