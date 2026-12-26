@@ -48,7 +48,13 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
    ```
 
 2. **Invite the first person**, one who works on Windows (D649). Send `invitation.md` as your own message. It links to `participant-guide.md`, the only page they need. Most of our users have Windows, and nearly every trial ran on a Mac, so this person finds what the trials cannot.
-3. **Start the pilot** when the first person begins. Post the comment, then run the check. The check must print `ok`:
+3. **Start the pilot** when the first person begins. The date of the comment fixes the start, so first see again that everything is ready. Something may have changed since the invitation. This must print `ok`. If it prints anything else, post nothing, and ask the coordinator:
+
+   ```bash
+   python3 tools/admin/check_pilot_order.py --ready
+   ```
+
+   Then post the comment, and run the check. It must print `ok` too:
 
    ```bash
    gh issue comment 243 --repo GPID-WB/compound-gpid --body "Pilot started on <YYYY-MM-DD>, with one person on Windows. The others, <number> economists and one developer, follow two or three days later. Materials: .cg-docs/pilot/."

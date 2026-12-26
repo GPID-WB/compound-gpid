@@ -1,6 +1,6 @@
 # Invitation to the pilot
 
-**Not ready yet.** It waits for #298 and #299, both due January 8: an assistant that still fails then comes out of the text (D644 of the release work report).
+**Not ready yet.** Send it once `python3 tools/admin/check_pilot_order.py --ready` prints `ok`, as step 1 of the [checklist](README.md) says. It waits for #299 alone, due January 8, which writes here what passed. An assistant that still fails then comes out of the text, and #298 stays open for it (D644 of the release work report).
 
 Send it first to one person who works on Windows, on January 11, with the dates "any day between January 11 and January 13". Send it to the others two or three days later, once what stopped the first person is fixed, with the dates "any day between January 14 and January 22" (D649).
 

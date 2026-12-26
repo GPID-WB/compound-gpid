@@ -582,15 +582,17 @@ def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(
 
 
 def test_the_older_proof_in_the_plan_is_whole_in_git():
-    """What git alone can hold of the two real rows. The digest needs the comment, which `--acceptances` reads."""
+    """The two real rows give the digests that the check holds. `c138/` keeps the comments; `--acceptances` reads them live."""
     po = load("check_pilot_order")
     links = po.acceptance_links(PLAN.read_text(encoding="utf-8"))
     for number, decision in ((238, "D476"), (240, "X1 rated P0, X2 at P2")):
-        _, report, _, sha, verdict = links[number]
+        _, report, run, sha, verdict = links[number]
         assert po.pinned_ref(report, po.WORK_REPORT)[1].startswith(sha)
         section = po.pinned_text(report, po.WORK_REPORT)
         assert re.search(rf"^### .*#{number}\b", section) and decision in section
         text = po.pinned_text(verdict, po.VERDICTS)
+        comment = (Path(__file__).parent / "c138" / f"{number}.md").read_text(encoding="utf-8")
+        assert po.proof_digest(comment, section, run, text) == po.BEFORE_CLOSE[number]
         said = po.fields(text)
         reviewed = said["Reviewed commit"].strip("\x60")
         assert re.search(rf"^## Review of #{number}\b", text) and said["Verdict"] == "no P0 and no P1 open"
