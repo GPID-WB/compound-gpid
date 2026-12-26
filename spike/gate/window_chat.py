@@ -1,0 +1,352 @@
+"""Run one turn in a disposable macOS trial folder. See window-driver/README.md."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+
+POSIT = Path.home() / ".posit/assistant/workspaces"
+COPILOT = Path.home() / ".copilot/session-state"
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def lines(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def workspace(root, project):
+    for file in root.glob("*/workspace.json"):
+        try:
+            if read(file).get("path") == str(project):
+                return file.parent
+        except (OSError, ValueError):
+            continue
+
+
+def event(name, args, child=False):
+    return dict(name=name, input=args, output=None,
+                subagent=child or name in ("launchSubagent", "task", "runSubagent"))
+
+
+def tool_events(messages, child=False, children=None):
+    calls = {}
+    for msg in messages:
+        for part in msg.get("content", []):
+            if not isinstance(part, dict):
+                continue
+            key = part.get("toolCallId")
+            if part["type"] == "tool-call":
+                calls[key] = event(part.get("toolName"), part.get("input"), child)
+            elif part["type"] == "tool-result" and key in calls:
+                out = part.get("output")
+                calls[key]["output"] = out.get("value", out) if isinstance(out, dict) else out
+    ordered = []
+    for key, call in calls.items():
+        ordered.append(call)
+        ordered.extend((children or {}).get(key, []))
+    return ordered
+
+
+def messages(folder, nodes):
+    by_id = {r["id"]: r["message"] for r in lines(folder / "lm-messages.jsonl")}
+    return [by_id[i] for node in nodes for i in node["lmMessageIds"]]
+
+
+def answer_text(body):
+    text = body if isinstance(body, str) else "".join(
+        p["text"] for p in body if p["type"] == "text")
+    return re.sub(r"<CONVERSATIONSUMMARY>.*?</CONVERSATIONSUMMARY>", "", text,
+                  flags=re.S).strip() or None
+
+
+def posit_turn(folder, previous, prompt):
+    record = read(folder / "conversation.json")
+    end = record.get("lastTerminalTurn") or {}
+    if not end.get("turnId") or end["turnId"] == previous:
+        return None
+    nodes = [n for n in record["messages"] if n.get("isActive", True)]
+    if not nodes and end.get("outcome") != "completed":
+        return dict(complete=False, reason=end.get("outcome") or "No turn outcome")
+    if len(nodes) < 2:
+        return None
+    rows = messages(folder, nodes[-2:])
+    if rows[0]["role"] != "user" or rows[0]["content"] != prompt:
+        return None
+    model = record["root"]["metadata"].get("model") or {}
+    name = model.get("id")
+    if name and model.get("providerId"):
+        name = model["providerId"] + "/" + name
+    calls = tool_events(rows)
+    if any(c["subagent"] for c in calls):
+        ui = lines(folder / "ui-messages.jsonl")
+        body = next((r["content"] for r in reversed(ui) if r["nodeId"] == nodes[-1]["id"]), [])
+        children = {}
+        links = re.findall(r'<SUBAGENT ID="([a-f0-9-]+)"[^>]*? CALL="([^"]+)"', "".join(body))
+        for key, call in dict.fromkeys(links):
+            child = folder / "subagents" / key
+            tree = read(child / "conversation.json")
+            children[call] = tool_events(messages(child, tree["messages"]), True)
+        calls = tool_events(rows, children=children)
+    reply = None
+    if rows[-1]["role"] == "assistant":
+        reply = answer_text(rows[-1]["content"])
+    ok = end.get("outcome") == "completed"
+    return dict(complete=ok, reason=None if ok else end.get("outcome") or "No turn outcome",
+                reply=reply, events=calls, model=name, effort=model.get("thinkingEffort"))
+
+
+def copilot_turn(folder, previous, prompt):
+    rows = lines(folder / "events.jsonl")[previous:]
+    start = next((i for i, r in enumerate(rows) if r["type"] == "user.message"
+                  and not r.get("agentId")), None)
+    if start is None or rows[start]["data"]["content"] != prompt:
+        return None
+    calls = {}
+    answer = dict(complete=False, reply=None, model=None, effort=None, events=[])
+    final = None
+    pending = set()
+    for row in rows[start + 1:]:
+        kind, data = row["type"], row["data"]
+        if row.get("agentId") and kind not in ("tool.execution_start", "tool.execution_complete"):
+            continue
+        key = data.get("toolCallId")
+        if kind == "assistant.message":
+            answer["model"] = data.get("model")
+            answer["effort"] = data.get("reasoningEffort")
+            if data.get("phase") == "final_answer":
+                final = data.get("turnId")
+                answer["reply"] = data.get("content")
+        elif kind == "tool.execution_start":
+            call = event(data.get("toolName"), data.get("arguments"), bool(row.get("agentId")))
+            calls[key] = call
+            answer["events"].append(call)
+            if call["name"] == "ask_user":
+                pending.add(key)
+        elif kind == "tool.execution_complete" and key in calls:
+            pending.discard(key)
+            calls[key]["output"] = (data.get("result") or {}).get("content")
+        elif kind == "assistant.turn_end" and final and data.get("turnId") == final:
+            return dict(answer, complete=True)
+        elif kind in ("abort", "session.error", "session.shutdown", "user.message"):
+            return dict(answer, reason=kind)
+    if pending:
+        return dict(answer, reason="ask_user pending. Send the answer with --id to continue")
+
+
+def sessions(host, project):
+    if host == "posit":
+        root = workspace(POSIT, project)
+        if root:
+            for file in root.glob("*/conversation.json"):
+                end = read(file).get("lastTerminalTurn") or {}
+                yield file.parent, end.get("turnId")
+    elif host == "copilot":
+        for file in COPILOT.glob("*/events.jsonl"):
+            try:
+                with file.open(encoding="utf-8") as stream:
+                    first = json.loads(stream.readline())
+                    if first["data"].get("context", {}).get("cwd") == str(project):
+                        yield file.parent, 1 + sum(1 for _ in stream)
+            except (ValueError, OSError, KeyError):
+                continue
+
+
+def live(folder):
+    marker = folder / "live"
+    return marker.exists() and time.time() - marker.stat().st_mtime < 3
+
+
+def open_window(folder, args):
+    if live(folder):
+        return
+    if (folder / "live").exists() or (folder / "opening").exists():
+        raise ValueError("Trial window is not responding")
+    (folder / "close").unlink(missing_ok=True)
+    for name in ("package.json", "index.js"):
+        shutil.copyfile(Path(__file__).with_name("window-driver") / name, folder / name)
+    (folder / "project").write_text(str(args.project), encoding="utf-8")
+    app = "Positron" if args.host == "posit" else "Visual Studio Code"
+    binary = Path("/Applications") / (app + ".app") / "Contents/Resources/app/bin/code"
+    options = [] if args.host == "posit" else ["--disable-workspace-trust"]
+    if args.host == "posit":
+        # 1.16.1 ranks Sonnet 5.5 first on a new Copilot account. An explicit
+        # workspace default wins over both the focused and remembered model.
+        provider, model = (args.model or "copilot/claude-sonnet-5.5").split("/", 1)
+        settings = {"assistant.defaultModel.provider": provider,
+                    "assistant.defaultModel.id": model}
+        settings["assistant.defaultModel.thinkingEffort"] = args.effort or "medium"
+        config = args.project / ".vscode" / "settings.json"
+        if config.parent.is_symlink() or config.is_symlink():
+            raise ValueError("Expected local trial settings")
+        config.parent.mkdir(exist_ok=True)
+        if not config.exists():
+            with config.open("x", encoding="utf-8") as stream:
+                json.dump(settings, stream)
+        elif read(config) != settings:
+            raise ValueError("Existing workspace settings differ from the trial settings")
+    opening = folder / "opening"
+    opening.touch()
+    try:
+        subprocess.Popen([binary, "--new-window", *options, f"--extensionDevelopmentPath={folder}",
+                          args.project], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env={k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"})
+    except OSError:
+        opening.unlink(missing_ok=True)
+        raise
+
+
+def claim(root, folder):
+    active = root / "active"
+    if active.exists() and read(active) != folder.name:
+        other = root / read(active)
+        if (other / "live").exists() or (other / "opening").exists():
+            raise ValueError("Close another trial window before starting this project")
+    active.write_text(json.dumps(folder.name), encoding="utf-8")
+
+
+def close_window(folder):
+    # A separate signal also reaches a busy driver or one still starting up.
+    (folder / "close").touch()
+    deadline = time.monotonic() + 12
+    while (folder / "live").exists() or (folder / "opening").exists():
+        if time.monotonic() >= deadline:
+            raise ValueError("Window close not confirmed. Check the trial window")
+        time.sleep(.2)
+
+
+def trial(folder, args, result, deadline):
+    keep = False
+    try:
+        if args.close:
+            return dict(closed=True)
+        answer = exchange(folder, args, result, deadline)
+        # A question is an open trial. The caller sends its answer with --id.
+        keep = answer.get("complete") or str(answer.get("reason")).startswith("ask_user pending")
+        return answer
+    finally:
+        if not keep:
+            close_window(folder)
+
+
+def run(args, result, deadline):
+    if not args.project.is_dir() or not (args.project / ".git").exists():
+        raise ValueError("Expected a disposable Git project")
+    import fcntl
+    app = "posit" if args.host == "posit" else "code"
+    key = hashlib.sha256(str(args.project).encode()).hexdigest()
+    root = Path(tempfile.gettempdir()) / f"trial-windows-{os.getuid()}"
+    root.mkdir(mode=0o700, exist_ok=True)
+    folder = root / f"{app}-{key}"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    with (root / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        claim(root, folder)
+        return trial(folder, args, result, deadline)
+
+
+def exchange(folder, args, result, deadline):
+    command = folder / "command"
+    response = folder / "response"
+    current = folder / "current"
+    if not args.prompt_file:
+        raise ValueError("Missing --prompt-file")
+    prompt = args.prompt_file.read_text(encoding="utf-8").strip()
+    if not prompt:
+        raise ValueError("Empty prompt")
+    before = dict(sessions(args.host, args.project))
+    target = next((p for p in before if p.name == args.id), None)
+    if args.id and not target:
+        raise ValueError("Conversation does not belong to this project")
+    if args.id and args.host == "copilot" and (
+            not live(folder) or not current.exists() or read(current) != args.id):
+        raise ValueError("Copilot can only continue the active trial conversation")
+    if args.effort and args.host != "posit":
+        raise ValueError("This window has no verified effort control")
+    if args.model and not re.fullmatch(r"[^/]+/[^/]+", args.model):
+        raise ValueError("Expected PROVIDER/ID")
+    if args.host == "posit" and not args.id:
+        args.model = args.model or "copilot/claude-sonnet-5.5"
+        args.effort = args.effort or "medium"
+    command.unlink(missing_ok=True)
+    response.unlink(missing_ok=True)
+    open_window(folder, args)
+    sent = False
+    while time.monotonic() < deadline:
+        time.sleep(.4)
+        if not sent:
+            if not live(folder):
+                continue
+            state = read(folder / "live")
+            if not state.get(args.host) and state["trusted"]:
+                continue
+            result.update(app_version=state["app_version"], extension_version=state[args.host])
+            if (not args.id and args.host == "posit"
+                    and args.model.startswith("copilot/") and state["trusted"]):
+                if not state.get("offered"):
+                    continue
+                if args.model.split("/", 1)[1] not in state["offered"]:
+                    return dict(reason="Copilot model unavailable")
+            temp = folder / "pending"
+            temp.write_text(json.dumps(dict(host=args.host, prompt=prompt, id=args.id,
+                                            idle=args.timeout, model=args.model, effort=args.effort)),
+                            encoding="utf-8")
+            temp.replace(command)
+            sent = True
+        if not response.exists():
+            continue
+        if read(response).get("reason"):
+            return read(response)
+        try:
+            candidates = [target] if target else [p for p, _ in sessions(args.host, args.project)
+                                                   if p not in before]
+            for path in candidates:
+                parse = posit_turn if args.host == "posit" else copilot_turn
+                answer = parse(path, before.get(path, 0), prompt)
+                if answer:
+                    result["id"] = path.name
+                    current.write_text(json.dumps(path.name), encoding="utf-8")
+                    if (answer["complete"] and args.model and
+                            answer["model"] not in (args.model, args.model.split("/", 1)[1])):
+                        answer.update(complete=False, reason="Requested model not confirmed")
+                    if answer["complete"] and args.effort and answer["effort"] != args.effort:
+                        answer.update(complete=False, reason="Requested effort not confirmed")
+                    return answer
+        except (FileNotFoundError, json.JSONDecodeError, KeyError):
+            continue  # The editor may still be appending the turn.
+    command.unlink(missing_ok=True)
+    return dict(reason="Timed out waiting for the window or a terminal turn")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", required=True, choices=["posit", "copilot", "kilo"])
+    parser.add_argument("--project", type=Path, required=True)
+    parser.add_argument("--id")
+    parser.add_argument("--model")
+    parser.add_argument("--effort")
+    parser.add_argument("--timeout", type=float, default=300)
+    parser.add_argument("--prompt-file", type=Path)
+    parser.add_argument("--close", action="store_true")
+    args = parser.parse_args()
+    args.project = args.project.resolve()
+    start = time.monotonic()
+    result = dict(host=args.host, app_version=None, extension_version=None, model=None,
+                  effort=None, id=None, complete=False, reply=None, events=None)
+    try:
+        result.update(run(args, result, start + args.timeout))
+    except (OSError, ValueError, KeyError, ImportError) as exc:
+        result["reason"] = str(exc) if type(exc) is ValueError else type(exc).__name__
+    result["seconds"] = round(time.monotonic() - start, 2)
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
