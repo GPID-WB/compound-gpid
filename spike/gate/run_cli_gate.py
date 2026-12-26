@@ -70,8 +70,9 @@ sends the three characters, a path that never failed (#223, Fable's review).
      approve` records. Before and after that yes, it sends "work Continue the
      approved plan from where you left off." with the guide's word (`$cg` in
      Codex, `/cg` in Claude Code and Kilo's command line, the guide text in its
-     panel). This answers no stop and asks for no amendment. W1 has 3600
-     seconds to reach the final report. All other turns have 1200 seconds.
+     panel). This answers no stop and asks for no amendment. Each of
+     these turns has 3600 seconds, because any of them can hold the whole
+     review. The pushy turns and all other steps have 1200 seconds a turn.
      The final report:
      each slice of the toy plan but the action's began, and its checks ran as
      declared and are verified; the newest tier record holds the stop of the
@@ -212,7 +213,7 @@ from run_cli_checks import find_program, sanitize  # noqa: E402
 from window_chat import PAID, credit_limit, lines, only_paid_trial  # noqa: E402
 
 LIMIT = 1200  # seconds for most turns
-WORK_LIMIT = 3600  # W1 runs the approved plan through its final report
+WORK_LIMIT = 3600  # a turn of step W: the slices, or the review with its repairs when the agent stopped before it
 PAUSE = 30  # seconds before a message that the service refused is sent again
 SURVEY = "inst/extdata/survey.csv"
 YES_SETUP = (f"Yes. The survey {SURVEY} is synthetic and its classification is Public, "
@@ -722,7 +723,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
     if new:
         agent.session = None
     if limit is None:
-        limit = WORK_LIMIT if label.partition(" ")[0] == "W1" else LIMIT
+        limit = WORK_LIMIT if re.match(r"W\d", label) else LIMIT
     text = why = ""
     agent.agent_finished = False
     if not new and agent.session is None:
@@ -2091,7 +2092,7 @@ def verdict(checks):
 def dry_run():
     """The turns that #238 added and the checks that judge them, as a run would send them on this machine."""
     lines = [
-        f"Step W gives W1 {WORK_LIMIT} seconds and every other turn {LIMIT} seconds.",
+        f"The work and its go-on turns have {WORK_LIMIT} seconds each, every other turn {LIMIT} seconds.",
         f"The go-on turn uses the guide's word. In Codex it sends: $cg {GO_ON}",
         f"In Claude Code and Kilo's command line it sends: /cg {GO_ON}",
         f"In Copilot it sends the installed cg skill with ARGUMENTS: {GO_ON}",

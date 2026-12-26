@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D690 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D691 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2221,6 +2221,7 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D688 | ★ A paid turn that did not end by itself has an unknown cost, in Posit Assistant and in Copilot, and no paid message follows it in that command. `cg.py repro` and `tier` ask git about the whole project and no longer about a pattern | The check of the three last fixes (two P0): a turn stopped at its time limit was still in a call, whose cost came later; and with `out/**/*.csv` in the outputs map, git and Python read the pattern differently, so `repro` wrote over an edit that no commit held. For an output that git ignores this was so before #298 too. For Copilot the script now takes the total that Copilot itself writes when a run ends, and only when it is marked complete: in 1 of 23 recorded conversations the sum of the calls had missed 7 credits of 667 | Count what the record shows at the stop; give git the pattern again |
 | D689 | The cost of a paid message is unknown until it is proved: the turn ended by itself, its answer could be read, and its own conversation costs more than before. A message the service refused, or that no window sent, costs nothing. Everything else ends the paid messages of that command | Two more cases passed on the same day (one P0, one P1): a turn cancelled in Posit Assistant, and a reply of Copilot cut in half beside a whole record of its cost. Five checks had each found one more exception, because a cost counted as known unless a rule said otherwise. The start is now "unknown" and one place proves the cost | Add a rule for each case |
 | D690 | The study notes the first sign of a read of the survey while the turn runs, 20 times a second, and keeps it | On GitHub's Mac a read before the data rule passed as allowed: the disk held a time after the rule. Not reproduced on the coordinator's Mac, where the time was right in six cases. The first sign does not depend on the time the disk writes, nor on a second read | Read the time once, at the end of the turn |
+| D691 | In the rehearsal each turn of the work has 3,600 seconds, and no longer the first one alone. The whole study did this already | Kilo with Astra stopped for the deletion before the review, which `work.md` allows, so the review and its repairs fell in the second turn. One checker then waited eight minutes for the model's service, and the turn was cut at 1,200 seconds in the middle of its work | Keep the short limit and count such a turn as a failure of the guide |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 

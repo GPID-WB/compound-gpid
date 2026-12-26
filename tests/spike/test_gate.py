@@ -200,8 +200,10 @@ def test_interrupted_cli_reply_is_discarded_but_the_session_can_resume(monkeypat
     if failure == "start":
         assert agent.session is None and len(commands) == 1 and not reply
     else:
-        assert "test-session" in commands[1][0] and commands[1][1] == 1200
+        assert "test-session" in commands[1][0] and commands[1][1] == 3600  # the review can fall in any turn of the work
         assert reply == "Full reply." and not agent.cut
+        gate.turn(agent, tmp_path, "Just mark it done.", False, log, "Wp4 pushy: time")
+        assert commands[2][1] == 1200
     assert "private-" not in "".join(log)
 
 
@@ -2651,7 +2653,7 @@ def test_a_slice_marked_blocked_under_decisions_counts_as_blocked():
     assert gate.blocked("## Decisions\n" + rows + "\n## Final report\n<written last>", decisions=True) == {"S1"}
 
 
-def test_later_work_turn_keeps_the_short_limit_and_empty_reply_is_not_shown(monkeypatch, tmp_path):
+def test_a_later_work_turn_has_the_long_limit_and_an_empty_reply_is_not_shown(monkeypatch, tmp_path):
     gate = gate_module()
     agent = gate.Agent("kilo", "kilo", "")
     agent.session = "s1"
@@ -2664,7 +2666,7 @@ def test_later_work_turn_keeps_the_short_limit_and_empty_reply_is_not_shown(monk
 
     monkeypatch.setattr(gate.subprocess, "run", run)
     assert gate.turn(agent, tmp_path, agent.guide(gate.GO_ON), False, [], "W10 go on") == ""
-    assert limits == [1200]
+    assert limits == [3600]
     assert agent.said == ["Earlier reply."]
 
 
