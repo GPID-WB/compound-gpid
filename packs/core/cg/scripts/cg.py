@@ -3433,6 +3433,10 @@ def cmd_verifiers(args) -> int:
         return 0
     print(f"stage: {args.stage}\nartifact: {a['path']}\n"
           f"verifiers: {'; '.join(v['verifier'] + ' (' + v['principle'] + ')' for v in found) or 'none'}")
+    tracks = [] if a["fields"].get("track") else [track for pack in discover_packs()[0] for track in pack["tracks"]]
+    if tracks:  # an agent forgot it in one of seven studies (#298)
+        print(f"track: none, so no checker of a track ({', '.join(tracks)}) is listed. If the human started this work with "
+              "a track's command, such as /cr, add `track: <name>` to its frontmatter and run this line again")
     for v in found:
         print(f"\n== {v['verifier']} ({v['principle']} {v['name']})\nkickoff:\n{v['kickoff']}\nrecord: {v['record']}")
     print(f"\nthen: {cg_line(project, *target)}")

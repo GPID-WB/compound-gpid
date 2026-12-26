@@ -240,11 +240,13 @@ def test_research_track_supplies_each_review_instruction(env):
     prepare_pack(env)
     project = toy_project(env)
     (project / "analysis.py").write_text("answer = 42\n", encoding="utf-8")
-    for track, expected in (("research", LENSES), ("build", set()), (None, LENSES)):
+    for track, expected in (("research", LENSES), ("build", set()), (None, set())):
         write_report(project, track)
         reviews = json.loads(cg(env, project, "verifiers", REPORT, "--stage", "review", "--json"))
         research = {v["verifier"].split(".", 1)[1]: v for v in reviews if v["verifier"].startswith("research.")}
         assert set(research) == expected
+        told = cg(env, project, "verifiers", REPORT, "--stage", "review")
+        assert ("track: none, so no checker of a track (research) is listed" in told) is (track is None)
         for name, review in research.items():
             lens = agents(env, "cr") / "lenses" / (name + ".md")
             assert review["reads"][-1] == lens.as_posix()
