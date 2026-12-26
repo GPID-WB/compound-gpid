@@ -229,12 +229,15 @@ def test_close_closes_the_plan_on_the_reply_on_record_once_the_check_of_the_acti
         assert code == 1 and "is not approved as it now reads" in out, (command, out)
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
     stays("no reply confirms the decisions list as it now reads, on the plan as it now reads")  # the yes was to the old plan
-    assert env["cg"]("approve", REPORT, "--reply", "D1: take CPI")[0] == 0
+    # Status says so too. A fresh yes closes nothing while the checks ran on the old plan alone.
+    assert waits(env) and "C1 verified, before the plan changed: run it again" in env["cg"]("evidence", "--report", REPORT)[1]
+    code, out = env["cg"]("approve", REPORT, "--reply", "confirm all")
+    assert code == 0 and "check C1 of the plan has no verified evidence on its text of now" in out and status(PLAN) == "in-progress", out
     second = act(2, stop(env))  # an action the reply on record never named
     stays("A2 waits for the human's reply")
     decide(env, D1, act(1, "x"), second)
     stays("no reply confirms the decisions list as it now reads")
-    assert len(replies(env)) == 2
+    assert len(replies(env)) == 2 and not env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0  # A2 waits
 
 
 def test_close_closes_the_plan_of_completed_work(env):

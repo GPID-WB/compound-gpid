@@ -2368,13 +2368,15 @@ def final_of(project: Path, report: dict):
             actions.append({"id": f"A{len(actions) + 1}", "tier": name, "file": path.name, "hash": digest,
                             "data": any(str(s).startswith("data: ") for s in stops),
                             "answer": answer_to(found, name, digest)})
-    digest = text_hash(listed)
-    # The newest reply counts: a change the human asks for after a yes to the same list takes that yes back (D707).
+    digest, plan = text_hash(listed), plan_of(project, report)
+    now_reads = text_hash(plan["body"]) if plan else ""
+    # The newest reply counts: a change the human asks for after a yes to the same list takes that yes back, and so does
+    # a plan that reads otherwise since (D707). A reply recorded before this rule names no plan and holds.
     last = ([r for r in found if r.get("kind") == "final-reply" and r.get("hash") == digest and (
         r.get("confirms") or r.get("changes"))] or [{}])[-1]
     return {"rows": rows, "digest": digest, "listed": listed, "actions": actions,
             "written": bool(told.strip()) and not unfilled("work-report", told) and not all(map(filler, told.splitlines())),
-            "confirmed": bool(last.get("confirms")), "plan-hash": last.get("plan-hash")}
+            "confirmed": bool(last.get("confirms")) and last.get("plan-hash", now_reads) == now_reads}
 
 
 def final_gaps(project: Path, report: dict, final: dict):
@@ -2520,7 +2522,7 @@ def close_plan(project: Path, report: dict) -> int:
     left = [held_back(project, report) or "the work report names no plan that is open and approved as it now reads"] * (not plan)
     left += [] if report["status"] == "completed" else ["the work report is not completed"]
     left += artifact_problems(project, report)[0]
-    left += [] if final and final["confirmed"] and (not plan or final["plan-hash"] == text_hash(plan["body"])) else [
+    left += [] if final and final["confirmed"] else [
         "no reply confirms the decisions list as it now reads, on the plan as it now reads"]
     left += [f"{a['id']} waits for the human's reply" for a in (final or {"actions": []})["actions"] if a["answer"] is None]
     if plan and final and amended_by(project, report, final, plan):  # it stays open until the plan's next yes
@@ -2545,12 +2547,13 @@ def unproven(project: Path, report: dict):
     a status typed into the file (P4). Every check of its plan is verified; in quick work, one is."""
     stop, plan = open_stop(project, report), plan_of(project, report)
     declared = {row[0]: command_of(row[2]) or "" for row in rows_of(plan["body"], "### Checks", 4, [])} if plan else {}
-    # A declared run counts under its own plan, for the command that plan now declares (review of #227).
+    # A declared run counts under its own plan as it now reads, for the command it declares (review of #227; D707).
+    text = text_hash(plan["body"]) if plan else None
     verified = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified" and (
-        run.get("label") != "declared" or plan and run.get("plan") == plan["path"]
+        run.get("label") != "declared" or plan and run.get("plan") == plan["path"] and run.get("plan-hash") in (None, text)
         and run.get("command-digest") == sha_of(declared.get(key, "")))}
     wanted = list(declared)
-    problems = [stop] * bool(stop) + [f"check {cid} of the plan has no verified evidence; run it with evidence {cid}"
+    problems = [stop] * bool(stop) + [f"check {cid} of the plan has no verified evidence on its text of now; run it with evidence {cid}"
                                       for cid in wanted if cid not in verified]
     if not plan and not verified:
         problems.append("no check is verified in the evidence of this work; run each check through evidence, and "
@@ -2574,15 +2577,16 @@ def cmd_evidence(args) -> int:
     plan = plan_of(project, report)
     checks = {row[0]: row[2] for row in rows_of(plan["body"], "### Checks", 4, [])} if plan else {}
     if not args.check and not args.run and not args.rerun:
-        held = runs(project, report)
+        held, text = runs(project, report), text_hash(plan["body"]) if plan else ""
         for path, r in records(project, report, "any"):
             print(f"{path.name}: " + (f"tier {r.get('tier')}; stop: {'; '.join(r.get('stop') or []) or 'none'}"
                                       if r.get("kind") == "tier" else
                                       f"{r.get('check')} ({r.get('label')}), exit {r.get('exit', r.get('exits'))}, "
                                       f"{r.get('verdict')}: {r.get('command')}"))
         for row in rows_of(plan["body"], "## Slices", 5, []) if plan else []:
-            print(f"{row[0]}: " + "; ".join(f"{cid} {held[cid]['verdict'] if cid in held else 'not run'}"
-                                            for cid in re.findall(r"C\d+", row[3])))
+            print(f"{row[0]}: " + "; ".join(f"{cid} {held[cid]['verdict'] if cid in held else 'not run'}" + (
+                ", before the plan changed: run it again" if held.get(cid, {}).get("plan-hash", text) != text else "")
+                for cid in re.findall(r"C\d+", row[3])))
         return 0
     refused, wanted = [open_stop(project, report)], [args.check] if args.check else list(checks) * args.rerun
     unclear = [cid for cid in wanted if cid in checks and command_of(checks[cid]) is None]
