@@ -21,11 +21,11 @@ You, the maintainer, run the pilot with the people. These files are ready to use
 
 A "gate" here is a hard stop: a point where the guide ends its turn and waits for your reply (`packs/core/cg/GLOSSARY.md`).
 
-## Preconditions as of 22 December 2026
+## Preconditions as of 26 December 2026
 
-**The invitations can go out.** Every condition is met: `/cr` carried a whole study on both assistants ([#294](https://github.com/GPID-WB/compound-gpid/issues/294), D573 of the release work report), the earlier issues are closed, the trial of the guide passed on both assistants (#238), and the maintainer decided that the privacy office need not be asked (D539). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
+**The invitations wait for two tasks, both due January 8.** Copilot, Posit Assistant and Kilo must each pass the rehearsal and one whole `/cr` study ([#298](https://github.com/GPID-WB/compound-gpid/issues/298)). Then these pages name what passed and the pilot's version ([#299](https://github.com/GPID-WB/compound-gpid/issues/299)). An assistant that still fails on January 8 is left out of the invitation (D644 of the release work report). The other conditions are met: `/cr` carried a whole study on Codex and Claude Code ([#294](https://github.com/GPID-WB/compound-gpid/issues/294), D573), the earlier issues are closed, the trial of the guide passed on the same two (#238), and the maintainer decided that the privacy office need not be asked (D539). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
 
-The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. It also asks for #294 to be closed. Verify the underlying evidence directly too. Keep the original start time as evidence.
+The coordinator runs `python3 tools/admin/check_pilot_order.py --ready` before invitations and again before the first start comment. It prints `ok` only once #294 and #299 are closed too. Verify the underlying evidence directly too. Keep the original start time as evidence.
 
 ## Your checklist
 
@@ -37,7 +37,7 @@ Run the commands in your checkout of `v2`, after `git pull`. Keep any temporary 
 2. **Wait for the prerequisites.** This prints each one still open, and nothing once all are closed:
 
    ```bash
-   for n in 230 232 233 234 236 237 239 259 260 262 263 264 267 294; do gh issue view $n --repo GPID-WB/compound-gpid --json number,state --jq 'select(.state != "CLOSED") | "#\(.number) is open"'; done
+   for n in 230 232 233 234 236 237 239 259 260 262 263 264 267 294 299; do gh issue view $n --repo GPID-WB/compound-gpid --json number,state --jq 'select(.state != "CLOSED") | "#\(.number) is open"'; done
    ```
 
 3. **Invite the people.** Send `invitation.md` as your own message to two or three economists, at least one of them not a developer and working in Stata or R, and to one developer. It links to `participant-guide.md`, the only page they need.

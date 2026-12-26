@@ -27,6 +27,7 @@ import run_cli_gate as gate
 PILOT = 243
 TRIAL = 238
 RESEARCH_TRIAL = 294
+PILOT_PAGES = 299  # They name the pilot's version and the assistants that passed (#298) or are left out.
 PILOT_SLICES = {f"S{n}" for n in (*range(2, 17), *range(28, 37))} - {"S6"}
 BODY_SLICES = PILOT_SLICES - {"S2", "S3", "S4", "S5"}
 S1_CREATED_SLICES = {"S14", "S15", "S16", "S19", "S23"}
@@ -35,9 +36,10 @@ D294 = datetime(2026, 12, 15, 21, 50, 51, tzinfo=timezone.utc)  # First recorded
 GITHUB = f"https://github.com/{REPO}"
 ISSUE_COMMENT = rf"{GITHUB}/issues/(\d+)#issuecomment-(\d+)"
 WORK_REPORT = r"\.cg-docs/work-reports/[\w.-]+\.md"
-# The amendment of 26 December 2026 (#300, D646): these two closed under D294 with a comment in another form. Reopening
-# them would break C152, so their older proof counts, whole. No other issue closes on it.
-BEFORE_CLOSE = (238, 240)
+# D646 (#300): these two closed under D294 with a comment in another form, and reopening them would break C152. So their
+# older proof counts, and theirs alone: the last run before each close, and the digest of the reviewer's verdict.
+BEFORE_CLOSE = {238: (50585202435, "sha256:a84d963c3d0d7ac9dc9e535f2b3e5372970d634355bc4389398d5dc404aa18ad"),
+                240: (50743044001, "sha256:b13243fb428865bba4fee3b980addafe757dbc61b091f029ad9f5ca2fbbdfb66")}
 VERDICTS = r"\.cg-docs/release/c138-proof\.md"
 TRIAL_RESULT = r"\.cg-docs/gate-m1/[\w.-]+(?:/[\w.-]+)?/results\.json"
 RUN = "{id,head_sha,name,path,status,conclusion,updated_at}"
@@ -78,7 +80,7 @@ def first_start(comments):
 
 def prerequisites(text):
     """Earlier issues to close, and the issues S1 opened whose creation must precede the pilot."""
-    closed = [*plan_dates(text, PILOT_SLICES), TRIAL, RESEARCH_TRIAL]
+    closed = [*plan_dates(text, PILOT_SLICES), TRIAL, RESEARCH_TRIAL, PILOT_PAGES]
     opened = list(plan_dates(text, S1_CREATED_SLICES))
     return closed, opened
 
@@ -310,7 +312,6 @@ def final_review(number, accepted_at):
 
 
 def changed_since(old, new):
-    """The files that differ between two commits, or none that can be trusted when the first does not lead to the second."""
     git = ["git", "-C", str(ROOT)]
     subprocess.run([*git, "merge-base", "--is-ancestor", old, new], check=True)
     return subprocess.run([*git, "diff", "--name-only", old, new], encoding="utf-8", capture_output=True,
@@ -322,19 +323,18 @@ def only_records(old, new):
 
 
 def proved_before_close(number, body, accepted_at, run, evidence):
-    """The older proof of BEFORE_CLOSE: a green run on the commit the acceptance names, the report as it stood at that
-    commit, and a fresh reviewer's verdict on the last commit that changed more than records, each before the acceptance.
-    GitHub dates all but the verdict, whose time is the one its published record holds."""
+    """The proof of BEFORE_CLOSE: the known run on a commit the acceptance names, the report at that commit, and the known
+    verdict on the last commit that changed more than records. GitHub dates all but the verdict, which dates itself."""
     _, report_url, run_id, sha, url = evidence
     report, verdict = pinned_text(report_url, WORK_REPORT), pinned_text(url, VERDICTS)
-    said, clean = fields(verdict), r"\bno P0 (?:and no |or )P1\b"
+    said = fields(verdict)
     answered = timestamp(said.get("Answered"))
-    return bool(re.match(r"(?:#+ )?Accepted\b", body) and re.search(clean, body, re.I) and sha in body
+    return bool((run_id, cg.text_hash(verdict)) == BEFORE_CLOSE[number]
+                and re.match(r"(?:#+ )?Accepted\b", body) and re.search(r"\bno P0 (?:and no |or )P1\b", body, re.I)
+                and sha in body
                 and successful_run(run, run_id, sha, accepted_at)
                 and pinned_ref(report_url, WORK_REPORT)[1] == run["head_sha"]
                 and re.search(rf"(?m)^### .*#{number}\b", report) and re.search(r"\bfixed\b", report)
-                and re.search(rf"(?m)^## Review of #{number}\b", verdict)
-                and re.match(r"a fresh\b", said.get("Reviewer", "")) and re.fullmatch(clean + " open", said.get("Verdict", ""))
                 and answered and answered < accepted_at
                 and only_records(said.get("Reviewed commit", "").strip("`"), run["head_sha"]))
 

@@ -7,6 +7,7 @@ import functools
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -160,7 +161,7 @@ PILOT_TABLE = TABLE.replace("| S6 |", "| S17 | #99 | 2026-12-09 | 2026-12-09 |\n
 def test_issues_from_plan_table_give_the_pilots_prerequisites():
     po = load("check_pilot_order")
     closed, opened = po.prerequisites(PILOT_TABLE)
-    assert sorted(closed, key=str) == sorted([10, 11, 12, 13, 15, 20, 238, 294], key=str)
+    assert sorted(closed, key=str) == sorted([10, 11, 12, 13, 15, 20, 238, 294, 299], key=str)
     assert opened == [] and po.plan_dates.__module__ == "label_v2_issues"
 
 
@@ -424,7 +425,7 @@ def test_current_pilot_dependencies_keep_every_earlier_requirement_except_name()
     po = load("check_pilot_order")
     plan = PLAN.read_text(encoding="utf-8")
     closed, opened = po.prerequisites(plan)
-    assert set(closed) == {230, 232, 233, 234, 236, 237, 238, 239, 259, 260, 262, 263, 264, 267, 294}
+    assert set(closed) == {230, 232, 233, 234, 236, 237, 238, 239, 259, 260, 262, 263, 264, 267, 294, 299}
     assert set(opened) == {262, 263, 264, 265, 266}
     required = "**Depends on:** #233, #234, #236, #237, #239, #262, #263, #264, #267."
     assert po.dependency_problems(required, plan) == []
@@ -540,7 +541,7 @@ def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(
     """The amendment of 26 December (#300, D646). Each part taken away, or dated after the close, fails the check."""
     po = load("check_pilot_order")
     number, sha, reviewed = 240, "a" * 40, "b" * 40
-    assert po.BEFORE_CLOSE == (238, 240)
+    assert set(po.BEFORE_CLOSE) == {238, 240}
     held = {
         "comment": {"id": 12, "issue_url": f"https://api.github.com/repos/{po.REPO}/issues/{number}",
                     "created_at": "2026-12-21T06:40:00Z", "updated_at": "2026-12-21T06:40:00Z",
@@ -556,6 +557,7 @@ def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(
     report_url = f"{po.GITHUB}/blob/{sha}/.cg-docs/work-reports/report.md#L1"
     evidence = (12, report_url, 34, sha[:8], "verdict")
     close = po.timestamp("2026-12-21T06:41:00Z")
+    known = {number: (34, po.cg.text_hash(held["verdict"]))}
 
     def passes(evidence=evidence, issue=number, **changes):
         now = dict(held, **changes)
@@ -563,6 +565,7 @@ def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(
         monkeypatch.setattr(po, "pinned_text", lambda url, _: now["verdict" if url == "verdict" else "report"])
         monkeypatch.setattr(po, "changed_since", lambda *_: now["changed"])
         monkeypatch.setattr(po, "comments", lambda _: [])
+        monkeypatch.setattr(po, "BEFORE_CLOSE", known)
         return po.corroborates(issue, close, evidence)
 
     assert passes()
@@ -570,10 +573,13 @@ def test_c138_accepts_older_proof_for_the_two_named_issues_alone_and_only_whole(
     assert not passes(issue=241, **other)  # the same proof, for an issue the amendment does not name
     assert not passes(evidence=evidence[:4])
     assert not passes(evidence=(12, report_url.replace(sha, "c" * 40), *evidence[2:]))  # a report of another commit
+    earlier = json.loads(json.dumps(held["run"]).replace("34", "33"))
+    assert not passes(evidence=(12, report_url, 33, sha[:8], "verdict"), run=earlier)  # green too, but not the last run
     for part, old, new in (("comment", "Accepted.", "Not yet."), ("comment", "no P0 or P1", "one P1"),
                            ("comment", sha[:8], "c" * 8), ("run", "success", "failure"),
                            ("run", "06:39:00", "06:40:30"), ("report", "#240", "#241"), ("report", "fixed", "read"),
                            ("verdict", "#240", "#241"), ("verdict", "a fresh", "the same"),
+                           ("verdict", reviewed, sha),  # a commit made after the answer
                            ("verdict", "no P0 and no P1 open", "P1 still open"),
                            ("verdict", "2026-12-21T06:28:29Z", "2026-12-21T06:40:30Z"),
                            ("verdict", "- Answered", "- Asked"), ("changed", "docs/v2/HANDOFF.md", "install.py")):
@@ -586,13 +592,19 @@ def test_the_older_proof_in_the_plan_is_whole_in_git():
     """What git alone can hold of the two real rows: the report and the verdict each link names, and what changed since."""
     po = load("check_pilot_order")
     links = po.acceptance_links(PLAN.read_text(encoding="utf-8"))
-    for number in po.BEFORE_CLOSE:
-        _, report, _, sha, verdict = links[number]
+    git = ["git", "-C", str(HUB), "show", "-s", "--format=%cI"]
+    for number, known in po.BEFORE_CLOSE.items():
+        _, report, run, sha, verdict = links[number]
         assert po.pinned_ref(report, po.WORK_REPORT)[1].startswith(sha)
         assert re.search(rf"^### .*#{number}\b", po.pinned_text(report, po.WORK_REPORT))
         text = po.pinned_text(verdict, po.VERDICTS)
-        assert re.search(rf"^## Review of #{number}\b", text)
-        assert po.only_records(po.fields(text)["Reviewed commit"].strip("\x60"), po.pinned_ref(report, po.WORK_REPORT)[1])
+        said = po.fields(text)
+        reviewed = said["Reviewed commit"].strip("\x60")
+        assert (run, po.cg.text_hash(text)) == known
+        assert re.search(rf"^## Review of #{number}\b", text) and said["Verdict"] == "no P0 and no P1 open"
+        made = po.timestamp(subprocess.run([*git, reviewed], capture_output=True, text=True, check=True).stdout.strip())
+        assert made < po.timestamp(said["Asked"]) < po.timestamp(said["Answered"])
+        assert po.only_records(reviewed, po.pinned_ref(report, po.WORK_REPORT)[1])
 
 
 def test_acceptance_links_come_from_plan_rows_and_bind_the_same_issue():

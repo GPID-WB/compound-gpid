@@ -1,16 +1,18 @@
 # Handoff: where the 2.0 build stands
 
-**24 December 2026 · item 102.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer set the work until January 8: #296 with option 1, then the known faults #295, #279, #293, #272 and #282, then #270 (D616 to D618). The five faults, #270 and the Stata examples (#297, new) are accepted and closed (D635, D640). The maintainer reported on 25 December that the message to the author was sent; #296 waits for the author's answer. The pilot's version is `0daaf29c` (D641). Item 102 has the state. The maintainer sends the pilot's invitation around January 11.
+**26 December 2026 · item 103.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer's decisions of 26 December (D642 to D649) set the work until January 8: Copilot, Posit Assistant and Kilo each pass the rehearsal and one whole `/cr` study (#298), the pilot's pages name what passed and install one exact version (#299), and check C138 accepts the proof of #238 and #240 (#300). Then all five assistants run again. The pilot keeps its dates, 11 to 22 January, and starts with one Windows tester. #296 waits for the author's answer until January 11. Item 103 has the state.
 
 ## Pending ClickUp updates
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through the commit that accepts #297, and GitHub activity through 24 December 2026.
+**Compared locally** through `2e5ffb02`, and GitHub activity through 26 December 2026.
 
-- **#296 `1gar0bkq3aw`.** Intended result: a comment and the description say that the message to the author was sent, reported by the maintainer on 25 December 2026, and that the task waits for the answer. Status and dates stay. Reason: the wait is now on the author, not on the maintainer.
+- Nothing pending. The next entry is the acceptance of #300 `1gar0bkq48m`.
 
 The weekly check for outside edits is due in the week that starts on Sunday 27 December.
+
+**Round of 26 December 2026, about 12:00 to 12:06 New York time**, for the maintainer's decisions of that day (D642 to D650). *Outside edits:* one listing by update time; none since the third round of 24 December. *Written, then read back:* #298 `1gar0bkq48j` and #299 `1gar0bkq48k` created under M4, `in progress`, 2026-12-26 to 2027-01-08; #300 `1gar0bkq48m` created under M7, `in review`, 2026-12-26 to 2026-12-29; #296 `1gar0bkq3aw`, 2026-12-24 to 2027-01-29, with the message to the author sent and D647; the descriptions of #243 `1gar0bknzhq`, #254 `1gar0bknzj2`, #255 `1gar0bknzj3`, M4 `1gar0bknzgk`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. The three new issues hold the link back. No refusal. Comments on these ten posted with keys `[host-op:cgpid-round-dec26-<task id>]`; their text was not read back.
 
 **Third round, 24 December 2026, about 13:30 New York time**, for the acceptance of #297 (D640) and the pilot's version (D641). *Outside edits:* one listing by update time; none since the second round. *Written:* #297 `1gar0bkq3mq` set `done`; the descriptions of #297, #296 `1gar0bkq3aw`, #243 `1gar0bknzhq`, M2 `1gar0bknzgh`, M3 `1gar0bknzgj`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. The first three were read back with their dates. No date changed. No refusal. Comments on these seven and on #269 `1gar0bkp76d` posted with keys `[host-op:cgpid-round-dec24c-<task id>]`; their text was not read back. The body of #256 was brought up to date the same day.
 
@@ -414,6 +416,15 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **The pilot's version is `0daaf29c`** (D641), `v2 checks` green (run `51637185826`).
     - **Not finished, and why.** #296 waits for the author's answer. #243 waits for its start in January, #257 for the pilot, #254 and #255 for the maintainer. Nothing else of the work order is open.
     - **Waiting on the maintainer.** R1 and D452, as in item 94. The message to the author of `dylantmoore/stata-skill` (D619) was sent, as the maintainer reported on 25 December 2026; when the answer comes, the maintainer gives it to the coordinator, who finishes #296.
+
+103. **2026-12-26 · The main assistants before the pilot, coordinated by a Claude Code session (Opus 5.6) from the same clean copy as item 96.**
+
+    - **Decided by the maintainer.** D642 to D647 and D649, in the plan's block of 26 December. R1 and D452 are settled (D645): nothing of theirs waits any more.
+    - **#300, built.** `c19c414c` publishes the last reviews of #238 and #240, and `b88d5faf` lets C138 accept proof that existed before they closed. `check_pilot_order.py --acceptances` and `--ready` print `ok`. A fresh Codex `gpt-6.2-sol` review at high runs in `/Users/acastanedaa/temp/review-300`. Close it by the rule, with the review published on the issue.
+    - **#298, running.** The briefs are `.dispatch/w3-*.md` in the clean copy. Codex `gpt-6.3-astra` at medium adds Copilot, Posit Assistant and Kilo to the two trial scripts, with a short test (`/Users/acastanedaa/temp/cg-w3-hosts`); another one finds out whether the chat windows can be scripted (`/Users/acastanedaa/temp/cg-w3-windows`). Each commits in its own clone and pushes nothing. Then a fresh Opus 5.6 review at high, the short tests, the full runs, the fixes in the guide, and all five again. Pull `~/compound-gpid` and run `install.py --update` before a run: the scripts refuse another version.
+    - **Facts for the runs.** Copilot 1.0.129 is signed in; its default model on this Mac is `claude-sonnet-5.5`. Kilo 7.11.3 comes with its VS Code extension. Posit Assistant's terminal program `pa` 0.1.0 was installed on 26 December in `~/.local/bin`; on the Bank's network it needs `NODE_EXTRA_CA_CERTS=/Users/acastanedaa/temp/cg-pilot-hosts/system-roots.pem`.
+    - **#299, next.** The parts that do not wait for the results: Posit Assistant in the pages, one exact commit to install on Windows and on Mac, and the order of the pilot.
+    - **Waiting on the maintainer.** `pa` has no model provider signed in: the sign-in to Posit AI, or another provider the maintainer names. No run of Posit Assistant can start before that. When the author of `dylantmoore/stata-skill` answers, the maintainer gives the answer to the coordinator (#296).
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
