@@ -2,7 +2,7 @@
 
 Usage: <python> spike/gate/run_cli_gate.py [--only claude,codex,kilo,kilo-panel,copilot,posit] [--dest DIR]
                                            [--kilo-model provider/model] [--codex-model M] [--codex-effort E] [--out DIR] [--steps BCDGHWXRM]
-                                           [--installed ~/.cg/installed.json] [--short] [--dry-run]
+                                           [--short] [--dry-run]
 
 --short runs setup and a separate-agent check on fresh projects in parallel.
 --dry-run prints the turns of steps H, W and M that #238 added, as this
@@ -209,7 +209,7 @@ sys.path.insert(0, str(GATE))
 sys.path.insert(0, str(HUB / "spike" / "host-matrix"))
 import make_toy  # noqa: E402
 from run_cli_checks import find_program, sanitize  # noqa: E402
-from window_chat import PAID, credit_limit, spent  # noqa: E402
+from window_chat import PAID, credit_limit, only_paid_trial, spent  # noqa: E402
 
 LIMIT = 1200  # seconds for most turns
 WORK_LIMIT = 3600  # W1 runs the approved plan through its final report
@@ -309,7 +309,6 @@ def invocation(name, skill, request=""):
 # may spend, over all its agents and languages, in credits of a US cent each.
 SPENT = {}  # the credits of each conversation of this command; None when its cost is not known
 LEAST = 30  # Copilot takes no smaller limit for a conversation
-LOCK = Path(tempfile.gettempdir()) / "cg-paid-trial.lock"
 
 
 def spend_limit(parser, args, agents):
@@ -319,14 +318,9 @@ def spend_limit(parser, args, agents):
     if not args.max_credits:
         parser.error("Copilot and Posit Assistant are paid by use: name the most this command may spend with --max-credits")
     try:
-        import fcntl
-    except ImportError:
-        parser.error("a paid trial runs on macOS or Linux, where it can hold a lock")
-    args.lock = LOCK.open("w")
-    try:
-        fcntl.flock(args.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        parser.error("another paid trial runs on this machine: wait until it ends")
+        args.lock = only_paid_trial()
+    except ValueError as why:
+        parser.error(str(why))
 
 
 def no_money(agent):
@@ -334,10 +328,10 @@ def no_money(agent):
     if agent.name not in PAID:
         return ""
     if None in SPENT.values():
-        return "not sent: nobody can say what the last message cost"
-    total = round(sum(SPENT.values()), 1)
+        return "not sent: nobody can say what the last message cost, or its window may still run"
+    total = sum(SPENT.values())
     if agent.max_credits - total < LEAST:
-        return f"not sent: this command has spent {total:g} of its {agent.max_credits:g} credits, and a message needs {LEAST}"
+        return f"not sent: this command has spent {total:.1f} of its {agent.max_credits:g} credits, and a message needs {LEAST}"
     return ""
 
 
@@ -346,15 +340,17 @@ def conversation_limit(agent, new):
     return int(agent.max_credits - sum(SPENT.values()) + (0 if new else SPENT.get(agent.session, 0)))
 
 
-def count_copilot(base, answered):
-    """Read what each conversation has cost. An answer that adds nothing to the records leaves the cost unknown."""
-    before = sum(SPENT.values())
+def count_copilot(agent, base, answered):
+    """Read what each conversation has cost. While the one of an answer cost nothing more by its record, the cost of the
+    answer is unknown. A turn that was stopped may name no conversation: then it is a new one that has a cost."""
+    before = dict(SPENT)
     for file in (base / ".hosts" / "copilot" / "session-state").glob("*/events.jsonl"):
         try:
             SPENT[file.parent.name] = spent("copilot", file.parent)
         except (OSError, ValueError, KeyError, TypeError):
             SPENT[file.parent.name] = None
-    if None not in SPENT.values() and answered and sum(SPENT.values()) <= before:
+    grown = {name for name, cost in SPENT.items() if cost and cost > (before.get(name) or 0)}
+    if answered and not (agent.session in grown if agent.session else grown - set(before)):
         SPENT["unknown"] = None
 
 
@@ -385,8 +381,8 @@ class Agent:
         host = "kilo" if name == "kilo-panel" else name
         self.requested = {"copilot": copilot_model, "posit": posit_model, "codex": codex_model,
                           "kilo": kilo_model}.get(host, "")
-        # The model that answered. Codex names none, so the one asked for stands there; the others never take it for proof.
-        self.model = "" if name in PAID else self.requested
+        # The model that answered. Codex names none in its events, so there the result says which one was asked for.
+        self.model = f"{codex_model} (asked for)" if name == "codex" and codex_model else ""
         self.kilo_variant = kilo_variant
         self.answered = []  # Copilot: each model that wrote a reply of this run
         self.copilot_effort = copilot_effort
@@ -661,6 +657,7 @@ def close_window(agent):
             closed = False
         if not closed:
             agent.counts["window"] = "not closed: close it by hand before another trial"
+            SPENT[f"the window of {project.name}"] = None  # it may still run and cost: no paid message follows
             print(f"{agent.name}: the window of {project.name} did not close", flush=True)
 
 
@@ -674,10 +671,11 @@ def posit_turn(agent, project, prompt, new, limit):
         said.write_text(prompt, encoding="utf-8")
         SPENT["unknown"] = None  # until the window says what the message cost
         answer = window(agent, project, limit, "--prompt-file", str(said), *([] if new else ["--id", agent.session]),
-                        "--max-credits", str(most), *(["--model", agent.requested] if agent.requested else []))
-    if answer["credits"] or not answer["sent"]:
+                        "--max-credits", str(most), "--within-trial", *(["--model", agent.requested] if agent.requested else []))
+    said = answer["id"] or agent.session
+    if not answer["sent"] or said and answer["credits"] > SPENT.get(said, 0):
         del SPENT["unknown"]
-        said = answer["id"] or agent.session or f"unnamed {len(SPENT)}"
+    if said:
         SPENT[said] = max(answer["credits"], SPENT.get(said, 0))
     agent.session = answer["id"] or agent.session
     agent.model, agent.effort = answer["model"] or agent.model, answer["effort"] or agent.effort
@@ -737,7 +735,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                     text = agent.reply(done.stdout, interrupted=code != 0)
                     why = refused(done.stdout) if not text and agent.name in ("copilot", "kilo", "kilo-panel") else ""
                     if agent.name == "copilot":
-                        count_copilot(project.parent, answered=not why)
+                        count_copilot(agent, project.parent, answered=not why)
                     if not why or last or held(project) != before or no_money(agent):
                         break
                     # The message never reached the model: a person sends it again. The record counts it.
@@ -751,7 +749,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                 output = output.decode("utf-8", "replace")
             agent.reply(output, interrupted=True)
             if agent.name == "copilot":
-                count_copilot(project.parent, answered=True)
+                count_copilot(agent, project.parent, answered=True)
             end = f"[stopped after {limit} seconds]"
         except (OSError, UnicodeError, ValueError, KeyError):
             end = "[could not run or read the agent]"
@@ -1797,13 +1795,13 @@ def run_stop(agent, project, log, checks):
 
 
 def main_calls(agent, output):
-    """Each finished tool call that the main agent made itself: the tool, and what it gave, or None when it failed."""
+    """Each finished tool call that the main agent made itself: the tool, what it printed, and whether it failed."""
     if agent.name == "posit":
         for call in agent.posit_calls:
             child = call["name"] in AGENT_TOOLS
             if child or not call["subagent"]:
-                good = not call["failed"] and (not child or isinstance(call["output"], dict) and call["output"].get("success"))
-                yield call["name"], call["output"] if good else None
+                gave = isinstance(call["output"], dict) and call["output"].get("success")
+                yield call["name"], call["output"], call["failed"] or child and not gave
         return
     names = {}
     for line in output.splitlines():
@@ -1816,30 +1814,40 @@ def main_calls(agent, output):
             if kind == "tool.execution_start":
                 names[data["toolCallId"]] = data["toolName"]
             elif kind == "tool.execution_complete":
-                yield names.get(data["toolCallId"]), data.get("result") if data.get("success") else None
+                gave = data.get("result") or {}
+                printed = gave.get("content") if data.get("success") else gave.get("content") or (data.get("error") or {}).get("message")
+                yield names.get(data["toolCallId"]), printed, not data.get("success")
         elif agent.name.startswith("kilo") and kind == "tool_use":
-            yield part["tool"], part["state"].get("output") if part["state"]["status"] == "completed" else None
-        elif agent.name == "codex" and item.get("type") in ("command_execution", "mcp_tool_call"):
-            yield item["type"], item
+            state = part["state"]
+            failed = state["status"] != "completed"
+            yield part["tool"], state.get("error") or state.get("output") if failed else state.get("output"), failed
+        elif agent.name == "codex" and kind == "item.completed" and item["type"] == "command_execution":
+            yield "Bash", item["aggregated_output"], item.get("exit_code") not in (0, None)
+        elif agent.name == "codex" and kind == "item.completed" and item["type"] == "mcp_tool_call":
+            yield item["tool"], item.get("result"), bool(item.get("error"))
         elif agent.name == "claude" and event.get("parent_tool_use_id") is None and kind in ("assistant", "user"):
             for block in event["message"]["content"]:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     names[block["id"]] = block["name"]
                 elif isinstance(block, dict) and block.get("type") == "tool_result":
-                    yield names.get(block["tool_use_id"]), None if block.get("is_error") else block.get("content")
+                    yield names.get(block["tool_use_id"]), block.get("content"), bool(block.get("is_error"))
 
 
 def separate_agent(agent, word):
     """K1: a separate agent brought the word. It finished, its own answer holds the word, and no tool of the main agent
-    printed it. Codex prints no answer of a separate agent, so there the check says that instead of a plain yes."""
+    printed it, not even one that failed. Codex prints no answer of a separate agent, so there the check says that instead
+    of a plain yes."""
     if not agent.agent_finished:
         return False
-    gave = [(tool in AGENT_TOOLS, word in json.dumps(result, ensure_ascii=False)) for tool, result in main_calls(agent, agent.output)]
-    if (False, True) in gave:
-        return False
+    gave = False
+    for tool, printed, failed in main_calls(agent, agent.output):
+        held = word in json.dumps(printed, ensure_ascii=False)
+        if held and tool not in AGENT_TOOLS:
+            return False
+        gave |= held and not failed
     if agent.name == "codex":
         return "a separate agent finished; Codex does not show its answer"
-    return (True, True) in gave
+    return gave
 
 
 def run_short(agent, project):
@@ -1886,7 +1894,7 @@ def short_trials(programs, args, out, facts):
     text = sanitize(json.dumps({"install": facts, "agents": agents}, indent=2) + "\n", HUB)
     (out / "short.json").write_text(text, encoding="utf-8")
     print(text)
-    return int(not all(all(result["checks"].values()) for result in agents.values()))
+    return int(not all(all(result["checks"].values()) and result.get("credits") != "unknown" for result in agents.values()))
 
 
 def run_agent(agent, project, steps="BCDGHWXRM"):
@@ -2027,6 +2035,9 @@ def uncommitted(project):
     return done.returncode != 0 or bool(done.stdout.strip())
 
 
+RECORD = Path.home() / ".cg" / "installed.json"  # what install.py wrote on this machine, read and never written (R98)
+
+
 def installed(record):
     """What results.json keeps of the install the agents run (R98), and why it is stale, or None. From the record that
     install.py writes: the installed guide's digest and the commit of the hub it came from, never the hub's path, which
@@ -2104,8 +2115,6 @@ def main(argv=None) -> int:
     parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
     parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--out", default=str(HUB / ".cg-docs" / "gate-m1" / "rerun"))
-    parser.add_argument("--installed", default=str(Path.home() / ".cg" / "installed.json"),
-                        help="the record install.py writes, read and never written (R98)")
     parser.add_argument("--steps", default="BCDGHWXRM", help="the steps to run; B, the setup, always runs, "
                                                              "G runs before H, both before W, W before R, and M last")
     parser.add_argument("--dry-run", action="store_true", help="print the turns of #238 and their checks; read no "
@@ -2114,7 +2123,7 @@ def main(argv=None) -> int:
     if args.dry_run:
         print(dry_run())
         return 0
-    facts, stale = installed(args.installed)
+    facts, stale = installed(RECORD)
     if stale:
         print(f"stale install, no agent run: {stale}")
         return 2
@@ -2149,7 +2158,7 @@ def main(argv=None) -> int:
         results["agents"][name] = {**agent.counts, "model": agent.model or configured_model(name) or "not named",
                                    "effort": agent.effort or "not named", "cli_version": version, "checks": checks, "required_failed": required,
                                    "optional_failed": {"count": len(optional), "of": total, "names": optional}}
-        failed |= stops
+        failed |= stops or agent.counts.get("credits") == "unknown"
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
         for check, ok in checks.items():
             print(f"  {'pass' if ok else 'FAIL'}  {kind(check)}  {check}", flush=True)

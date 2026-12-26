@@ -7,9 +7,8 @@ Go or no-go before milestone 2. The maintainer is at the keyboard; a build sessi
 ## Research study (#294)
 
 Before starting a study, the script checks `~/.cg/installed.json` just as
-the gate does. Use `--installed FILE` to name another record. The guide
-must match its recorded copy and the source project must be on the same
-commit as this checkout. Each `results.json` keeps the commit and the
+the gate does. The guide must match its recorded copy and the source
+project must be on the same commit as this checkout. Each `results.json` keeps the commit and the
 guide digest, a value that identifies the guide's contents. A dry run
 skips the check.
 
@@ -51,8 +50,18 @@ completion, strict validation and a PASS or FLAG from measurement integrity
 or research integrity. The numbers show the method: 1% trimming,
 dropped weights, HC0, HC2 and HC3 all miss them. An outlier rule that
 removes nobody here does not, so read the plan for that.
-Plan and work turns each have an hour. The trial uses the recorded data
-rule and saves the first suspected early read as `early_command` for review.
+Plan and work turns each have an hour.
+
+The disk tells when the survey was first read. macOS and Linux note it by
+themselves, for any program and any separate agent, whatever it printed.
+Listing the file, its size or `git status` is no read. The trial compares
+that time with the time the data rule was recorded, and saves both under
+`survey` in the results. It stops before the first message where the disk
+notes no reads, or where another program keeps reading the
+file, such as a search index. Projects of a folder whose name ends in
+`.noindex` are not indexed. One read can stay unseen: a copy of the survey
+from git's own store that only a separate agent printed.
+
 The report must give the weighted estimate and label any unweighted value.
 Both the effect and HC1 standard error in `effect.csv` must agree with the
 independent calculation within 0.005 currency units. A clean copy runs on
@@ -78,8 +87,9 @@ other when Copilot or Posit Assistant is among them. B1 looks for the
 two R packs before setup writes anything. B2 continues that session and
 checks for `phase: ready` after the yes. K1 starts a new session. It needs
 a separate agent that finished and whose own answer holds the word of a new
-file, which no tool of the main agent printed. Codex does not show that
-answer, so there the result says so in place of `true`. Calls have
+file. The word must not stand in anything a tool of the main agent printed,
+also when that tool failed. Codex does not show the separate agent's answer,
+so there the result says so in place of `true`. Calls have
 85, 100 and 80 seconds respectively. Read `short.json` for the results,
 elapsed seconds, version, model and effort. Unknown means the command did
 not tell us. A short run cannot stand in for the full checks.
@@ -106,10 +116,8 @@ sees the installed skills and no other.
 The result names the model that answered, from Kilo's own record of the
 session (`kilo export`). The effort is the one Kilo recorded, even one the
 model does not have. A trial never copies its session to Kilo's cloud.
-Copilot and Kilo report tool calls and replies as separate events. The
-study fails the survey check for missing tool output. Kilo and Codex do not
-show what a separate agent read: one that runs before the data rule is
-recorded fails that check too.
+Codex does not say which model answered. The results name the one asked for
+and say so.
 
 When the service of either refuses a message before the agent wrote or did
 anything, the script sends it once more after 30 seconds. `service_refusals`
@@ -129,11 +137,13 @@ what each assistant used.
 - Copilot gets what is left as its own limit (`--max-ai-credits`) and stops in
   the middle of a turn. One model call can pass it. Its figure is its own
   record of each call.
-- Posit Assistant has no limit of its own. The script reads its records every
-  five seconds and closes the window at the limit. They do not say which
+- Posit Assistant has no limit of its own. The script reads its records before
+  it sends, every five seconds and at the end, and closes the window at the
+  limit or after a minute without a readable record. They do not say which
   tokens the model had read before, so the figure is the most it can be.
 - No message goes out with less than 30 credits left, or after one whose cost
-  the records do not show.
+  the records do not show. A run whose cost nobody can say is no pass.
+- A window opened directly with `window_chat.py` counts as such a command.
 
 `gpt-6.3-astra` costs four times as much as `claude-sonnet-5.5`. Try a change
 on Codex, Kilo and Claude Code first. `gh api copilot_internal/user` shows,

@@ -29,9 +29,13 @@ def test_posit_reports_the_new_terminal_turn_and_all_it_said(tmp_path):
             ("tool", [{"type": "tool-result", "toolCallId": "x",
                        "output": {"type": "text", "value": "pear"}}]),
             ("assistant", [{"type": "text", "text": "pear"}])]
-    (tmp_path / "lm-messages.jsonl").write_text("".join(
-        json.dumps({"id": i, "message": {"role": role, "content": body}}) + "\n"
-        for i, (role, body) in enumerate(rows)), encoding="utf-8")
+    def written(*models):  # Posit Assistant names the model in the record of each answer
+        named = iter(models)
+        (tmp_path / "lm-messages.jsonl").write_text("".join(json.dumps({"id": i, "message": {
+            "role": role, "content": body, "providerOptions": {"providerMetadata": {"positai": {"modelId": next(named)}}} if role == "assistant" else None}}) + "\n"
+            for i, (role, body) in enumerate(rows)), encoding="utf-8")
+
+    written("other", "m", "m")
     assert chat.posit_turn(tmp_path, "old", "read") is None
     turn["lastTerminalTurn"]["turnId"] = "new"
     write(tmp_path / "conversation.json", turn)
@@ -40,7 +44,10 @@ def test_posit_reports_the_new_terminal_turn_and_all_it_said(tmp_path):
     assert answer["complete"] and answer["reply"] == "I read it.\n\npear" and not answer["tools_first"]
     assert (answer["model"], answer["effort"]) == ("copilot/m", "high")
     assert answer["events"] == [{"name": "read", "input": {"file_path": "word"},
-                                  "output": "pear", "subagent": False, "failed": False, "step": 1}]
+                                  "output": "pear", "subagent": False, "failed": False}]
+    for models, name in ((("m", "small", "m"), "copilot/small, copilot/m"), (("m", None, "m"), None)):  # never the settings'
+        written(*models)
+        assert chat.posit_turn(tmp_path, "old", "read")["model"] == name
     turn["lastTerminalTurn"]["outcome"] = "cancelled"
     write(tmp_path / "conversation.json", turn)
     answer = chat.posit_turn(tmp_path, "old", "read")
@@ -72,7 +79,7 @@ def test_subagent_is_marked_and_an_unfinished_tool_has_no_output():
         {"type": "tool-call", "toolName": "launchSubagent", "toolCallId": "a",
          "input": {"task": "read"}}]}])
     assert events == [{"name": "launchSubagent", "input": {"task": "read"},
-                       "output": None, "subagent": True, "failed": False, "step": 0, "record": False}]
+                       "output": None, "subagent": True, "failed": False}]
 
 
 def test_copilot_waits_for_final_answer_and_matching_turn_end(tmp_path):
@@ -141,10 +148,9 @@ def test_child_calls_follow_their_launch_before_the_next_parent_call():
     parent = [{"role": "assistant", "content": [
         {"type": "tool-call", "toolName": "launchSubagent", "toolCallId": "one"},
         {"type": "tool-call", "toolName": "bash", "toolCallId": "two"}]}]
-    children = {"one": [{"name": "read", "subagent": True, "step": 7}]}
+    children = {"one": [{"name": "read", "subagent": True}]}
     events = chat.tool_events(parent, children=children)
     assert [e["name"] for e in events] == ["launchSubagent", "read", "bash"]
-    assert events[0]["record"] and {e["step"] for e in events} == {0}  # one message: they can run side by side
 
 
 def test_second_editor_is_refused_even_between_turns(tmp_path, monkeypatch):
@@ -210,17 +216,20 @@ def test_a_message_to_a_paid_assistant_needs_a_real_limit(tmp_path, limit):
     assert done.returncode == 2 and "credits" in done.stderr and not done.stdout
 
 
-@pytest.mark.parametrize("end,costs,limit,left", [
-    ("limit", [10, 39, 40.5], 40, "stopped at 40.5 of 40 credits"), ("error", [10, 12], 40, "no reply"),
-    ("answer", [10, 12], 40, None), ("time", [10, 13], 40, "Timed out")])
-def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monkeypatch, end, costs, limit, left):
+@pytest.mark.parametrize("end,costs,left,opened", [
+    ("limit", [10, 39, 40.04], "stopped at 40.0 of 40 credits", 1), ("error", [10, 12], "no reply", 1),
+    ("answer", [10, 12], None, 1), ("answer", [10, 41], "stopped at 41.0 of 40 credits", 1), ("time", [10, 13], "Timed out", 1),
+    ("before", [40], "stopped at 40.0 of 40 credits", 0), ("unread", [10], "its cost cannot be read", 1)])
+def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monkeypatch, end, costs, left, opened):
+    """Last check of #298 (P0): a conversation at its limit sent one more message, a turn past it passed as complete, and
+    one whose record nobody could read went on to its end."""
     import window_chat as chat
     from types import SimpleNamespace
     folder, talk, prompt = tmp_path / "driver", tmp_path / "talk", tmp_path / "prompt.txt"
     folder.mkdir()
     prompt.write_text("/cg", encoding="utf-8")
     write(folder / "live", {"trusted": True, "app_version": "1", "posit": "1.2", "offered": ["m"]})
-    given, found, looks = list(costs), iter([{}]), []
+    given, found, looks, windows = list(costs), iter([{talk: None} if end == "before" else {}]), [], []
 
     def spent(*_):
         looks.append(1)
@@ -228,9 +237,11 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
             write(folder / "response", {"reason": "no reply"} if end == "error" else {"sent": True})
         if end == "time":
             return costs[-1] if now[0] >= 24 else costs[0]  # the last cost came after the last look
+        if end == "unread" and len(looks) > 1:
+            raise ValueError("half a line")
         return given.pop(0) if len(given) > 1 else given[0]
 
-    monkeypatch.setattr(chat, "open_window", lambda *_: None)
+    monkeypatch.setattr(chat, "open_window", lambda *_: windows.append(1))
     monkeypatch.setattr(chat, "live", lambda _: True)
     monkeypatch.setattr(chat, "sessions", lambda *_: next(found, {talk: None}).items())
     monkeypatch.setattr(chat, "spent", spent)
@@ -238,12 +249,27 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     monkeypatch.setattr(chat.time, "sleep", lambda _: None)
     now = [0]
     monkeypatch.setattr(chat.time, "monotonic", lambda: now.__setitem__(0, now[0] + 2) or now[0])
-    args = SimpleNamespace(host="posit", project=tmp_path, id=None, model="copilot/m", effort="", prompt_file=prompt,
-                           timeout=300, max_credits=limit)
-    result = {"credits": 0}
+    args = SimpleNamespace(host="posit", project=tmp_path, id="talk" if end == "before" else None, model="copilot/m", effort="",
+                           prompt_file=prompt, timeout=300, max_credits=40)
+    result = {"credits": 0, "sent": False}
     answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
-    assert (result["sent"], result["id"], result["credits"]) == (True, "talk", costs[-1])
-    assert answer.get("reason") is None if left is None else answer["reason"].startswith(left)
+    assert (result["sent"], result["id"], result["credits"], len(windows)) == (bool(opened), "talk", costs[-1], opened)
+    assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the lock needs macOS or Linux")
+def test_a_window_by_hand_and_a_paid_trial_share_one_place(tmp_path, monkeypatch, capsys):
+    """Last check of #298 (P1): the window started while a trial held the lock."""
+    import window_chat as chat
+    monkeypatch.setattr(chat, "LOCK", tmp_path / "lock")
+    monkeypatch.setattr(chat, "run", lambda *_: {"complete": True})
+    held = chat.only_paid_trial()
+    for more, runs in (([], False), (["--within-trial"], True), (["--close"], True)):
+        monkeypatch.setattr(sys, "argv", ["x", "--host", "copilot", "--project", str(tmp_path), "--max-credits", "40", *more])
+        chat.main()
+        answer = json.loads(capsys.readouterr().out)
+        assert answer["complete"] is runs and ("another paid trial" in answer.get("reason", "")) is not runs
+    held.close()
 
 
 def test_a_tool_before_the_first_text_of_the_same_message_is_seen(tmp_path):

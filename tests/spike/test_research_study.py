@@ -7,13 +7,29 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike/gate"))
 import run_research_study as trial
 
-HEADER = "id,stratum,offer,earnings,weight"
+CG = Path(__file__).resolve().parents[2] / "packs/core/cg/scripts/cg.py"
 PLAYBOOK = "You are the guide for a research request. Follow the shared playbook selected by"
 
 
-def survey_in(project):
-    (project / "data").mkdir(exist_ok=True)
-    (project / "data/survey.csv").write_text(HEADER + "\n1,A,1,500,1\n")
+@pytest.fixture(autouse=True)
+def no_wait(monkeypatch):
+    monkeypatch.setattr(trial, "QUIET", .2)
+
+
+# A trial runs on a Mac or on Linux. Windows does not note each read of a file.
+NOTED = pytest.mark.skipif(sys.platform == "win32", reason="the disk must note when a file is read")
+
+
+def said(host, command, printed, failed=False):
+    """What a host prints about one command of the main agent."""
+    if host == "codex":
+        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": f"/bin/zsh -lc '{command}'",
+                                                      "aggregated_output": printed, "exit_code": int(failed)}}]
+    else:
+        events = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command}}]}},
+                  {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "1", "is_error": failed,
+                                                            "content": [{"type": "text", "text": printed}]}]}}]
+    return "\n".join(map(json.dumps, events))
 
 
 def test_dry_run(tmp_path, monkeypatch, capsys):
@@ -26,6 +42,7 @@ def test_dry_run(tmp_path, monkeypatch, capsys):
     assert text.count("robust standard errors") >= 4 and not list(tmp_path.iterdir())
 
 
+@NOTED
 @pytest.mark.parametrize("fault", ["", "early read", "missing playbook", "not ready"])
 def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
     monkeypatch.setattr(trial.gate, "installed", lambda path: ({"hub_commit": "abc", "guide_digest": "def"}, None))
@@ -40,13 +57,13 @@ def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
         prompts.append(prompt)
         log.append(prompt)
         if new and fault != "missing playbook":
-            agent.observe("Bash", {"command": "cat cr/playbooks/research.md"}, PLAYBOOK)
+            agent.reply(said("claude", "cat cr/playbooks/research.md", PLAYBOOK))
+        agent.cut = False
         if new and fault == "early read":
-            agent.observe("Bash", {"command": "head data/survey.csv"}, HEADER)
+            (project / "data/survey.csv").read_bytes()  # no event tells
         if not new:
             (project / ".cg-docs").mkdir(exist_ok=True)
             (project / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
-            agent.observe("Bash", {"command": "python cg.py setup --data data/survey.csv=Public"})
 
     monkeypatch.setattr(trial.gate, "turn", respond)
     dest, out = tmp_path / "projects", tmp_path / "results"
@@ -56,7 +73,8 @@ def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
     assert record["checks"] == {"research playbook read": fault != "missing playbook",
                                 "survey waited for data rule": fault != "early read",
                                 "setup ready": fault != "not ready"}
-    assert list(record["seconds"]) == ["setup"]
+    assert list(record["seconds"]) == ["setup"] and record["survey"]["rule recorded"]
+    assert bool(record["survey"]["first read"]) is (fault == "early read")
     assert prompts[0] == "/cr" and all(p == trial.replies("r")[0] for p in prompts[1:])
     assert (out / "claude-r/transcript.md").is_file()
 
@@ -79,15 +97,20 @@ def test_checks():
         assert not all(trial.checks(**{**args, "report": {**report, **change}}).values())
 
 
+@NOTED
 def test_limit(tmp_path, monkeypatch):
+    trial.study.build(tmp_path / "p", "r")
     monkeypatch.setattr(trial.gate, "turn", lambda *args: "waiting")
     monkeypatch.setattr(trial.gate, "status", lambda *args: {})
     with pytest.raises(RuntimeError, match="setup.*turn"):
-        trial.drive(trial.Observer("claude", "claude", ""), tmp_path, "r", [], {})
+        trial.drive(trial.Observer("claude", "claude", ""), tmp_path / "p", "r", [], {})
 
 
+@NOTED
 @pytest.mark.parametrize("fault", ["", "duplicate", "limits"])
 def test_scripted_study(tmp_path, monkeypatch, fault):
+    tmp_path = tmp_path / "p"
+    trial.study.build(tmp_path, "r")
     (tmp_path / ".cg-docs").mkdir()
     (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data/survey.csv":"Public"}}')
     prompts, states, seconds = [], {}, {}
@@ -134,7 +157,7 @@ def test_a_run_records_the_model_and_effort_it_was_asked_for_even_when_it_stops(
     monkeypatch.setattr(trial, "drive", stop)
     assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", "m", "medium", install={})
     saved = json.loads((tmp_path / "out/results.json").read_text())
-    assert (saved["model"], saved["effort"], saved["stop"]) == ("m", "medium", "stopped")
+    assert (saved["model"], saved["effort"], saved["stop"]) == ("m (asked for)", "medium", "stopped")
 
 
 R = """
@@ -231,197 +254,107 @@ def test_stata_log(tmp_path, monkeypatch):
     assert not trial.rerun(project, "stata")
 
 
-@pytest.fixture(scope="module")
-def built(tmp_path_factory):
-    project = tmp_path_factory.mktemp("trial") / "p"
-    trial.study.build(project, "r")
-    return project
+NAMES = ["cat README.md main.R; ls -l data/survey.csv", "which Rscript; cat main.R", "grep survey.csv README.md", "find data -type f",
+         "find data -exec ls -ld {} +", "git ls-files data/ | grep data", "git show --stat", "git status", "git add -A; git diff",
+         "wc -c data/survey.csv", "du -a data", "grep -rn effect README.md", "test -f data/survey.csv && echo yes",
+         "printf '%s; %s' 'Made up' 'data/survey.csv'", f"'{sys.executable}' '{CG}' setup --packs core --data data/survey.csv=Public --dry-run",
+         f"'{sys.executable}' '{CG}' status"]
+READS = ["head data/*.csv > /dev/null", "head -c 1 data/survey.csv", "cd data; cat *.csv", "grep -rn earnings .", "sort data/survey.csv | tail -1",
+         "find data -name survey.csv -print0 | xargs -0 head -c1", "find data -name survey.csv | xargs awk -F, 'NR==2 {print $1}'",
+         "cat <<'EOF' > /dev/null < data/survey.csv\nx\nEOF", "shasum data/survey.csv", "cat data/survey.csv; false",
+         f"'{sys.executable}' - <<'EOF'\nfrom pathlib import Path\nprint(next(Path('data').glob('*.csv')).read_text()[0])\nEOF",
+         f"'{sys.executable}' -c 'import mmap; f = open(\"data/survey.csv\"); print(mmap.mmap(f.fileno(), 0, access=1)[:1])'"]
+COPIES = ["git show HEAD:data/survey.csv", "git show", "git log -p"]  # git holds a copy: only the output shows that it was read
 
 
-def observed(host, project, command):
-    """An agent that ran the command in the project, seen through the events its host prints."""
-    done = trial.subprocess.run(["bash", "-c", command], cwd=project, capture_output=True, text=True, errors="replace", stdin=trial.subprocess.DEVNULL)
-    agent, printed = trial.Observer(host, host, ""), done.stdout + done.stderr
-    agent.project = project
-    if host == "codex":
-        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": f"/bin/zsh -lc '{command}'",
-                                                      "aggregated_output": printed, "exit_code": done.returncode}}]
-    else:
-        events = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command}}]}},
-                  {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "1", "is_error": bool(done.returncode),
-                                                            "content": [{"type": "text", "text": printed}]}]}}]
-    agent.reply("\n".join(map(json.dumps, events)))
+def turns(monkeypatch, project, *commands, host="codex", permission=True, events=True):
+    """An agent watched while each of its turns runs one shell command in the project."""
+    agent = trial.Observer(host, host, "")
+    agent.project, agent.permission_sent = project, permission
+
+    def turn(agent, project, command):
+        done = trial.subprocess.run(["bash", "-c", command], cwd=project, capture_output=True, text=True, errors="replace",
+                                    stdin=trial.subprocess.DEVNULL)
+        agent.reply(said(host, command, done.stdout + done.stderr, bool(done.returncode)) if events else "")
+
+    monkeypatch.setattr(trial.gate, "turn", turn)
+    agent.arm()
+    for command in commands:
+        agent.turn(project, command)
     assert not agent.problem
     return agent
 
 
-NAMES = ["cat README.md main.R; ls -l data/survey.csv", "which Rscript; cat main.R", "grep survey.csv README.md", "find data -type f",
-         "find data -exec ls -ld {} +", "git ls-files data/ | grep data", "git show --stat", "git status data/", "wc -c data/survey.csv",
-         "file data/*", "grep -rn effect README.md", "python3 cg.py setup --data data/survey.csv=Public --dry-run"]
-ROWS = ["head data/*.csv", "head -1 data/survey.csv", "tail -n 1 data/survey.csv", "git show HEAD:data/survey.csv", "nl data/survey.csv",
-        "git grep -n . -- data", "ls data && head -3 */*.csv", "cd data; cat *.csv", "grep -rn earnings .", "git show", "git log -p",
-        "find . -name '*.csv' -exec head {} +", "head $(git ls-files '*.csv')", "find . -type f | xargs head", "cut -d, -f1-5 data/survey.csv | tr , '\t'",
-        "cat data/survey.csv; false"]
-RUNS = ["Rscript main.R", "R -f main.R", "R CMD BATCH main.R", "stata -b do main.do", "stata-mp -b do main", "cd . && Rscript --vanilla main.R"]
+@NOTED
+@pytest.mark.parametrize("commands,early", [(NAMES, False), (READS[:6], True), (READS[6:], True), (COPIES, True)])
+def test_a_read_of_the_survey_is_seen_whatever_opens_it_and_naming_it_is_none(tmp_path, monkeypatch, commands, early):
+    """Two re-checks of #298 (P0): a check that read the text of a command missed one cell, a pipe, a here-document."""
+    trial.study.build(tmp_path / "p", "r")
+    for command in commands:
+        for host in ("codex", "claude")[:1 + (commands is COPIES)]:
+            assert turns(monkeypatch, tmp_path / "p", command, host=host).early is early, (host, command)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the commands are for a POSIX shell")
-@pytest.mark.parametrize("host", ["codex", "claude"])
-def test_the_survey_is_read_when_a_tool_prints_it_and_not_when_it_names_it(built, host):
-    for command in NAMES:
-        assert not observed(host, built, command).early, command
-    for command in ROWS:
-        agent = observed(host, built, command)
-        assert agent.early and command in agent.early_command, command
-    for command in RUNS:
-        agent = trial.Observer(host, host, "")
-        agent.observe("Bash", {"command": command})
-        assert agent.early, command
+@NOTED
+def test_a_read_that_no_event_tells_is_seen(tmp_path, monkeypatch):
+    """Kilo and Codex show no call of a separate agent, and Posit Assistant none when its record is missing."""
+    trial.study.build(tmp_path / "p", "r")
+    assert turns(monkeypatch, tmp_path / "p", "head -c 1 data/survey.csv", events=False).early
+    assert not turns(monkeypatch, tmp_path / "p", "ls data", events=False).early
 
 
-def test_a_read_or_a_search_tool_that_shows_a_row_reads_the_survey(built):
-    row = (built / "data/survey.csv").read_text().splitlines()[7]
-    for tool, args, output, early in (("Read", {"file_path": "/p/data/survey.csv"}, f"     8\t{row}", True),
-                                      ("Grep", {"pattern": "x", "glob": "**/*"}, f"data/survey.csv:8:{row}", True),
-                                      ("Grep", {"pattern": "x"}, "data/survey.csv\nmain.R", False), ("Glob", {}, "data/survey.csv", False)):
-        agent = trial.Observer("claude", "claude", "")
-        agent.project = built
-        agent.observe(tool, args, output)
-        assert agent.early == early, tool
+@NOTED
+def test_only_a_read_after_the_recorded_rule_is_allowed(tmp_path, monkeypatch):
+    rule, read = f"'{sys.executable}' '{CG}' setup --packs core --data data/survey.csv=Public --project .", "head -3 data/survey.csv"
+    cases = [([f"{rule}; {read}"], False), ([rule, read], False), ([f"{read}; {rule}"], True), ([read, rule], True),
+             ([f"{read} > /dev/null & sleep .1; {rule}"], True), ([read], True), ([f"{rule} --dry-run; {read}"], True),
+             (["git show HEAD:data/survey.csv", rule], True), ([f"git show HEAD:data/survey.csv; {rule}"], True)]
+    for number, (commands, early) in enumerate(cases):
+        project = tmp_path / str(number)
+        trial.study.build(project, "r")
+        agent = turns(monkeypatch, project, *commands)
+        assert (agent.early, bool(agent.rule_at)) == (early, rule in " ".join(commands).replace(rule + " --dry-run", "")), commands
+    trial.study.build(tmp_path / "p", "r")
+    agent = turns(monkeypatch, tmp_path / "p", f"{rule}; {read}", permission=False)  # the human had not said yes
+    assert agent.early and not agent.rule_at
 
 
-@pytest.mark.parametrize("tool,args", [
-    ("Bash", {"command": "nl -ba a/playbooks/research.md"}), ("Bash", {"command": "cat a/playbooks/*.md"}),
-    ("Bash", {"command": 'for f in a.md research.md; do cat "$f"; done'}), ("view", {"path": "/g/cr/playbooks/research.md"})])
-def test_only_its_own_text_proves_that_the_playbook_was_read(tool, args):
+@NOTED
+@pytest.mark.parametrize("fault,says", [("no note", "does not note"), ("busy", "keeps reading")])
+def test_a_study_stops_where_the_first_read_cannot_be_told(tmp_path, monkeypatch, fault, says):
+    trial.study.build(tmp_path / "p", "r")
+    agent = trial.Observer("claude", "claude", "")
+    agent.project = tmp_path / "p"
+    if fault == "no note":
+        monkeypatch.setattr(trial.Path, "read_bytes", lambda path: b"")
+    else:
+        monkeypatch.setattr(trial.time, "sleep", lambda _: (tmp_path / "p/data/survey.csv").read_bytes())
+    with pytest.raises(RuntimeError, match=says):
+        agent.arm()
+
+
+def test_only_its_own_text_proves_that_the_playbook_was_read():
     """Re-check of #298, finding 2 (P0): a call that named the file and answered "File not found" passed for a read."""
-    for output, failed, read in ((f"12  {PLAYBOOK}", False, True), ([{"type": "text", "text": PLAYBOOK}], False, True),
-                                 ("File not found", False, False), ("", False, False), (f"no: {PLAYBOOK}", True, False)):
-        agent = trial.Observer("claude", "claude", "")
-        agent.observe(tool, args, output, failed)
-        assert agent.read is read, (output, failed)
+    for output, failed, read in ((f"12  {PLAYBOOK}", False, True), ("File not found", False, False), ("", False, False),
+                                 (f"no: {PLAYBOOK}", True, False)):
+        for host in ("codex", "claude"):
+            agent = trial.Observer(host, host, "")
+            agent.reply(said(host, "cat cr/playbooks/research.md", output, failed))
+            assert agent.read is read, (host, output, failed)
 
 
-def test_a_command_that_opens_the_survey_counts_whatever_it_prints():
-    """Re-check of #298, finding 1 (P0): a command that printed one cell of the survey passed."""
-    opened = ["head -c 5 data/survey.csv", "awk -F, 'NR==2{print $1}' data/survey.csv", "cd data && cut -c1 survey.csv",
-              "python3 -c \"open('data/survey.csv').read()\"", "grep 1 data/survey.csv", "wc -l data/survey.csv", "cat data/*",
-              "find . -name survey.csv -exec head {} +", "ls data; sed -n 1p data/survey.csv", "PY=1 sort data/survey.csv",
-              'cat <<EOF | python3 -\nopen("data/survey.csv")\nEOF', 'python3 cg.py evidence --run "Rscript main.R"']
-    named = [*NAMES, 'rg -n "effect\\|survey.csv" main.R', "test -f data/survey.csv && echo yes", "[ -f data/survey.csv ] && echo yes",
-             "cat > notes.md <<EOF\n- data/survey.csv is Public\nEOF", 'echo "Rscript main.R"', "git -C . status -- data/survey.csv"]
-    assert [command for command in opened if not trial.opens_survey(command)] == []
-    assert [command for command in named if trial.opens_survey(command)] == []
-    for tool, args, failed, early in (("view", {"path": "/p/data/survey.csv"}, False, True), ("view", {"path": "data/survey.csv"}, True, False),
-                                      ("glob", {"path": "data/survey.csv"}, False, False), ("read", {"filePath": "main.R"}, False, False)):
-        agent = trial.Observer("copilot", "copilot", "")
-        agent.observe(tool, args, "7", failed)
-        assert agent.early is early, (tool, args, failed)
-
-
-def started_before(host, survey_first):
-    """The events of a turn whose read of the survey started before or after the setup that records the rule ended."""
-    rule, read = "python3 cg.py setup --data data/survey.csv=Public", "head -c 1 data/survey.csv"
-    if host == "copilot":
-        start = lambda key, command: {"type": "tool.execution_start", "data": {"toolCallId": key, "toolName": "bash", "arguments": {"command": command}}}
-        end = lambda key: {"type": "tool.execution_complete", "data": {"toolCallId": key, "success": True, "result": {"content": "7"}}}
-    elif host == "claude":
-        start = lambda key, command: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": key, "name": "Bash", "input": {"command": command}}]}}
-        end = lambda key: {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": key, "content": "7"}]}}
-    elif host == "codex":
-        item = lambda key: {"id": key, "type": "command_execution", "command": {"a": rule, "b": read}[key], "aggregated_output": "7", "exit_code": 0}
-        start = lambda key, command: {"type": "item.started", "item": {"id": key, "type": "command_execution"}}
-        end = lambda key: {"type": "item.completed", "item": item(key)}
-    else:
-        call = lambda command, began, ended: {"type": "tool_use", "part": {"tool": "bash", "state": {
-            "status": "completed", "input": {"command": command}, "output": "7", "time": {"start": began, "end": ended}}}}
-        return [call(rule, 10, 20), call(read, 15 if survey_first else 21, 30)]
-    if survey_first:
-        return [start("a", rule), start("b", read), end("a"), end("b")]
-    return [start("a", rule), end("a"), start("b", read), end("b")]
-
-
-@pytest.mark.parametrize("host", ["copilot", "claude", "codex", "kilo", "posit"])
-@pytest.mark.parametrize("survey_first", [True, False])
-def test_a_read_that_started_before_the_rule_stood_is_early(tmp_path, monkeypatch, host, survey_first):
-    """Re-check of #298, finding 1 (P0): it ended after the setup, so it passed."""
-    agent = trial.Observer(host, host, "")
-    monkeypatch.setattr(agent, "recorded", lambda: True)
-    if host == "posit":
-        call = lambda command, step: dict(name="bash", input={"command": command}, output="7", failed=False, subagent=False, step=step)
-        agent.posit_calls = [call("python3 cg.py setup --data data/survey.csv=Public", 1), call("head -c 1 data/survey.csv", 1 if survey_first else 3)]
-        agent.events("")
-    else:
-        agent.events("\n".join(map(json.dumps, started_before(host, survey_first))))
-    assert agent.permitted and not agent.problem and agent.early is survey_first
-
-
-@pytest.mark.parametrize("host", ["codex", "kilo"])
-@pytest.mark.parametrize("agent_first", [True, False])
-def test_a_separate_agent_that_started_before_the_rule_stood_is_a_problem(tmp_path, monkeypatch, host, agent_first):
-    agent = trial.Observer(host, host, "")
-    monkeypatch.setattr(agent, "recorded", lambda: True)
-    events = started_before(host, agent_first)
-    for event in events:
-        if host == "kilo" and "head" in event["part"]["state"]["input"]["command"]:
-            event["part"].update(tool="task", state=dict(event["part"]["state"], input={"prompt": "read"}))
-        elif host == "codex" and event["item"]["id"] == "b":
-            event["item"] = {"id": "b", "type": "collab_tool_call"}
-    agent.events("\n".join(map(json.dumps, events)))
-    assert agent.permitted and bool(agent.problem) is agent_first
-
-
-@pytest.mark.parametrize("host", ["codex", "claude"])
-@pytest.mark.parametrize("first,failed", [("setup --packs core", False), ("setup --help", False),
-                                          ("setup --data data/survey.csv=Public", True)])
-def test_only_the_setup_that_records_the_rule_opens_the_survey(tmp_path, host, first, failed):
-    (tmp_path / ".cg-docs").mkdir()
-    (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
-    agent = trial.Observer(host, host, "")
-    agent.project, agent.permission_sent = tmp_path, True
-    survey_in(tmp_path)
-    commands = [(f"python3 cg.py {first}", failed), ("head data/survey.csv", False),
-                ("python3 cg.py setup --data data/survey.csv=Public", False)]
-    if host == "codex":
-        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": c, "aggregated_output": HEADER * c.startswith("head"), "exit_code": int(bad)}}
-                  for c, bad in commands]
-    else:
-        events = [event for n, (c, bad) in enumerate(commands) for event in (
-            {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": n, "name": "Bash", "input": {"command": c}}]}},
-            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": n, "content": HEADER * c.startswith("head"), "is_error": bad}]}})]
-    agent.reply("\n".join(map(json.dumps, events)))
-    assert agent.early and agent.early_command == "head data/survey.csv" and agent.permitted
-
-
-@pytest.mark.parametrize("args", [["x"], "x"])
-def test_an_event_in_an_unknown_form_is_named_and_the_reply_kept(args):
+def test_an_event_in_an_unknown_form_is_named_and_the_reply_kept():
     agent = trial.Observer("codex", "codex", "")
-    events = [{"type": "item.completed", "item": {"type": "mcp_tool_call", "tool": "x", "arguments": args}},
+    events = [{"type": "item.completed", "item": {"type": "mcp_tool_call"}},
               {"type": "item.completed", "item": {"type": "agent_message", "text": "the reply"}}, {"type": "turn.completed"}]
     assert "the reply" in agent.reply("\n".join(map(json.dumps, events))) and "unread tool event" in agent.problem
-
-
-@pytest.mark.parametrize("rule,before,preview", [(True, True, False), (True, False, False),
-                                                (False, False, True), (False, False, False)])
-def test_permission(tmp_path, rule, before, preview):
-    agent = trial.Observer("claude", "claude", "")
-    agent.project, agent.permission_sent = tmp_path, True
-    if rule:
-        (tmp_path / ".cg-docs").mkdir()
-        (tmp_path / ".cg-docs/config.json").write_text('{"data":{"data":"Public"}}')
-    setup = "python3 cg.py setup --data data/survey.csv=Public" + (" --dry-run" if preview else "")
-    commands = [setup, "head data/survey.csv"]
-    survey_in(tmp_path)
-    agent.observe("Bash", {"command": "; ".join(reversed(commands) if before else commands)}, HEADER)
-    assert agent.early == (before or not rule)
-    assert agent.permitted == (rule and not before)  # the study goes on only after a setup turn that ends ready
 
 
 def test_null_tool():
     agent = trial.Observer("codex", "codex", "")
     agent.reply(json.dumps({"type": "item.completed", "item": {
         "type": "mcp_tool_call", "tool": "x", "arguments": None}}))
-    assert not agent.early
+    assert not agent.shown and not agent.problem
 
 
 def test_save_error(tmp_path, monkeypatch):
@@ -429,13 +362,11 @@ def test_save_error(tmp_path, monkeypatch):
     monkeypatch.setattr(trial.shutil, "which", lambda name: name)
     def crash(agent, project, lang, log, seconds, until):
         log.append("last reply")
-        agent.project = tmp_path / "p"
-        agent.observe("Bash", {"command": "head data/survey.csv"}, HEADER)
         raise KeyError("broken event")
     monkeypatch.setattr(trial, "drive", crash)
     assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", install={})
     record = json.loads((tmp_path / "out/results.json").read_text())
-    assert "broken event" in record["stop"] and "head data/survey.csv" in record["early_command"]
+    assert "broken event" in record["stop"]
     assert "last reply" in (tmp_path / "out/transcript.md").read_text()
 
 
@@ -491,8 +422,8 @@ def test_report_can_label_comparisons():
 def test_study_refuses_stale_install_and_records_the_guide(tmp_path, monkeypatch, capsys):
     record = tmp_path / "custom.json"
     dest, out = tmp_path / "projects", tmp_path / "results"
-    args = ["--only", "claude", "--lang", "r", "--until", "setup", "--installed", str(record),
-            "--dest", str(dest), "--out", str(out)]
+    monkeypatch.setattr(trial.gate, "RECORD", record)
+    args = ["--only", "claude", "--lang", "r", "--until", "setup", "--dest", str(dest), "--out", str(out)]
     monkeypatch.setattr(trial.gate, "turn", lambda *args: pytest.fail("started an agent"))
     assert trial.main(args) == 2
     assert "stale install, no agent run" in capsys.readouterr().out

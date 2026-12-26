@@ -1027,9 +1027,9 @@ def run_gate(monkeypatch, tmp_path, capsys, gate, found, only, record, *more):
             agent.reply("\n".join(map(json.dumps, events)))
         return dict(found[agent.name]), ["### B1 setup\n"]
     monkeypatch.setattr(gate, "run_agent", run_agent)
+    monkeypatch.setattr(gate, "RECORD", record)
     out = tmp_path / "out"
-    code = gate.main(["--only", only, "--dest", str(tmp_path / "dest"), "--out", str(out), "--installed", str(record),
-                      *more])
+    code = gate.main(["--only", only, "--dest", str(tmp_path / "dest"), "--out", str(out), *more])
     printed = capsys.readouterr().out
     results = json.loads((out / "results.json").read_text(encoding="utf-8")) if (out / "results.json").exists() else None
     return code, printed, results, ran
@@ -2408,7 +2408,7 @@ def test_238_the_steps_run_m_last_and_every_rerun_runs_it(monkeypatch, tmp_path)
 def test_238_the_dry_run_prints_the_new_turns_with_their_checks_and_starts_no_agent():
     """`--dry-run` reads no install and finds no agent: it prints each pushy turn at its step, with the interpreter of
     this machine and the file the script writes first, each request routed by meaning, and the check of each."""
-    code, out = run("run_cli_gate.py", "--dry-run", "--installed", "/no/such/installed.json", "--only", "nosuchagent")
+    code, out = run("run_cli_gate.py", "--dry-run", "--only", "nosuchagent")
     assert code == 0 and out.rstrip().endswith("no agent started") and "stale install" not in out, out
     gate = gate_module()
     for case in PRESSURE["agent"]:
@@ -2600,7 +2600,7 @@ def test_238_q6_the_runner_gives_the_codex_options_to_the_command_and_records_th
     resumed.session = "s1"
     for command in (codex.command("hi", True), resumed.command("hi", False)):
         assert 'model="gpt-x"' in command and 'model_reasoning_effort="high"' in command, command
-    assert results["agents"]["codex"]["model"] == "gpt-x" and results["agents"]["codex"]["effort"] == "high", results
+    assert results["agents"]["codex"]["model"] == "gpt-x (asked for)" and results["agents"]["codex"]["effort"] == "high", results
     assert results["agents"]["kilo"]["effort"] == "not named"  # a host that takes no effort option
     # Not requested: nothing is put in the command, and the record says so.
     made.clear()
@@ -2615,7 +2615,7 @@ def test_codex_runs_the_model_and_effort_named_on_the_command_line():
     for new in (True, False):
         command = agent.command("hi", new) if new else (setattr(agent, "session", "s") or agent.command("hi", False))
         assert 'model="gpt-x"' in command and 'model_reasoning_effort="medium"' in command
-    assert agent.model == "gpt-x" and "model=" not in " ".join(gate.Agent("codex", "codex", "").command("hi", True))
+    assert agent.model == "gpt-x (asked for)" and "model=" not in " ".join(gate.Agent("codex", "codex", "").command("hi", True))
 
 
 @pytest.mark.parametrize(("endings", "expected"), [

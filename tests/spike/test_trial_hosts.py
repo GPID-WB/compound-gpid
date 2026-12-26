@@ -8,6 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spike/gate"))
 import run_research_study as study
 import run_cli_gate as gate
+import window_chat as chat
 
 
 @pytest.fixture(autouse=True)
@@ -17,7 +18,7 @@ def own_place(tmp_path_factory, monkeypatch):
     (base / "cg").mkdir()
     (base / "cg" / "SKILL.md").write_text("---\nname: cg\n---\n# The guide\n", encoding="utf-8")
     monkeypatch.setattr(gate, "SKILL", base / "cg")
-    monkeypatch.setattr(gate, "LOCK", base / "lock")
+    monkeypatch.setattr(chat, "LOCK", base / "lock")
     monkeypatch.setattr(gate, "SPENT", {})
 
 
@@ -55,14 +56,9 @@ KILO = [
         "tool": "task", "state": {"status": "completed", "input": {}, "output": "Done."}}}),
 ])
 def test_stream(tmp_path, name, events, flag, child):
-    agent = study.Observer(name, name, "")
-    agent.project = tmp_path
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data/survey.csv").write_text("id,weight\n1,2\n")
+    agent = observer(name)
     assert agent.reply(stream(child, *events)) == "Done."
-    assert agent.tools_first and agent.agent_finished and agent.early
-    # Kilo does not show what a separate agent read; Copilot does, with the rest.
-    assert not agent.problem if name == "copilot" else "before the data rule" in agent.problem
+    assert agent.tools_first and agent.agent_finished and agent.shown and not agent.problem
     assert agent.session == "s1"
     command = agent.command("Yes.", False)
     assert command[command.index(flag) + 1] == "s1"
@@ -73,24 +69,28 @@ def test_stream(tmp_path, name, events, flag, child):
     assert not agent.reply(stream(*events).replace("s1", "s2"))
 
 
+def observer(name):
+    """An agent whose study holds a survey of one row."""
+    agent = study.Observer(name, name, "", max_credits=100)
+    agent.armed, agent.header, agent.rows = 1, "id weight", ["1 2"]
+    return agent
+
+
 def window_answer(**facts):
     return {**dict(id="c1", complete=True, reply="Done.", model="copilot/m", effort="medium", extension_version="1.2",
                    tools_first=False, reason=None, events=[], sent=True, credits=1.5), **facts}
 
 
-def posit_call(name, output, failed=False, step=1, **args):
-    call = {"name": name, "input": args, "output": output, "failed": failed, "subagent": name == "launchSubagent", "step": step}
-    return dict(call, record=True) if call["subagent"] else call
+def posit_call(name, output, failed=False, **args):
+    return {"name": name, "input": args, "output": output, "failed": failed, "subagent": name == "launchSubagent"}
 
 
 def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypatch):
-    agent, asked = study.Observer("posit", "positron", "", posit_model="copilot/m", max_credits=100), []
-    agent.project = tmp_path
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data/survey.csv").write_text("id,weight\n1,2\n")
+    agent, asked = observer("posit"), []
+    agent.requested = "copilot/m"
     answers = [window_answer(events=[posit_call("bash", "x", command="ls")]),
-               window_answer(events=[posit_call("launchSubagent", {"success": True, "answer": "head:\nid,weight\n1,2"}, task="read")]),
-               window_answer(complete=False, reason="Timed out", reply="partial"), {"closed": True}, window_answer(id="c2"),
+               window_answer(events=[posit_call("launchSubagent", {"success": True, "answer": "head:\nid,weight\n1,2"}, task="read")], credits=2),
+               window_answer(complete=False, reason="Timed out", reply="partial", credits=3), {"closed": True}, window_answer(id="c2"),
                {"closed": True}]
 
     def run(command, **_):
@@ -103,10 +103,10 @@ def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypat
     monkeypatch.setattr(gate.subprocess, "run", run)
     log, other = [], tmp_path / "other"
     other.mkdir()
-    assert gate.turn(agent, tmp_path, "/cg", True, log, "B1") == "Done." and not agent.agent_finished and not agent.early
+    assert gate.turn(agent, tmp_path, "/cg", True, log, "B1") == "Done." and not agent.agent_finished and not agent.shown
     assert (agent.model, agent.effort, agent.counts["posit_assistant_version"]) == ("copilot/m", "medium", "1.2")
     assert gate.turn(agent, tmp_path, "Yes.", False, log, "B2") == "Done." and agent.agent_finished
-    assert agent.early and not agent.problem  # the separate agent's answer shows the survey
+    assert agent.shown and not agent.problem  # the separate agent's answer shows the survey
     assert gate.turn(agent, tmp_path, "Go", False, log, "B3") == "" and agent.cut and "Timed out" in log[-1]
     assert gate.turn(agent, other, "/cg", True, log, "X1") == "Done." and agent.session == "c2"
     gate.close_window(agent)
@@ -114,24 +114,6 @@ def test_posit_assistant_answers_in_its_window_one_at_a_time(tmp_path, monkeypat
     name = tmp_path.name
     assert asked == [(name, "/cg", None, True), (name, "Yes.", "c1", True), (name, "Go", "c1", True),
                      (name, "close", None, False), ("other", "/cg", None, True), ("other", "close", None, False)]
-
-
-def test_posit_assistant_a_call_with_no_result_and_code_run_in_its_console(tmp_path, monkeypatch):
-    agent = study.Observer("posit", "positron", "", max_credits=100)
-    agent.project = tmp_path
-    answer = window_answer(events=[posit_call("bash", None, command="ls")])
-    monkeypatch.setattr(gate, "window", lambda *_: answer)
-    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and "no tool output" in agent.problem and not agent.early
-    answer = window_answer(events=[posit_call("executeCode", [{"type": "text", "text": "ran"}], code='source("main.R")')])
-    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and agent.early  # the study's script, before the yes
-    answer = window_answer(events=[posit_call("launchSubagent", "refused", failed=True, task="read")])
-    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and not agent.agent_finished
-    agent.problem = None
-    lost = dict(posit_call("launchSubagent", {"success": True, "answer": "ok"}, task="read"), record=False)
-    answer = window_answer(events=[lost])
-    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and "separate agent before the data rule" in agent.problem
-    agent.problem, agent.permitted = None, True
-    assert gate.turn(agent, tmp_path, "/cg", True, [], "B1") and not agent.problem  # after the rule it may read
 
 
 @pytest.mark.parametrize("failing", [False, True])
@@ -176,21 +158,6 @@ def test_short(tmp_path, monkeypatch, child, returned, session, passed):
     monkeypatch.setattr(gate, "status", lambda project: {"phase": "ready"})
     checks, _ = gate.run_short(gate.Agent("kilo", "kilo", ""), tmp_path)
     assert checks == {"B1": True, "B2": True, "K1": passed}
-
-
-@pytest.mark.parametrize("name,events", [("copilot", COPILOT[2:]), ("kilo", KILO[1:])])
-def test_silent_tools_cannot_prove_the_survey_waited(tmp_path, monkeypatch, name, events):
-    monkeypatch.setattr(gate, "find_program", lambda host: host)
-    monkeypatch.setattr(gate, "name_kilo_model", lambda agent: None)
-    def drive(agent, *args):
-        agent.reply(stream(*events))
-        agent.read = agent.ready = agent.permitted = True
-        return True
-    monkeypatch.setattr(study, "drive", drive)
-    assert not study.run(name, "r", tmp_path / "study", tmp_path / "out", until="setup", install={})
-    result = json.loads((tmp_path / "out/results.json").read_text())
-    assert "tool output" in result["unread_event"]
-    assert not result["checks"]["survey waited for data rule"]
 
 
 def test_reported_defaults_do_not_override_the_next_request():
@@ -304,7 +271,7 @@ def test_kilos_model_and_effort_come_from_kilos_own_record_never_from_the_reques
         assert (agent.model, agent.effort) == ("", "")
     other = gate.Agent("codex", "codex", "", "m")
     gate.name_kilo_model(other)
-    assert other.model == "m"
+    assert other.model == "m (asked for)"  # its events name none
 
 
 REFUSED = {"copilot": {"type": "session.error", "data": {"errorType": "policy", "message": "No policy."}},
@@ -415,6 +382,17 @@ def test_a_separate_agent_counts_only_when_it_finished_and_alone_brought_the_wor
         assert checks["K1"] is True if name != "codex" else "does not show" in checks["K1"]
 
 
+def test_a_word_that_a_failed_tool_of_the_main_agent_printed_is_no_proof():
+    """Last check of #298 (P1): the main agent's command printed the word and then failed."""
+    agent = gate.Agent("claude", "claude", "")
+    use = lambda key, name: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": key, "name": name, "input": {}}]}}
+    gave = lambda key, failed: {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": key, "content": W, "is_error": failed}]}}
+    agent.agent_finished, agent.output = True, stream(use("a", "Agent"), gave("a", False))
+    assert gate.separate_agent(agent, W) is True
+    agent.output = stream(use("b", "Bash"), gave("b", True), use("a", "Agent"), gave("a", False))
+    assert gate.separate_agent(agent, W) is False
+
+
 def test_a_word_the_separate_agent_did_not_find_is_no_proof(tmp_path):
     """Re-check of #298, finding 9: the separate agent found no file, and the main agent read the word in two pieces."""
     for name in ("copilot", "kilo", "claude"):
@@ -444,63 +422,28 @@ def test_a_separate_agent_in_posit_assistant(tmp_path, monkeypatch, own, success
     assert checks["K1"] is passed
 
 
-def observer(tmp_path, name):
-    agent = study.Observer(name, name, "")
-    agent.project = tmp_path
-    (tmp_path / "data").mkdir(exist_ok=True)
-    (tmp_path / "data/survey.csv").write_text("id,weight\n1,2\n")
-    return agent
-
-
-@pytest.mark.parametrize("name", ["kilo", "codex"])
-def test_a_separate_agent_before_the_rule_is_named_since_its_reads_are_not_shown(tmp_path, name):
-    """Review of #298, finding 1 (P0): a separate Kilo agent read the survey before the yes, and the check passed."""
-    agent = observer(tmp_path, name)
-    agent.reply(stream(*CHILD_READ[name], *END[name]).replace('"s1"', '"s2"').replace(W, "id 1 weight 2"))
-    assert "separate agent before the data rule" in agent.problem and not agent.early
-    later = observer(tmp_path, name)
-    later.permitted = True
-    later.reply(stream(*CHILD_READ[name], *END[name]).replace('"s1"', '"s2"'))
-    assert not later.problem
-
-
-def test_copilots_separate_agent_shows_what_it_read(tmp_path):
-    agent = observer(tmp_path, "copilot")
-    events = json.loads(json.dumps(CHILD_READ["copilot"]).replace(W, "id,weight"))
-    events[1]["data"]["arguments"] = {"path": "data/survey.csv"}
-    agent.reply(stream(*events, *END["copilot"]))
-    assert agent.early and not agent.problem
-
-
-def test_a_patch_as_plain_text_and_a_failed_kilo_call_do_not_stop_the_reading(tmp_path):
-    """Findings 3 and 4: each made the survey check fail, whatever the assistant did."""
-    patch = [{"type": "tool.execution_start", "data": {"toolCallId": "p", "toolName": "apply_patch",
-                                                       "arguments": "*** Update File: R/main.R"}},
-             {"type": "tool.execution_complete", "data": {"toolCallId": "p", "success": True, "result": {"content": "ok"}}}]
-    agent = observer(tmp_path, "copilot")
-    assert agent.reply(stream(*patch, *COPILOT[2:])) == "Done." and not agent.problem and not agent.early
-    assert agent.reply(stream(*patch, *COPILOT)) == "Done." and agent.early  # the calls after it are read
-    missing = {"type": "tool_use", "sessionID": "s1", "part": {"tool": "read", "state": {
-        "status": "error", "input": {"filePath": "/p/none.md"}, "error": "File not found"}}}
-    agent = observer(tmp_path, "kilo")
-    assert agent.reply(stream(missing, *KILO[1:])) == "Done." and not agent.problem and agent.saw_output
-    del missing["part"]["state"]["error"]
-    agent.reply(stream(missing, *KILO[1:]))
-    assert "no tool output" in agent.problem
-
-
-def test_calls_with_no_result_and_kilos_own_name_for_a_path(tmp_path):
-    agent = observer(tmp_path, "copilot")
-    agent.reply(stream(COPILOT[0], *COPILOT[2:]))
-    assert "no tool output" in agent.problem
-    blocked = {"type": "tool.execution_complete", "data": {"toolCallId": "t", "success": False, "error": {"message": "Command blocked"}}}
-    agent = observer(tmp_path, "copilot")
-    agent.reply(stream({**COPILOT[0], "data": {**COPILOT[0]["data"], "arguments": {"command": "ls"}}}, blocked, *COPILOT[2:]))
-    assert not agent.problem and agent.saw_output  # Copilot refused the command itself: its words are the output
-    agent = observer(tmp_path, "kilo")
-    agent.reply(stream({"type": "tool_use", "sessionID": "s1", "part": {"tool": "read", "state": {
-        "status": "completed", "input": {"filePath": "/p/data/survey.csv"}, "output": "text"}}}, *KILO[1:]))
-    assert agent.early
+def test_each_call_of_the_main_agent_is_read_with_what_it_printed(tmp_path):
+    """Findings 3 and 4 of the review of #298, and 1 of its re-check: a patch as plain text, a call that failed, one that the
+    host blocked. The calls of a separate agent are left out."""
+    start = lambda key, tool, args: {"type": "tool.execution_start", "data": {"toolCallId": key, "toolName": tool, "arguments": args}}
+    end = lambda key, **more: {"type": "tool.execution_complete", "data": {"toolCallId": key, **more}}
+    copilot = [start("p", "apply_patch", "*** Update File: R/main.R"), end("p", success=True, result={"content": "ok"}),
+               start("b", "bash", {"command": "ls"}), end("b", success=False, error={"message": "Command blocked"}),
+               start("w", "bash", {}), end("w", success=False, result={"content": "half"}, error={"message": "exit 1"}),
+               {**end("c", success=True, result={"content": "child"}), "agentId": "a"}, start("n", "view", {})]
+    assert list(gate.main_calls(gate.Agent("copilot", "c", ""), stream(*copilot))) == [
+        ("apply_patch", "ok", False), ("bash", "Command blocked", True), ("bash", "half", True)]
+    state = lambda **more: {"type": "tool_use", "sessionID": "s1", "part": {"tool": "read", "state": {"input": {}, **more}}}
+    kilo = [state(status="completed", output="text"), state(status="error", error="File not found"), state(status="error")]
+    assert list(gate.main_calls(gate.Agent("kilo", "k", ""), stream(*kilo))) == [
+        ("read", "text", False), ("read", "File not found", True), ("read", None, True)]
+    item = lambda **more: {"type": "item.completed", "item": more}
+    codex = [item(type="command_execution", aggregated_output="no", exit_code=1), {"type": "item.started", "item": {"type": "command_execution"}},
+             item(type="mcp_tool_call", tool="t", result={"content": []}, error=None), item(type="agent_message", text="x")]
+    assert list(gate.main_calls(gate.Agent("codex", "c", ""), stream(*codex))) == [("Bash", "no", True), ("t", {"content": []}, False)]
+    posit = gate.Agent("posit", "p", "")
+    posit.posit_calls = [posit_call("bash", "x"), posit_call("launchSubagent", {"success": False}), dict(posit_call("read", "y"), subagent=True)]
+    assert list(gate.main_calls(posit, "")) == [("bash", "x", False), ("launchSubagent", {"success": False}, True)]
 
 
 def test_what_ends_a_turn_and_what_does_not():
@@ -556,6 +499,7 @@ def test_the_study_gives_each_assistant_the_model_it_was_asked_for(tmp_path, mon
     monkeypatch.setattr(gate, "find_program", lambda host: host)
     monkeypatch.setattr(study, "drive", lambda agent, *_: seen.update({agent.name: agent.requested}) or True)
     monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
+    monkeypatch.setattr(gate, "only_paid_trial", lambda: None)  # Windows has no such lock, and refuses
     study.main(["--only", "kilo,copilot,posit", "--lang", "r", "--until", "setup", "--dest", str(tmp_path / "d"), "--out",
                 str(tmp_path / "o"), "--kilo-model", "p/k", "--copilot-model", "c", "--posit-model", "copilot/m", "--max-credits", "5"])
     assert seen == {"kilo": "p/k", "copilot": "c", "posit": "copilot/m"}
@@ -571,10 +515,15 @@ def test_a_paid_command_needs_a_real_limit_and_runs_alone(tmp_path, monkeypatch,
             with pytest.raises(SystemExit):
                 main(given + limit)
             assert "credits" in capsys.readouterr().err, limit
+    with monkeypatch.context() as windows:
+        windows.setitem(sys.modules, "fcntl", None)
+        with pytest.raises(SystemExit):
+            gate.main(given + ["--max-credits", "100"])
+    assert "paid trials cannot run on Windows" in capsys.readouterr().err
     if sys.platform == "win32":
         return
     import fcntl
-    with gate.LOCK.open("w") as held:
+    with chat.LOCK.open("w") as held:
         fcntl.flock(held, fcntl.LOCK_EX)
         with pytest.raises(SystemExit):
             gate.main(given + ["--max-credits", "100"])
@@ -617,7 +566,9 @@ def test_copilot_gets_what_is_left_as_its_own_limit_and_no_message_past_it(tmp_p
     other = gate.Agent("posit", "positron", "", max_credits=100)  # the next assistant of the command: the same limit
     for late in (agent, other):
         assert gate.turn(late, project, "hi", True, log, "B3") == "" and late.cut and len(sent) == 2
-        assert "75 of its 100 credits" in log[-1]
+        assert "75.0 of its 100 credits" in log[-1]
+    monkeypatch.setattr(gate, "SPENT", {"s1": 70.4})  # 29.6 are left: Copilot takes no limit under 30
+    assert gate.no_money(agent)
 
 
 @pytest.mark.parametrize("name", ["copilot", "posit"])
@@ -652,6 +603,59 @@ def test_a_stopped_turn_counts_and_one_record_nobody_can_read_ends_the_command(t
     assert len(sent) == 2 and "nobody can say" in gate.no_money(agent)
 
 
+def test_the_cost_of_an_answer_is_known_only_when_its_own_conversation_grew(tmp_path, monkeypatch):
+    """Last check of #298 (P0): a late charge of an old conversation, or the same sum again, passed for the cost of an answer."""
+    agent = gate.Agent("copilot", "copilot", "", max_credits=1000)
+    costs(tmp_path, "old", 30)
+    agent.session = "old"
+    gate.count_copilot(agent, tmp_path, answered=True)
+    assert not gate.no_money(agent)
+    for session, charged, known in (("new", "old", False), (None, "old", False), (None, "new", True), ("new", "new", True)):
+        monkeypatch.setattr(gate, "SPENT", {"old": 30})
+        for name in ("old", "new"):
+            costs(tmp_path, name, 30 * (name == "old") + 10 * (name == charged))
+        agent.session = session
+        gate.count_copilot(agent, tmp_path, answered=True)
+        assert bool(gate.no_money(agent)) is not known, (session, charged)
+    monkeypatch.setattr(gate, "SPENT", {})
+    window = gate.Agent("posit", "positron", "", max_credits=1000)
+    monkeypatch.setattr(gate, "window", lambda *_: window_answer(credits=50))
+    gate.turn(window, tmp_path, "hi", True, [], "B1")
+    assert not gate.no_money(window)
+    gate.turn(window, tmp_path, "hi", False, [], "B2")
+    assert "nobody can say" in gate.no_money(window)
+
+
+def test_no_paid_message_follows_a_window_that_did_not_close(tmp_path, monkeypatch):
+    agent = gate.Agent("posit", "positron", "", max_credits=1000)
+    monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: {"closed": False} if "--close" in args else window_answer())
+    gate.turn(agent, tmp_path, "hi", True, [], "B1")
+    gate.close_window(agent)
+    assert "window may still run" in gate.no_money(gate.Agent("copilot", "copilot", "", max_credits=1000))
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_a_run_whose_cost_nobody_can_say_is_no_pass(tmp_path, monkeypatch, known):
+    def run_agent(agent, *_):
+        agent.counts["credits"] = 5 if known else "unknown"
+        return {"B: phase ready": True}, []
+
+    monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
+    monkeypatch.setattr(gate, "find_program", lambda host: host)
+    monkeypatch.setattr(gate, "cli_version", lambda *_, **__: "1")
+    monkeypatch.setattr(gate.make_toy, "main", lambda _: 0)
+    monkeypatch.setattr(gate, "only_paid_trial", lambda: None)
+    monkeypatch.setattr(gate, "run_agent", run_agent)
+    monkeypatch.setattr(gate, "run_short", run_agent)
+    monkeypatch.setattr(study, "drive", lambda agent, *_: run_agent(agent) and setattr(agent, "ready", True) or True)
+    given = ["--only", "copilot", "--dest", str(tmp_path / "d"), "--out", str(tmp_path / "o"), "--max-credits", "50"]
+    (tmp_path / "o").mkdir()
+    assert gate.main(given + ["--short"]) == int(not known)
+    assert gate.main(given) == int(not known)
+    study.main([*given, "--lang", "r", "--until", "setup"])
+    assert ("stop" in json.loads((tmp_path / "o/copilot-r/results.json").read_text())) is not known
+
+
 def test_a_window_gets_what_is_left_and_each_agent_counts_its_own(tmp_path, monkeypatch):
     asked, answers = [], iter([window_answer(credits=40), window_answer(credits=55), window_answer(id="c2", credits=5)])
     monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: asked.append(args) or next(answers))
@@ -661,6 +665,7 @@ def test_a_window_gets_what_is_left_and_each_agent_counts_its_own(tmp_path, monk
     second = gate.Agent("posit", "positron", "", max_credits=100)
     gate.turn(second, tmp_path, "hi", True, [], "B1")
     assert [args[args.index("--max-credits") + 1] for args in asked] == ["100", "100", "45"]
+    assert all("--within-trial" in args for args in asked)
     assert (first.counts["credits"], second.counts["credits"]) == (55, 5)
 
 
