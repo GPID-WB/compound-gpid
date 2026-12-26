@@ -75,12 +75,22 @@ elapsed seconds, version, model and effort. Unknown means the command did
 not tell us. A short run cannot stand in for the full checks.
 
 In the 26 December trials, Copilot with `-p` did not recognize `/cg` and
-treated `/cr` as a code review. Asking it to read the installed skill file
-and follow it for the typed request opened the guide in both cases. Its
-own settings folder keeps personal instructions and hooks out while the
-project's `AGENTS.md` stays available. Kilo with `openai/gpt-6.2-sol` took
-`/cg` directly and called the skill. Both now report tool calls and replies
-as separate events. The study fails the survey check for missing tool output.
+treated `/cr` as a code review. Interactive Copilot expands a typed skill
+before sending it to the model. Both scripts reproduce that message from
+the installed skill, including the file list, instructions and arguments.
+They omit the date. A plain reply such as “Yes” stays plain.
+
+Copilot uses a separate settings folder to keep personal instructions and
+hooks out. It can still read the project's `AGENTS.md` and sees every skill
+in `~/.agents/skills`. In `short.json` and `results.json`, `skills_loaded`
+counts the skills Copilot lists. Its warning gives the number considered
+for the prompt (`skills_in_budget`) and the number it shortened or left out
+(`skills_cut`). These counts can differ. One run listed 141 skills and
+reported that 107 of 129 exceeded the space available.
+
+Kilo with `openai/gpt-6.2-sol` took `/cg` directly and called the skill.
+Copilot and Kilo report tool calls and replies as separate events. The
+study fails the survey check for missing tool output.
 
 Posit Assistant uses `pa --yolo` with a separate home and the installed
 skills. Supply the provider credentials and any `NODE_EXTRA_CA_CERTS` in

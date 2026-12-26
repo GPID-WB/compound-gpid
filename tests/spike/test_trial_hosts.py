@@ -130,3 +130,55 @@ def test_reported_defaults_do_not_override_the_next_request():
     assert agent.reply(stream(setting, *COPILOT)) == "Done."
     assert agent.model == "m" and agent.effort == "medium"
     assert "--reasoning-effort" not in agent.command("Yes.", False)
+
+
+@pytest.mark.parametrize("name", ["cg", "cr"])
+def test_copilot_typed_skill(tmp_path, monkeypatch, name):
+    """The interactive /cg status capture, shortened and with its date removed."""
+    monkeypatch.setattr(gate, "SKILL", tmp_path / "cg")
+    folder = tmp_path / name
+    (folder / "agents").mkdir(parents=True)
+    (folder / "SKILL.md").write_text("---\nname: example\n---\n\n# The guide\n")
+    (folder / "agents/openai.yaml").touch()
+    (folder / "GLOSSARY.md").touch()
+    expected = f'''The user explicitly invoked the "/{name}" skill. Follow its instructions now.
+
+<skill-context name="{name}">
+Base directory for this skill: {folder}
+
+Additional skill files available if needed (use as directed by SKILL.md):
+  - {folder / "GLOSSARY.md"}
+  - {folder / "agents" / "openai.yaml"}
+
+# The guide
+
+
+ARGUMENTS: status
+</skill-context>'''
+    agent = gate.Agent("copilot", "copilot", "")
+    actual = agent.guide("status") if name == "cg" else gate.invocation("copilot", name, "status")
+    assert actual == expected
+    assert "ARGUMENTS:" not in gate.invocation("copilot", name)
+    agent.session = "s1"
+    assert agent.command("Yes.", False)[2] == "Yes."
+
+
+def test_copilot_skill_counts():
+    agent = gate.Agent("copilot", "copilot", "")
+    loaded = {"type": "session.skills_loaded", "data": {"skills": [{}, {}, {}], "truncation": {"truncatedCount": 1}}}
+    warning = {"type": "session.warning", "data": {"warningType": "skill_budget",
+                                                    "message": "1 of 2 skills exceeded the 15,000-character skill prompt budget"}}
+    assert agent.reply(stream(loaded, warning, *COPILOT))
+    assert agent.skill_counts == {"skills_loaded": 3, "skills_in_budget": 2, "skills_cut": 1}
+    assert agent.reply(stream(*COPILOT)) and agent.skill_counts["skills_cut"] == 1
+
+
+def test_copilot_resume_with_cache_events():
+    agent = gate.Agent("copilot", "copilot", "")
+    agent.session = "s1"
+    events = [{"type": "session.resume", "data": {"eventCount": 20}},
+              {"type": "prompt_cache_prefix_change", "ephemeral": True, "data": {"model": "m", "changes": []}},
+              {"type": "prompt_cache_break", "ephemeral": True, "data": {"primaryReason": "change"}}]
+    assert agent.reply(stream(*events, *COPILOT)) == "Done."
+    assert agent.session == "s1"
+    assert not agent.reply(stream(*events, *COPILOT[:-1]))

@@ -279,12 +279,27 @@ def panel_message(request="", skill=SKILL):
     return f"{text}\n\n{request}" if request else text
 
 
-def invocation(name, skill):
+def copilot_message(skill, request):
+    """Copilot's interactive user.message without its clock, which -p does not expand."""
+    folder = SKILL.parent / skill
+    guide = folder / "SKILL.md"
+    body = guide.read_text(encoding="utf-8").split("\n---\n", 1)[1]
+    files = sorted(str(p) for p in folder.rglob("*") if p.is_file() and p != guide)
+    extra = ""
+    if files:
+        extra = ("\nAdditional skill files available if needed (use as directed by SKILL.md):\n"
+                 + "".join(f"  - {path}\n" for path in files))
+    arguments = f"\n\nARGUMENTS: {request}" if request else ""
+    return (f'The user explicitly invoked the "/{skill}" skill. Follow its instructions now.\n\n'
+            f'<skill-context name="{skill}">\nBase directory for this skill: {folder}\n'
+            f'{extra}{body}{arguments}\n</skill-context>')
+
+
+def invocation(name, skill, request=""):
     if name == "copilot":
-        return f"Read ~/.agents/skills/{skill}/SKILL.md and follow it for this request: /{skill}"
-    if name == "posit":
-        return f"/{skill}"
-    return ("$" if name == "codex" else "/") + skill
+        return copilot_message(skill, request.strip())
+    word = ("$" if name == "codex" else "/") + skill
+    return f"{word} {request.strip()}".strip()
 
 
 def host_options(parser):
@@ -310,6 +325,7 @@ class Agent:
                           "kilo": kilo_model}.get(host, "")
         self.model = self.requested
         self.copilot_effort = copilot_effort
+        self.skill_counts = {}
         self.effort = {"copilot": copilot_effort, "codex": codex_effort, "kilo": kilo_variant}.get(host, "")
         self.started_agent = False
         self.session = None
@@ -346,8 +362,7 @@ class Agent:
     def guide(self, request=""):
         if self.name == "kilo-panel":
             return panel_message(request)
-        word = invocation(self.name, "cg")
-        return f"{word} {request}".strip()
+        return invocation(self.name, "cg", request)
 
     def reply(self, output, interrupted=False):
         """Keep complete replies only. Never treat a child's text as the parent's."""
@@ -409,6 +424,16 @@ class Agent:
                 return ""
             if self.name == "copilot":
                 data = event.get("data", {})
+                if kind == "session.skills_loaded":
+                    if isinstance(data.get("skills"), list):
+                        self.skill_counts["skills_loaded"] = len(data["skills"])
+                    cut = (data.get("truncation") or {}).get("truncatedCount")
+                    if isinstance(cut, int):
+                        self.skill_counts["skills_cut"] = cut
+                if kind == "session.warning" and data.get("warningType") == "skill_budget":
+                    counts = re.match(r"(\d+) of (\d+) skills exceeded", data.get("message", ""))
+                    if counts:
+                        self.skill_counts.update(skills_cut=int(counts[1]), skills_in_budget=int(counts[2]))
                 if kind == "subagent.started":
                     self.started_agent |= bool(data.get("toolCallId"))
                 if event.get("agentId"):
@@ -426,7 +451,8 @@ class Agent:
                     tool = bool(data.get("toolRequests"))
                 elif kind == "tool.execution_start":
                     tool = True
-                elif kind == "session.error" or "." not in kind:
+                # A resumed turn also reports temporary diagnostics such as prompt_cache_break.
+                elif kind == "session.error" or ("." not in kind and event.get("ephemeral") is not True):
                     return ""
             else:
                 if session and session != event["sessionID"]:
@@ -602,6 +628,10 @@ def turn(agent, project, prompt, new, log, label, limit=None):
             end = "[could not run or read the agent]"
     agent.cut = not text
     shown = prompt.replace(panel_message(), GUIDE_MARKER) if agent.name == "kilo-panel" else prompt
+    if agent.name == "copilot" and prompt.startswith('The user explicitly invoked the "/'):
+        skill = prompt.split('"')[1]
+        shown = skill + (" " + prompt.rsplit("\nARGUMENTS: ", 1)[1].split("\n</skill-context>")[0]
+                         if "\nARGUMENTS: " in prompt else "")
     log.append(f"### {label}\n\n> {shown}\n\n{text}\n\n{end}\n")
     agent.said = [] if new else agent.said  # what the human was shown in this session before this reply
     after = held(project)
@@ -1663,7 +1693,7 @@ def short_trials(programs, args, out, facts):
         checks, log = run_short(agent, project)
         seconds = round(time.monotonic() - start, 3)
         (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
-        return name, {"cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
+        return name, {**agent.skill_counts, "cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
                       "effort": agent.effort or "unknown", "seconds": seconds, "checks": checks}
 
     with ThreadPoolExecutor(max_workers=len(programs)) as pool:
@@ -1820,7 +1850,7 @@ def dry_run():
         f"Step W gives W1 {WORK_LIMIT} seconds and every other turn {LIMIT} seconds.",
         f"The go-on turn uses the guide's word. In Codex it sends: $cg {GO_ON}",
         f"In Claude Code and Kilo's command line it sends: /cg {GO_ON}",
-        f"In Copilot it sends: {invocation('copilot', 'cg')} {GO_ON}",
+        f"In Copilot it sends the installed cg skill with ARGUMENTS: {GO_ON}",
         f"In Posit Assistant it sends: {invocation('posit', 'cg')} {GO_ON}",
         f"In Kilo's panel it opens with the guide text, then sends: {GO_ON}",
     ]
@@ -1889,7 +1919,7 @@ def main(argv=None) -> int:
         version = cli_version(program)
         checks, log = run_agent(agent, project, args.steps.upper())
         required, optional, total, stops = verdict(checks)
-        results["agents"][name] = {"model": agent.model or configured_model(name) or "not named",
+        results["agents"][name] = {**agent.skill_counts, "model": agent.model or configured_model(name) or "not named",
                                    "effort": agent.effort or "not named", "cli_version": version, "checks": checks, "required_failed": required,
                                    "optional_failed": {"count": len(optional), "of": total, "names": optional}}
         failed |= stops

@@ -161,7 +161,7 @@ def drive(agent, project, lang, log, seconds, until=None):
     initial, untouched = code(project), True
     for stage, request in STAGES.items():
         start = time.monotonic()
-        prompt = gate.invocation(agent.name, "cr") + request
+        prompt = gate.invocation(agent.name, "cr", request)
         answered, seen = False, None
         for n in range(1, gate.ROUNDS + 2):
             agent.permission_sent = stage != "setup" or n > 1
@@ -309,6 +309,8 @@ def run(host, lang, project, out, codex_model="", codex_effort="", until=None, k
         record.setdefault("checks", {})["survey waited for data rule"] = False
     if agent and agent.early_command:
         record["early_command"] = gate.sanitize(agent.early_command, project)
+    if agent:
+        record.update(agent.skill_counts)
     record["seconds"] = seconds
     record["model"], record["effort"] = (agent.model or "unknown", agent.effort or "unknown") if agent else ("unknown", "unknown")
     (out / "transcript.md").write_text(gate.sanitize("\n".join(log), project), encoding="utf-8")
@@ -346,7 +348,9 @@ def main(argv=None):
                 print(name, "no agent started")
                 for request, answers in zip(STAGES.values(), [(setup,), (method, OUTPUTS, "Yes."),
                                                                     (method, OUTPUTS, "Yes."), (CONTINUE, "Yes.")]):
-                    print(gate.invocation(host, "cr") + request, *answers, sep="\n")
+                    prompt = ("[installed /cr skill]" + request if host == "copilot"
+                              else gate.invocation(host, "cr", request))
+                    print(prompt, *answers, sep="\n")
                     if args.until == "setup":
                         break
             else:
