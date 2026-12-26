@@ -98,8 +98,14 @@ for the prompt (`skills_in_budget`) and the number it shortened or left out
 Kilo takes `/cg` directly and calls the skill. Its trials use the GitHub
 Copilot sign-in alone, so `--kilo-model` names a `github-copilot/` model.
 Without it Kilo picks its own default for that sign-in.
+The result names the model that answered, from Kilo's own record of the
+session (`kilo export`). A trial never copies its session to Kilo's cloud.
 Copilot and Kilo report tool calls and replies as separate events. The
 study fails the survey check for missing tool output.
+
+When the service of either refuses a message before the agent wrote or did
+anything, the script sends it once more after 30 seconds. `service_refusals`
+counts these, and the transcript keeps the service's words.
 
 Posit Assistant uses `pa --yolo` with a separate home and the installed
 skills. Supply the provider credentials and any `NODE_EXTRA_CA_CERTS` in

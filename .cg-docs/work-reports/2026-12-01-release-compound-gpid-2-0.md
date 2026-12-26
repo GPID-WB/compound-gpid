@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D656 is the maintainer's too; D648, D650 to D655 and D657 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the maintainer's; D656 is the maintainer's too; D648, D650 to D655 and D657 to D660 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2188,5 +2188,8 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647 and D649 are the m
 | D655 | The strong model is `gpt-6.3-astra` at medium effort in Copilot, Posit Assistant and Kilo, the one Codex passed with | With one model in all of them, a difference between two results comes from the assistant | Name one per assistant |
 | D656 | At most one test window is open at a time, in VS Code or Positron, and it closes when its test ends | The maintainer's word: too many windows opened while they worked | The maintainer says so |
 | D657 | In the trials Copilot sees only the skills that `install.py` installs | It was offered 129 skills of this machine and cut 107 for lack of room. A participant has only ours | Offer the whole folder |
+| D658 | The descriptions of our skills stay as they are, though Copilot cuts three of them | Copilot gives all skills 15,000 characters together, and ours take nearly all. What it cuts is the description alone: with 107 of 129 cut, it still listed every name and loaded `stata-testing` by it (26 December). The guide reads each pack's lead skill by its path, and that skill names the others | Shorten the longest descriptions |
+| D659 | ★ A message that the service of Copilot or Kilo refused, before the agent wrote or did anything, is sent once more after 30 seconds. The results count it (`service_refusals`), and the transcript keeps the service's words | Kilo's study with the strong model stopped at "The organization policy is unavailable. Inference was not sent." No model saw the message, so it says nothing about the guide, and a person would send it again. A turn in which the agent did anything is never sent again | Count each as a failure |
+| D660 | Kilo's results name the model and the effort that Kilo's own record of the session holds (`kilo export`), and never the ones asked for. In a trial Kilo copies nothing to its own cloud | Its events name no model, and the page tells people which model passed. Kilo tried to copy each trial's session to its service; every try failed. The trials hold made-up data only, but they stay on this machine | Name the model asked for |
 
 **The proof for D646.** Each part was checked against the closing time. #238 closed at 05:33:55 UTC on 20 December: re-check 8 of `8a1de8d6` had answered at 05:16 with no P0 or P1, and `v2 checks` was green on `8a1de8d6` at 05:22 and on `4e15cafd` at 05:33:30. #240 closed at 06:41:00 UTC on 21 December: the check of `af0a8da4` had answered "accept" at 06:28, and `v2 checks` was green on `e4c3160a` at 06:39:49. After each of the two reviewed commits only records changed before the close. GitHub vouches for the runs, the reports at those commits and the comments. The times of the two verdicts come from the coordinator's own session records.
