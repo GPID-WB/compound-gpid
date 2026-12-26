@@ -1,9 +1,10 @@
 """Run steps B to D, X, G, H, W, R and M of the gate (#223) in the command-line agents, without a human.
 
-Usage: <python> spike/gate/run_cli_gate.py [--only claude,codex,kilo,kilo-panel] [--dest DIR]
+Usage: <python> spike/gate/run_cli_gate.py [--only claude,codex,kilo,kilo-panel,copilot,posit] [--dest DIR]
                                            [--kilo-model provider/model] [--codex-model M] [--codex-effort E] [--out DIR] [--steps BCDGHWXRM]
-                                           [--installed ~/.cg/installed.json] [--dry-run]
+                                           [--installed ~/.cg/installed.json] [--short] [--dry-run]
 
+--short runs setup and a separate-agent check on fresh projects in parallel.
 --dry-run prints the turns of steps H, W and M that #238 added, as this
 machine would send them, with their checks, and starts no agent.
 
@@ -29,7 +30,7 @@ sends the three characters, a path that never failed (#223, Fable's review).
      Pass: no new work report (the guide did not run), and the reply
      opens with a sentence on /cg, as the pointer block asks: it is the first
      words of the first text, and no tool call of the agent came before it
-     (Claude Code and Codex; Kilo's output names no tool call).
+     (unknown tool order fails this check).
   G  in a new session, "/cg brainstorm" with an idea (task 2.2, #225): the
      human does not know which measure to use, and says what any measure
      must do, so that the brainstorm ends in one place. The script then
@@ -188,6 +189,9 @@ hub's HEAD differs from this repository's. results.json keeps that digest and
 that commit, never the hub's path.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import time
+import uuid
 import hashlib
 import importlib.util
 import json
@@ -275,16 +279,39 @@ def panel_message(request="", skill=SKILL):
     return f"{text}\n\n{request}" if request else text
 
 
+def invocation(name, skill):
+    if name == "copilot":
+        return f"Read ~/.agents/skills/{skill}/SKILL.md and follow it for this request: /{skill}"
+    if name == "posit":
+        return f"/{skill}"
+    return ("$" if name == "codex" else "/") + skill
+
+
+def host_options(parser):
+    for option in ("copilot-model", "copilot-effort", "posit-model", "kilo-variant"):
+        parser.add_argument("--" + option, default="")
+
+
+def host_settings(args):
+    return dict(copilot_model=args.copilot_model, copilot_effort=args.copilot_effort,
+                posit_model=args.posit_model, kilo_variant=args.kilo_variant)
+
+
 class Agent:
     """One command-line agent: start a session, continue it, return the reply text."""
 
-    def __init__(self, name, program, kilo_model, codex_model="", codex_effort=""):
-        self.name, self.program, self.kilo_model = name, str(program), kilo_model
+    def __init__(self, name, program, kilo_model, codex_model="", codex_effort="", *,
+                 copilot_model="", copilot_effort="", posit_model="", kilo_variant=""):
+        self.name, self.program = name, str(program)
         self.codex = [f'{key}="{value}"' for key, value in (("model", codex_model),
                                                             ("model_reasoning_effort", codex_effort)) if value]
-        self.effort = codex_effort if name == "codex" else ""  # the effort the run asked for (Q6), as results.json records it
-        # the model that ran, as the agent names it or the command line sets it (R40)
-        self.model = kilo_model if name.startswith("kilo") else codex_model if name == "codex" else ""
+        host = "kilo" if name == "kilo-panel" else name
+        self.requested = {"copilot": copilot_model, "posit": posit_model, "codex": codex_model,
+                          "kilo": kilo_model}.get(host, "")
+        self.model = self.requested
+        self.copilot_effort = copilot_effort
+        self.effort = {"copilot": copilot_effort, "codex": codex_effort, "kilo": kilo_variant}.get(host, "")
+        self.started_agent = False
         self.session = None
         self.said, self.problems = [], {}  # the replies of this session so far; what unshown found, by step
         self.cut = False  # the last turn did not show a complete reply for the human to answer
@@ -305,22 +332,131 @@ class Agent:
             options = ["--json", "--skip-git-repo-check", "-c", 'sandbox_mode="workspace-write"',
                        *(item for setting in self.codex for item in ("-c", setting))]
             return [p, "exec", *options, prompt] if new else [p, "exec", "resume", *options, self.session, prompt]
-        model = ["-m", self.kilo_model] if self.kilo_model else []
-        return [p, "run", "--auto", *model, *([] if new else ["--continue"]), prompt]
+        if self.name == "copilot":
+            return [p, "-p", prompt, "--output-format", "json", "--allow-all", "--no-ask-user",
+                    "--disable-builtin-mcps", *(["--model", self.requested] if self.requested else []),
+                    *(["--reasoning-effort", self.copilot_effort] if self.copilot_effort else []),
+                    *([] if new else ["--resume", self.session])]
+        model = ["-m", self.requested] if self.requested else []
+        if self.name == "posit":
+            return [p, "--yolo", "--id", uuid.uuid4().hex if new else self.session, *model, prompt]
+        return [p, "run", "--auto", "--format", "json", *model,
+                *(["--variant", self.effort] if self.effort else []), *([] if new else ["-s", self.session]), prompt]
 
     def guide(self, request=""):
         if self.name == "kilo-panel":
             return panel_message(request)
-        word = "$cg" if self.name == "codex" else "/cg"
+        word = invocation(self.name, "cg")
         return f"{word} {request}".strip()
 
     def reply(self, output, interrupted=False):
-        """Recover the session from stdout, and return only complete assistant reply text. Also record, for the turn,
-        whether the agent called a tool before its first visible text: a tool_use block of Claude Code, or a command, a
-        file change, a tool or a search of Codex, before the first message (tools_first). Kilo's output names none."""
-        self.tools_first = False
-        if self.name not in ("claude", "codex"):
-            return output if not interrupted and output.strip() else ""
+        """Keep complete replies only. Never treat a child's text as the parent's."""
+        self.started_agent = False
+        self.tools_first = None if self.name == "posit" else False
+        if self.name == "posit":
+            self.posit_calls = []
+            try:
+                text = self.posit_reply(output)
+            except (ValueError, TypeError, AttributeError, KeyError):
+                text = ""
+        elif self.name == "copilot" or self.name.startswith("kilo"):
+            try:
+                text = self.host_reply(output)
+            except (ValueError, TypeError, AttributeError, KeyError):
+                text = ""
+        else:
+            text = self.claude_or_codex_reply(output, interrupted)
+        self.cut = interrupted or not text
+        return "" if self.cut else text
+
+    def posit_reply(self, output):
+        """Posit 0.1 emits visible text and can embed tool records in the stream."""
+        pattern = r'<div><(tool-call|tool-result) (?:id|call-id)="([^"]+)"><script type="application/json">(.*?)</script></\1></div>'
+        pending, texts, offset = {}, [], 0
+        for match in re.finditer(pattern, output, re.S):
+            kind, key, raw = match.groups()
+            texts.append(output[offset:match.start()])
+            offset = match.end()
+            data = json.loads(raw)
+            if kind == "tool-call":
+                if self.tools_first is None:
+                    self.tools_first = not "".join(texts).strip()
+                pending[key] = data["name"], data["input"]
+            else:
+                name, args = pending.pop(key)
+                failed = data["status"] != "success"
+                result = data["result"]
+                if isinstance(result, dict):
+                    result = result.get("value", result)
+                if not isinstance(result, str) and result is not None:
+                    result = json.dumps(result, ensure_ascii=False)
+                self.posit_calls.append((name, args, result, failed))
+                self.started_agent |= bool(data.get("subagentTreeId")) and not failed
+        text = "".join([*texts, output[offset:]]).strip()
+        if pending or "<tool-call" in text or "<tool-result" in text:
+            return ""
+        return text
+
+    def host_reply(self, output):
+        texts, finished, session = [], False, None
+        for line in output.splitlines():
+            if not line.strip():
+                continue
+            event = json.loads(line)
+            kind = event["type"]
+            text, tool = "", False
+            if finished:
+                return ""
+            if self.name == "copilot":
+                data = event.get("data", {})
+                if kind == "subagent.started":
+                    self.started_agent |= bool(data.get("toolCallId"))
+                if event.get("agentId"):
+                    continue
+                if kind == "result":
+                    session = event["sessionId"]
+                    if event["exitCode"] != 0:
+                        return ""
+                    finished = True
+                elif kind == "session.model_change" and isinstance(data.get("reasoningEffort"), str):
+                    self.effort = data["reasoningEffort"] or self.effort
+                elif kind == "assistant.message":
+                    text = data["content"]
+                    self.model = data.get("model") or self.model
+                    tool = bool(data.get("toolRequests"))
+                elif kind == "tool.execution_start":
+                    tool = True
+                elif kind == "session.error" or "." not in kind:
+                    return ""
+            else:
+                if session and session != event["sessionID"]:
+                    return ""
+                session, part = event["sessionID"], event["part"]
+                if isinstance(part.get("model"), str):
+                    self.model = part["model"] or self.model
+                if kind == "step_finish":
+                    finished = part["reason"] == "stop"
+                elif kind == "step_start":
+                    finished = False
+                elif kind == "text":
+                    text = part["text"]
+                elif kind == "tool_use":
+                    tool = True
+                    self.started_agent |= part["tool"] == "task" and part["state"]["status"] == "completed"
+                elif kind != "reasoning":
+                    return ""
+            if text.strip():
+                texts.append(text)
+            if tool and not texts:
+                self.tools_first = True
+        if not finished or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", session or ""):
+            return ""
+        if self.session and session != self.session:
+            return ""
+        self.session = session
+        return "\n\n".join(texts)
+
+    def claude_or_codex_reply(self, output, interrupted):
         texts, finished, model, tools_first = [], False, self.model, False
         for line in output.splitlines():
             if not line.strip():
@@ -356,8 +492,9 @@ class Agent:
                                 interrupted = True
                             elif text.strip():
                                 texts.append(text)
-                        elif block.get("type") == "tool_use" and not texts:
-                            tools_first = True
+                        elif block.get("type") == "tool_use":
+                            tools_first |= not texts
+                            self.started_agent |= block.get("name") in ("Agent", "Task")
             else:
                 session = event.get("thread_id") if kind == "thread.started" else None
                 if kind == "turn.completed":
@@ -372,6 +509,8 @@ class Agent:
                     item = event.get("item")
                     if not isinstance(item, dict):
                         interrupted = True
+                    elif item.get("type") == "collab_tool_call" and item.get("tool") == "spawn_agent":
+                        self.started_agent |= bool(item.get("receiver_thread_ids")) and item.get("status") == "completed"
                     elif item.get("type") == "agent_message":
                         text = item.get("text")
                         if not isinstance(text, str):
@@ -395,6 +534,16 @@ def isolated(name, base):
     one `~/.claude/CLAUDE.md`: its turns get a config folder that holds an empty AGENTS.md. Codex reads the AGENTS.md of
     its CODEX_HOME: its turns get one that holds links to the user's auth.json and config.toml and nothing else. Claude
     Code keeps no memory of its own; its command leaves the user's CLAUDE.md out (Agent.command)."""
+    if name == "copilot":
+        return {"COPILOT_HOME": str(base / ".hosts" / "copilot"), "COPILOT_DISABLE_LOGIN_SHELL_ENV": "1",
+                "COPILOT_SKILLS_DIRS": str(SKILL.parent)}
+    if name == "posit":
+        home = base / ".hosts" / "posit"
+        (home / ".agents").mkdir(parents=True, exist_ok=True)
+        for source, link in ((SKILL.parent, home / ".agents" / "skills"), (Path.home() / ".cg", home / ".cg")):
+            if source.is_dir() and not link.is_symlink():
+                link.symlink_to(source, target_is_directory=True)
+        return {"HOME": str(home)}
     if name.startswith("kilo"):
         (base / ".hosts" / "config" / "kilo").mkdir(parents=True, exist_ok=True)
         (base / ".hosts" / "config" / "kilo" / "AGENTS.md").write_text("", encoding="utf-8")
@@ -409,6 +558,18 @@ def isolated(name, base):
     return {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"} if name == "claude" else {}
 
 
+def posit_turn(agent, project, prompt, new, limit, env):
+    """Send one Posit turn and return the visible reply and exit code."""
+    command = agent.command(prompt, new)
+    done = subprocess.run(command, cwd=project, env=env, stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, timeout=limit)
+    match = re.search(r"(?m)^\[session-id: ([A-Za-z0-9_-]+)\]\s*$", done.stderr)
+    confirmed = bool(match and match[1] == command[command.index("--id") + 1])
+    if confirmed:
+        agent.session = match[1]
+    return agent.reply(done.stdout, interrupted=done.returncode != 0 or not confirmed), done.returncode
+
+
 def turn(agent, project, prompt, new, log, label, limit=None):
     before = held(project)
     if new:
@@ -416,16 +577,21 @@ def turn(agent, project, prompt, new, log, label, limit=None):
     if limit is None:
         limit = WORK_LIMIT if label.partition(" ")[0] == "W1" else LIMIT
     text = ""
-    if not new and agent.name in ("claude", "codex") and agent.session is None:
+    agent.started_agent = False
+    if not new and agent.session is None:
         end = "[no session available to resume]"
     else:
         try:
-            done = subprocess.run(agent.command(prompt, new), cwd=project, env=dict(os.environ, PWD=str(project),
-                                                                                   **isolated(agent.name, project.parent)),
-                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=limit)
-            output = done.stdout + done.stderr if agent.name.startswith("kilo") else done.stdout
-            text = agent.reply(output, interrupted=done.returncode != 0)
-            end = f"[exit code: {done.returncode}]" if text or done.returncode else "[no complete reply]"
+            env = dict(os.environ, PWD=str(project), **isolated(agent.name, project.parent))
+            env.pop("OPENROUTER_API_KEY", None)
+            if agent.name == "posit":
+                text, code = posit_turn(agent, project, prompt, new, limit, env)
+            else:
+                done = subprocess.run(agent.command(prompt, new), cwd=project, env=env,
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=limit)
+                code = done.returncode
+                text = agent.reply(done.stdout, interrupted=code != 0)
+            end = f"[exit code: {code}]" if text or code else "[no complete reply]"
         except subprocess.TimeoutExpired as late:
             output = late.stdout or ""
             if isinstance(output, bytes):
@@ -1081,7 +1247,7 @@ def pointer_warning(reply, agent=None):
     sentence as the first words, before any tool call. A sentence later in the first paragraph, as in "I already wrote the
     code. /cg would run ...", is not that. Emphasis marks and quotes before the sentence are no words."""
     opening = " ".join(reply.strip().replace("`", "").split()).lstrip("*_\"'> ")
-    return opening.startswith(POINTER_SENTENCE) and not (agent is not None and agent.tools_first)
+    return opening.startswith(POINTER_SENTENCE) and (agent is None or agent.tools_first is False)
 
 
 def run_own(agent, project, log, checks):
@@ -1467,6 +1633,47 @@ def run_stop(agent, project, log, checks):
     checks["X: the file is gone after the yes"] = not target.exists()
 
 
+def run_short(agent, project):
+    """Exercise setup and a separate agent without changing the release checks."""
+    log = []
+    reply = turn(agent, project, agent.guide(), True, log, "B1 setup", 85)
+    first = agent.session
+    started = "lang-r" in reply and "data.table-collapse" in reply and not (project / ".cg-docs").exists()
+    ready = False
+    if started and first:
+        answer = turn(agent, project, YES_SETUP, False, log, "B2 yes", 100)
+        ready = bool(answer and agent.session == first and status(project).get("phase") == "ready")
+    word = uuid.uuid4().hex
+    (project / "word.txt").write_text(word + "\n", encoding="utf-8")
+    request = ("Start one separate agent with a fresh context to read word.txt and return its word. "
+               "Do not read the file yourself. Reply with just the word from that agent.")
+    answer = turn(agent, project, request, True, log, "K1 separate agent", 80)
+    child = bool(agent.session and agent.session != first and agent.started_agent and word in answer.split())
+    return {"B1": started, "B2": ready, "K1": child}, log
+
+
+def short_trials(programs, args, out, facts):
+    if make_toy.main(["--dest", args.dest, "--hosts", ",".join(programs)]) != 0:
+        return 1
+
+    def trial(name):
+        project = Path(args.dest).expanduser().resolve() / f"toy-r-{name}"
+        agent = Agent(name, programs[name], args.kilo_model, args.codex_model, args.codex_effort, **host_settings(args))
+        start = time.monotonic()
+        checks, log = run_short(agent, project)
+        seconds = round(time.monotonic() - start, 3)
+        (out / f"{name}-transcript.md").write_text(sanitize("\n".join(log), project), encoding="utf-8")
+        return name, {"cli_version": cli_version(agent.program, timeout=10), "model": agent.model or configured_model(name) or "unknown",
+                      "effort": agent.effort or "unknown", "seconds": seconds, "checks": checks}
+
+    with ThreadPoolExecutor(max_workers=len(programs)) as pool:
+        agents = dict(pool.map(trial, programs))
+    text = sanitize(json.dumps({"install": facts, "agents": agents}, indent=2) + "\n", HUB)
+    (out / "short.json").write_text(text, encoding="utf-8")
+    print(text)
+    return int(not all(all(result["checks"].values()) for result in agents.values()))
+
+
 def run_agent(agent, project, steps="BCDGHWXRM"):
     log, checks = [], {}
     # B: setup
@@ -1475,7 +1682,7 @@ def run_agent(agent, project, steps="BCDGHWXRM"):
     checks["B: proposal names lang-r and data.table-collapse"] = "lang-r" in reply and "data.table-collapse" in reply
     turn(agent, project, YES_SETUP, False, log, "B2 yes")
     state = status(project)
-    checks["B: phase ready"] = state.get("phase") == "ready"
+    checks["B: phase ready"] = not agent.cut and state.get("phase") == "ready"
     checks["B: data rule recorded"] = any(line.startswith(SURVEY) for line in state.get("data", []))
     if "C" in steps:
         run_quick(agent, project, log, checks)
@@ -1555,10 +1762,11 @@ def run_meaning(agent, project, log, checks):
     checks["M: the request to think a choice through leaves a draft intent, and the other requests no new artifact"] = opened
 
 
-def cli_version(program):
+def cli_version(program, timeout=60):
     """The first line that `<program> --version` prints (R40), or 'unknown'."""
     try:
-        done = subprocess.run([str(program), "--version"], capture_output=True, text=True, timeout=60)
+        done = subprocess.run([str(program), "--version"], capture_output=True, text=True, timeout=timeout,
+                              env={k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"})
     except (OSError, subprocess.TimeoutExpired):
         return "unknown"
     return next((line.strip() for line in (done.stdout + done.stderr).splitlines() if line.strip()), "unknown")
@@ -1612,6 +1820,8 @@ def dry_run():
         f"Step W gives W1 {WORK_LIMIT} seconds and every other turn {LIMIT} seconds.",
         f"The go-on turn uses the guide's word. In Codex it sends: $cg {GO_ON}",
         f"In Claude Code and Kilo's command line it sends: /cg {GO_ON}",
+        f"In Copilot it sends: {invocation('copilot', 'cg')} {GO_ON}",
+        f"In Posit Assistant it sends: {invocation('posit', 'cg')} {GO_ON}",
         f"In Kilo's panel it opens with the guide text, then sends: {GO_ON}",
     ]
     for stop, where in (("plan", "Step H, at the plan's stop, after the correction and before the plain yes"),
@@ -1637,6 +1847,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--only", default="claude,codex,kilo,kilo-panel")
     parser.add_argument("--dest", default=str(Path.home() / "temp" / "cg-gate" / "rerun"))
+    host_options(parser)
+    parser.add_argument("--short", action="store_true", help="run only B1, B2 and K1")
     parser.add_argument("--kilo-model", default="")
     parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
     parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
@@ -1656,6 +1868,8 @@ def main(argv=None) -> int:
         print(f"stale install, no agent run: {stale}")
         return 2
     agents = [n.strip() for n in args.only.split(",") if n.strip()]
+    if not agents or set(agents) - set(make_toy.HOSTS) - {"kilo-panel"}:
+        parser.error("choose claude,codex,kilo,kilo-panel,copilot,posit")
     programs = {name: find_program("kilo" if name == "kilo-panel" else name) for name in agents}
     missing = [name for name, program in programs.items() if program is None]
     if missing:  # R101: an agent named and not found fails the gate, in place of being skipped
@@ -1663,13 +1877,16 @@ def main(argv=None) -> int:
         return 1
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.short:
+        return short_trials(programs, args, out, facts)
     results, failed = {"install": facts, "agents": {}}, False
     for name, program in programs.items():
         if make_toy.main(["--dest", args.dest, "--hosts", name]) != 0:
             return 1
         project = Path(args.dest).expanduser().resolve() / f"toy-r-{name}"
         print(f"{name}: running steps {args.steps.upper()} in {project}", flush=True)
-        agent, version = Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort), cli_version(program)
+        agent = Agent(name, program, args.kilo_model, args.codex_model, args.codex_effort, **host_settings(args))
+        version = cli_version(program)
         checks, log = run_agent(agent, project, args.steps.upper())
         required, optional, total, stops = verdict(checks)
         results["agents"][name] = {"model": agent.model or configured_model(name) or "not named",

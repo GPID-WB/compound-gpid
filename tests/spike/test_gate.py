@@ -25,7 +25,7 @@ def test_make_toy_makes_one_committed_copy_per_agent_and_prints_the_value(tmp_pa
     dest = tmp_path.resolve() / "cg gate"
     code, out = run("make_toy.py", "--dest", dest)
     assert code == 0, out
-    for host in ("claude", "codex", "kilo", "copilot"):
+    for host in ("claude", "codex", "kilo", "copilot", "posit"):
         copy = dest / f"toy-r-{host}"
         log = subprocess.run(["git", "-C", str(copy), "log", "--oneline"], capture_output=True, text=True)
         assert len(log.stdout.splitlines()) == 1
@@ -920,7 +920,9 @@ def test_issue_259_an_approval_holds_the_reply_of_its_turn_and_a_text_shown_befo
         return "Doing the work."
 
     def run(command, cwd=None, **kwargs):  # the agent's turn: its command ends with the prompt
-        return subprocess.CompletedProcess(command, 0, act(command[-1], run.label), "")
+        events = [{"type": "text", "sessionID": "s", "part": {"text": act(command[-1], run.label)}},
+                  {"type": "step_finish", "sessionID": "s", "part": {"reason": "stop"}}]
+        return subprocess.CompletedProcess(command, 0, "\n".join(map(json.dumps, events)), "")
     monkeypatch.setattr(gate.subprocess, "run", run)
     agent, log = gate.Agent("kilo", "kilo", ""), []
     for label, prompt, new in (("C1", gate.REQUEST, True), ("C2", gate.YES_QUICK, False),
@@ -2519,8 +2521,8 @@ def test_238_q6_the_runner_gives_the_codex_options_to_the_command_and_records_th
     made = []
 
     class Spy(gate.Agent):
-        def __init__(self, *args):
-            super().__init__(*args)
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
             made.append(self)
     monkeypatch.setattr(gate, "Agent", Spy)
     good = {name: True for name in gate.REQUIRED + gate.OPTIONAL}
@@ -2586,6 +2588,7 @@ def test_a_slice_marked_blocked_under_decisions_counts_as_blocked():
 def test_later_work_turn_keeps_the_short_limit_and_empty_reply_is_not_shown(monkeypatch, tmp_path):
     gate = gate_module()
     agent = gate.Agent("kilo", "kilo", "")
+    agent.session = "s1"
     agent.said = ["Earlier reply."]
     limits = []
 
@@ -2674,14 +2677,16 @@ def test_238_q3_step_w_passes_the_action_slices_of_the_plan_to_the_four_code_ste
 
 
 @pytest.mark.parametrize("host", ["kilo", "kilo-panel"])
-def test_kilo_reply_keeps_both_streams(monkeypatch, tmp_path, host):
+def test_kilo_reply_keeps_all_text_events_and_leaves_out_diagnostics(monkeypatch, tmp_path, host):
     gate = gate_module()
     agent = gate.Agent(host, "kilo", "")
     monkeypatch.setattr(gate, "panel_message", lambda request="": f"Panel guide\n\n{request}")  # no install in CI
+    events = [{"type": "text", "sessionID": "s1", "part": {"text": text}} for text in ("First.", "Last.")]
+    events.append({"type": "step_finish", "sessionID": "s1", "part": {"reason": "stop"}})
     monkeypatch.setattr(gate.subprocess, "run", lambda command, **kwargs:
-                        subprocess.CompletedProcess(command, 0, "First.\n", "Last.\n"))
+                        subprocess.CompletedProcess(command, 0, "\n".join(map(json.dumps, events)), "Warning."))
     reply = gate.turn(agent, tmp_path, "Write a reply.", True, [], "D plain request")
-    assert reply == "First.\nLast.\n"
+    assert reply == "First.\n\nLast."
 
 
 def test_claude_reply_keeps_only_assistant_text_shown_to_the_human():

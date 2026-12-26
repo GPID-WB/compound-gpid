@@ -80,6 +80,11 @@ def version_key(path):
 
 def find_program(name):
     """Newest bundled copy of a host's command-line program, or None."""
+    if name in ("copilot", "posit"):
+        binary = "pa" if name == "posit" else name
+        found = shutil.which(binary)
+        local = Path.home() / ".local" / "bin" / binary
+        return Path(found) if found else local if local.is_file() else None
     prefix, known, variable = HOSTS[name]
     if os.environ.get(variable):
         return Path(os.environ[variable])

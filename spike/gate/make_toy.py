@@ -1,6 +1,6 @@
 """Make one fresh copy of the toy R project for each coding agent (gate, #223).
 
-Usage: <python> spike/gate/make_toy.py [--dest DIR] [--hosts claude,codex,kilo,copilot]
+Usage: <python> spike/gate/make_toy.py [--dest DIR] [--hosts claude,codex,kilo,copilot,posit]
 
 Each copy is DIR/toy-r-<host>, a git repository with one commit, so every
 agent starts from the same state and none sees another's work. DIR defaults
@@ -21,7 +21,7 @@ from pathlib import Path
 
 TOY = Path(__file__).resolve().parent / "toy-r"
 LINE = 30  # in the survey's units of welfare
-HOSTS = ["claude", "codex", "kilo", "copilot"]
+HOSTS = ["claude", "codex", "kilo", "copilot", "posit"]
 
 
 def headcounts(csv_path: Path, line: float = LINE):
