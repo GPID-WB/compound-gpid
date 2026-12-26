@@ -105,8 +105,8 @@ def test_which_verifiers_run_is_computed_from_the_principle_files_and_the_lenses
     assert "lang-x.weights" not in names("*.do") and "lang-x.weights" not in names("*.R", "P9")  # P9: compound
     assert "lang-x.weights" in names("*.R", artifact=REPORT, stage="review")  # the file the work changed
     assert "lang-x.weights" not in names("*.Rmd, vignettes/", artifact=REPORT, stage="review")
-    # A track narrows a lens once the artifact names one; a trigger code cannot read rules nothing out.
-    assert "lang-x.weights" in names({"files": "*.R", "track": "research"}) and "lang-x.weights" in names(7)
+    # A lens of a track checks the work of that track alone; a trigger code cannot read rules nothing out.
+    assert "lang-x.weights" not in names({"files": "*.R", "track": "research"}) and "lang-x.weights" in names(7)
     plan = project / PLAN
     plan.write_text(plan.read_text(encoding="utf-8").replace("status:", "track: build\nstatus:", 1), encoding="utf-8")
     assert "lang-x.weights" not in names({"files": "*.R", "track": "research"})

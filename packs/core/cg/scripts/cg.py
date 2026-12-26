@@ -3316,8 +3316,8 @@ def dispatch(project: Path, a: dict, stage: str):
             when = lens.get("when") if isinstance(lens.get("when"), dict) else {"files": lens.get("when")}
             patterns = listed(project, when["files"]) if isinstance(when.get("files"), str) else []
             name = f"{pack['name']}.{lens.get('id')}"  # a pack installed twice gives its lens once (review of #228)
-            # A trigger that code cannot read rules nothing out, and a track narrows once the artifact names one.
-            if lens.get("principle") == p["id"] and (not track or when.get("track") in (None, track)) and (
+            # A trigger that code cannot read rules nothing out. A lens of a track checks the work of that track alone.
+            if lens.get("principle") == p["id"] and when.get("track") in (None, track) and (
                     files is None or not patterns or any(covers(patterns, f) for f in files)) and all(
                     v["verifier"] != name for v in found):
                 found.append({"verifier": name, "principle": p["id"], **held,
