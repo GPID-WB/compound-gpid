@@ -118,7 +118,7 @@ def test_silent_tools_cannot_prove_the_survey_waited(tmp_path, monkeypatch, name
         agent.read = agent.ready = agent.permitted = True
         return True
     monkeypatch.setattr(study, "drive", drive)
-    assert not study.run(name, "r", tmp_path / "study", tmp_path / "out", until="setup")
+    assert not study.run(name, "r", tmp_path / "study", tmp_path / "out", until="setup", install={})
     result = json.loads((tmp_path / "out/results.json").read_text())
     assert "tool output" in result["unread_event"]
     assert not result["checks"]["survey waited for data rule"]

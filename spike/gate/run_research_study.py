@@ -277,9 +277,9 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
             "research verdict": any(v.get("verifier") in LENSES and v.get("verdict") in ("PASS", "FLAG") for v in verdicts)}
 
 
-def run(host, lang, project, out, codex_model="", codex_effort="", until=None, kilo_model="", **settings):
+def run(host, lang, project, out, codex_model="", codex_effort="", until=None, kilo_model="", *, install, **settings):
     out.mkdir(parents=True)
-    seconds, log, record, agent = {}, [], {}, None
+    seconds, log, record, agent = {}, [], {"install": install}, None
     try:
         program = gate.find_program(host)
         if not program:
@@ -325,6 +325,8 @@ def main(argv=None):
     parser.add_argument("--lang", default="r,stata")
     parser.add_argument("--dest", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--installed", default=str(Path.home() / ".cg" / "installed.json"),
+                        help="the record install.py writes, read and never written (R98)")
     gate.host_options(parser)
     parser.add_argument("--kilo-model", default="")
     parser.add_argument("--claude-model", default="", help="in place of the model of Claude Code's settings")
@@ -334,6 +336,10 @@ def main(argv=None):
     parser.add_argument("--until", choices=["setup"], help="stop after setup and report only setup checks")
     args = parser.parse_args(argv)
     if not args.dry_run:
+        facts, stale = gate.installed(args.installed)
+        if stale:
+            print(f"stale install, no agent run: {stale}")
+            return 2
         os.environ["PATH"] = str(study.STATA.parent) + os.pathsep + os.environ["PATH"]
         if args.claude_model:
             os.environ["ANTHROPIC_MODEL"] = args.claude_model  # read before the settings file's model
@@ -355,7 +361,8 @@ def main(argv=None):
                         break
             else:
                 ok &= run(host, lang, args.dest.resolve() / name, args.out.resolve() / name,
-                          args.codex_model, args.codex_effort, args.until, args.kilo_model, **gate.host_settings(args))
+                          args.codex_model, args.codex_effort, args.until, args.kilo_model,
+                          install=facts, **gate.host_settings(args))
     return int(not ok)
 
 

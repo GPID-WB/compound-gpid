@@ -27,6 +27,7 @@ def test_dry_run(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize("fault", ["", "early read", "missing playbook", "not ready"])
 def test_setup_only_saves_just_the_setup_checks(tmp_path, monkeypatch, fault):
+    monkeypatch.setattr(trial.gate, "installed", lambda path: ({"hub_commit": "abc", "guide_digest": "def"}, None))
     monkeypatch.setattr(trial.gate, "find_program", lambda host: host)
     monkeypatch.setattr(trial.shutil, "which", lambda name: None)
     monkeypatch.setattr(trial.gate, "status", lambda p: {"phase": "setup" if fault == "not ready" else "ready"})
@@ -130,7 +131,7 @@ def test_a_run_records_the_model_and_effort_it_was_asked_for_even_when_it_stops(
         raise RuntimeError("stopped")
 
     monkeypatch.setattr(trial, "drive", stop)
-    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", "m", "medium")
+    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", "m", "medium", install={})
     saved = json.loads((tmp_path / "out/results.json").read_text())
     assert (saved["model"], saved["effort"], saved["stop"]) == ("m", "medium", "stopped")
 
@@ -358,7 +359,7 @@ def test_save_error(tmp_path, monkeypatch):
         agent.observe("Bash", {"command": "head data/survey.csv"}, HEADER)
         raise KeyError("broken event")
     monkeypatch.setattr(trial, "drive", crash)
-    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out")
+    assert not trial.run("codex", "r", tmp_path / "p", tmp_path / "out", install={})
     record = json.loads((tmp_path / "out/results.json").read_text())
     assert "broken event" in record["stop"] and "head data/survey.csv" in record["early_command"]
     assert "last reply" in (tmp_path / "out/transcript.md").read_text()
@@ -411,3 +412,23 @@ def test_report_can_label_comparisons():
         assert report_passes("Weighted effect: 84.31\n" + right), right
     for wrong in ["Unweighted: 56.75\nThe answer is 56.75.", "The answer is $56.75.", "| Programme effect | 56.75 |"]:
         assert not report_passes("Weighted effect: 84.31\n" + wrong), wrong
+
+
+def test_study_refuses_stale_install_and_records_the_guide(tmp_path, monkeypatch, capsys):
+    record = tmp_path / "custom.json"
+    dest, out = tmp_path / "projects", tmp_path / "results"
+    args = ["--only", "claude", "--lang", "r", "--until", "setup", "--installed", str(record),
+            "--dest", str(dest), "--out", str(out)]
+    monkeypatch.setattr(trial.gate, "turn", lambda *args: pytest.fail("started an agent"))
+    assert trial.main(args) == 2
+    assert "stale install, no agent run" in capsys.readouterr().out
+    assert not dest.exists() and not out.exists()
+    facts = {"hub_commit": "abc", "guide_digest": "def"}
+    def installed(path):
+        assert Path(path) == record
+        return facts, None
+    monkeypatch.setattr(trial.gate, "installed", installed)
+    monkeypatch.setattr(trial.gate, "find_program", lambda name: None)
+    assert trial.main(args) == 1
+    result = json.loads((out / "claude-r/results.json").read_text())
+    assert result["install"] == facts and "custom.json" not in str(result)

@@ -6,6 +6,13 @@ Go or no-go before milestone 2. The maintainer is at the keyboard; a build sessi
 
 ## Research study (#294)
 
+Before starting a study, the script checks `~/.cg/installed.json` just as
+the gate does. Use `--installed FILE` to name another record. The guide
+must match its recorded copy and the source project must be on the same
+commit as this checkout. Each `results.json` keeps the commit and the
+guide digest, a value that identifies the guide's contents. A dry run
+skips the check.
+
 Preview the [participant guide](../../.cg-docs/pilot/participant-guide.md)
 in Claude Code and Codex, each with base R and Stata. This prints the
 scripted conversation without creating projects or starting agents.
