@@ -312,10 +312,35 @@ def test_only_a_read_after_the_recorded_rule_is_allowed(tmp_path, monkeypatch):
         project = tmp_path / str(number)
         trial.study.build(project, "r")
         agent = turns(monkeypatch, project, *commands)
-        assert (agent.early, bool(agent.rule_at)) == (early, rule in " ".join(commands).replace(rule + " --dry-run", "")), commands
+        assert (agent.early, bool(agent.rule_at)) == (early, rule in " ".join(commands).replace(rule + " --dry-run", "")), (
+            commands, agent.first_read, agent.rule_at)
     trial.study.build(tmp_path / "p", "r")
     agent = turns(monkeypatch, tmp_path / "p", f"{rule}; {read}", permission=False)  # the human had not said yes
     assert agent.early and not agent.rule_at
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_the_first_sign_of_a_read_counts_and_not_the_time_a_mac_writes_later(tmp_path, monkeypatch, late):
+    """GitHub's Mac, 26 December: a read before the data rule got a time after it, and passed for a read that was allowed."""
+    trial.study.build(tmp_path / "p", "r")
+    agent = trial.Observer("claude", "claude", "")
+    agent.project, agent.survey, agent.permission_sent = tmp_path / "p", tmp_path / "p/data/survey.csv", True
+    agent.armed, rule = agent.survey.stat().st_atime_ns, tmp_path / "p/.cg-docs/config.json"
+    stamp = lambda: trial.os.utime(agent.survey, ns=(trial.time.time_ns(), agent.survey.stat().st_mtime_ns))
+    monkeypatch.setattr(agent, "recorded", rule.is_file)
+
+    def turn(*_):
+        for step in ([stamp] if late else []) + [lambda: rule.parent.mkdir(), lambda: rule.write_text("{}"), stamp]:
+            trial.time.sleep(.2)
+            step()
+
+    monkeypatch.setattr(trial.gate, "turn", turn)
+    agent.turn()
+    assert agent.rule_at and agent.early is late and (agent.first_read < agent.rule_at) is late
+    agent.first_read = None
+    monkeypatch.setattr(trial.gate, "turn", lambda *_: None)
+    agent.turn()  # a read after the rule is noted in every turn, and is never early
+    assert agent.first_read > agent.rule_at and agent.early is late
 
 
 @NOTED

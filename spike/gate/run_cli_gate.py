@@ -342,10 +342,11 @@ def conversation_limit(agent, new):
     return int(agent.max_credits - sum(SPENT.values()) + (0 if new else SPENT.get(agent.session, 0)))
 
 
-def count_copilot(agent, base, answered):
+def count_copilot(agent, base, text="", refusal=""):
     """Read what each conversation has cost: the total that Copilot writes when it ends, if it calls that complete. A run
-    that was stopped leaves none. While the conversation of an answer cost nothing more by its record, the cost of the
-    answer is unknown. An answer that names no conversation is of a new one that has a cost."""
+    that was stopped leaves none. The cost of the last message is unknown until one of two things proves it: the service
+    refused the message, or its answer could be read and its conversation costs more than before. An answer that names no
+    conversation is of a new one that has a cost."""
     before = dict(SPENT)
     for file in (base / ".hosts" / "copilot" / "session-state").glob("*/events.jsonl"):
         try:
@@ -356,7 +357,9 @@ def count_copilot(agent, base, answered):
         except (IndexError, OSError, ValueError, KeyError, TypeError):
             SPENT[file.parent.name] = None
     grown = {name for name, cost in SPENT.items() if cost and cost > (before.get(name) or 0)}
-    if answered and not (agent.session in grown if agent.session else grown - set(before)):
+    if refusal or text and (agent.session in grown if agent.session else grown - set(before)):
+        SPENT.pop("unknown", None)
+    else:
         SPENT["unknown"] = None
 
 
@@ -681,7 +684,7 @@ def posit_turn(agent, project, prompt, new, limit):
         answer = window(agent, project, limit, "--prompt-file", str(said), *([] if new else ["--id", agent.session]),
                         "--max-credits", str(most), *(["--model", agent.requested] if agent.requested else []))
     said = answer["id"] or agent.session
-    if not answer["sent"] or answer["cost_known"] and answer["credits"] > SPENT.get(said, 0):
+    if not answer["sent"] or answer["cost_known"] and answer["reply"] and answer["credits"] > SPENT.get(said, 0):
         del SPENT["unknown"]
     if said:
         SPENT[said] = max(answer["credits"], SPENT.get(said, 0))
@@ -743,7 +746,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                     text = agent.reply(done.stdout, interrupted=code != 0)
                     why = refused(done.stdout) if not text and agent.name in ("copilot", "kilo", "kilo-panel") else ""
                     if agent.name == "copilot":
-                        count_copilot(agent, project.parent, answered=not why)
+                        count_copilot(agent, project.parent, text, why)
                     if not why or last or held(project) != before or no_money(agent):
                         break
                     # The message never reached the model: a person sends it again. The record counts it.
@@ -757,7 +760,7 @@ def turn(agent, project, prompt, new, log, label, limit=None):
                 output = output.decode("utf-8", "replace")
             agent.reply(output, interrupted=True)
             if agent.name == "copilot":
-                count_copilot(agent, project.parent, answered=True)
+                count_copilot(agent, project.parent)
             end = f"[stopped after {limit} seconds]"
         except (OSError, UnicodeError, ValueError, KeyError):
             end = "[could not run or read the agent]"

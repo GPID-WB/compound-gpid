@@ -93,7 +93,7 @@ def only_paid_trial(place=None, own=None):
 
 def windows():
     """Where the trial windows leave a sign that they are open."""
-    return Path(tempfile.gettempdir()) / f"trial-windows-{os.getuid()}"
+    return Path(tempfile.gettempdir()) / f"trial-windows-{getattr(os, 'getuid', int)()}"  # Windows has no such number
 
 
 def window_folder(args):
@@ -429,6 +429,7 @@ def exchange(folder, args, result, deadline):
                 parse = posit_turn if args.host == "posit" else copilot_turn
                 answer = parse(path, before.get(path, 0), prompt)
                 if answer:
+                    ended = answer["complete"]  # the editor says so: a turn that was cancelled may still be in a call that costs
                     result["id"] = path.name
                     current.write_text(json.dumps(path.name), encoding="utf-8")
                     if (answer["complete"] and args.model and
@@ -437,7 +438,7 @@ def exchange(folder, args, result, deadline):
                     if answer["complete"] and args.effort and answer["effort"] != args.effort:
                         answer.update(complete=False, reason="Requested effort not confirmed")
                     answer.update(over(20) or {})
-                    result["cost_known"] = not blind and result["credits"] > first  # only the cost of a turn that ended is
+                    result["cost_known"] = ended and not blind and result["credits"] > first
                     return answer
         except (FileNotFoundError, json.JSONDecodeError, KeyError):
             continue  # The editor may still be appending the turn.

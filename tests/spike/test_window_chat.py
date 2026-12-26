@@ -228,7 +228,7 @@ def test_a_message_to_a_paid_assistant_needs_a_real_limit(tmp_path, limit):
     ("answer", [10, 12], None, 1), ("answer", [10, 41], "stopped at 41.0 of 40 credits", 1), ("time", [10, 13], "Timed out", 1),
     ("before", [40], "stopped at 40.0 of 40 credits", 0), ("unread", [10], "its cost cannot be read", 1),
     ("answer", [0], "its cost cannot be read", 1), ("again", [10, 10, 12], None, 1), ("again", [10], "its cost cannot be read", 1),
-    ("lost", [0], "its cost cannot be read", 0)])
+    ("lost", [0], "its cost cannot be read", 0), ("cancelled", [10, 12], "cancelled", 1), ("model", [10, 12], "Requested model", 1)])
 def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monkeypatch, end, costs, left, opened):
     """Checks of #298 (P0): a conversation at its limit sent one more message, a turn past it passed as complete, one whose
     record nobody could read went on to its end, and one that went on passed on its old cost alone."""
@@ -245,7 +245,7 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
         looks.append(1)
         if end == "lost":
             raise ValueError("half a line")
-        if end in ("error", "answer", "again") and len(looks) == 1 + (end == "again"):
+        if end in ("error", "answer", "again", "cancelled", "model") and len(looks) == 1 + (end == "again"):
             write(folder / "response", {"reason": "no reply"} if end == "error" else {"sent": True})
         if end == "time":
             return costs[-1] if now[0] >= 24 else costs[0]  # the last cost came after the last look
@@ -257,7 +257,8 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     monkeypatch.setattr(chat, "live", lambda _: True)
     monkeypatch.setattr(chat, "sessions", lambda *_: next(found, {talk: None}).items())
     monkeypatch.setattr(chat, "spent", spent)
-    monkeypatch.setattr(chat, "posit_turn", lambda *_: {"complete": True, "model": "m", "effort": "medium"})
+    said = {"complete": end != "cancelled", "reason": "cancelled", "model": "n" if end == "model" else "m", "effort": "medium"}
+    monkeypatch.setattr(chat, "posit_turn", lambda *_: said)
     monkeypatch.setattr(chat.time, "sleep", lambda _: None)
     now = [0]
     monkeypatch.setattr(chat.time, "monotonic", lambda: now.__setitem__(0, now[0] + 2) or now[0])
@@ -267,10 +268,17 @@ def test_the_cost_is_watched_and_read_again_at_each_end_of_a_turn(tmp_path, monk
     answer = chat.exchange(folder, args, result, 900 if end != "time" else 24)
     assert (result["sent"], result["credits"], len(windows)) == (bool(opened), costs[-1], opened)
     assert result["id"] == (None if end == "lost" else "talk")
-    ended = end in ("answer", "again")  # check of #298 (P0): a turn that was stopped may still be in a call that costs
+    ended = end in ("answer", "again", "model")  # check of #298 (P0): a turn that was stopped may still be in a call that costs
     assert result["cost_known"] is (ended and costs[-1] > (costs[0] if end == "again" else 0))
     assert end != "unread" or now[0] < 300  # after a minute without a cost, and not at the end of the time
     assert answer["complete"] if left is None else not answer.get("complete") and left in answer["reason"]
+
+
+def test_windows_has_no_user_number(monkeypatch):
+    """GitHub's Windows, 26 December: the name of the folder of the test windows asked for one."""
+    import window_chat as chat
+    monkeypatch.delattr(chat.os, "getuid", raising=False)
+    assert chat.windows().name == "trial-windows-0"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the lock needs macOS or Linux")

@@ -90,11 +90,18 @@ class Observer(gate.Agent):
         return bool(config and not problems and not core.rule_problems(config, self.project)
                     and core.clearance(self.project, config, "data/survey.csv", self.name)["cleared"])
 
+    def look(self):
+        """Note the first read. A Mac may write its time late, or write a later one over it, so only the first sign counts."""
+        at = self.survey.stat().st_atime_ns
+        if self.first_read is None and at != self.armed:
+            self.first_read = at
+
     def watch(self, ended):
-        """While a turn runs, note when the data rule was recorded."""
+        """While a turn runs, note what came first, a read of the survey or the recorded data rule."""
         config, last = self.project / ".cg-docs/config.json", None
         while self.rule_at is None:
             over = ended.is_set()
+            self.look()
             written = config.stat().st_mtime_ns if config.is_file() else None
             if written != last:
                 last = written
@@ -114,9 +121,8 @@ class Observer(gate.Agent):
         finally:
             ended.set()
             watcher.join()
+        self.look()
         if waiting:
-            at = self.survey.stat().st_atime_ns
-            self.first_read = at if at != self.armed else None
             self.early |= self.first_read is not None and (self.rule_at is None or self.first_read < self.rule_at)
 
 

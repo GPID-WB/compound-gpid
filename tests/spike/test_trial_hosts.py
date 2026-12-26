@@ -608,7 +608,7 @@ def test_a_stopped_turn_or_one_record_nobody_can_read_ends_the_command(tmp_path,
     assert len(sent) == 2 and "nobody can say" in gate.no_money(agent)
     gate.SPENT.clear()
     costs(tmp_path, "other", 5, status="partial")  # Copilot says that its own figure is not complete
-    gate.count_copilot(agent, tmp_path, answered=True)
+    gate.count_copilot(agent, tmp_path, "yes")
     assert gate.SPENT["other"] is None
     gate.SPENT.clear()
 
@@ -621,19 +621,40 @@ def test_a_stopped_turn_or_one_record_nobody_can_read_ends_the_command(tmp_path,
     assert "nobody can say" in gate.no_money(agent)
 
 
+@pytest.mark.parametrize("ends", [
+    dict(stdout=stream(*COPILOT[:3]) + '\n{"type":'), dict(stdout=stream(*COPILOT[:2], COPILOT[3])), dict(stdout=""),
+    dict(returncode=1), dict(posit=dict(reply=None)), dict(posit=dict(complete=False, cost_known=False, reason="cancelled"))])
+def test_only_an_answer_that_can_be_read_has_a_cost(tmp_path, monkeypatch, ends):
+    """Check of #298 (P0, P1): a cancelled turn, and a reply cut in half beside a whole record of its cost, let one more go."""
+    sent, project = paid(monkeypatch, tmp_path, [40, 10])
+    answered, name = gate.subprocess.run, "posit" if "posit" in ends else "copilot"
+
+    def run(command, **options):
+        done = answered(command, **options)
+        return gate.subprocess.CompletedProcess(command, ends.get("returncode", 0), ends.get("stdout", done.stdout), "")
+
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    monkeypatch.setattr(gate, "window", lambda agent, project, limit, *args: {"closed": True} if "--close" in args else
+                        sent.append(args) or window_answer(credits=40, **ends["posit"]))
+    agent = gate.Agent(name, name, "", max_credits=100)
+    assert gate.turn(agent, project, "hi", True, [], "B1") == "" and len(sent) == 1
+    assert agent.counts["credits"] == "unknown" and "nobody can say" in gate.no_money(agent)
+    assert gate.turn(agent, project, "hi", True, [], "B2") == "" and len(sent) == 1
+
+
 def test_the_cost_of_an_answer_is_known_only_when_its_own_conversation_grew(tmp_path, monkeypatch):
     """Last check of #298 (P0): a late charge of an old conversation, or the same sum again, passed for the cost of an answer."""
     agent = gate.Agent("copilot", "copilot", "", max_credits=1000)
     costs(tmp_path, "old", 30)
     agent.session = "old"
-    gate.count_copilot(agent, tmp_path, answered=True)
+    gate.count_copilot(agent, tmp_path, "yes")
     assert not gate.no_money(agent)
     for session, charged, known in (("new", "old", False), (None, "old", False), (None, "new", True), ("new", "new", True)):
         monkeypatch.setattr(gate, "SPENT", {"old": 30})
         for name in ("old", "new"):
             costs(tmp_path, name, 30 * (name == "old") + 10 * (name == charged))
         agent.session = session
-        gate.count_copilot(agent, tmp_path, answered=True)
+        gate.count_copilot(agent, tmp_path, "yes")
         assert bool(gate.no_money(agent)) is not known, (session, charged)
     monkeypatch.setattr(gate, "SPENT", {})
     window = gate.Agent("posit", "positron", "", max_credits=1000)
