@@ -14,9 +14,11 @@ import time
 POSIT = Path.home() / ".posit/assistant/workspaces"
 COPILOT = Path.home() / ".copilot/session-state"
 PAID = ("copilot", "posit")  # these bill each token to the maintainer (D662)
-# Credits for a million tokens on the GitHub Copilot sign-in, a US cent each: read new, written.
+# Credits for a million tokens on the GitHub Copilot sign-in, a US cent each: read new, written. Grok's are those of a
+# conversation above 200,000 tokens.
 PRICES = {"claude-sonnet-5.5": (250, 1000), "claude-haiku-5.5": (13, 50), "gpt-6.1-terra": (125, 500),
-          "gpt-6.3-astra": (1000, 4000)}
+          "gpt-6.3-astra": (1000, 4000), "gemini-4-neon": (300, 1500), "gemini-4-carbon": (400, 2000),
+          "gemini-4-hydrogen": (150, 750), "grok-4.7": (400, 1200), "mai-code-2": (50, 250), "mai-code-2-flash": (5, 25)}
 
 
 def read(path):
