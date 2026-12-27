@@ -18,7 +18,7 @@ We have built a research module for Compound GPID. It works inside your AI codin
 
 Could you try it on one small question from your own work before we release it? Set aside about an hour and a half, or three hours if you use Claude Code, which is slower. Any day between <first day> and <last day> is fine. For much of it the assistant works alone and you can do something else.
 
-Everything you need is on this page, including which model to choose and how to install: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md). Everyone tries the same version, `da58051c`.
+Everything you need is on this page, including which model to choose and how to install: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md). Everyone tries the same version, `c80b3fd8`.
 
 I would also like to watch you use it for part of that time, and to talk for 30 minutes at the end. Tell me what confused you. That is what helps most.
 

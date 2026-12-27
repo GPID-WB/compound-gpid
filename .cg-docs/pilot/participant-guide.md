@@ -20,13 +20,13 @@ The minutes are the assistant's own work on a made-up survey of 400 people. Your
 
 ## 2. Install
 
-Everyone in the test uses the same version. The second line chooses it, and git answers `HEAD is now at da58051`.
+Everyone in the test uses the same version. The second line chooses it, and git answers `HEAD is now at c80b3fd`.
 
 **Windows.** Open PowerShell from the Start menu. Paste one line at a time:
 
 ```powershell
 git clone --branch v2 https://github.com/GPID-WB/compound-gpid "$env:USERPROFILE\compound-gpid"
-git -C "$env:USERPROFILE\compound-gpid" checkout --detach da58051c036c227b5b4b1cb43e2fded0a7fb0f42
+git -C "$env:USERPROFILE\compound-gpid" checkout --detach c80b3fd89495ed9687661d0fd380f3aac981c6e9
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
@@ -34,7 +34,7 @@ py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-st
 
 ```bash
 git clone --branch v2 https://github.com/GPID-WB/compound-gpid ~/compound-gpid
-git -C ~/compound-gpid checkout --detach da58051c036c227b5b4b1cb43e2fded0a7fb0f42
+git -C ~/compound-gpid checkout --detach c80b3fd89495ed9687661d0fd380f3aac981c6e9
 python3 ~/compound-gpid/install.py --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 

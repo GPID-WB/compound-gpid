@@ -27,7 +27,7 @@ A "gate" here is a hard stop: a point where the guide ends its turn and waits fo
 
 One command reads all of this from GitHub: `python3 tools/admin/check_pilot_order.py --ready`. It prints `ok`, or what is still missing.
 
-The pilot's version is `da58051c036c227b5b4b1cb43e2fded0a7fb0f42` (D729). The participant's page installs that commit and no other, and a test runs its commands on Windows and on a Mac. A new version during the pilot means one new commit with green `v2 checks`, named here, on that page, in the invitation and in the plan. Whoever has installed already types these on a Mac, with the new commit; on Windows, `py -3` in place of `python3` and `"$env:USERPROFILE\compound-gpid"` in place of `~/compound-gpid`:
+The pilot's version is `c80b3fd89495ed9687661d0fd380f3aac981c6e9` (D738; until 27 December it was `da58051c`, D729). The participant's page installs that commit and no other, and a test runs its commands on Windows and on a Mac. A new version during the pilot means one new commit with green `v2 checks`, named here, on that page, in the invitation and in the plan. Whoever has installed already types these on a Mac, with the new commit; on Windows, `py -3` in place of `python3` and `"$env:USERPROFILE\compound-gpid"` in place of `~/compound-gpid`:
 
 ```bash
 git -C ~/compound-gpid fetch
