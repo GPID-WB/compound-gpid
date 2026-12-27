@@ -1065,13 +1065,15 @@ def table_rows(body: str, heading: str):
 
     A | inside backticks or after a backslash belongs to its cell, so a command may hold a pipe.
     Every table under the heading counts, a table under a deeper heading too, and each one
-    drops its own two header lines (review of #225: a second round under `### Round 2`).
+    drops its own two header lines (review of #225: a second round under `### Round 2`). Lines after a blank line
+    that bring no header of their own go on with the table above: dropping two of them lost two outputs (#298, D727).
     """
-    rows, table, level = [], [], 0
+    rows, table, level, above = [], [], 0, False
     for line in body.splitlines() + [""]:
         mark = re.match(r"(#{1,6}) ", line)
         if not (level and mark is None and line.lstrip().startswith("|")):
-            rows, table = rows + table[2:], []
+            header = len(table) > 1 and all(re.fullmatch(r":?-+:?", cell) for cell in table[1])
+            rows, above, table = rows + (table if above and not header else table[2:]), not mark and (above or bool(table)), []
         if mark and not (level and len(mark.group(1)) > level):
             level = len(mark.group(1)) if " ".join(line.split()) == heading else 0
         elif level and mark is None and line.lstrip().startswith("|"):
@@ -2955,7 +2957,8 @@ def cmd_repro(args) -> int:
         return say([f"the runs would write over outputs that no commit holds as they now are and that no recorded run "
                     f"of this work wrote: {', '.join(unnamed or loose)}. That is "
                     f"{next(a for a in CANNOT_BE_UNDONE if 'overwriting' in a)}, an action that cannot be undone, and "
-                    f"section 5, rule 1 of the work playbook: commit them if the human asks for it, or declare the "
+                    f"section 5, rule 1 of the work playbook: commit them as they are (in quick work, if the human asks "
+                    f"for it), or declare the "
                     f"overwrite with tier and "
                     f"irreversible=yes, name each of them by its path under '## Risk', ask, and run repro again after "
                     f"their recorded yes"])
