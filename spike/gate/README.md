@@ -135,11 +135,12 @@ no setting of a trial can change.
 
 **Codex and Kilo use the ChatGPT allowance, and then paid credits.** When the
 week's allowance is used up, both go on without a word and take paid credits.
-On 27 December the trials used about 19,000 that way (D742). So neither script
+On 27 December the trials used about 17,000 that way (D742). So neither script
 starts them when 80% or more of the week is used, unless the command names
 `--use-credits`, which needs the maintainer's yes. The figure is the one Codex
-last wrote in `~/.codex/sessions`. It is as old as the last use of Codex on
-this machine, and it does not stop a trial that has begun. Kilo writes none.
+last wrote in `~/.codex/sessions` or `~/.codex/archived_sessions`. It is as old
+as the last use of Codex on this machine, and it does not stop a trial that has
+begun. Kilo writes none.
 
 **Copilot and Posit Assistant are paid by use.** Neither script starts them
 without `--max-credits N`, the most the whole command may spend, over all its

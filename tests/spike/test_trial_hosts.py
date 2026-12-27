@@ -525,18 +525,25 @@ def test_codex_and_kilo_do_not_start_on_paid_credits(tmp_path, monkeypatch, caps
     monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
     monkeypatch.setattr(gate, "find_program", lambda host: None)
     monkeypatch.setattr(study, "run", lambda *_, **__: False)
-    monkeypatch.setattr(gate, "CHATGPT", tmp_path)
+    folders = (tmp_path / "sessions", tmp_path / "archived_sessions")
+    monkeypatch.setattr(gate, "CHATGPT", folders)
 
-    def wrote(day, *percents, again=gate.time.time() + 3600):
-        lines = [{"timestamp": f"2026-12-{day}T10:0{n}", "payload": {"rate_limits": {"primary": {
-            "used_percent": used, "resets_at": again}}}} for n, used in enumerate(percents)]
+    def wrote(day, *percents, again=gate.time.time() + 3600, folder=folders[0], primary_minutes=10080, secondary=None):
+        folder.mkdir(exist_ok=True)
+        primary = lambda used: {"used_percent": used, "resets_at": again, "window_minutes": primary_minutes}
+        week = None if secondary is None else {"used_percent": secondary, "resets_at": again, "window_minutes": 10080}
+        lines = [{"timestamp": f"2026-12-{day}T10:0{n}", "payload": {"rate_limits": {
+            "primary": primary(used), "secondary": week}}} for n, used in enumerate(percents)]
         text = "\n".join(map(json.dumps, [*lines, {"timestamp": "2026-12-31", "payload": {"rate_limits": None}}]))
-        (tmp_path / f"rollout-2026-12-{day}.jsonl").write_text(text + '\n{"rate_limits"', encoding="utf-8")
+        (folder / f"rollout-2026-12-{day}.jsonl").write_text(text + '\n{"rate_limits"', encoding="utf-8")
 
     given = lambda name, *more: ["--only", name, "--lang", "r", "--dest", str(tmp_path / "d"), "--out", str(tmp_path / "o"), *more]
     started = lambda main, name, *more: main([part for part in given(name, *more) if main is study.main or part not in ("--lang", "r")])
     for main in (gate.main, study.main):
         for name in ("codex", "kilo"):
+            for folder in folders:
+                for record in folder.glob("rollout-*.jsonl"):
+                    record.unlink()
             wrote(20, 100)
             wrote(27, 38, 79)  # the newest word counts
             assert started(main, name) == 1
@@ -546,8 +553,26 @@ def test_codex_and_kilo_do_not_start_on_paid_credits(tmp_path, monkeypatch, caps
             assert "paid credits" in capsys.readouterr().err
             assert started(main, name, "--use-credits") == 1
             assert started(main, "claude") == 1
-            wrote(27, 100, again=1)  # the week has started again
+            wrote(26, 20)
+            wrote(27, 90, primary_minutes=300)  # no word about the week
             assert started(main, name) == 1
+            wrote(27, 3, primary_minutes=300, secondary=100)
+            with pytest.raises(SystemExit):
+                started(main, name)
+            assert "paid credits" in capsys.readouterr().err
+            wrote(27, 90, primary_minutes=300, secondary=20)
+            assert started(main, name) == 1
+            wrote(27, 20)
+            wrote(28, 100, folder=folders[1])
+            with pytest.raises(SystemExit):
+                started(main, name)
+            assert "paid credits" in capsys.readouterr().err
+            wrote(29, 100, again=1)  # the week has started again
+            assert started(main, name) == 1
+    wrote(29, 100)
+    with pytest.raises(SystemExit):
+        started(gate.main, "kilo-panel")
+    assert "paid credits" in capsys.readouterr().err
 
 
 def test_a_paid_command_needs_a_real_limit_and_runs_alone(tmp_path, monkeypatch, capsys):

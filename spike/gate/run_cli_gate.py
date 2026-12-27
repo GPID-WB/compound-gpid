@@ -311,7 +311,7 @@ def invocation(name, skill, request=""):
 SPENT = {}  # the credits of each conversation of this command; None when its cost is not known
 LEAST = 30  # Copilot takes no smaller limit for a conversation
 PLACE = None  # the lock this command holds as the one paid trial of the machine
-CHATGPT = Path.home() / ".codex" / "sessions"  # what Codex writes on this machine, read and never written
+CHATGPT = (Path.home() / ".codex" / "sessions", Path.home() / ".codex" / "archived_sessions")  # read, never written
 ENOUGH = 80  # percent of the week's allowance: one round of trials can use more than half of it
 
 
@@ -319,14 +319,19 @@ def allowance_used(now=None):
     """How much of the week's ChatGPT allowance is used, in percent, as Codex last wrote it in its twenty newest records.
     0 when it wrote nothing, or when the allowance has started again since."""
     seen = []
-    for file in sorted(CHATGPT.rglob("rollout-*.jsonl"), key=lambda path: path.name)[-20:]:
+    files = (file for folder in CHATGPT for file in folder.rglob("rollout-*.jsonl"))
+    for file in sorted(files, key=lambda path: path.name)[-20:]:
         for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
             if '"rate_limits"' in line:
                 try:
                     event = json.loads(line)
-                    week = event["payload"]["rate_limits"]["primary"]
+                    limits = event["payload"]["rate_limits"]
+                    week = next((window for window in (limits.get("primary"), limits.get("secondary"))
+                                 if window and window.get("window_minutes") == 10080), None)
+                    if week is None:
+                        continue
                     seen.append((event["timestamp"], float(week["used_percent"]), week["resets_at"]))
-                except (ValueError, KeyError, TypeError):
+                except (AttributeError, ValueError, KeyError, TypeError):
                     continue
     _, used, again = max(seen, default=("", 0, 0))
     return used if again > (now or time.time()) else 0
