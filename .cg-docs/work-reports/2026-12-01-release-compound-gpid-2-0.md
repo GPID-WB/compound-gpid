@@ -2410,6 +2410,8 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **The check of that correction (a fresh Codex `gpt-6.2-sol` at high, on `d7bd39b7`).** No P0, no P1, 2 P3, both rare and left to #302: a blank line right under the column names, and an old row kept as an indented example. The two versions read 1,042 Markdown files the same way.
 
+**Kilo's study, the eighth round, on `d7bd39b7`, `openai/gpt-6.3-astra` medium.** Passed: 14 of 14, 30 minutes. `effect.csv` is there and holds 84.306 and 13.653.
+
 ### 26 December 2026 · #300 accepted
 
 C138 now accepts, for #238 and #240 alone, proof that existed before they closed. Four fresh Codex `gpt-6.2-sol` reviews at high read it: 3 P0, then 2 P0 and 1 P1, then 1 P1, then nothing. Every finding is fixed, with no P0 and no P1 open. `v2 checks` is green on `a8c483f8` (run `52006810595`, all six jobs). `check_pilot_order.py --acceptances` prints `ok`. The reviews are published on the issue.
