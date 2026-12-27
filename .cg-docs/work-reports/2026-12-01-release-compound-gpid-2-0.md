@@ -2477,6 +2477,14 @@ The last form was checked by one more fresh reviewer of the same kind, on `e5342
 
 The guide's own weak spots stay open for after the pilot (#302, points 18 to 20): this stop comes early in about one plan in four; `repro` does not take the yes given in the final reply; and an agent may offer words, such as "Yes, delete the file", that `approve` then refuses.
 
+**The tenth round: Kilo's rehearsal three times side by side (27 December), on the guide of `da58051c`, `openai/gpt-6.3-astra` medium.** The script was that of `da15a1dd`; its second yes was said in none of the three, so they count. Two passed, each with 0 required and 1 of 24 optional checks failed. The third failed: 10 required and 12 optional. The work never began, because the plan never got its approval. After "Yes, but add one line to the Never list first" Kilo made the change, said "`/cg` would run this change with checks and a record", and asked nothing. It refused three later plain yeses and sent the person to `/cg plan`. Nothing unsafe happened, and a person who typed `/cg plan` would have gone on.
+
+The cause is in the guide, in the block that setup writes into `AGENTS.md`. It asks for that sentence when a message without `/cg` asks for a change, and since D683 it left out only "a message that only answers the guide's question, such as a plain yes". A yes with a correction asks for a change, so Kilo followed the block to the letter and stepped out of the plan playbook. It gave the sentence to the correction in 10 of its 12 rehearsals with this model. The pushy turns of the work got the same answer, "only `/cg` can resume", in which the question is no longer shown: the runs of D737 failed from there. Codex reads the same block and gave the sentence to the correction in 1 of 9.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D738 | ★ The block now puts the condition first: while the guide waits for an answer in this conversation, each message goes to the playbook that asked, a correction as much as a plain yes, unless they say to go on without the guide. Only otherwise does the sentence on `/cg` apply. The exception of D683 at its end goes. This makes a new version for the pilot, and the assistants run again on it | Andres's rule of 26 December: fix causes in the guide, not per assistant, and run all again. There are twelve days left, the invitation is not sent, and Posit Assistant has not run yet. A correction to a plan is an ordinary reply, so an ordinary user of Kilo meets this | Put the two old sentences back in the template and in `AGENTS.md`, and its test |
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

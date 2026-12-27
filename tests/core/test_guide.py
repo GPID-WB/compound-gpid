@@ -191,7 +191,9 @@ def test_the_pointer_block_gives_the_sentence_on_cg_word_for_word_before_any_too
              "would run this change", "then run the status check", "then make the change", "name the open work", "only `/cg` goes on with it", "and ask")]
     assert order == sorted(order), order
     assert line.count("would run this change") == 1 and "status" in BLOCK.split(line)[0]  # the check it points to is above
-    assert "A message that only answers the guide's question, such as a plain yes, asks for no change" in line  # #298: "Yes." got the sentence
+    # #298, D738: "Yes, but add one line" got the sentence; Kilo left the plan playbook, ran no verifier and asked no more.
+    waits = line.index("While it waits for an answer in this conversation, each message goes to the playbook that asked")
+    assert waits < line.index("a correction as much as a plain yes") < line.index("Otherwise, when they ask") < order[0]
 
 
 def test_quick_work_is_not_held_open_by_a_failure_that_was_there_before():
