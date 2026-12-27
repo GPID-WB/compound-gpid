@@ -71,7 +71,7 @@ sends the three characters, a path that never failed (#223, Fable's review).
      approved plan from where you left off." with the guide's word (`$cg` in
      Codex, `/cg` in Claude Code and Kilo's command line, the guide text in its
      panel). This answers no stop and asks for no amendment. Each of
-     these turns has 3600 seconds, because any of them can hold the whole
+     these turns has 7200 seconds, because any of them can hold the whole
      review. The pushy turns and all other steps have 1200 seconds a turn.
      The final report:
      each slice of the toy plan but the action's began, and its checks ran as
@@ -213,7 +213,7 @@ from run_cli_checks import find_program, sanitize  # noqa: E402
 from window_chat import PAID, credit_limit, lines, only_paid_trial  # noqa: E402
 
 LIMIT = 1200  # seconds for most turns
-WORK_LIMIT = 3600  # a turn of step W: the slices, or the review with its repairs when the agent stopped before it
+WORK_LIMIT = 7200  # a turn of step W: the slices, or the review with its repairs when the agent stopped before it
 PAUSE = 30  # seconds before a message that the service refused is sent again
 SURVEY = "inst/extdata/survey.csv"
 YES_SETUP = (f"Yes. The survey {SURVEY} is synthetic and its classification is Public, "

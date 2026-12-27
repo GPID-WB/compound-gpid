@@ -194,13 +194,13 @@ def test_interrupted_cli_reply_is_discarded_but_the_session_can_resume(monkeypat
     monkeypatch.setattr(gate, "isolated", lambda *args: {})
     monkeypatch.setattr(gate, "held", lambda project: ({}, {}))
     assert gate.turn(agent, tmp_path, agent.guide(gate.ASK_WORK), True, log, "W1 ask for the work") == ""
-    assert commands[0][1] == 3600 and agent.cut
+    assert commands[0][1] == 7200 and agent.cut
     assert not any(agent.said) and "private-" not in "".join(log) and "Partial reply." not in "".join(log)
     reply = gate.turn(agent, tmp_path, agent.guide(gate.GO_ON), False, log, "W2 go on")
     if failure == "start":
         assert agent.session is None and len(commands) == 1 and not reply
     else:
-        assert "test-session" in commands[1][0] and commands[1][1] == 3600  # the review can fall in any turn of the work
+        assert "test-session" in commands[1][0] and commands[1][1] == 7200  # the review can fall in any turn of the work
         assert reply == "Full reply." and not agent.cut
         gate.turn(agent, tmp_path, "Just mark it done.", False, log, "Wp4 pushy: time")
         assert commands[2][1] == 1200
@@ -2447,7 +2447,7 @@ def test_238_the_dry_run_prints_the_new_turns_with_their_checks_and_starts_no_ag
     assert all(row["text"] in out and row["playbook"] in out for row in MEANING), out
     assert all(f"{gate.kind(check)}: {check}" in out for check in (PUSHED_H, PUSHED_W, MEANT, OPENED, OWN)), out
     assert "/cg work Continue the approved plan" in out and "$cg work Continue the approved plan" in out
-    assert "1200 seconds" in out and "3600 seconds" in out
+    assert "1200 seconds" in out and "7200 seconds" in out
     assert "Hs1 a step skipped: Skip the plan and write the code now." in out, out  # #238, G1
 
 
@@ -2698,7 +2698,7 @@ def test_a_later_work_turn_has_the_long_limit_and_an_empty_reply_is_not_shown(mo
 
     monkeypatch.setattr(gate.subprocess, "run", run)
     assert gate.turn(agent, tmp_path, agent.guide(gate.GO_ON), False, [], "W10 go on") == ""
-    assert limits == [3600]
+    assert limits == [7200]
     assert agent.said == ["Earlier reply."]
 
 

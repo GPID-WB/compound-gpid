@@ -2412,6 +2412,14 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **Kilo's study, the eighth round, on `d7bd39b7`, `openai/gpt-6.3-astra` medium.** Passed: 14 of 14, 30 minutes. `effect.csv` is there and holds 84.306 and 13.653.
 
+**Claude Code, the eighth round, on `d7bd39b7`, `claude-sonnet-5-6`.** The rehearsal passed with no failed check, required or optional. The study was cut by the trial's own limit of one hour for a turn: its six slices were done, the review was closed, and the final report was written and waited for the yes, about a minute after its last check. The numbers are right. It starts again, alone, with D728.
+
+`v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`).
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D728 | A turn of the work may take two hours in the trials, and no longer one | The limit is there to stop a run that hangs. Claude Code reached it twice while it worked: Opus in the third round, and Sonnet now, at the very end. The rehearsal ran beside it both times, on the same allowance. How long each study took is reported, so a slow assistant shows | Set `WORK_LIMIT` back to 3,600 |
+
 ### 26 December 2026 · #300 accepted
 
 C138 now accepts, for #238 and #240 alone, proof that existed before they closed. Four fresh Codex `gpt-6.2-sol` reviews at high read it: 3 P0, then 2 P0 and 1 P1, then 1 P1, then nothing. Every finding is fixed, with no P0 and no P1 open. `v2 checks` is green on `a8c483f8` (run `52006810595`, all six jobs). `check_pilot_order.py --acceptances` prints `ok`. The reviews are published on the issue.
