@@ -74,6 +74,12 @@ def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
     for skill, path in (("cg", "packs/core/cg/SKILL.md"), ("cr", "packs/research/cr/SKILL.md")):
         installed = (home / ".agents" / "skills" / skill / "SKILL.md").read_bytes()
         assert installed.replace(b"\r\n", b"\n") == git("show", f"{sha}:{path}")
+    # The same for the lines that bring a new version during the pilot (review of #299).
+    update = re.search(rf"```{'powershell' if windows else 'bash'}\n(git .*? fetch\n.*?)\n```",
+                       (PILOT / "README.md").read_text(encoding="utf-8"), re.S).group(1)
+    for line in update.replace("<commit>", sha).splitlines():
+        done = subprocess.run([*shell, line], env=env, cwd=home, capture_output=True, text=True)
+        assert done.returncode == 0, f"{line}\n{done.stdout}{done.stderr}"
     # The copy gets git and a name, or the first yes is refused; and it loses its link to a shared repository, or the
     # guide's push would send the records there (two reviews of #299). The link of the original stays.
     lines = re.search(r"\n```\n(cd .*?)\n```", GUIDE, re.S).group(1)
