@@ -37,7 +37,7 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     assert re.findall(r"pilot's version is `([0-9a-f]+)`", checklist) == [sha]
     assert re.findall(r"pilot's version is `([0-9a-f]+)`", pilot_row) == [sha[:8]]
     assert f"HEAD is now at {sha[:7]}" in GUIDE  # what git answers, so that a person can compare
-    invitation = (PILOT / "invitation.md").read_text(encoding="utf-8")
+    invitation = (PILOT / "invitation.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]  # the text that is sent
     for name in MAIN_ASSISTANTS:
         assert name in GUIDE and invitation.count(name) == 2, name  # one text for economists, one for the developer
 

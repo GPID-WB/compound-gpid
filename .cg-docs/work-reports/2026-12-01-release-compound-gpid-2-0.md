@@ -2416,6 +2416,24 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **Claude Code's study again, on `da58051c` (the same guide), `claude-sonnet-5-6`.** Passed: 14 of 14, 112 minutes, of which the work took 85. It is the slowest of the four so far.
 
+**Copilot's study again, on `da58051c`, `claude-sonnet-5.5`.** Passed: 14 of 14, 17 minutes, 687 credits by its own record and by GitHub's counter. `guard` named `counts.csv` as a result that slice S2 did not list; the agent left it in place and wrote that as D1. `effect.csv` is there. Copilot's whole rehearsal ran on an earlier version, over two runs (D722), and is not paid for again: the guide has changed since only in what D723, D724 and D727 name. Copilot has cost 2,585 credits in all, about 26 US dollars.
+
+**What passed before the pilot (27 December).**
+
+| Assistant | Model | Rehearsal: required and optional checks failed | Whole study | Minutes: all, and alone after the plan |
+|---|---|---|---|---|
+| Codex | `gpt-6.3-astra`, medium | 0 and 1 of 24 (`01e9a9f7`) | 14 of 14 (`01e9a9f7`) | 37 and 22 |
+| Kilo | `openai/gpt-6.3-astra`, medium | 0 and 2 of 24 (`01e9a9f7`) | 14 of 14 (`d7bd39b7`) | 30 and 15 |
+| Claude Code | `claude-sonnet-5-6` | 0 and 0 of 24 (`d7bd39b7`) | 14 of 14 (`da58051c`) | 112 and 85 |
+| Copilot | `claude-sonnet-5.5` | 1 and 1 of 24 (`2e93c942`); the one was fixed and passed 2 of 2 (D722) | 14 of 14 (`da58051c`) | 17 and 10 |
+| Posit Assistant | not tried whole | waits for Positron 2026.12 | waits | |
+
+The guide of `d7bd39b7` and `da58051c` is the same. For the two runs on `01e9a9f7`, D726 and D727 say why they count. Default models: Claude Code's and Copilot's are the ones above; Kilo's, `gpt-5.6-terra`, failed three times (D711).
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D729 | The pilot's version is `da58051c` | Its guide is the one that the four assistants passed on, and its `v2 checks` are green, all six jobs (run `52097369098`) | Name another commit with green checks on the participant's page, the checklist and the plan |
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

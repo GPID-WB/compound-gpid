@@ -1,10 +1,10 @@
 # Invitation to the pilot
 
-**Not ready yet.** Send it once `python3 tools/admin/check_pilot_order.py --ready` prints `ok`, as step 1 of the [checklist](README.md) says. It waits for #299 alone, due January 8, which writes here what passed. An assistant that still fails then comes out of the text, and #298 stays open for it (D644 of the release work report).
+**Not ready yet.** Send it once `python3 tools/admin/check_pilot_order.py --ready` prints `ok`, as step 1 of the [checklist](README.md) says. It waits for #299 alone, due January 8. Copilot, Kilo, Claude Code and Codex passed on 27 December. Posit Assistant is still to be tried. If it has not passed by January 8, it comes out of the text below and out of the participant page, and #298 stays open for it (D644 of the release work report).
 
 Send it first to one person who works on Windows, on January 11, with the dates "any day between January 11 and January 13". Send it to the others two or three days later, once what stopped the first person is fixed, with the dates "any day between January 14 and January 22" (D649).
 
-The time in it: six whole studies on a small made-up survey took the assistant 25 to 47 minutes, of which it worked alone for 17 to 35 after the plan was approved (D558, D573). The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version.
+The time in it: on the pilot's version, one whole study of a small made-up survey took Copilot 17 minutes, Kilo 30, Codex 37 and Claude Code 112. After the plan was approved, they worked alone for 10, 15, 22 and 85 of these. The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version. Tell a person who uses Claude Code to set aside three hours.
 
 Fill the blanks in angle brackets and send the text below as your own message. Keep the paragraph on privacy: the plan asks for it (S17). For the developer, use the second version of the request.
 

@@ -21,13 +21,13 @@ You, the maintainer, run the pilot with the people, once `--ready` prints `ok` (
 
 A "gate" here is a hard stop: a point where the guide ends its turn and waits for your reply (`packs/core/cg/GLOSSARY.md`).
 
-## Preconditions as of 26 December 2026
+## Preconditions as of 27 December 2026
 
-**The invitations wait for one task, due January 8:** [#299](https://github.com/GPID-WB/compound-gpid/issues/299), which names on these pages what passed and the pilot's version. It needs the results of [#298](https://github.com/GPID-WB/compound-gpid/issues/298): Copilot, Posit Assistant and Kilo each pass the rehearsal and one whole `/cr` study. An assistant that still fails on January 8 is left out of the invitation (D644 of the release work report), and #298 stays open for it. The other conditions are met: `/cr` carried a whole study on Codex and Claude Code ([#294](https://github.com/GPID-WB/compound-gpid/issues/294), D573), the earlier issues are closed, the trial of the guide passed on the same two (#238), and the maintainer decided that the privacy office need not be asked (D539). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
+**The invitations wait for one task, due January 8:** [#299](https://github.com/GPID-WB/compound-gpid/issues/299), which names on these pages what passed and the pilot's version. It needs the results of [#298](https://github.com/GPID-WB/compound-gpid/issues/298): each assistant passes the rehearsal and one whole `/cr` study. Copilot, Kilo, Claude Code and Codex have passed. Posit Assistant is still to be tried. If it has not passed by January 8, it is left out of the invitation (D644 of the release work report), and #298 stays open for it. The other conditions are met: `/cr` carried a whole study on Codex and Claude Code ([#294](https://github.com/GPID-WB/compound-gpid/issues/294), D573), the earlier issues are closed, the trial of the guide passed on the same two (#238), and the maintainer decided that the privacy office need not be asked (D539). The name decision (#254) comes at the end, as the [current plan](../release/2.0.md) says.
 
 One command reads all of this from GitHub: `python3 tools/admin/check_pilot_order.py --ready`. It prints `ok`, or what is still missing.
 
-The pilot's version is `0daaf29c82cd9b8e62a6b0478156bc7e6d28e9d7` (D641). The participant's page installs that commit and no other, and a test runs its commands on Windows and on a Mac. A new version during the pilot means one new commit with green `v2 checks`, named here, on that page and in the plan. Whoever has installed already types these on a Mac, with the new commit; on Windows, `py -3` in place of `python3` and `"$env:USERPROFILE\compound-gpid"` in place of `~/compound-gpid`:
+The pilot's version is `da58051c036c227b5b4b1cb43e2fded0a7fb0f42` (D729). The participant's page installs that commit and no other, and a test runs its commands on Windows and on a Mac. A new version during the pilot means one new commit with green `v2 checks`, named here, on that page and in the plan. Whoever has installed already types these on a Mac, with the new commit; on Windows, `py -3` in place of `python3` and `"$env:USERPROFILE\compound-gpid"` in place of `~/compound-gpid`:
 
 ```bash
 git -C ~/compound-gpid fetch
