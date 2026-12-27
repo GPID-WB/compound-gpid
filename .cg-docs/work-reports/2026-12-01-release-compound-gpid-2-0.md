@@ -2514,6 +2514,12 @@ Kilo's third rehearsal of this round failed because the script never said yes. T
 
 **The checks of D739 to D743 (27 December).** A fresh Claude Sonnet 5.6 at high read the first form (`bb6a3677`): 1 P1 (the text of D740), 2 P2 and 3 P3. All are fixed, or are points 24 and 25 of #302. MAI Code 2 at medium built the fix of the allowance check from a short brief: right the first time, 8 credits. Grok 4.7 at high then read the whole (`d4cefb1b`), broke four lines to see a test fail, and found nothing: 109 credits. Both were new here. On Windows `v2 checks` was red on `bb6a3677`, and the test was at fault: it typed the `python` line after the `py` line in one home folder, and the installer refuses a second install. A person types one of the two. The test now uninstalls in between.
 
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D744 | ★ Posit Assistant is tested in the Positron that the organization gives, 2026.06, through Positron's own Copilot sign-in. This replaces D699. The participant's page will name that version, and the model that passes. A model is first tried in Copilot itself, where each call's cost is on record and text read again is cheap, and only then in Positron | Andres, 27 December: "I can't install that version. The positron version is controlled by my organization." D699 said that people install 2026.12 today. That is not true of our testers, who most likely have the same managed version, and the test must run what they have. D699's other reason, the price, holds for Claude: about 8,300 credits for both parts in this Positron, by the tokens of Copilot's runs. MAI Code 2 costs a quarter at most, about 2,300, even when every token counts as new | D699, once the organization gives 2026.11 or later |
+
+**The short test in Positron 2026.06 with other models (27 December, `bab122d8`).** `gemini-4-neon` and `mai-code-2`, both at medium: 3 of 3 checks each, 131 and 108 seconds, 114 and 28 credits by the script's own count at the full price. GitHub's counter cannot confirm it: other projects of the same sign-in used some 950 credits in that half hour.
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |
