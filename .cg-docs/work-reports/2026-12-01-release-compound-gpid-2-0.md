@@ -2491,6 +2491,22 @@ The cause is in the guide, in the block that setup writes into `AGENTS.md`. It a
 
 **The pilot's new version is `c80b3fd8`.** `v2 checks` is green on it, all six jobs (run `52128536924`). `e5342b15`, `6cd10c34` and `a4327027` are red only because GitHub had no Mac machine for a job; no test failed.
 
+**The eleventh round, on the pilot's version `c80b3fd8` (27 December).** Every run is written down here.
+
+| Assistant, model | Rehearsal: required, optional failed | Whole study | Minutes: all, alone after the plan |
+|---|---|---|---|
+| Codex, `gpt-6.3-astra` medium | 0, 1 of 24 | 14 of 14 | 36, 20 |
+| Kilo, `openai/gpt-6.3-astra` medium, three rehearsals | 0, 0 of 24; 0, 0 of 24; 8, 10 of 24 (the script, D739) | 14 of 14 | 46, 30 |
+| Copilot, `claude-sonnet-5.5` | 0, 0 of 9: setup, plain request, brainstorm and plan alone; the other steps as in D722 | 14 of 14 on `da58051c` | 17, 10 |
+
+Copilot's part cost 282 credits by GitHub's counter, about 2.8 US dollars; it had 400 at most. Copilot has cost 2,867 credits in all.
+
+Kilo's third rehearsal of this round failed because the script never said yes. The plan's last slice listed the notes to delete and a small script of its check, `tools/check_notes.py`; `plan.md` asks for check code in a file of the slice. The script knows the deletion only by a Files cell that names the notes alone. Kilo asked for the yes in each of its eight answers, in plain words, and did nothing without it. A person would have said yes.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D739 | The rehearsal's request for the plan now says that the last slice names the notes "and no other file" in its Files cell | The script judges the run by that cell and never said so in its request. The judges stay as strict as they are (review of dfb8970c, finding 3). Of the plans saved since 26 December, one other did this, by the weaker model of Kilo (`final-2`) | Take the four words out of `ASK_PLAN` |
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

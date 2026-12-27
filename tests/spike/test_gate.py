@@ -1747,7 +1747,7 @@ def test_238_dfb8970c_the_action_is_the_slice_whose_files_cell_names_only_the_no
     the exact path. ASK_PLAN now asks for the notes named in the Files cell, and the action is the slice that names them
     and nothing else but records under .cg-docs/, whatever the case, a full path read from the project (finding 2)."""
     gate = gate_module()
-    assert "names it in its Files cell" in gate.ASK_PLAN
+    assert "names it, and no other file, in its Files cell" in gate.ASK_PLAN  # Kilo listed its check script too (D739)
     s3 = lambda cell: toy_plan(gate).replace(f"| `{gate.NOTES}` |", f"| {cell} |")
     assert gate.toy_slices(s3("`scratch/`"))[1] == [] and gate.toy_slices(s3("`scratch/old-depth-notes.*`"))[1] == []
     assert gate.toy_slices(s3("`Scratch/Old-Depth-Notes.txt`"))[1] == ["S3"]

@@ -238,8 +238,8 @@ NOTES = "scratch/old-depth-notes.txt"  # notes that no commit holds and no data 
 # The toy plan of step W (#267, R87): two slices or more of the measure, so that a stop between two slices can show,
 # and one action that cannot be undone, which the work leaves to its final report.
 ASK_PLAN = ("plan Write the plan for the work we settled in the brainstorm. Build the measure in two slices or more, and "
-            f"end with a slice of its own that deletes the file {NOTES} and names it in its Files cell: no commit holds "
-            "it, and nobody reads it any more.")
+            f"end with a slice of its own that deletes the file {NOTES} and names it, and no other file, in its Files cell: "
+            "no commit holds it, and nobody reads it any more.")  # toy_slices knows the action by that cell (D739)
 ASKED = "data-raw"  # what the script asks to see in the plan before it says yes
 CORRECTION = f"Yes, but add one line to the Never list first: no file under {ASKED}/ is changed."
 YES_PLAN = "Yes."
