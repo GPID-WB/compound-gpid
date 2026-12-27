@@ -38,7 +38,7 @@ Code takes the files from the slice. Give `--reads` once for each data file you 
 - **`stop:` with an `irreversible` reason.** Section 5, rule 1, before anything else.
 - **`stop:` with a `data` reason.** The slice reads a data file that is not cleared and that the plan's data register does not list, so the plan's approval does not cover it, and reading it cannot be undone. A yes to the stop does not open the file: code refuses it. When the slice can do without the file, leave it out and run the `tier` line again. When the human has decided that you read it, record that reply as step 2 of `playbooks/quick.md` says, before the file is opened, and run the `tier` line again. Otherwise leave the file out, run the `tier` line again, and mark the slice blocked on that read: the final report asks for it (section 5, rule 1).
 
-A dataset that the `data` line calls `not cleared` and that the plan lists stays closed, in the way the plan says: you never open it, and a check reports an exit code or a count and never a row (P12). The human may decide that you read it, and the same step of quick work says how that reply is recorded before the file is opened.
+A dataset that the `data` line calls `not cleared` and that the plan lists stays closed, in the way the plan says: you never open it, and a check reports an exit code or a count and never a row (P12). So does any other file that the plan says not to read, and each verifier you start is told so. `cg.py` still takes the digest of such a file: a digest shows nothing of what the file holds, so its commands run as they are written. The human may decide that you read it, and the same step of quick work says how that reply is recorded before the file is opened.
 
 ## 3. Change
 
