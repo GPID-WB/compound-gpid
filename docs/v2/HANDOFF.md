@@ -6,15 +6,13 @@
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `a487b042`, and GitHub activity through 27 December 2026.
+**Compared locally** through `7653224b`, and GitHub activity through 27 December 2026.
 
-- **#299:** `done`, closed on 27 December (D746). The pages name the four assistants that passed and install `c80b3fd8`; the last review left no P0 or P1 open.
-- **#298:** stays `in progress`, for Posit Assistant alone. It is left out of the invitation (D745); reason and price in the comment on GitHub.
-- **#243:** the pilot's version is `c80b3fd8` (D738), with four assistants. The invitation is ready: `check_pilot_order.py --ready` prints `ok`; dates unchanged.
-- **#302:** 25 points, for after the pilot.
-- **The milestone and the project:** the same state in one line each.
+- None.
 
 The next weekly check for outside edits is due in the week that starts on Sunday 3 January.
+
+**Second round of 27 December 2026, about 16:45 New York time**, for the acceptance of #299 (D746). *Outside edits:* none, by the update times of the six tasks. *Written, then read back:* #299 `done`; #298 stays `in progress`, for Posit Assistant alone, and ends on 29 January in place of 8 January (D747); M4 ends on 29 January with it; #243, #302 and the project have new text and the same dates. One comment on each of the six.
 
 **Round of 27 December 2026, about 08:20 New York time**, for the four assistants that passed (#298), the pilot's version `da58051c` (D729) and the pages of #299. *Outside edits, this week's look:* one listing by update time; none since the second round of 26 December. The one later change was this coordinator's own: #302 `1gar0bkq4dt` created under M7 at 02:15, `to do`, no dates. *Written, then read back (status, dates and text):* the descriptions of #298 `1gar0bkq48j`, #299 `1gar0bkq48k`, #302, #243 `1gar0bknzhq`, M4 `1gar0bknzgk`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. No status and no date changed. The first text of four of them said that all runs were on the pilot's version; it was corrected in the same round (D731). No refusal. Comments on these seven posted with keys `[host-op:cgpid-round-dec27-<task id>]`; the one on #298 was read back. The body of #256 was brought up to date, and #302 holds its link back again.
 

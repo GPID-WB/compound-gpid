@@ -2551,3 +2551,4 @@ The pilot's pages name the four assistants that passed and install one exact ver
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D746 | #299 is accepted and closed. The invitation is ready: the maintainer sends it to one Windows tester around January 11 | The acceptance rule of D294: the last fresh review leaves no P0 and no P1 open, and `v2 checks` is green. `check_pilot_order.py --ready` prints `ok` | Reopen #299 |
+| D747 | #298 ends on January 29 in place of January 8, and with it the milestone M4 in ClickUp (GitHub's has no date). The pilot keeps its dates | #298 stays open for Posit Assistant alone, whose last runs come after the pilot with those of the final version. January 29 is before the documentation review (#257) | Set January 8 and January 22 again |
