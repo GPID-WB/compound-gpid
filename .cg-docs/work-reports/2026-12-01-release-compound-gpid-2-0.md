@@ -2497,6 +2497,7 @@ The cause is in the guide, in the block that setup writes into `AGENTS.md`. It a
 |---|---|---|---|
 | Codex, `gpt-6.3-astra` medium | 0, 1 of 24 | 14 of 14 | 36, 20 |
 | Kilo, `openai/gpt-6.3-astra` medium, three rehearsals | 0, 0 of 24; 0, 0 of 24; 8, 10 of 24 (the script, D739) | 14 of 14 | 46, 30 |
+| Claude Code, `claude-sonnet-5-6` | 0, 1 of 24 | 14 of 14 | 106, 80 |
 | Copilot, `claude-sonnet-5.5` | 0, 0 of 9: setup, plain request, brainstorm and plan alone; the other steps as in D722 | 14 of 14 on `da58051c` | 17, 10 |
 
 Copilot's part cost 282 credits by GitHub's counter, about 2.8 US dollars; it had 400 at most. Copilot has cost 2,867 credits in all.

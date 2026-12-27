@@ -11,9 +11,9 @@ The model matters. We tried each pair below on one whole small study with a know
 | Your assistant | Choose this model | Good to know | Our study took |
 |---|---|---|---|
 | GitHub Copilot in VS Code | Claude Sonnet 5.5 | It may ask you a question in a small box above the chat. Answer in that box. It uses your Copilot credits: about 700 to 900 for one small study, which is 7 to 9 US dollars. | 17 minutes |
-| Kilo in VS Code | GPT-6.3 Astra from OpenAI, at medium | Kilo's own choice did not pass, so pick this one by name. We used it with a ChatGPT sign-in. If your list does not show it, use another assistant of this table. | 30 minutes |
-| Claude Code | Claude Sonnet 5.6 | This is its usual model. It is thorough, and much slower than the others. | 112 minutes |
-| Codex | GPT-6.3 Astra, at medium | Type `$cr` where this page says `/cr`. | 37 minutes |
+| Kilo in VS Code | GPT-6.3 Astra from OpenAI, at medium | Kilo's own choice did not pass, so pick this one by name. We used it with a ChatGPT sign-in. If your list does not show it, use another assistant of this table. | 46 minutes |
+| Claude Code | Claude Sonnet 5.6 | This is its usual model. It is thorough, and much slower than the others. | 106 minutes |
+| Codex | GPT-6.3 Astra, at medium | Type `$cr` where this page says `/cr`. | 36 minutes |
 | Posit Assistant in Positron | not chosen yet | We are still trying it. Please wait for our word before you use it for this. | |
 
 The minutes are the assistant's own work on a made-up survey of 400 people. Your answers come on top.
