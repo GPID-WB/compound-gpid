@@ -2408,6 +2408,8 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **The check of D727 (a fresh Codex `gpt-6.2-sol` at high, on `d08f4034`).** No P0, 1 P1 and 1 P3, both fixed. The new message said to commit a result as it is, also one that a data rule keeps out of git; the message and the playbook now name that rule. A quoted table under a paragraph was read as more rows: now only blank lines join two parts of a table. The two versions read all 266 records of this repository the same way.
 
+**The check of that correction (a fresh Codex `gpt-6.2-sol` at high, on `d7bd39b7`).** No P0, no P1, 2 P3, both rare and left to #302: a blank line right under the column names, and an old row kept as an indented example. The two versions read 1,042 Markdown files the same way.
+
 ### 26 December 2026 · #300 accepted
 
 C138 now accepts, for #238 and #240 alone, proof that existed before they closed. Four fresh Codex `gpt-6.2-sol` reviews at high read it: 3 P0, then 2 P0 and 1 P1, then 1 P1, then nothing. Every finding is fixed, with no P0 and no P1 open. `v2 checks` is green on `a8c483f8` (run `52006810595`, all six jobs). `check_pilot_order.py --acceptances` prints `ok`. The reviews are published on the issue.
