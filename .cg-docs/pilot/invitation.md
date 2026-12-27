@@ -4,7 +4,7 @@
 
 Send it first to one person who works on Windows, on January 11, with the dates "any day between January 11 and January 13". Send it to the others two or three days later, once what stopped the first person is fixed, with the dates "any day between January 14 and January 22" (D649).
 
-The time in it: on the pilot's version, one whole study of a small made-up survey took Copilot 17 minutes, Kilo 30, Codex 37 and Claude Code 112. After the plan was approved, they worked alone for 10, 15, 22 and 85 of these. The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version. Tell a person who uses Claude Code to set aside three hours.
+The time in it: on the pilot's version, one whole study of a small made-up survey took Copilot 17 minutes, Kilo 30, Codex 37 and Claude Code 112. After the plan was approved, they worked alone for 10, 15, 22 and 85 of these. The hour and a half is an estimate that adds the install, the reading and the answers. Nobody has measured it with a person, nor for the developer's version. The three hours for Claude Code are an estimate too.
 
 Fill the blanks in angle brackets and send the text below as your own message. Keep the paragraph on privacy: the plan asks for it (S17). For the developer, use the second version of the request.
 
@@ -16,9 +16,9 @@ Dear <name>,
 
 We have built a research module for Compound GPID. It works inside your AI coding assistant (Copilot, Posit Assistant, Kilo, Claude Code or Codex). You type `/cr` and a research question. It helps you define the question, plan the analysis, run it in Stata, R or Python, and check the result for errors that are easy to miss, such as dropped survey weights.
 
-Could you try it on one small question from your own work before we release it? Set aside about an hour and a half, any day between <first day> and <last day>. For about half of it the assistant works alone and you can do something else.
+Could you try it on one small question from your own work before we release it? Set aside about an hour and a half, or three hours if you use Claude Code, which is slower. Any day between <first day> and <last day> is fine. For much of it the assistant works alone and you can do something else.
 
-Everything you need is on this page, including how to install it: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md)
+Everything you need is on this page, including which model to choose and how to install: [Try the research module](https://github.com/GPID-WB/compound-gpid/blob/v2/.cg-docs/pilot/participant-guide.md). Everyone tries the same version, `da58051c`.
 
 I would also like to watch you use it for part of that time, and to talk for 30 minutes at the end. Tell me what confused you. That is what helps most.
 
@@ -34,4 +34,4 @@ Would you like to take part?
 
 > We are about to release Compound GPID 2.0. It works inside your AI coding assistant (Copilot, Posit Assistant, Kilo, Claude Code or Codex). You type `/cg` and what you want to change in your code. It helps you plan the change, make it, test it and review it.
 >
-> Could you try it on one small bug or missing function in an R or Python package you maintain? Set aside about an hour and a half, any day between <first day> and <last day>.
+> Could you try it on one small bug or missing function in an R or Python package you maintain? Set aside about an hour and a half, or three hours if you use Claude Code, which is slower. Any day between <first day> and <last day> is fine.

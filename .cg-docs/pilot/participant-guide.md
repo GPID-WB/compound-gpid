@@ -11,7 +11,7 @@ The model matters. We tried each pair below on one whole small study with a know
 | Your assistant | Choose this model | Good to know | Our study took |
 |---|---|---|---|
 | GitHub Copilot in VS Code | Claude Sonnet 5.5 | It may ask you a question in a small box above the chat. Answer in that box. It uses your Copilot credits: about 700 to 900 for one small study, which is 7 to 9 US dollars. | 17 minutes |
-| Kilo in VS Code | GPT-6.3 Astra, at medium | Kilo's own choice did not pass, so pick this one by name. | 30 minutes |
+| Kilo in VS Code | GPT-6.3 Astra from OpenAI, at medium | Kilo's own choice did not pass, so pick this one by name. We used it with a ChatGPT sign-in. If your list does not show it, use another assistant of this table. | 30 minutes |
 | Claude Code | Claude Sonnet 5.6 | This is its usual model. It is thorough, and much slower than the others. | 112 minutes |
 | Codex | GPT-6.3 Astra, at medium | Type `$cr` where this page says `/cr`. | 37 minutes |
 | Posit Assistant in Positron | not chosen yet | We are still trying it. Please wait for our word before you use it for this. | |
@@ -38,17 +38,30 @@ git -C ~/compound-gpid checkout --detach da58051c036c227b5b4b1cb43e2fded0a7fb0f4
 python3 ~/compound-gpid/install.py --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
-Close your assistant and open it again. If a command fails, see [the longer Windows page](https://github.com/GPID-WB/compound-gpid/blob/v2/docs/v2/start.md) or write to me.
+If Windows does not know `py`, type `python` in its place in the third line. Then close your assistant and open it again. If a command still fails, see [the longer Windows page](https://github.com/GPID-WB/compound-gpid/blob/v2/docs/v2/start.md) or write to me.
 
-## 3. Choose one small question
+## 3. Choose one small question and prepare a copy
 
-Pick a project of yours whose code already runs, and one question you could answer in an afternoon. **Make a copy of the project folder and work in the copy**, so nothing you care about can change. If the project already uses version 1 of Compound GPID, choose another project or write to me first. For example:
+Pick a project of yours whose code already runs, and one question you could answer in an afternoon. If the project already uses version 1 of Compound GPID, choose another project or write to me first. For example:
 
 | Your code is in | A question could be |
 |---|---|
 | Stata | Does the main result in `do/main.do` change if I use the survey weights? |
 | R | Does the estimate in `R/estimate.R` hold for each region? |
 | Python | Does the model in `src/predict.py` do better than a simple average? |
+
+**Work in a copy, so that nothing you care about can change:**
+
+1. Copy the whole project folder.
+2. Look in the scripts of the copy for full paths, such as `C:\Users\...` or `/Users/...`. A script with such a path still writes into your real project. Change each one so that it points into the copy.
+3. Switch on git in the copy. The tool needs it to see what changed. These lines send nothing anywhere, and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
+
+```
+cd "<the path of your copy>"
+git init
+git config user.name "<your name>"
+git config user.email "<your email>"
+```
 
 ## 4. Ask it
 
@@ -63,7 +76,7 @@ Open the copy in your assistant. Type these lines in its chat, one at a time. In
 
 If you are lost, type `/cr status`. To have something explained, type `/cr understand <your question>`.
 
-**Developers:** choose a small bug or a missing function in a package, and type `/cg` instead of `/cr`.
+**Developers:** choose a small bug or a missing function in a package, and type `/cg` instead of `/cr`. In Codex, type `$cg`.
 
 ## 5. Tell us what happened
 

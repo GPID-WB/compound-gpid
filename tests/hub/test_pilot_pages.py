@@ -38,8 +38,11 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     assert re.findall(r"pilot's version is `([0-9a-f]+)`", pilot_row) == [sha[:8]]
     assert f"HEAD is now at {sha[:7]}" in GUIDE  # what git answers, so that a person can compare
     invitation = (PILOT / "invitation.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]  # the text that is sent
+    assert f"the same version, `{sha[:8]}`" in invitation
+    table = "\n".join(line for line in GUIDE.splitlines() if line.startswith("|"))
     for name in MAIN_ASSISTANTS:
-        assert name in GUIDE and invitation.count(name) == 2, name  # one text for economists, one for the developer
+        assert name in checklist and name in pilot_row and re.search(rf"^\| (GitHub )?{name} ", table, re.M), name
+        assert len(re.findall(rf"\({name}[^()]*\)|\([^()]*\b{name}\b[^()]*\)", invitation)) == 2, name  # two versions
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
@@ -65,3 +68,10 @@ def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
     for skill, path in (("cg", "packs/core/cg/SKILL.md"), ("cr", "packs/research/cr/SKILL.md")):
         installed = (home / ".agents" / "skills" / skill / "SKILL.md").read_bytes()
         assert installed.replace(b"\r\n", b"\n") == git("show", f"{sha}:{path}")
+    # The copy of a plain folder gets git and a name, or the first yes is refused (review of #299).
+    plain = home / "copy of a study"
+    plain.mkdir()
+    lines = re.search(r"\n```\n(cd .*?)\n```", GUIDE, re.S).group(1).replace("<the path of your copy>", str(plain))
+    script = ("\n" if not windows else "; ").join(lines.splitlines()) + "\n"
+    done = subprocess.run([*shell, script], env=env, cwd=home, capture_output=True, text=True)
+    assert done.returncode == 0 and git("config", "user.name", folder=plain).strip() == b"<your name>", done
