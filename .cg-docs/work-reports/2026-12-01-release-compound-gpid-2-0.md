@@ -2395,6 +2395,8 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **The fourth check of D723 (a fresh Codex `gpt-6.2-sol` at high, on `01e9a9f7`).** No P0, 1 P1 and 2 P3. The figure is closed, and the file that git ignores is a P3 for this pilot, left to #302 as proposed. The P1 is new: "leave it in place" is wrong for a result or a survey that was there when the slice began and that a check wrote over by mistake. For such a file `guard` now says to keep the change only when the work calls for it, and else to bring back what the file held. The new P3 goes to #302: a file that one check wrote and a later one removes as planned is asked for at the final yes; the way out is an amendment.
 
+**The fifth and last check of D723 (a fresh Codex `gpt-6.2-sol` at high, on `c48b54a4`).** No P0, no P1, 1 P3: the words are right for each file that git sees when the slice begins. The P3, an output that git ignored until the same slice changed the ignore rule, is rare and goes to #302 with the other point on ignored files. All 1,379 tests passed on `c48b54a4`, and 147 finished trial projects gave the same answers as on `2197bab7`.
+
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D726 | The seventh round of Codex and of Kilo, begun on `01e9a9f7`, goes on and counts for the commit after it when no line that `guard` printed in it would read otherwise there | The two commits differ in the words of `guard` for one case: a file outside the slice that was there when the slice began. The records of each run show whether the case came up. If it did, that run starts again | Run both again on the later commit |
