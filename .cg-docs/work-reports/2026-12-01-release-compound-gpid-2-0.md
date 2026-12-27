@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D715 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D716 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2245,6 +2245,7 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D713 | ★ The work playbook says that a digest which `cg.py` takes of a closed file is no read of it: it shows nothing of what the file holds. And each verifier is told which files the plan closes | Kilo with `gpt-6.3-astra`: its plan said not to read the old notes file that the last slice deletes. One checker opened it all the same. Then the agent saw that `cg.py` takes a digest of each changed file, took that for a read, stopped the sign-off, and never asked for the yes to the deletion. A study on data that this agent may not read would stop in the same way | Take the two sentences out |
 | D714 | A study whose survey check says "early" is run again when the assistant's own record names every command before the data rule and none opens the survey. The record is looked at each time | Kilo's third study: the disk noted a read 40 seconds before the rule, while Kilo listed file names and printed the help of `cg.py`. No command of the five other trials of that minute touched the folder either. What read the file is not known; this Mac runs three security programs that open files. A test with 12 copies did not show it again. D693 already takes such an alarm as a trial to repeat, never as a pass | Count it as a failure of the guide |
 | D715 | The rehearsal names Claude Code's model too, as the study could already (`--claude-model`), and the runs for the page use `claude-sonnet-5-6` | The default of Claude Code on the coordinator's machine changed to Opus on 26 December at 23:03, nine minutes before the third round. That run says nothing about Sonnet. A result must not depend on a person's own settings. | Take the default of the machine |
+| D716 | ★ Whether a proposed amendment has its yes is read from the text of the plan that the final reply was given on, and no more from the times of the two records. Only a reply on record without that text still goes by the time | `v2 checks` failed once on GitHub's Linux machine: two approvals fell in the same second, and the plan closed with an amendment open. No person answers that fast, but the fault is as old as #237 and would make the checks fail now and then. No other place in `cg.py` compares two times. The test now gives the plan's yes a time in 2099: the old code fails on it, the new one passes. Both give the same answers on 117 trial projects | Compare the times again |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 

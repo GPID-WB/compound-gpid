@@ -2448,11 +2448,11 @@ def final_gaps(project: Path, report: dict, final: dict):
 def amended_by(project: Path, report: dict, final: dict, plan) -> bool:
     """Whether the work proposes an amendment of its plan that waits for the plan's next yes (assumption 1 of #233,
     narrowed by R2 and S1 of its review): a finding decided amend, or a row that says proposed amendment and that no
-    reply confirmed before the plan's newest yes. Status lists the plan while one waits (review of #237, R1)."""
-    newest = max((str(r.get("time", "")) for r in approvals(project, plan)), default="") if plan else ""
-    settled = {" ".join(row) for r in approvals(project, report) if r.get("kind") == "final-reply" and r.get("confirms")
-               and str(r.get("time", "")) <= newest for row in table_rows("## Decisions\n" + str(r.get("text", "")),
-                                                                          "## Decisions") if row}
+    reply confirmed before the plan's newest yes: on another text of it, or by the time. Status lists it (#237, R1)."""
+    newest = ((approvals(project, plan) if plan else []) or [{}])[-1]
+    settled = {" ".join(row) for r in approvals(project, report) if r.get("kind") == "final-reply" and r.get("confirms") and (
+        r["plan-hash"] != newest.get("hash") if r.get("plan-hash") else str(r.get("time", "")) <= str(newest.get("time", "")))
+               for row in table_rows("## Decisions\n" + str(r.get("text", "")), "## Decisions") if row}
     return any(f["decision"] == "amend" for f in review_of(project, report)[1]) or any(
         "proposed amendment" in row.lower() and row not in settled for row in final["rows"].values())
 

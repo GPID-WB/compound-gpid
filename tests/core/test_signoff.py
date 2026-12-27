@@ -9,6 +9,7 @@ of completed work completes the plan (assumption 1). The planted project of the 
 """
 import json
 import re
+from pathlib import Path
 
 from test_adversary_and_simplicity import REPORT as PLANTED, build
 from test_artifacts import CG, HUB, PLAN, PLAN_BODY, env, front, load_cg  # noqa: F401  (env is a fixture)
@@ -202,6 +203,8 @@ def test_a_confirmed_amend_leaves_the_plan_in_progress_so_that_its_amendment_can
     assert plan.write_text(held.replace("in-progress", "completed", 1), encoding="utf-8") and PLAN not in str(waits(env))
     plan.write_text(held + "\n## Amendments\n\n- 2026-11-28: C1 computes the share\n", encoding="utf-8")
     assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and PLAN not in str(waits(env))  # #237, R1
+    for record in (env["project"] / ".cg-docs/approvals").glob(f"{Path(PLAN).stem}.*.json"):  # no clock decides (D716)
+        record.write_text(re.sub(r'"time": "\d{4}', '"time": "2099', record.read_text(encoding="utf-8")), encoding="utf-8")
     assert env["cg"]("route", REPORT, "--decide", "F1 fix")[0] == 0 and status(env, REPORT) == "in-progress"
     assert all(env["cg"]("evidence", cid, "--report", REPORT)[0] == 0 for cid in ("C1", "C2"))
     path.write_text(path.read_text(encoding="utf-8").replace("status: in-progress", "status: completed", 1), encoding="utf-8")
