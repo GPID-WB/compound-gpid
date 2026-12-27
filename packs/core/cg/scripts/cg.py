@@ -3463,8 +3463,8 @@ def kickoff(project: Path, a: dict, stage: str, v: dict) -> str:
                 values["earlier"] += (f" Review these files declared or changed again: {names(both)} In any finding "
                                       "on one, say that git cannot separate the earlier edits from this work.")
         values.update(
-            artifact=f"every file that differs from commit {base} (`git diff {base}`), each file that no commit holds "
-                     f"(`git status --short`){exception}, and the work report {a['path']}",
+            artifact=f"every file that differs from commit {base} (`git diff --relative --name-status {base}`), each file "
+                     f"that no commit holds (`git status --short`){exception}, and the work report {a['path']}",
             contract='no plan: this is quick work, and what the human asked is under "Asked" in the work report',
             evidence=f".cg-docs/evidence/{Path(a['name']).stem}/ and .cg-docs/approvals/",
             run=cg_line(project, "evidence", "--run", '"<the command>"', "--report", f'"{a["path"]}"'),
