@@ -2438,6 +2438,13 @@ The guide of `d7bd39b7` and `da58051c` is the same. For the two runs on `01e9a9f
 
 **The review of #299 (a fresh Codex `gpt-6.2-sol` at high, on `9bc03bc1`).** No P0, 2 P1, 4 P2 and 3 P3. It installed the version as the page says in an empty home, and confirmed the four results and their times. The two P1 are fixed on the page (D730): a folder without git, or git without a name, stops the first study; and a script with a full path writes into the real project, also from a copy. Of the P2, three are fixed: Kilo's row names the provider and the sign-in, the message itself tells users of Claude Code to set aside three hours, and all four documents name the version and the assistants, which the test now reads. The fourth is left to #302: `repro` asks before it writes over a result when the outputs map named it only after the run that made it. Of the P3, the fallback to `python` and `$cg` for developers are on the page, and one sentence of `work.md` goes to #302. In a folder with git and no commit yet, all tests of the final reply and of sign-off pass.
 
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D732 | The page asks where the copy saves its files, in scripts and in settings files, and names both kinds of path that lead out. The guide gets a warning of its own after the pilot (#302, point 17) | The first repair named full paths in scripts alone. A path in a settings file, and one that goes up with `..`, still wrote over an original result, and `guard` said `clean`, since it looks only inside the project | Give the old step 2 back |
+| D733 | The pages' test asks for the four assistants that passed, and lets Posit Assistant be on both pages or on neither | D644 takes it off the pages on January 8 if it has not passed, and the test would then have failed | Ask for all five again |
+
+**The narrow check of that repair (a fresh Codex `gpt-6.2-sol` at high, on `a487b042`).** No P0, 1 P1, 1 P2 and 1 P3, all fixed on the page or in its test (D732, D733). The P1: output that leaves the copy by a settings file or by `../`. The P3: a copy of a linked git folder holds a file named `.git` that belongs to the original, so the page's lines changed the original's settings; the page now says to delete that file. Both P1 of the review before are closed as far as they went: a plain folder, and one with git and no name, reached the first yes and one slice with `guard: clean`.
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

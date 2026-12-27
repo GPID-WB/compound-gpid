@@ -10,7 +10,8 @@ HUB = Path(__file__).resolve().parents[2]
 PILOT = HUB / ".cg-docs" / "pilot"
 GUIDE = (PILOT / "participant-guide.md").read_text(encoding="utf-8")
 ADDRESS = "https://github.com/GPID-WB/compound-gpid"
-MAIN_ASSISTANTS = ("Copilot", "Posit Assistant", "Kilo", "Claude Code", "Codex")
+PASSED = ("Copilot", "Kilo", "Claude Code", "Codex")
+OPEN = "Posit Assistant"  # until it passes, or leaves the two pages on January 8 (D644)
 
 
 def install_lines(shell):
@@ -40,9 +41,12 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     invitation = (PILOT / "invitation.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]  # the text that is sent
     assert f"the same version, `{sha[:8]}`" in invitation
     table = "\n".join(line for line in GUIDE.splitlines() if line.startswith("|"))
-    for name in MAIN_ASSISTANTS:
-        assert name in checklist and name in pilot_row and re.search(rf"^\| (GitHub )?{name} ", table, re.M), name
-        assert len(re.findall(rf"\({name}[^()]*\)|\([^()]*\b{name}\b[^()]*\)", invitation)) == 2, name  # two versions
+    for name in (*PASSED, OPEN):
+        shown = bool(re.search(rf"^\| (GitHub )?{name} ", table, re.M))
+        times = len(re.findall(rf"\([^()]*\b{name}\b[^()]*\)", invitation))
+        assert name in checklist and name in pilot_row, name
+        assert (shown, times) == (True, 2) or name == OPEN and (shown, times) == (False, 0), name  # two versions
+        assert shown or name not in GUIDE, name
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):

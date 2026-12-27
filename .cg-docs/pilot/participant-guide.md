@@ -53,8 +53,8 @@ Pick a project of yours whose code already runs, and one question you could answ
 **Work in a copy, so that nothing you care about can change:**
 
 1. Copy the whole project folder.
-2. Look in the scripts of the copy for full paths, such as `C:\Users\...` or `/Users/...`. A script with such a path still writes into your real project. Change each one so that it points into the copy.
-3. Switch on git in the copy. The tool needs it to see what changed. These lines send nothing anywhere, and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
+2. Make sure that the copy saves files only inside itself. Look at every place where the project saves a file, in its scripts and in any settings file that names a folder. A full path, such as `C:\Users\...` or `/Users/...`, leads out of the copy. So does a path that goes up with `..`, such as `../results/`. The first run would then write over your real results, and the tool does not warn you, because it looks only inside the copy. Change each such path so that it points into the copy. If you are not sure that you found them all, choose another project.
+3. Switch on git in the copy. In the rare case that the copy holds a *file* named `.git`, not a folder, delete that file first: it still belongs to the original. The tool needs it to see what changed. These lines send nothing anywhere, and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
 
 ```
 cd "<the path of your copy>"
