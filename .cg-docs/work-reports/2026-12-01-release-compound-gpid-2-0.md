@@ -2414,7 +2414,9 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **Claude Code, the eighth round, on `d7bd39b7`, `claude-sonnet-5-6`.** The rehearsal passed with no failed check, required or optional. The study was cut by the trial's own limit of one hour for a turn: its six slices were done, the review was closed, and the final report was written and waited for the yes, about a minute after its last check. The numbers are right. It starts again, alone, with D728.
 
-`v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`).
+**Claude Code's study again, on `da58051c` (the same guide), `claude-sonnet-5-6`.** Passed: 14 of 14, 112 minutes, of which the work took 85. It is the slowest of the four so far.
+
+`v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
