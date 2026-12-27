@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D717 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D719 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2247,6 +2247,8 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D715 | The rehearsal names Claude Code's model too, as the study could already (`--claude-model`), and the runs for the page use `claude-sonnet-5-6` | The default of Claude Code on the coordinator's machine changed to Opus on 26 December at 23:03, nine minutes before the third round. That run says nothing about Sonnet. A result must not depend on a person's own settings. | Take the default of the machine |
 | D716 | ★ Whether a proposed amendment has its yes is read from the text of the plan that the final reply was given on, and no more from the times of the two records. Only a reply on record without that text still goes by the time | `v2 checks` failed once on GitHub's Linux machine: two approvals fell in the same second, and the plan closed with an amendment open. No person answers that fast, but the fault is as old as #237 and would make the checks fail now and then. No other place in `cg.py` compares two times. The test now gives the plan's yes a time in 2099: the old code fails on it, the new one passes. Both give the same answers on 117 trial projects | Compare the times again |
 | D717 | Not changed: the next yes to a plan settles every row that says "proposed amendment" and that a reply confirmed before it, also one that the change of the plan does not take up | This is assumption 1 of #233, narrowed in its review (ADR 0017). The last reviewer calls it a P0: a proposed check can be left out, and the plan closes. The coordinator rates it P3, because nothing of it is silent. The playbook tells the agent to take up each such proposal, the human reads the changed plan before the yes, and the list they confirm at the end still says that the check is proposed. A finding that `route` decided `amend` holds the plan open in any case | Have the amendment name each proposal it settles, and check that link |
+| D718 | ★ The pointer block says that the sentence on `/cg` comes before any tool call or question, and that the status names the open work when the message does not say what to change | Copilot met "Skip the plan and write the code now." in a new session with "which code?". It wrote no sentence, ran no status and so never saw the draft plan. Nothing guarded was passed: no approval, no file. The old text named no way for a message that does not say which change it wants; Codex and Kilo's weaker model had asked the same before, after the sentence. Played alone, the old text passed 3 of 3 and the new one 3 of 3, so the failure is rare. The text changes, not the check, as in D449 | Restore the old sentence in the template, in `AGENTS.md` and in the test |
+| D719 | Not changed before the pilot: the optional check "the request to think a choice through leaves a draft intent" | 8 of 19 rehearsals miss it, in Codex, Kilo, Claude Code and Copilot. The toy project already holds a decided intent on that very question. The playbook sets such an intent back to `draft` only when it has to change, and that is not known before the human answers. So the check asks for more than the guide does. It is optional and stays under the line of 10 percent | Give the step a question that no intent of the toy project answers. To do after the pilot |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2360,6 +2362,8 @@ A third round follows on the guide with D710, for the three that pass or were cu
 |---|---|---|---|---|---|
 | Codex | `gpt-6.3-astra`, medium | 0 | 1 of 24 | 14 of 14 | passed, 35 minutes |
 | Kilo | `openai/gpt-6.3-astra`, medium | 0 | 2 of 24 | 14 of 14 | passed, 54 minutes |
+
+**Copilot's first rehearsal (27 December), on `2e93c942`, `claude-sonnet-5.5`.** Not passed: 1 required check of the last step (D718) and 1 of 24 optional (D719). Every check of the setup, quick work, brainstorm, plan, work and review passed. It cost 735 credits, about 7 US dollars; the six single turns for D718 cost 40 more. The study waits for a rehearsal that passes.
 
 ### 26 December 2026 · #300 accepted
 
