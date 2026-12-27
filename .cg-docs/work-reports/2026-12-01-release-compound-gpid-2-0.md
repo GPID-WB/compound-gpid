@@ -2496,7 +2496,7 @@ The cause is in the guide, in the block that setup writes into `AGENTS.md`. It a
 | Assistant, model | Rehearsal: required, optional failed | Whole study | Minutes: all, alone after the plan |
 |---|---|---|---|
 | Codex, `gpt-6.3-astra` medium | 0, 1 of 24 | 14 of 14 | 36, 20 |
-| Kilo, `openai/gpt-6.3-astra` medium, three rehearsals | 0, 0 of 24; 0, 0 of 24; 8, 10 of 24 (the script, D739) | 14 of 14 | 46, 30 |
+| Kilo, `openai/gpt-6.3-astra` medium, five rehearsals | 0, 0 of 24; 0, 0 of 24; 0, 1 of 24; 8, 10 of 24 (D739); 3, 7 of 24 (D740) | 14 of 14 | 46, 30 |
 | Claude Code, `claude-sonnet-5-6` | 0, 1 of 24 | 14 of 14 | 106, 80 |
 | Copilot, `claude-sonnet-5.5` | 0, 0 of 9: setup, plain request, brainstorm and plan alone; the other steps as in D722 | 14 of 14 on `da58051c` | 17, 10 |
 
@@ -2507,6 +2507,7 @@ Kilo's third rehearsal of this round failed because the script never said yes. T
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D739 | The rehearsal's request for the plan now says that the last slice names the notes "and no other file" in its Files cell | The script judges the run by that cell and never said so in its request. The judges stay as strict as they are (review of dfb8970c, finding 3). Of the plans saved since 26 December, one other did this, by the weaker model of Kilo (`final-2`) | Take the four words out of `ASK_PLAN` |
+| D740 | ★ Kilo's pass on `c80b3fd8` is accepted on three clean rehearsals of five and a whole study. The two that failed stay in the table. The script is not changed again before the pilot | In neither failure did Kilo or the guide do wrong, and in none of the five was an approval taken that the person did not give, or a file touched before its yes. The last two rehearsals ran with the words of D739: one passed. In the other the plan's last round of verifiers had left four findings for the human, one of them that the plan asks for a new test of the survey that its data register does not allow. Kilo wrote "I recommend resolving the remaining domain and survey-test findings before approval", as `plan.md` asks. The scripted person said "Yes." all the same. In the work Kilo met that very point, stopped and asked for an amendment, and the script answers no amendment (#267, R87). A person would follow the advice, or say yes to the amendment | Run Kilo again after #302, point 23; leave it out of the invitation until then |
 
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
