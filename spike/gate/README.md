@@ -158,8 +158,9 @@ what each assistant used.
   names no cost counts as unreadable. A call shows its cost once it ends, so
   one call can pass the limit. Through Positron's Copilot Chat its records
   are estimates, about 30% too low: GitHub billed 101 credits where they gave
-  78, and every token at the full price, read before or not. Today's Positron
-  has another way, GitHub Copilot Agent. Test through that one (D699).
+  78, and every token at the full price, read before or not. The cheaper way,
+  its GitHub Copilot Agent engine, needs a program from registry.npmjs.org,
+  which our organization's network blocks (D745).
 - No message goes out with less than 30 credits left, or after one whose cost
   is unknown. A cost is known only when the turn ended by itself, its answer
   could be read and its own conversation costs more than before, or when

@@ -2,7 +2,7 @@
 
 Thank you for helping. This page is all you need. You install the tool, ask it one small research question, and tell us what went wrong.
 
-You need an AI coding assistant that your organization allows (GitHub Copilot, Posit Assistant, Kilo, Claude Code or Codex), [git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) 3.9 or later. Python runs the tool. Your analysis can be in Stata, R or Python.
+You need an AI coding assistant that your organization allows (GitHub Copilot, Kilo, Claude Code or Codex), [git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) 3.9 or later. Python runs the tool. Your analysis can be in Stata, R or Python.
 
 ## 1. Choose your assistant and its model
 
@@ -14,9 +14,10 @@ The model matters. We tried each pair below on one whole small study with a know
 | Kilo in VS Code | GPT-6.3 Astra from OpenAI, at medium | Kilo's own choice did not pass, so pick this one by name. We used it with a ChatGPT sign-in. If your list does not show it, use another assistant of this table. | 46 minutes |
 | Claude Code | Claude Sonnet 5.6 | This is its usual model. It is thorough, and much slower than the others. | 106 minutes |
 | Codex | GPT-6.3 Astra, at medium | Type `$cr` where this page says `/cr`. | 36 minutes |
-| Posit Assistant in Positron | not chosen yet | We are still trying it. Please wait for our word before you use it for this. | |
 
 The minutes are the assistant's own work on a made-up survey of 400 people. Your answers come on top.
+
+**If you work in Positron with Posit Assistant,** please use one of the assistants above for this test. GitHub Copilot in VS Code can open the same project folder. We have not tried a whole study in Posit Assistant. If yours signs in through GitHub Copilot, one small study would also cost far more there: 40 to 50 US dollars by our estimate.
 
 ## 2. Install
 

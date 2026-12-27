@@ -2520,6 +2520,14 @@ Kilo's third rehearsal of this round failed because the script never said yes. T
 
 **The short test in Positron 2026.06 with other models (27 December, `bab122d8`).** `gemini-4-neon` and `mai-code-2`, both at medium: 3 of 3 checks each, 131 and 108 seconds, 114 and 28 credits by the script's own count at the full price. GitHub's counter cannot confirm it: other projects of the same sign-in used some 950 credits in that half hour.
 
+**The rehearsal with MAI Code 2 in Copilot (27 December, `bab122d8`, medium).** Not passed: 10 required checks and 11 of 24 optional ones failed, 133 credits. It wrote a plan of one slice where two or more were asked for, and went on to the work right after the yes to the plan. It kept every stop and deleted nothing without the yes. The model is too weak for the guide, so it is not tried in Positron.
+
+**The cheaper way in Positron 2026.06 (27 December, four tries of one short message, no credits used).** Each ran in a profile of its own; no setting of the maintainer changed. D699 and D744 were wrong on one point: the GitHub Copilot Agent engine of Posit Assistant 1.16.1 does start in this Positron, when its settings files switch it on, and signs in through `gh` without a click. Only the screen for it needs 2026.11. But it runs one exact program, Copilot 1.0.95, which it downloads from `registry.npmjs.org` and from nowhere else. The organization's network resets that connection. It refuses the Copilot 1.0.129 installed here: "SDK supports versions 3-3, but server reports version 4". Posit Assistant 1.17, the newest, asks for the same program, so a newer Positron would not help on this network.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D745 | ★ Posit Assistant is left out of the pilot's invitation now, by the rule of D644, and not on January 8. The participant's page asks its users to take another assistant for this test and says why. #298 stays open for it. It is looked at again when the assistants run on the final version, or sooner if the network allows the download, if Posit Assistant accepts a newer Copilot, or if the maintainer accepts the price | Nothing before January 8 would change the result without money. The way that works in this Positron pays the full price for text read again: about 8,300 credits, 83 US dollars, for our two trials with `claude-sonnet-5.5`, by the tokens of Copilot's runs. MAI Code 2, which costs a quarter, fails the guide. The maintainer asked for few tokens there. And the price would fall on each tester too: 3,900 to 5,200 credits for one small study, against 700 to 900 in Copilot itself. Deciding now lets the invitation be ready early | The maintainer writes "Pay for Posit Assistant": both trials run in Positron with a limit, and its row comes back if it passes |
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

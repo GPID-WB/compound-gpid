@@ -11,7 +11,7 @@ PILOT = HUB / ".cg-docs" / "pilot"
 GUIDE = (PILOT / "participant-guide.md").read_text(encoding="utf-8")
 ADDRESS = "https://github.com/GPID-WB/compound-gpid"
 PASSED = ("Copilot", "Kilo", "Claude Code", "Codex")
-OPEN = "Posit Assistant"  # until it passes, or leaves the two pages on January 8 (D644)
+LEFT_OUT = "Posit Assistant"  # until it passes (D644, D745): the guide asks its users to take another one
 
 
 def install_lines(shell):
@@ -46,9 +46,9 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     named = set(re.findall(r"^\| (?:GitHub )?(\w[\w ]*?)(?: in [\w ]+)? \| (?!Choose)", table, re.M))
     lists = [{name.replace("GitHub ", "") for name in re.split(", | or ", found)} for text in
              (GUIDE, *invitation.split("**For the developer**")) for found in re.findall(r"assistant[^()|]*\(([^()/]*)\)", text)]
-    assert lists == [named] * 3 and named - {OPEN} == set(PASSED), (named, lists)
-    assert OPEN in named or OPEN not in GUIDE + invitation
-    assert all(name in checklist and name in pilot_row for name in (*PASSED, OPEN))
+    assert lists == [named] * 3 and named == set(PASSED), (named, lists)
+    assert LEFT_OUT not in invitation and f"with {LEFT_OUT},** please use one of the assistants above" in table
+    assert all(name in checklist and name in pilot_row for name in (*PASSED, LEFT_OUT))
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
