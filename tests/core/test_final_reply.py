@@ -274,6 +274,7 @@ def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(en
     out = env["cg"]("guard", "--report", REPORT)[1]
     assert all(f"FAIL {said}" in out for said in ("result: effect.csv", "result: out.csv", "written: log.txt",
                                                   "outside: inst/extdata/survey.csv")) and out.count("delete it") == 1, out
+    assert "log.txt was written by a run of ad hoc, and slice S1 does not list it: if the work delivers it, leave it" in out
     fill(project / REPORT)
     decide(env, D1)
     sign(env)

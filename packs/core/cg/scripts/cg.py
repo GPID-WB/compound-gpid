@@ -2423,8 +2423,8 @@ def final_gaps(project: Path, report: dict, final: dict):
              for f in signed if to_human(f) and not cited(f["id"], f["where"])]
     plan, told = plan_of(project, report), section(report["body"], "## Final report")
     left = set() if final["confirmed"] else {key for _, r in records(project, report, "any") for key, held in [
-        *dict.fromkeys([*(r.get("wrote") or []), *(r.get("writes") or {})], True).items(), *(r.get("outputs") or {}).items()]
-        if (held["runs"][1] if isinstance(held, dict) else held)}  # each file a recorded run wrote, or saw as an output
+        *dict.fromkeys(r.get("wrote") or [], True).items(), *(r.get("writes") or {}).items(), *(r.get("outputs") or {}).items()]
+        if (held["runs"][1] if isinstance(held, dict) else held)}  # each file that a recorded run left there
     gaps += [f"{name}, a result that a recorded run of this work left in the project, is gone: run its command again and "
              f"leave the file there for the human, or ask for the list that names it to be amended"
              for name in profile(project)[1] + registered(project, plan)  # an agent had deleted `effect.csv` (#298, D723)
@@ -2795,13 +2795,14 @@ def cmd_guard(args) -> int:
         # plan's data register names and that was not there when the work began. A file that was there is an input.
         mapped, register, began = profile(project)[1], registered(project, plan), base_of(project, report, True)
         there = first_tier(project, report, True).get("before") or {}
-        found += [f"result: {name} is an output that the plan or the outputs map names, and {where}: leave it in place and "
-                  + ("name it in a row under '## Decisions'" if plan else "run tier again with it")
-                  if covers(mapped, name) or covers(register, name) and name_key(name) not in there
-                  and git(project, "cat-file", "-e", f"{began}:./{name}") is None else
-                  f"written: {name} was written by a run of {made[name_key(name)]}, and {where}; it is no change of the "
-                  f"slice: delete it, which running that again undoes"
-                  if name_key(name) in made and not covers(register, name) else
+        stays = "leave it in place and " + ("name it in a row under '## Decisions'" if plan else "run tier again with it")
+        found += [f"result: {name} is an output that the plan or the outputs map names, and {where}: {stays}"
+                  if (here := (project / name).exists()) and (
+                      covers(mapped, name) or covers(register, name) and name_key(name) not in there
+                      and git(project, "cat-file", "-e", f"{began}:./{name}") is None) else
+                  f"written: {name} was written by a run of {made[name_key(name)]}, and {where}: if the work delivers it, "
+                  f"{stays}; if not, delete it, which running that again undoes"
+                  if here and name_key(name) in made and not covers(register, name) else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
                   for name in changes(project, report, base, files)[0] if not covers(declared, name)]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
