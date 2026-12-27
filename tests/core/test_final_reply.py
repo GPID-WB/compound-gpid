@@ -9,9 +9,10 @@ import pytest
 import test_work
 from test_artifacts import ALL_NO, CG, PLAN, env, load_cg
 from test_determinism import PROFILE
+from test_plan import SLICE as ROW
 from test_review import review
 from test_verifiers import give, held, working
-from test_work import BODY, CODE, PY, REPORT, STOPS, fill, yes
+from test_work import BODY, CODE, PY, REPORT, STOPS, fill, git, yes
 
 D1 = "| D1 | the deflator | CPI or PPP; PPP, as the plan says | git revert abc1234 |"
 
@@ -263,7 +264,8 @@ def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(en
     monkeypatch.setitem(test_work.FILES, "inst/extdata/survey.csv", "id\n")
     row = "| synthetic | 1 | the team | any |\n"
     monkeypatch.setattr(test_work, "BODY", BODY.replace(row, f"{row}| effect.csv | Public | proposed: made only from "
-                                                             "inst/extdata/survey.csv | 1 | the team | any |\n"))
+                                                             "inst/extdata/survey.csv | 1 | the team | any |\n").replace(
+        ROW, f"{ROW}\n{ROW.replace('S1', 'S2')}"))
     run = f"{PY} -c \"[open(name, 'w').write('1') for name in ('effect.csv', 'out.csv', 'log.txt')]\""
     profile = env["put"]("plan", "").parents[1] / "verification.md"  # its map of outputs names out.csv alone
     profile.write_text(PROFILE.format(run="not found"), encoding="utf-8")
@@ -275,6 +277,12 @@ def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(en
     assert all(f"FAIL {said}" in out for said in ("result: effect.csv", "result: out.csv", "written: log.txt",
                                                   "outside: inst/extdata/survey.csv")) and out.count("delete it") == 1, out
     assert "log.txt was written by a run of ad hoc, and slice S1 does not list it: if the work delivers it, leave it" in out
+    git(project, "add", "-A")
+    git(project, "commit", "-qm", "S1")  # what is there when the next slice begins can be written over by mistake
+    assert env["cg"]("tier", *ALL_NO, "--slice", "S2", *test_work.SLICE[2:])[0] == 0
+    assert env["cg"]("evidence", "--run", run.replace("'1'", "'0'"), "--report", REPORT)[0] == 0
+    out = env["cg"]("guard", "--report", REPORT)[1]
+    assert out.count("if the work calls for this change, leave it in place") == 3 and "delete it" not in out, out
     fill(project / REPORT)
     decide(env, D1)
     sign(env)

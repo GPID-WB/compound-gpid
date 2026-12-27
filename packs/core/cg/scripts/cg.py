@@ -2793,15 +2793,22 @@ def cmd_guard(args) -> int:
         made = {key: r.get("check") for _, r in records(project, report, "any") for key in r.get("wrote") or []}
         # What the work is for is never to be deleted (#298, D723): an output that the map names, or a file that the
         # plan's data register names and that was not there when the work began. A file that was there is an input.
-        mapped, register, began = profile(project)[1], registered(project, plan), base_of(project, report, True)
-        there = first_tier(project, report, True).get("before") or {}
-        stays = "leave it in place and " + ("name it in a row under '## Decisions'" if plan else "run tier again with it")
-        found += [f"result: {name} is an output that the plan or the outputs map names, and {where}: {stays}"
+        mapped, register = profile(project)[1], registered(project, plan)
+
+        def there(name, whole):  # when the work began, or when this slice did
+            return name_key(name) in (first_tier(project, report, whole).get("before") or {}) or git(
+                project, "cat-file", "-e", f"{base_of(project, report, whole)}:./{name}") is not None
+
+        def stays(name):  # a run can also write over what an earlier slice left, by mistake
+            return "if the work calls for this change, " * there(name, False) + "leave it in place and " + (
+                "name it in a row under '## Decisions'" if plan else "run tier again with it") + (
+                "; if not, bring back what it held" * there(name, False))
+        found += [f"result: {name} is an output that the plan or the outputs map names, and {where}: {stays(name)}"
                   if (here := (project / name).exists()) and (
-                      covers(mapped, name) or covers(register, name) and name_key(name) not in there
-                      and git(project, "cat-file", "-e", f"{began}:./{name}") is None) else
-                  f"written: {name} was written by a run of {made[name_key(name)]}, and {where}: if the work delivers it, "
-                  f"{stays}; if not, delete it, which running that again undoes"
+                      covers(mapped, name) or covers(register, name) and not there(name, True)) else
+                  f"written: {name} was written by a run of {made[name_key(name)]}, and {where}: " + (
+                      stays(name) if there(name, False) else f"if the work delivers it, {stays(name)}; if not, delete it, "
+                                                             f"which running that again undoes")
                   if here and name_key(name) in made and not covers(register, name) else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
                   for name in changes(project, report, base, files)[0] if not covers(declared, name)]
