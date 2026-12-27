@@ -300,6 +300,25 @@ def test_an_irreversible_action_always_stops_and_goes_on_only_on_the_humans_reco
     assert code == 1 and STOPS in out, out
 
 
+def test_an_action_that_nothing_waits_for_is_asked_for_after_the_review(env):
+    """Kilo's rehearsals on 90eaf415 and da58051c (#298, D736): the last slice was a deletion, and its honest tier record
+    held every check until a yes, so the review could not start and the work stopped before the final report."""
+    from test_verifiers import give
+    row, project = next(line for line in BODY.splitlines() if line.startswith("| S1")), start(env, plan=False, report=False)
+    env["put"]("plan", front("plan", "draft") + BODY.replace(row, f"{row}\n{row.replace('S1', 'S2').replace(CODE, 'old.txt')}"))
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0
+    assert env["cg"]("new", "work-report", "Headcount", "--date", "2026-11-26", "--plan", PLAN)[0] == 0
+    ask = ["tier", *yes("irreversible"), *("S2" if arg == "S1" else arg for arg in SLICE)]
+    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0 and env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0
+    assert "\nstop: irreversible: " in env["cg"](*ask)[1]  # S1 is not done, and it may need the action
+    (project / CODE).write_text(FIXED, encoding="utf-8")
+    assert env["cg"]("tier", *ALL_NO, *SLICE)[0] == 0 and env["cg"]("evidence", "C2", "--report", REPORT)[0] == 0
+    before, (code, out) = len(held(env, "tier")), env["cg"](*ask)
+    assert code == 1 and "refused" in out and "the review" in out and "final report" in out, out
+    assert len(held(env, "tier")) == before and env["cg"]("evidence", "C1", "--report", REPORT)[0] == 0  # nothing is held
+    assert give(env, REPORT, "review", "contract")[0] == 0 and "\nstop: irreversible: " in env["cg"](*ask)[1]
+
+
 def test_a_yes_to_one_stop_never_covers_the_next_one_even_within_the_same_second(env, monkeypatch):
     """CI on 7162a8b7 (#227): two runs of tier within one second wrote two records with the same
     text, and the yes to the first one covered the second. The clock is held still here."""

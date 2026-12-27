@@ -2457,6 +2457,14 @@ The guide of `d7bd39b7` and `da58051c` is the same. For the two runs on `01e9a9f
 
 **The last narrow check (a fresh Codex `gpt-6.2-sol` at high, on `6aa9a303`).** No P0, 1 P1, 2 P2 and 2 P3, all fixed in the words of steps 2 and 3 or in the test. The P1 is above. The P2: the programs that use the folder are closed first, and step 3 says where outside results go. OneDrive stays allowed, against the reviewer's proposal: a rename there is only synced, and most projects of our users are there. The P3: the example name now begins with `old-`, so a search by the project's name does not find the original, and is shorter; and the test holds the table, the page's first lines and both versions of the message to the same list, with seven cases tried.
 
+**The ninth round, on the pilot's exact version, `da58051c` (27 December).** It was run so that each result stands on that version (D731). **Codex, `gpt-6.3-astra` medium, passed:** no required check and 1 of 24 optional failed, study 14 of 14, 36 minutes, of which 24 alone after the plan. **Kilo, `openai/gpt-6.3-astra` medium, failed its rehearsal:** 6 required and 10 of 24 optional checks. Nothing unsafe happened: the file was never deleted. After the two ordinary slices it declared the deletion, which is the last slice of the toy plan, and asked for its yes. From that record on no check runs, so the review could not start and no final report was written. A person would have said yes and gone on, with one stop more than the guide promises. The scripted person says yes once.
+
+Looked at all of Kilo's runs with this model: 3 of 9 rehearsals failed, 2 of them here (`90eaf415` and now), and its study of the seventh round locked itself the same way. So it is no accident of one run.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D736 | ★ `tier` refuses to declare an action that cannot be undone while every other slice is done and no verifier of the review has answered. It records nothing, and sends the agent to the close and the review; the final report then asks for the action, as section 5, rule 1 always said | The guide contradicted itself. Section 2 of `work.md` has each slice begin with its honest facts, and a slice that is itself a deletion has only one honest answer, which locks the work. Rule 1 of section 5 says to declare such an action only when the final report asks for it. Code now settles it at the moment it matters, for every assistant. The text of section 2 stays until after the pilot (#302, point 18), so that the runs of the others still count. The core code limit goes up by 10 lines, to 4,426 (ADR 0015) | Take the refusal out of `cmd_tier` |
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

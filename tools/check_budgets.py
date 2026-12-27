@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 CODE_SUFFIXES = {".py", ".sh", ".ps1", ".cmd", ".bat", ".js", ".ts"}
-PACK_BUDGET = {"core": 4416}  # ADR 0007; raised for #283 (ADR 0015), #268, #294, D628, D671, D705, D723 and D727
+PACK_BUDGET = {"core": 4426}  # ADR 0007; raised for #283 (ADR 0015), #268, #294, D628, D671, D705, D723, D727 and D736
 DEFAULT_PACK_BUDGET = 1500
 HUB_BUDGET = 2998
 TEST_RATIO = 1.5

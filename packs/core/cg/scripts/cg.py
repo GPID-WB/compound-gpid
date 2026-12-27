@@ -2051,6 +2051,16 @@ def cmd_tier(args) -> int:
         for line in usage:
             print(line)
         return 2
+    # No check runs past this stop, so the review could not start: the action waits for the final report (#298, D736).
+    others = [c for row in rows_of(plan["body"], "## Slices", 5, []) if row[0] != args.slice for c in re.findall(
+        r"\bC\d+\b", row[3])] if plan and facts["irreversible"] == "yes" else []
+    ran = runs(project, report) if others else {}
+    if others and all((ran.get(c) or {}).get("verdict") == "verified" for c in others) and not any(
+            verdict for _, _, verdict in standing(project, report, "review")):
+        return say(["nothing is recorded: the other slices are done, so nothing but the review and the final report is "
+                    "left, and no check runs past this stop until the human's yes. Leave the action undone, and go on "
+                    "with the close and the review (section 6 of the work playbook). Run this line again when you "
+                    "write the final report, which asks for the action in its one question"])
     # A folder that is read is read with every file in it, so each rule below it is checked too, in any case (#224, #277).
     places, rules = [] if reads == ["none"] else [data_path(project, r) for r in reads], rule_paths(project, config)
     places += sorted({key for place in places for key in rules if fold(key) != fold(place) and within(
