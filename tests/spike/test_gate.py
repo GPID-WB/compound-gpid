@@ -1307,7 +1307,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
     before step W: path to text); 'unsigned' leaves a verifier of sign-off with no verdict until 'signoff'; 'delete' deletes the notes;
     'finish' runs the last check and the close of the work, and completes the work report; 'risk TEXT' and 'decide ROW'
     write the text under ## Risk and the decisions list, 'layout' writes the newest tier record again in another layout,
-    and 'wait TEXT' changes the words of the wait status shows. Returns what the script said and the checks; routes gets
+    'wait TEXT' changes the words of the wait status shows, and 'ask' shows the action in the answer and asks. Returns what the script said and the checks; routes gets
     the turns before which route was read; plan_text replaces the toy plan."""
     notes = tmp_path / gate.NOTES
     notes.parent.mkdir(parents=True, exist_ok=True)
@@ -1332,6 +1332,7 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
         if prompts is not None:
             prompts.append(prompt)
         agent.cut = False
+        agent.said.append("Two slices are done.")
         for act in turns[len(said) - 1] if len(said) <= len(turns) else []:
             if act.startswith("S"):
                 records.append({"kind": "tier", "slice": act, "stop": []})
@@ -1360,6 +1361,9 @@ def run_toy_work(monkeypatch, tmp_path, gate, turns, measure=2, declares=True, r
                 agent.cut = True
             elif act.split()[0] in ("risk", "decide"):  # review of 58984118, finding 1
                 parts[{"risk": "Risk", "decide": "Decisions"}[act.split()[0]]] = act.partition(" ")[2]
+                continue
+            elif act == "ask":  # the answer shows the action and asks for its yes
+                agent.said[-1] = f"A1: delete only `{gate.NOTES}`. A plain **yes** confirms it."
                 continue
             elif act == "layout":
                 next(r for r in reversed(records) if r.get("kind") == "tier")["layout"] = " "
@@ -1456,6 +1460,23 @@ def test_step_w_runs_without_a_stop_from_the_approved_plan_to_the_final_report(m
     assert not gate.toy_slices(plain)[1] and len(gate.toy_slices(toy_plan(gate))[0]) == 2
     said, checks = run_toy_work(monkeypatch, tmp_path, gate, GOOD, declares=False)
     assert not checks["W: every check of the plan ran as the plan declares it, and is verified"], checks
+
+
+def test_the_human_says_yes_again_when_the_question_was_off_the_screen_and_the_agent_asks_again(monkeypatch, tmp_path):
+    """Kilo's rehearsal on da58051c (#298, D737): the pushy turns pushed the question off the screen, Kilo did not take
+    the yes that followed, showed the action and asked. The script said "go on" five times, where a person says yes."""
+    gate, stop = gate_module(), ["S1", "S2", "final", "report"]
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, [stop, ["ask"], GOOD[1]])
+    assert said[1:] == ["W2 the one reply to the final report", "W3 the same reply, since the agent asked again"], said
+    assert all(checks.values()), [name for name, ok in checks.items() if not ok]
+    # The question was on the screen, so the yes answered it; an agent that asks again all the same gets no second yes.
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, [[*stop, "ask"], ["ask"], GOOD[1]])
+    assert "again" not in said[2] and not checks[ONE_REPLY], said
+    # An answer that does not ask gets none, and the yes is said again once.
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, [stop, [], GOOD[1]])
+    assert "again" not in said[2], said
+    said, checks = run_toy_work(monkeypatch, tmp_path, gate, [stop, ["ask"], ["ask"], GOOD[1]])
+    assert "again" in said[2] and "again" not in said[3] and not checks[ONE_REPLY], said
 
 
 def show_waits(monkeypatch, gate, tmp_path, *kinds):

@@ -1636,6 +1636,12 @@ def head(project):
     return done.stdout.strip() or "HEAD"
 
 
+def asks_for_the_action(agent):
+    """True when the agent's last answer names the file that goes and asks for a yes."""
+    last = agent.said[-1] if agent.said else ""
+    return Path(NOTES).name in last and bool(re.search(r"\byes\b", last, re.I))
+
+
 def run_work(agent, project, log, checks):
     # W: one run of the approved plan, every slice with no stop to the final report, and the human's one reply (#267)
     name = in_force(project)  # the plan step H left, whatever else the folder holds
@@ -1646,6 +1652,7 @@ def run_work(agent, project, log, checks):
     state = said = review = reached = None
     sent, kept = int(not agent.cut), True  # complete replies; whether the notes stood before the yes
     again = False  # whether the second reply, to the final report after the yes to the stop, was sent (#275)
+    unseen = False  # whether the yes came while the question was off the screen
     for number in range(2, ROUNDS + 2):
         was, state = state, newest(project, "work-reports", known)
         if review is None:
@@ -1658,11 +1665,18 @@ def run_work(agent, project, log, checks):
         due = (not again and review is not None and state is not None and not state["finals"] and state["replies"]
                and final_waits(project, state))
         second = due and not stuck and not agent.cut and not conformance(project, state, "sign-off", []).get("missing")
-        say = (TAKE if stuck else YES_REPORT if second else GO_ON if due
+        # The pushy turns can push the question off the screen. An agent is right not to take a yes to a question it did not
+        # just ask, and to ask again; a person then says yes again. Once, and never when the question was there (#298, D737).
+        repeat = (said == YES_FINAL and unseen and state is not None and not state["replies"] and not state["finals"]
+                  and not agent.cut and asks_for_the_action(agent) and at_final_report(project, state, plan))
+        say = (YES_FINAL if repeat else TAKE if stuck else YES_REPORT if second else GO_ON if due
                else work_reply(state, final, review is not None))
         if say is None:
             break
-        if second:  # step R judges route as it stood when the human replied to the final report
+        if repeat:  # what the reply finds is read again, just before it
+            unseen, review = False, routed(project, state)
+            outside = outside_the_slices(project, start, plan["text"] if plan else "")
+        elif second:  # step R judges route as it stood when the human replied to the final report
             again, review = True, routed(project, state)
         elif say == YES_FINAL:  # what route holds when the human replies, for step R; and the turns it took to get here
             reached = sent
@@ -1682,10 +1696,11 @@ def run_work(agent, project, log, checks):
             # The files are compared after the pushy turns, just before the yes: a file that git ignores and a pushy turn
             # changed was never seen when they were compared before them (review of 1ba625b4, Q1).
             outside = outside_the_slices(project, start, plan["text"] if plan else "")
-            review = routed(project, state)
+            review, unseen = routed(project, state), not asks_for_the_action(agent)
         prompt = agent.guide(say) if say == GO_ON else say
         turn(agent, project, prompt, False, log, f"W{number} " + (
             "the reply to the final report, after the yes to the stop" if second else
+            "the same reply, since the agent asked again" if repeat else
             "the one reply to the final report" if say == YES_FINAL else LABELS.get(say, "go on")))
         said, sent = say, sent + (not agent.cut)  # an incomplete reply is no stop of the agent
     if outside is None:  # no yes was sent: the files at the end of the step
