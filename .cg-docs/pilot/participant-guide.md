@@ -53,8 +53,8 @@ Pick a project of yours whose code already runs, and one question you could answ
 **Work in a copy, so that nothing you care about can change:**
 
 1. Make a new, empty folder and copy the whole project folder into it.
-2. Rename the original folder until you are done, for example to `myproject-original`. Code that still points to the old place then stops with an error, and cannot write over your real results. When that happens, change the path so that it points into the copy. If colleagues work in the same folder, choose another project.
-3. If the project also saves files outside its own folder, such as on a shared drive, change that path too. The tool does not warn you, because it looks only inside the copy.
+2. Close the programs that use the original folder and rename it until you are done, for example to `old-myproject`. Code in the copy can then no longer write over your real results. It stops with an error, or it makes a new folder with the old name. In both cases, change the path in the code so that it points into the copy, and move the new folder out of the way. If colleagues work in the same folder, choose another project.
+3. If the project also saves files outside its own folder, such as in a folder beside it or on a shared drive, change that path so that they are saved inside the copy. The tool does not warn you, because it looks only inside the copy.
 4. Switch on git in the copy. The tool needs git to see what changed. If the copy holds a *file* named `.git`, and not a folder, delete that file first: it belongs to the original. This is rare. The lines below send nothing anywhere and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
 
 ```

@@ -2451,6 +2451,12 @@ The guide of `d7bd39b7` and `da58051c` is the same. For the two runs on `01e9a9f
 
 **The next narrow check (a fresh Codex `gpt-6.2-sol` at high, on `3cc859c0`).** No P0, 1 P1, 1 P2 and 1 P3. The P1, code that switches back to the original folder, and the P3, a linked folder, are closed by D734. The P2: the pages' test counted the names over both versions of the message together, and did not see one that stayed in the text; it now reads each version, and nothing sent may name an assistant that has left. The version, the times and the wording of D731 match the record.
 
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D735 | ★ The pages of #299 get no further review of their own after this last round. The review of Posit Assistant's row reads the whole page once more | The last round found no way to write over the original any more. Its P1 was a sentence that promised an error where code that makes missing folders makes the old folder again; the page now says both. The coordinator ran eight cases with the new steps, the reviewer's two new ones among them, and no original changed | Ask for one more check now |
+
+**The last narrow check (a fresh Codex `gpt-6.2-sol` at high, on `6aa9a303`).** No P0, 1 P1, 2 P2 and 2 P3, all fixed in the words of steps 2 and 3 or in the test. The P1 is above. The P2: the programs that use the folder are closed first, and step 3 says where outside results go. OneDrive stays allowed, against the reviewer's proposal: a rename there is only synced, and most projects of our users are there. The P3: the example name now begins with `old-`, so a search by the project's name does not find the original, and is shorter; and the test holds the table, the page's first lines and both versions of the message to the same list, with seven cases tried.
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |

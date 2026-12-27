@@ -40,14 +40,14 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     assert f"HEAD is now at {sha[:7]}" in GUIDE  # what git answers, so that a person can compare
     invitation = (PILOT / "invitation.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]  # the text that is sent
     assert f"the same version, `{sha[:8]}`" in invitation
-    versions = invitation.split("**For the developer**")
-    assert len(versions) == 2
-    table = "\n".join(line for line in GUIDE.splitlines() if line.startswith("|"))
-    for name in (*PASSED, OPEN):
-        assert name in checklist and name in pilot_row, name
-        shown = [bool(re.search(rf"^\| (GitHub )?{name} ", table, re.M))] + [
-            bool(re.search(rf"assistant \([^()]*\b{name}\b[^()]*\)", text)) for text in versions]
-        assert all(shown) or name == OPEN and name not in GUIDE + invitation, (name, shown)
+    # The guide's table, its first lines and both versions of the message name the same assistants, and no other.
+    table = GUIDE[GUIDE.index("## 1. "):GUIDE.index("## 2. ")]
+    named = set(re.findall(r"^\| (?:GitHub )?(\w[\w ]*?)(?: in [\w ]+)? \| (?!Choose)", table, re.M))
+    lists = [{name.replace("GitHub ", "") for name in re.split(", | or ", found)} for text in
+             (GUIDE, *invitation.split("**For the developer**")) for found in re.findall(r"assistant[^()|]*\(([^()/]*)\)", text)]
+    assert lists == [named] * 3 and named - {OPEN} == set(PASSED), (named, lists)
+    assert OPEN in named or OPEN not in GUIDE + invitation
+    assert all(name in checklist and name in pilot_row for name in (*PASSED, OPEN))
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
