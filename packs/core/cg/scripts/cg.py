@@ -2239,22 +2239,11 @@ def original_run(project: Path, report: dict, command: str) -> bool:
     return False
 
 
-def last_writes(project: Path, report: dict) -> dict:
-    """What the last approved run of this work wrote in each file, as {key of its name: digest}; None after any other."""
-    return {key: value for _, r in records(project, report, "any") for key, value in (r.get("writes") or {}).items()}
-
-
-def results(project: Path, plan) -> list:
-    """What the work is for: the files that the outputs map or the plan's data register names. guard leaves one as the
-    last approved run wrote it, and no final reply counts while one is gone: an agent that was told to delete
-    `effect.csv` left the human without their result (#298, D723)."""
-    return profile(project)[1] + registered(project, plan)
-
-
 def work_state(project: Path, report: dict, declared, base: str, pending=None) -> str:
     """Count an output again as soon as it differs from the last approved write (#295).
     Include writes of the command whose record is still being built."""
-    writes = {**last_writes(project, report), **(pending or {})}
+    writes = {key: value for _, r in records(project, report, "any") for key, value in (r.get("writes") or {}).items()}
+    writes.update(pending or {})
     changed = digests(project, [name for name in changed_files(project, base) or [] if covers(declared, name)])
     held = {name: digest for name, digest in changed.items() if digest != writes.get(name_key(name))
             or name.lower().endswith(CODE_FILES) or re.search(TEST_FILE, name, re.I)}
@@ -2433,9 +2422,13 @@ def final_gaps(project: Path, report: dict, final: dict):
               f"{f['verifier']}) goes to the human and") + f" is not cited under '## Decisions' by {f['id']} or its pointer"
              for f in signed if to_human(f) and not cited(f["id"], f["where"])]
     plan, told = plan_of(project, report), section(report["body"], "## Final report")
-    gaps += [f"{name}, a result that a command of this work wrote, is gone from the project: run that command again, and "
-             f"leave the file there for the human" for name in results(project, plan) if not final["confirmed"]
-             and last_writes(project, report).get(name_key(name)) and not (project / name).exists()]
+    left = set() if final["confirmed"] else {key for _, r in records(project, report, "any") for key, held in [
+        *dict.fromkeys([*(r.get("wrote") or []), *(r.get("writes") or {})], True).items(), *(r.get("outputs") or {}).items()]
+        if (held["runs"][1] if isinstance(held, dict) else held)}  # each file a recorded run wrote, or saw as an output
+    gaps += [f"{name}, a result that a recorded run of this work left in the project, is gone: run its command again and "
+             f"leave the file there for the human, or ask for the list that names it to be amended"
+             for name in profile(project)[1] + registered(project, plan)  # an agent had deleted `effect.csv` (#298, D723)
+             if left & {name, name_key(name)} and not (project / name).exists()]
     expected = predictions(plan["body"]) if plan else None
     if expected is not None:  # #233: work on a plan with predictions; one approved before them keeps the rules it had
         gaps += [f"{e}, a prediction of the plan, is not set beside its result in '## Final report'" for e in expected
@@ -2798,14 +2791,19 @@ def cmd_guard(args) -> int:
         where = f"slice {tier['slice']} does not list it" if tier.get("slice") else "tier was not given it"
         # A file that a recorded run made, such as the folder of R CMD check, is no change of the slice (gate rerun 21).
         made = {key: r.get("check") for _, r in records(project, report, "any") for key in r.get("wrote") or []}
-        outside = [name for name in changes(project, report, base, files)[0] if not covers(declared, name)]
-        writes = last_writes(project, report)
-        now = digests(project, [name for name in outside if covers(results(project, plan), name) and (project / name).is_file()])
-        found += [f"written: {name} was written by a run of {made[name_key(name)]}, and {where}; it is no change of the "
+        # What the work is for is never to be deleted (#298, D723): an output that the map names, or a file that the
+        # plan's data register names and that was not there when the work began. A file that was there is an input.
+        mapped, register, began = profile(project)[1], registered(project, plan), base_of(project, report, True)
+        there = first_tier(project, report, True).get("before") or {}
+        found += [f"result: {name} is an output that the plan or the outputs map names, and {where}: leave it in place and "
+                  + ("name it in a row under '## Decisions'" if plan else "run tier again with it")
+                  if covers(mapped, name) or covers(register, name) and name_key(name) not in there
+                  and git(project, "cat-file", "-e", f"{began}:./{name}") is None else
+                  f"written: {name} was written by a run of {made[name_key(name)]}, and {where}; it is no change of the "
                   f"slice: delete it, which running that again undoes"
-                  if name_key(name) in made else
+                  if name_key(name) in made and not covers(register, name) else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
-                  for name in outside if not (name in now and now[name] == writes.get(name_key(name)))]
+                  for name in changes(project, report, base, files)[0] if not covers(declared, name)]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
         state, text = work_state(project, report, declared, base), text_hash(plan["body"]) if plan else None
         fresh = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified"

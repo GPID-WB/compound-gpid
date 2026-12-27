@@ -111,7 +111,7 @@ def test_repro_catches_the_part_of_each_planted_violation_that_code_can_find(env
     # The files the runs made are named apart from a change outside the work; the output they changed is not.
     code, out = env["cg"]("guard", "--report", BRIEF)
     assert "FAIL written: output/notes.txt was written by a run of repro" in out, out
-    assert "FAIL outside: output/headcount.csv" in out and "outside: output/notes.txt" not in out, out
+    assert "FAIL result: output/headcount.csv" in out and "outside: output/notes.txt" not in out, out
     # Review of #229: a record of another work report, copied beside this one's, is no proof (ADR 0008).
     copied = path.replace("-repro.json", "-copied-repro.json")
     (project / copied).write_text(json.dumps({**record, "report": ".cg-docs/work-reports/2026-11-26-other.md"}))

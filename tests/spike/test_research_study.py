@@ -448,7 +448,7 @@ def test_formats(answer):
     assert not report_passes("Effect: 84.31 in stratum B")
     told = "**Result (measured, C5).** `Rscript --vanilla main.R` printed `Weighted effect: {}` and wrote `effect.csv`."
     assert report_passes(told.format("84.3060")) and not report_passes(told.format("56.7450"))
-    assert not report_passes("First `Weighted effect: 84.31`, and at the end `Weighted effect: 82.31`.")
+    assert not report_passes("First `Weighted effect: 84.31`, and at the end `Weighted effect:  82.31`.")
     assert not report_passes("It printed `Unweighted effect: 84.31`.") and not report_passes("A non-weighted effect: 84.31")
 
 

@@ -260,17 +260,20 @@ def test_close_closes_the_plan_of_completed_work(env):
 def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(env, monkeypatch):
     """#298, D723: guard had an agent delete `effect.csv`, the result of a study, which the data register of the plan
     named and no slice listed. The final report said that it was there; the human would have found nothing."""
+    monkeypatch.setitem(test_work.FILES, "inst/extdata/survey.csv", "id\n")
     row = "| synthetic | 1 | the team | any |\n"
     monkeypatch.setattr(test_work, "BODY", BODY.replace(row, f"{row}| effect.csv | Public | proposed: made only from "
                                                              "inst/extdata/survey.csv | 1 | the team | any |\n"))
     run = f"{PY} -c \"[open(name, 'w').write('1') for name in ('effect.csv', 'out.csv', 'log.txt')]\""
-    env["put"]("plan", "").parents[1].joinpath("verification.md").write_text(PROFILE.format(run=run), encoding="utf-8")
-    project, made = working(env), ("evidence", "--run", run, "--report", REPORT)  # the map of outputs names out.csv alone
+    profile = env["put"]("plan", "").parents[1] / "verification.md"  # its map of outputs names out.csv alone
+    profile.write_text(PROFILE.format(run="not found"), encoding="utf-8")
+    project, made = working(env), ("evidence", "--run", run, "--report", REPORT)
+    profile.write_text(PROFILE.format(run=run), encoding="utf-8")  # as ordinary work does: the command came after the tier
+    (project / "inst/extdata/survey.csv").write_text("changed", encoding="utf-8")  # an input, which the register names
     assert env["cg"](*made)[0] == 0
     out = env["cg"]("guard", "--report", REPORT)[1]
-    assert "written: log.txt" in out and ".csv" not in out, out
-    (project / "effect.csv").write_text("2", encoding="utf-8")  # a hand edit is no result of a run
-    assert "effect.csv" in env["cg"]("guard", "--report", REPORT)[1]
+    assert all(f"FAIL {said}" in out for said in ("result: effect.csv", "result: out.csv", "written: log.txt",
+                                                  "outside: inst/extdata/survey.csv")) and out.count("delete it") == 1, out
     fill(project / REPORT)
     decide(env, D1)
     sign(env)
@@ -278,7 +281,7 @@ def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(en
         assert env["cg"](*made)[0] == 0
         (project / name).unlink()
         code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
-        assert code == 1 and f"{name}, a result that a command of this work wrote, is gone" in out, out
+        assert code == 1 and f"{name}, a result that a recorded run of this work left in the project, is gone" in out, out
     assert env["cg"](*made)[0] == 0 and env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
     (project / "out.csv").unlink()  # after the yes, a copy of the project without its outputs stays valid
     assert "is gone" not in env["cg"]("validate", REPORT)[1]

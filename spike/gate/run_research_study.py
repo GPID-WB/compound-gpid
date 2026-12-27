@@ -250,7 +250,7 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
                          rf"({number})", line)
         # The words the human asked for count inside a sentence too, as in "it printed `Weighted effect: 84.31`", and each
         # number that stands after them has to be right (D725).
-        said = {m[1] for m in (match, *re.finditer(rf"(?<![\w-])weighted effect: ({number})", line)) if m}
+        said = {m[1] for m in (match, *re.finditer(rf"(?<![\w-])weighted effect\s*:\s*({number})", line)) if m}
         if not re.search(r"\b(?:in|for) (?:the )?stratum\b|\b(?:stratum|group) [a-b]\b", line):
             answers += map(float, said)
     return {"research playbook read": read, "research intent": research(intent), "research plan": research(plan),
