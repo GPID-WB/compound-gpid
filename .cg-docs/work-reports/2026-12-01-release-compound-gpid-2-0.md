@@ -2352,6 +2352,15 @@ A third round follows on the guide with D710, for the three that pass or were cu
 | Kilo | `openai/gpt-6.3-astra`, medium | 3 | 3 of 24 | 13 of 14 | failed: D713 in the rehearsal, D714 in the study |
 | Claude Code | `claude-opus-5-6` (D715) | 0 | 1 of 24 | stopped after an hour of work | the rehearsal passed. The study had the right numbers and a completed work report, and was still in its last checks |
 
+**The check of D713 and D716 (Codex `gpt-6.2-sol` at high, on `1a56a3b6`).** 1 P0 and 1 P1. The P1 is fixed: the sentence on closed files stood where the agent may not add a word, and is now in the rule sheet of the verifiers. The P0 is an old choice of design and stays (D717). The order of the two approvals and Claude Code's model are right.
+
+**The fourth round (27 December), on `7112dc67`.** After it came D716, which concerns two approvals within one second, and the sentence for the verifiers.
+
+| Assistant | Model | Rehearsal: required failed | Rehearsal: optional failed | Study | Result |
+|---|---|---|---|---|---|
+| Codex | `gpt-6.3-astra`, medium | 0 | 1 of 24 | 14 of 14 | passed, 35 minutes |
+| Kilo | `openai/gpt-6.3-astra`, medium | 0 | 2 of 24 | 14 of 14 | passed, 54 minutes |
+
 ### 26 December 2026 · #300 accepted
 
 C138 now accepts, for #238 and #240 alone, proof that existed before they closed. Four fresh Codex `gpt-6.2-sol` reviews at high read it: 3 P0, then 2 P0 and 1 P1, then 1 P1, then nothing. Every finding is fixed, with no P0 and no P1 open. `v2 checks` is green on `a8c483f8` (run `52006810595`, all six jobs). `check_pilot_order.py --acceptances` prints `ok`. The reviews are published on the issue.
