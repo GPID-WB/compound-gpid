@@ -2644,6 +2644,11 @@ def test_codex_runs_the_model_and_effort_named_on_the_command_line():
     for new in (True, False):
         command = agent.command("hi", new) if new else (setattr(agent, "session", "s") or agent.command("hi", False))
         assert 'model="gpt-x"' in command and 'model_reasoning_effort="medium"' in command
+    # The same for Claude Code, whose default on this machine changed nine minutes before a run (D715).
+    claude = gate.Agent("claude", "claude", "", claude_model="claude-x")
+    claude.session = "s"
+    assert all(command[command.index("--model") + 1] == "claude-x" for command in (claude.command("hi", True), claude.command("hi", False)))
+    assert "--model" not in gate.Agent("claude", "claude", "").command("hi", True)
     assert agent.model == "gpt-x (asked for)" and "model=" not in " ".join(gate.Agent("codex", "codex", "").command("hi", True))
 
 

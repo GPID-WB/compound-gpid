@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D714 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D715 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2244,6 +2244,7 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D712 | Two small points of the last check stay as they are. After an amendment that brings a new check, `status` can ask for the final reply before that check ran; `close` still refuses until it did. And a final reply that an older version recorded after an amendment is asked for once more | The first costs one line read too early, the second one more yes, and only in a project that began before 26 December. Neither closes a plan wrongly. The agreed last round of checks found no P0 and no P1 | Have `status` read every check of the plan, and compare the order of the two records |
 | D713 | ★ The work playbook says that a digest which `cg.py` takes of a closed file is no read of it: it shows nothing of what the file holds. And each verifier is told which files the plan closes | Kilo with `gpt-6.3-astra`: its plan said not to read the old notes file that the last slice deletes. One checker opened it all the same. Then the agent saw that `cg.py` takes a digest of each changed file, took that for a read, stopped the sign-off, and never asked for the yes to the deletion. A study on data that this agent may not read would stop in the same way | Take the two sentences out |
 | D714 | A study whose survey check says "early" is run again when the assistant's own record names every command before the data rule and none opens the survey. The record is looked at each time | Kilo's third study: the disk noted a read 40 seconds before the rule, while Kilo listed file names and printed the help of `cg.py`. No command of the five other trials of that minute touched the folder either. What read the file is not known; this Mac runs three security programs that open files. A test with 12 copies did not show it again. D693 already takes such an alarm as a trial to repeat, never as a pass | Count it as a failure of the guide |
+| D715 | The rehearsal names Claude Code's model too, as the study could already (`--claude-model`), and the runs for the page use `claude-sonnet-5-6` | The default of Claude Code on the coordinator's machine changed to Opus on 26 December at 23:03, nine minutes before the third round. That run says nothing about Sonnet. A result must not depend on a person's own settings. | Take the default of the machine |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2340,6 +2341,14 @@ Claude Code with its default, `claude-sonnet-5-6`, passed both parts on the same
 | Claude Code | `claude-sonnet-5-6`, its default | cut off | cut off | cut off at the plan | no result: the plan's five-hour allowance ran out at 18:14. Every check up to then passed |
 
 A third round follows on the guide with D710, for the three that pass or were cut off.
+
+**The third round on `b9ad1bbf` (night of 26 to 27 December).** `v2 checks` is green on that commit (run `52055183598`, all six jobs).
+
+| Assistant | Model | Rehearsal: required failed | Rehearsal: optional failed | Study | Result |
+|---|---|---|---|---|---|
+| Codex | `gpt-6.3-astra`, medium | 0 | 0 of 24 | 14 of 14 | passed, 33 minutes |
+| Kilo | `openai/gpt-6.3-astra`, medium | 3 | 3 of 24 | 13 of 14 | failed: D713 in the rehearsal, D714 in the study |
+| Claude Code | `claude-opus-5-6` (D715) | 0 | 1 of 24 | stopped after an hour of work | the rehearsal passed. The study had the right numbers and a completed work report, and was still in its last checks |
 
 ### 26 December 2026 · #300 accepted
 

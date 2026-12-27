@@ -366,12 +366,12 @@ def count_copilot(agent, base, text=""):
 def host_options(parser):
     parser.add_argument("--max-credits", type=credit_limit, default=0,
                         help="the most this command may spend in Copilot or Posit Assistant")
-    for option in ("copilot-model", "copilot-effort", "posit-model", "kilo-variant"):
+    for option in ("claude-model", "copilot-model", "copilot-effort", "posit-model", "kilo-variant"):
         parser.add_argument("--" + option, default="")
 
 
 def host_settings(args):
-    return dict(copilot_model=args.copilot_model, copilot_effort=args.copilot_effort,
+    return dict(claude_model=args.claude_model, copilot_model=args.copilot_model, copilot_effort=args.copilot_effort,
                 posit_model=args.posit_model, kilo_variant=args.kilo_variant, max_credits=args.max_credits)
 
 
@@ -383,12 +383,12 @@ class Agent:
     """One command-line agent: start a session, continue it, return the reply text."""
 
     def __init__(self, name, program, kilo_model, codex_model="", codex_effort="", *,
-                 copilot_model="", copilot_effort="", posit_model="", kilo_variant="", max_credits=0):
+                 claude_model="", copilot_model="", copilot_effort="", posit_model="", kilo_variant="", max_credits=0):
         self.name, self.program = name, str(program)
         self.codex = [f'{key}="{value}"' for key, value in (("model", codex_model),
                                                             ("model_reasoning_effort", codex_effort)) if value]
         host = "kilo" if name == "kilo-panel" else name
-        self.requested = {"copilot": copilot_model, "posit": posit_model, "codex": codex_model,
+        self.requested = {"claude": claude_model, "copilot": copilot_model, "posit": posit_model, "codex": codex_model,
                           "kilo": kilo_model}.get(host, "")
         # The model that answered. Codex names none in its events, so there the result says which one was asked for.
         self.model = f"{codex_model} (asked for)" if name == "codex" and codex_model else ""
@@ -416,7 +416,7 @@ class Agent:
             # turn leaves that one file out by a setting (#238, G6, round 3).
             mine = json.dumps({"claudeMdExcludes": [str(Path.home() / ".claude" / "CLAUDE.md")]})
             return [p, "-p", prompt, "--output-format", "stream-json", "--verbose", "--settings", mine,
-                    "--dangerously-skip-permissions", *resume]
+                    "--dangerously-skip-permissions", *(["--model", self.requested] if self.requested else []), *resume]
         if self.name == "codex":
             # `exec resume` takes no --sandbox, so the sandbox goes in as a setting.
             options = ["--json", "--skip-git-repo-check", "-c", 'sandbox_mode="workspace-write"',

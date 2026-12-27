@@ -515,9 +515,9 @@ def test_the_study_gives_each_assistant_the_model_it_was_asked_for(tmp_path, mon
     monkeypatch.setattr(study, "drive", lambda agent, *_: seen.update({agent.name: agent.requested}) or True)
     monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
     monkeypatch.setattr(gate, "only_paid_trial", lambda: None)  # Windows has no such lock, and refuses
-    study.main(["--only", "kilo,copilot,posit", "--lang", "r", "--until", "setup", "--dest", str(tmp_path / "d"), "--out",
-                str(tmp_path / "o"), "--kilo-model", "p/k", "--copilot-model", "c", "--posit-model", "copilot/m", "--max-credits", "5"])
-    assert seen == {"kilo": "p/k", "copilot": "c", "posit": "copilot/m"}
+    study.main(["--only", "claude,kilo,copilot,posit", "--lang", "r", "--until", "setup", "--dest", str(tmp_path / "d"), "--out",
+                str(tmp_path / "o"), "--claude-model", "s", "--kilo-model", "p/k", "--copilot-model", "c", "--posit-model", "copilot/m", "--max-credits", "5"])
+    assert seen == {"claude": "s", "kilo": "p/k", "copilot": "c", "posit": "copilot/m"}
 
 
 def test_a_paid_command_needs_a_real_limit_and_runs_alone(tmp_path, monkeypatch, capsys):
@@ -799,7 +799,7 @@ def test_paid_assistants_are_tried_one_after_the_other(tmp_path, monkeypatch):
         return {"B1": True}, []
 
     monkeypatch.setattr(gate, "run_short", short)
-    args = type("Args", (), dict(dest=str(tmp_path), kilo_model="", codex_model="", codex_effort="", copilot_model="", copilot_effort="",
+    args = type("Args", (), dict(dest=str(tmp_path), kilo_model="", codex_model="", codex_effort="", claude_model="", copilot_model="", copilot_effort="",
                                  posit_model="", kilo_variant="", max_credits=100))
     assert gate.short_trials({"copilot": "c", "posit": "p", "claude": "x"}, args, tmp_path, {}) == 0
     assert max(most) == 1

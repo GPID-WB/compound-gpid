@@ -315,7 +315,6 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True)
     gate.host_options(parser)
     parser.add_argument("--kilo-model", default="")
-    parser.add_argument("--claude-model", default="", help="in place of the model of Claude Code's settings")
     parser.add_argument("--codex-model", default="", help="in place of the model of Codex's config.toml")
     parser.add_argument("--codex-effort", default="", help="in place of the reasoning effort of Codex's config.toml")
     parser.add_argument("--dry-run", action="store_true")
@@ -328,8 +327,6 @@ def main(argv=None):
             print(f"stale install, no agent run: {stale}")
             return 2
         os.environ["PATH"] = str(study.STATA.parent) + os.pathsep + os.environ["PATH"]
-        if args.claude_model:
-            os.environ["ANTHROPIC_MODEL"] = args.claude_model  # read before the settings file's model
     ok = True
     for host in args.only.split(","):
         for lang in args.lang.split(","):
