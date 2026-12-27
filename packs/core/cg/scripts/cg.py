@@ -992,6 +992,10 @@ def cmd_new(args) -> int:
     if plan and plan["status"] == "approved":
         set_front(project / plan["path"], {"status": "in-progress"}, project)
     print(f"created {target.relative_to(project).as_posix()}")
+    if not track and args.type in ("intent", "plan", "work-report") and (  # agents forget it (#298, D724)
+            tracks := [name for pack in discover_packs()[0] for name in pack["tracks"]]):
+        print(f"track: none. If the human started this work with a track's command, such as /cr, write `track: <name>` "
+              f"({', '.join(tracks)}) in its frontmatter now")
     return 0
 
 
@@ -1876,6 +1880,12 @@ def data_path(project: Path, arg: str) -> str:
     return "" if arg == "." else arg
 
 
+def registered(project: Path, plan) -> list:
+    """The paths that the data register of a plan names, as the data rules write them."""
+    rows = rows_of(plan["body"], "## Data register", 6, []) if plan else []
+    return [path for path in (data_path(project, row[0].strip("`\"'*~<> ")) for row in rows) if path]
+
+
 def within(path: str, place: str) -> bool:
     """True when a path, as data_path writes it, is place or is under it.
 
@@ -2058,9 +2068,8 @@ def cmd_tier(args) -> int:
              "facts": {name: facts[name] for name in FACTS}}
     if report:  # the start of a slice, or of quick work: what was declared, and what had changed before it
         # The plan's approval covers a data file its register lists; one it does not list stops (review of #227).
-        register = [data_path(project, row[0].strip("`\"'*~<> ")) for row in rows_of(plan["body"], "## Data register",
-                                                                                    6, [])] if plan else []
-        unlisted = {f"data: {d['path']} is not cleared for {args.agent}" for d in data if not covers(register, d["path"])}
+        unlisted = {f"data: {d['path']} is not cleared for {args.agent}" for d in data
+                    if not covers(registered(project, plan), d["path"])}
         state["stop"] = [r for r in reasons if plan is None or r.split(":")[0] in ALWAYS_STOP or r in unlisted]
         kept = {key: state[key] for key in ("tier", "reasons", "stop", "files", "facts")}
         if not first_tier(project, report, True):
@@ -2412,6 +2421,12 @@ def final_gaps(project: Path, report: dict, final: dict):
     gaps += [(f"{f['id']}, a finding of the ownership verdict," if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, "
               f"{f['verifier']}) goes to the human and") + f" is not cited under '## Decisions' by {f['id']} or its pointer"
              for f in signed if to_human(f) and not cited(f["id"], f["where"])]
+    mapped = profile(project)[1]  # until the yes, each output is there to be opened (#298, D723)
+    last = [r for _, r in records(project, report, "repro")][-1:] * (not final["confirmed"])
+    there = {output_key(name, mapped) for name, held in snapshot(project, mapped * bool(last)).items() if held}
+    gaps += [f"{key if key in mapped else 'a file of the outputs map'}, which the last run of repro wrote, is gone from the "
+             f"project: run repro again, and leave it there for the human" for r in last for key, o in r["outputs"].items()
+             if o["runs"][1] and key not in there]
     plan, told = plan_of(project, report), section(report["body"], "## Final report")
     expected = predictions(plan["body"]) if plan else None
     if expected is not None:  # #233: work on a plan with predictions; one approved before them keeps the rules it had
@@ -2429,7 +2444,7 @@ def final_gaps(project: Path, report: dict, final: dict):
                   f"with each row you add" if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, {f['verifier']}) is not "
                   f"cited in '## Final report' among the findings of P0 or P1 still unfixed") for f in signed
                  if to_human(f) and not re.search(rf"\b{f['id']}\b", told)]  # R7, R3 of #233's review
-        rules, mapped = data_rules(project), profile(project)[1]  # #274: each decimal or share of a result, held to
+        rules = data_rules(project)  # #274: each decimal or share of a result, held to
         for line in told.splitlines():  # an output of the outputs map that its line names, in backticks or in prose
             ids, names = [e for e in expected if re.search(rf"\b{e}\b", line)], [m.group(1) for m in re.finditer(
                 FILE_NAME, line, re.I) if data_path(project, m.group(1)) in mapped]
@@ -2774,12 +2789,15 @@ def cmd_guard(args) -> int:
         declared = tier.get("files") or []
         where = f"slice {tier['slice']} does not list it" if tier.get("slice") else "tier was not given it"
         # A file that a recorded run made, such as the folder of R CMD check, is no change of the slice (gate rerun 21).
+        # One that the outputs map or the plan's data register names is what the work is for, and stays (#298, D723).
         made = {key: r.get("check") for _, r in records(project, report, "any") for key in r.get("wrote") or []}
+        named = profile(project)[1] + registered(project, plan)
         found += [f"written: {name} was written by a run of {made[name_key(name)]}, and {where}; it is no change of the "
                   f"slice: delete it, which running that again undoes"
                   if name_key(name) in made else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
-                  for name in changes(project, report, base, files)[0] if not covers(declared, name)]
+                  for name in changes(project, report, base, files)[0] if not covers(declared, name)
+                  and not (name_key(name) in made and covers(named, name))]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
         state, text = work_state(project, report, declared, base), text_hash(plan["body"]) if plan else None
         fresh = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified"

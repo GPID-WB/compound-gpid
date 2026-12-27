@@ -6,10 +6,12 @@ import re
 
 import pytest
 
+import test_work
 from test_artifacts import ALL_NO, CG, PLAN, env, load_cg
+from test_determinism import PROFILE
 from test_review import review
 from test_verifiers import give, held, working
-from test_work import CODE, REPORT, STOPS, fill, yes
+from test_work import BODY, CODE, PY, REPORT, STOPS, fill, yes
 
 D1 = "| D1 | the deflator | CPI or PPP; PPP, as the plan says | git revert abc1234 |"
 
@@ -253,6 +255,31 @@ def test_close_closes_the_plan_of_completed_work(env):
         assert env["cg"]("approve", REPORT, "--reply", said)[0] == 0
         assert env["cg"]("close", REPORT)[0] == code, said
     assert "is completed already" in env["cg"]("close", REPORT)[1]
+
+
+def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(env, monkeypatch):
+    """#298, D723: guard had an agent delete `effect.csv`, the result of a study, which the data register of the plan
+    named and no slice listed. The final report said that it was there; the human would have found nothing."""
+    row = "| synthetic | 1 | the team | any |\n"
+    monkeypatch.setattr(test_work, "BODY", BODY.replace(row, f"{row}| out.csv | Public | proposed: made only from "
+                                                             "inst/extdata/survey.csv | 1 | the team | any |\n"))
+    project = working(env)
+    run = f"{PY} -c \"open('out.csv', 'w').write('1'); open('log.txt', 'w').write('1')\""
+    assert env["cg"]("evidence", "--run", run, "--report", REPORT)[0] == 0
+    out = env["cg"]("guard", "--report", REPORT)[1]
+    assert "written: log.txt" in out and "out.csv" not in out, out
+    [(project / name).unlink() for name in ("log.txt", "out.csv")]
+    (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=run.split("; ")[0] + '"'), encoding="utf-8")
+    fill(project / REPORT)
+    decide(env, D1)
+    sign(env)
+    for code in (1, 0):
+        assert "output: out.csv: same" in env["cg"]("repro", "--report", REPORT)[1]
+        [(project / "out.csv").unlink() for _ in range(code)]
+        got, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
+        assert got == code and out.count("out.csv, which the last run of repro wrote, is gone") == code, out
+    (project / "out.csv").unlink()  # after the yes, a copy of the project without its outputs stays valid
+    assert "is gone" not in env["cg"]("validate", REPORT)[1]
 
 
 def test_after_an_amendment_status_asks_for_a_new_reply_once_the_checks_ran_again(env):

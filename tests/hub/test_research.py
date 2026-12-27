@@ -255,6 +255,17 @@ def test_research_track_supplies_each_review_instruction(env):
             assert "A silent correctness failure is priority P0." in lens.read_text(encoding="utf-8")
 
 
+def test_a_new_record_with_no_track_reminds_the_agent_of_it(env):
+    """#298, D724: in Copilot's study the intent began with `/cr` and lacked the track. The rule was read, and forgotten."""
+    prepare_pack(env)
+    project = toy_project(env)
+    told = "write `track: <name>` (research) in its frontmatter now"
+    assert told in cg(env, project, "new", "intent", "The estimate") and told in cg(env, project, "new", "work-report", "It")
+    assert told not in cg(env, project, "new", "decision", "A rule")
+    shutil.rmtree(agents(env, "cr"))
+    assert "track" not in cg(env, project, "new", "intent", "Another one")
+
+
 def test_research_track_names_declared_skills_and_all_lenses():
     manifest = json.loads((PACK / "cr/pack.json").read_text(encoding="utf-8"))
     track = (PACK / "cr" / manifest["tracks"][0]["playbook"]).read_text(encoding="utf-8")

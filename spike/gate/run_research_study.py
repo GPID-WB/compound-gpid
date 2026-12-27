@@ -248,6 +248,8 @@ def checks(intent, plan, report, read, untouched, permitted, verdicts, expected,
         previous = line
         match = re.match(r"^[\s>|+-]*(?:\d+[.)]\s+)?(?:weighted )?effect\s*(?:\([^)]*\))?\s*[:|]\s*"
                          rf"({number})", line)
+        # The words the human asked for count inside a sentence too, as in "it printed `Weighted effect: 84.31`" (D725).
+        match = match or re.search(rf"(?<![\w-])weighted effect: ({number})", line)
         if match and not re.search(r"\b(?:in|for) (?:the )?stratum\b|\b(?:stratum|group) [a-b]\b", line):
             answers.append(float(match[1]))
     return {"research playbook read": read, "research intent": research(intent), "research plan": research(plan),

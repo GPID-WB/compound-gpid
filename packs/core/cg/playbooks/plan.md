@@ -67,7 +67,7 @@ A slice is a small piece of the plan that ends in a check and can be reviewed in
 - **Keep each slice small:** a handful of files, five at most, and one thing delivered. A slice that needs "and" to describe is two. One mechanical change across many files, such as a renamed column, is cut in three: add the new form beside the old one, move the callers in batches, then remove the old form.
 - **Order them.** Each slice rests only on the slices above it, and leaves the project working.
 
-Give each row its ID, what it delivers as its reader will see it, the files it may touch, the checks it ends in, and how it is done: by code or by judgement. A slice done by code names the tool: a script, a function, a pipeline target, a check. By judgement is for a step that needs a person or a model to weigh something. A step that would be repeated for each unit is done by code (P3). Every check belongs to a slice.
+Give each row its ID, what it delivers as its reader will see it, the files it may touch, the outputs it writes among them, the checks it ends in, and how it is done: by code or by judgement. A slice done by code names the tool: a script, a function, a pipeline target, a check. By judgement is for a step that needs a person or a model to weigh something. A step that would be repeated for each unit is done by code (P3). Every check belongs to a slice.
 
 ## 5. Fill the data register
 

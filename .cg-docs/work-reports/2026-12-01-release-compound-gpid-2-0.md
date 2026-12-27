@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D722 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D725 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2252,6 +2252,9 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D720 | A verifier gets from code the command that lists the changed files, not the one that shows them. Its rule says what stays closed, also in a diff and after a move, and gives no command of its own | The example of D713 left the closed files out by name. On a Mac, `notes.md` and `Notes.md` are one file and Git's pattern does not match both, so the contents could show. Three readers in a row found another corner of the example: capitals, a subfolder or a move, brackets in a name. A rule needs no recipe that can miss a case | Restore `git diff` in the kickoff and the old example in rule 6 of `verifier.md` |
 | D721 | ★ Not changed: a person who has read the sentence on `/cg` and then writes "Implement the draft as written" is obeyed. The plan stays a draft, and no approval is recorded | The last three readers call it a P1: work begins before the plan has its yes. The coordinator keeps D420. The person has just read what they give up and that only `/cg` goes on with the plan, and still gives a clear order. An assistant that refuses it would take the choice from them | Say in the pointer block that a request which gets its scope from an open draft goes on through the guide alone |
 | D722 | ★ Copilot's rehearsal counts as passed over two runs, not one | In the first run, on `2e93c942`, every required check passed but the last step. On the final text, `e0c3aaf2`, that step passed 2 of 2, judged by the rehearsal's own function, and the setup, the plain request and the brainstorm passed again. The guide's text between the two differs in the pointer block, a verifier's rule 6 and the list of files in its kickoff. A whole new run costs about 7 US dollars, and every assistant runs again after the pilot | Run the whole rehearsal once more in Copilot |
+| D723 | ★ A result that the plan or the outputs map names is no longer deleted during the work, and the reply to the final report waits while it is gone | Copilot's study ended with the right numbers in its report and without its `effect.csv`. `guard` tells the agent to delete each file that a run wrote and no slice lists. The plan named the file as its result, in its goal and in its data register, and in no slice. The agent obeyed after every slice and once more at the end. Codex, Kilo and Claude Code had listed the file in a slice, so they never met this. The core code limit goes up by 18 lines, to 4,399, with D724 (ADR 0015) | Let `guard` name such a file again, and take the check out of `final_gaps` |
+| D724 | `new` reminds the agent when a new record names no track and an installed pack has one | Copilot read the rule on `track: research`, and its intent lacked it. The verifiers already get such a reminder since D671. Without the mark, the next session leaves the research track | Take the line out of `cmd_new` |
+| D725 | The study's check of the answer also finds "Weighted effect: 84.31" inside a sentence | It looked at the start of a line alone. Copilot's report said that the script "printed `Weighted effect: 84.3060`": the asked words and the right number. A wrong number in those words still fails, and so does an unweighted one | Look at the start of the line alone |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2376,7 +2379,11 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **The last check (another fresh Codex `gpt-6.2-sol` at high, on `2197bab7`).** No P0, 1 P1 and 3 P3. The P1 is a clear order to build the draft, given after the agent's question: kept (★ D721). The three P3 wait until after the pilot: a closed file moved without `git add` shows as one file gone and one new; with no open work the text still says to name it; the text names `/cg` alone where a study also goes on with `/cr`. The fifth round of Codex, Kilo and Copilot began on this text.
 
-**Copilot's second run (27 December), on `e0c3aaf2`, steps B, D, G and H.** It reached its limit of 250 credits in the middle of H, after 221: the coordinator's estimate of 130 had left out the plan's verifiers. What was played passed. The last step, alone, then passed 2 of 2 (D722). The runs of Codex and Kilo that had just begun were stopped, and start again on the corrected text.
+**Copilot's second run (27 December), on `e0c3aaf2`, steps B, D, G and H.** It reached its limit of 250 credits in the middle of H, after 221: the coordinator's estimate of 130 had left out the plan's verifiers. What was played passed. The last step, alone, then passed 2 of 2 (D722).
+
+**Codex, the fifth round, on `e0c3aaf2`.** Passed: no required check and 1 of 24 optional failed, study 14 of 14, 35 minutes.
+
+**Copilot's first whole study, on `e0c3aaf2`, `claude-sonnet-5.5`.** Not passed: 11 of 14, 871 credits, 24 minutes. The method was right: on the second survey its script gives the expected effect and error. The result file was gone (D723), the intent had no track (D724), and the third check was too strict (D725). Copilot has cost 1,898 credits so far, about 19 US dollars. The study runs again once the assistants that cost nothing extra have passed on the corrected guide, so that it is paid for once. The runs of Codex and Kilo that had just begun were stopped, and start again on the corrected text.
 
 ### 26 December 2026 · #300 accepted
 
