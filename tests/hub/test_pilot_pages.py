@@ -65,6 +65,8 @@ def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
     windows = sys.platform == "win32"
     shell = ["powershell", "-NoProfile", "-Command"] if windows else ["bash", "-c"]
     for line in install_lines("powershell" if windows else "bash"):
+        if (home / ".cg" / "installed.json").exists():  # the line in place of the one before: a person types one of them
+            subprocess.run([sys.executable, str(home / "compound-gpid" / "install.py"), "--uninstall"], env=env, check=True)
         done = subprocess.run([*shell, line], env=env, cwd=home, capture_output=True, text=True)
         assert done.returncode == 0, f"{line}\n{done.stdout}{done.stderr}"
     sha = version()
