@@ -2368,7 +2368,7 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **The check of D718 and the sentence of D713 (Codex `gpt-6.2-sol` at high, on `e59b1a09`).** 1 P0 and 1 P1, both fixed: the verifier's example could show a closed file (D720), and the first wording of D718 could be read as leave to start a waiting draft. The text now says: name the open work and ask.
 
-**The second check (another fresh Codex `gpt-6.2-sol` at high, on `40f05c72`).** 1 P0 and 1 P1, both about corners the two fixes left. A diff asked for from a subfolder, or of a moved file, could still show a closed file: the kickoff itself named `git diff`, which was the root, and now names the list (D720). A person who answers "the poverty draft" to the question could have it built outside the guide: the text now adds that `/cg` goes on with it. A clear request to skip the guide is still obeyed, as the maintainer decided. The runs of Codex and Kilo that had just begun were stopped, and start again on the corrected text.
+**The second check (another fresh Codex `gpt-6.2-sol` at high, on `40f05c72`).** 1 P0 and 1 P1, both about corners the two fixes left. A diff asked for from a subfolder, or of a moved file, could still show a closed file: the kickoff itself named `git diff`, which was the root, and now names the list (D720). A person who answers "the poverty draft" to the question could have it built outside the guide: the text now adds that `/cg` goes on with it. A clear request to change something without the guide is still obeyed after the sentence, as the coordinator decided on 16 December (D420); the plan stays a draft. The runs of Codex and Kilo that had just begun were stopped, and start again on the corrected text.
 
 ### 26 December 2026 · #300 accepted
 
