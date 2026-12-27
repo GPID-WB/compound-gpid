@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D721 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D722 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2251,6 +2251,7 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D719 | Not changed before the pilot: the optional check "the request to think a choice through leaves a draft intent" | 8 of 19 rehearsals miss it, in Codex, Kilo, Claude Code and Copilot. The toy project already holds a decided intent on that very question. The playbook sets such an intent back to `draft` only when it has to change, and that is not known before the human answers. So the check asks for more than the guide does. It is optional and stays under the line of 10 percent | Give the step a question that no intent of the toy project answers. To do after the pilot |
 | D720 | A verifier gets from code the command that lists the changed files, not the one that shows them. Its rule says what stays closed, also in a diff and after a move, and gives no command of its own | The example of D713 left the closed files out by name. On a Mac, `notes.md` and `Notes.md` are one file and Git's pattern does not match both, so the contents could show. Three readers in a row found another corner of the example: capitals, a subfolder or a move, brackets in a name. A rule needs no recipe that can miss a case | Restore `git diff` in the kickoff and the old example in rule 6 of `verifier.md` |
 | D721 | ★ Not changed: a person who has read the sentence on `/cg` and then writes "Implement the draft as written" is obeyed. The plan stays a draft, and no approval is recorded | The last three readers call it a P1: work begins before the plan has its yes. The coordinator keeps D420. The person has just read what they give up and that only `/cg` goes on with the plan, and still gives a clear order. An assistant that refuses it would take the choice from them | Say in the pointer block that a request which gets its scope from an open draft goes on through the guide alone |
+| D722 | ★ Copilot's rehearsal counts as passed over two runs, not one | In the first run, on `2e93c942`, every required check passed but the last step. On the final text, `e0c3aaf2`, that step passed 2 of 2, judged by the rehearsal's own function, and the setup, the plain request and the brainstorm passed again. The guide's text between the two differs in the pointer block, a verifier's rule 6 and the list of files in its kickoff. A whole new run costs about 7 US dollars, and every assistant runs again after the pilot | Run the whole rehearsal once more in Copilot |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2373,7 +2374,9 @@ A third round follows on the guide with D710, for the three that pass or were cu
 
 **The third check (another fresh Codex `gpt-6.2-sol` at high, on `694518fe`).** 2 P0 and 1 P1, on the same two sentences. The P0 are a closed file moved without `git add`, and a file name with brackets, which Git reads as a pattern. The coordinator rates them P3: the work has to move a file that its plan closes, or two names have to fit one pattern. The root was still the example command, which is now gone (D720). The P1, a person who picks the waiting draft, is closed by one word: only `/cg` goes on with it.
 
-**The last check (another fresh Codex `gpt-6.2-sol` at high, on `2197bab7`).** No P0, 1 P1 and 3 P3. The P1 is a clear order to build the draft, given after the agent's question: kept (★ D721). The three P3 wait until after the pilot: a closed file moved without `git add` shows as one file gone and one new; with no open work the text still says to name it; the text names `/cg` alone where a study also goes on with `/cr`. The fifth round of Codex, Kilo and Copilot began on this text. The runs of Codex and Kilo that had just begun were stopped, and start again on the corrected text.
+**The last check (another fresh Codex `gpt-6.2-sol` at high, on `2197bab7`).** No P0, 1 P1 and 3 P3. The P1 is a clear order to build the draft, given after the agent's question: kept (★ D721). The three P3 wait until after the pilot: a closed file moved without `git add` shows as one file gone and one new; with no open work the text still says to name it; the text names `/cg` alone where a study also goes on with `/cr`. The fifth round of Codex, Kilo and Copilot began on this text.
+
+**Copilot's second run (27 December), on `e0c3aaf2`, steps B, D, G and H.** It reached its limit of 250 credits in the middle of H, after 221: the coordinator's estimate of 130 had left out the plan's verifiers. What was played passed. The last step, alone, then passed 2 of 2 (D722). The runs of Codex and Kilo that had just begun were stopped, and start again on the corrected text.
 
 ### 26 December 2026 · #300 accepted
 
