@@ -2543,3 +2543,11 @@ C138 now accepts, for #238 and #240 alone, proof that existed before they closed
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
 | D698 | #300 is accepted and closed, and its ClickUp task is `done` | The acceptance rule of D294: the last fresh review leaves no P0 and no P1 open, and `v2 checks` is green | Reopen #300 |
+
+### 27 December 2026 · #299 accepted
+
+The pilot's pages name the four assistants that passed and install one exact version, `c80b3fd8`. Eight fresh reviews by four models read them; every finding is fixed or is a small point of #302, with no P0 and no P1 open. `v2 checks` is green on `6665693a` (run `52172602334`, all six jobs). The reviews are published on the issue.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D746 | #299 is accepted and closed. The invitation is ready: the maintainer sends it to one Windows tester around January 11 | The acceptance rule of D294: the last fresh review leaves no P0 and no P1 open, and `v2 checks` is green. `check_pilot_order.py --ready` prints `ok` | Reopen #299 |
