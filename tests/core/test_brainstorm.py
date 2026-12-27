@@ -355,7 +355,7 @@ def test_what_sits_under_a_subheading_of_facts_or_decisions_is_checked(env):
 def test_a_blank_line_inside_a_table_drops_no_row():
     """#298, D727: two of three outputs of a study fell off the outputs map this way, and repro then stopped for them."""
     head = "| a | b |\n|---|:-:|\n"
-    body = f"## T\n\n{head}| 1 | x |\n\n| 2 | y |\n| 3 | z |\n\n{head}| 4 | w |\n\n### Round 2\n\n{head}| 5 | |\n\n## U\n\n| 9 | 9 |\n"
+    body = f"## T\n\n{head}| 1 | x |\n\n| 2 | y |\n| 3 | z |\n\n{head}| 4 | w |\n\n### Round 2\n\n{head}| 5 | |\n\nIt was:\n\n| 6 | v |\n\n## U\n\n| 9 | 9 |\n"
     assert load_cg().table_rows(body, "## T") == [["1", "x"], ["2", "y"], ["3", "z"], ["4", "w"], ["5", ""]]
 
 
