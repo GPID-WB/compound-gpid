@@ -2485,6 +2485,8 @@ The cause is in the guide, in the block that setup writes into `AGENTS.md`. It a
 |---|---|---|---|
 | D738 | ★ The block now puts the condition first: a message that answers a question the guide asked in this conversation, with a correction as much as with a plain yes, goes on with the playbook that asked. Only otherwise does the sentence on `/cg` apply. The exception of D683 at its end goes. A first form (`a4327027`) sent *each* message to that playbook while a question waits. Its review (a fresh Codex `gpt-6.2-sol` at high: 1 P1, 2 P3) showed that `/cr status` or an unrelated request would have gone there too. This makes a new version for the pilot, and the assistants run again on it | Andres's rule of 26 December: fix causes in the guide, not per assistant, and run all again. There are twelve days left, the invitation is not sent, and Posit Assistant has not run yet. A correction to a plan is an ordinary reply, so an ordinary user of Kilo meets this | Put the two old sentences back in the template and in `AGENTS.md`, and its test |
 
+**What the new words do (27 December, `c80b3fd8`, steps B, G and H alone, side by side).** Kilo three times and Codex once: no required check failed in any, and 1 optional check of 7 in one run of Kilo. After the correction each of the four ran the verifiers again on the corrected plan, showed the change and asked for a plain yes, as `plan.md` step 7 says. On the old words Kilo did so in 0 of 12.
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |
