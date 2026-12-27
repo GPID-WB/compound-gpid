@@ -255,6 +255,23 @@ def test_close_closes_the_plan_of_completed_work(env):
     assert "is completed already" in env["cg"]("close", REPORT)[1]
 
 
+def test_after_an_amendment_status_asks_for_a_new_reply_once_the_checks_ran_again(env):
+    fill(working(env) / REPORT)
+    decide(env, D1)
+    sign(env)
+    both = lambda: [env["cg"]("evidence", cid, "--report", REPORT)[0] for cid in ("C1", "C2")] == [0, 0]
+    assert both() and env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
+    record, plan = next((env["project"] / ".cg-docs/approvals").glob("*.final.1.json")), env["project"] / PLAN
+    record.write_text(json.dumps({k: v for k, v in json.loads(record.read_text(encoding="utf-8")).items() if k != "plan-hash"}),
+                      encoding="utf-8")  # as a version before D707 wrote it
+    plan.write_text(plan.read_text(encoding="utf-8") + "\n## Amendments\n\n- 2026-11-27: one more case.\n", encoding="utf-8")
+    assert env["cg"]("approve", PLAN, "--reply", "Yes.")[0] == 0 and not waits(env)
+    assert both() and waits(env) and "no reply confirms" in env["cg"]("close", REPORT)[1]
+    report = env["project"] / REPORT
+    report.write_text(report.read_text(encoding="utf-8").replace("status: in-progress", "status: completed"), encoding="utf-8")
+    assert env["cg"]("approve", REPORT, "--reply", "confirm all")[0] == 0 and env["cg"]("close", REPORT)[0] == 0
+
+
 def test_a_work_report_of_a_plan_completed_needs_confirmation_of_its_decisions_as_they_read(env):
     """R76 (C100): no plain yes or "confirm all", numbered changes only, or a list changed after the reply fail
     validate --strict; a report written before S31, and a quick work report, keep today's rule."""

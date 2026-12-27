@@ -124,6 +124,10 @@ When retrying the same manifest write, update the matching run ID without
 duplicating it. A deliberate new execution gets its own ID, even for the same
 script and date. A check that runs unchanged code again adds no entry, so
 the analysis script does not write the manifest itself. Keep any run already recorded under the older fields.
+The analysis script makes its outputs on its own. It may stop on a bad input,
+but it calls no check script and reads nothing under `.cg-docs/`, so a
+colleague can run it without the guide, and on newer data. The checks run
+after it, and the Run command may call both.
 Describe the main fit and all searched alternatives before reporting their
 results. Do not use prose assurances as a replacement for the run record.
 

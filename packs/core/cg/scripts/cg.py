@@ -793,7 +793,7 @@ def compute_status(project: Path, guide: bool = False, asked=None) -> dict:
             waiting.append(f"{a['path']} (stops for the human's yes: {'; '.join(held[1]['stop'])})")
     for a in (a for a in found if a["type"] == "work-report" and a["schema"] == SCHEMA and a["status"] != "dropped"):
         final = final_of(project, a)
-        if final and final["written"] and not final["overtaken"] and (
+        if final and final["written"] and not final["stale"] and (
                 not final["confirmed"] or any(x["answer"] is None for x in final["actions"])):
             waiting.append(f"{a['path']} (its final report waits for the human's one reply; approve records it)")
         plan = final and final["confirmed"] and a["status"] == "completed" and plan_of(project, a)
@@ -2372,13 +2372,16 @@ def final_of(project: Path, report: dict):
     digest, plan = text_hash(listed), plan_of(project, report)
     now_reads = text_hash(plan["body"]) if plan else ""
     # The newest reply counts: a change the human asks for after a yes to the same list takes that yes back, and so does
-    # a plan that reads otherwise since (D707). A reply recorded before this rule names no plan and holds.
+    # a plan that reads otherwise since (D707). A reply on record without a plan holds while the plan was never amended.
     last = ([r for r in found if r.get("kind") == "final-reply" and r.get("hash") == digest and (
         r.get("confirms") or r.get("changes"))] or [{}])[-1]
+    given = {last["plan-hash"]} if "plan-hash" in last else {r.get("hash") for r in approvals(project, plan)} if plan else set()
+    declared = {row[0] for row in rows_of(plan["body"], "### Checks", 4, [])} if plan else ()
     return {"rows": rows, "digest": digest, "listed": listed, "actions": actions,
             "written": bool(told.strip()) and not unfilled("work-report", told) and not all(map(filler, told.splitlines())),
-            "confirmed": bool(last.get("confirms")) and last.get("plan-hash", now_reads) == now_reads,
-            "overtaken": last.get("plan-hash", now_reads) != now_reads}  # the work goes on before a reply is asked again
+            "confirmed": bool(last.get("confirms")) and given <= {now_reads},
+            "stale": any(run.get("plan-hash", now_reads) != now_reads  # a check of an amended plan runs again before a reply
+                         for cid, run in runs(project, report).items() if cid in declared)}
 
 
 def final_gaps(project: Path, report: dict, final: dict):
