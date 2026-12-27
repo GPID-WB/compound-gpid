@@ -38,7 +38,7 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     pilot_row = next(line for line in plan.splitlines() if re.match(r"\| \[#243\]\(\S+\) · ", line))
     assert re.findall(r"pilot's version is `([0-9a-f]+)`", checklist) == [sha]
     assert re.findall(r"pilot's version is `([0-9a-f]+)`", pilot_row) == [sha[:8]]
-    assert f"HEAD is now at {sha[:7]}" in GUIDE  # what git answers, so that a person can compare
+    assert f"HEAD is now at {sha[:8]}`" in GUIDE  # what git answers, so that a person can compare
     invitation = (PILOT / "invitation.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]  # the text that is sent
     assert f"the same version, `{sha[:8]}`" in invitation
     # The guide's table, its first lines and both versions of the message name the same assistants, and no other.
@@ -59,7 +59,7 @@ def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
     copy, home = base / "copy.git", base / "home 1"
     home.mkdir()
     subprocess.run(["git", "clone", "-q", "--bare", str(HUB), str(copy)], check=True)
-    git("update-ref", "refs/heads/v2", "HEAD", folder=copy)
+    git("--git-dir", str(copy), "update-ref", "refs/heads/v2", "HEAD")  # named, or a strict safe.bareRepository refuses it
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), GIT_CONFIG_COUNT="1",
                GIT_CONFIG_KEY_0=f"url.{copy.as_posix()}.insteadOf", GIT_CONFIG_VALUE_0=ADDRESS)
     windows = sys.platform == "win32"

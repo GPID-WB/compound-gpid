@@ -21,7 +21,7 @@ The minutes are the assistant's own work on a made-up survey of 400 people. Your
 
 ## 2. Install
 
-Everyone in the test uses the same version. The second line chooses it, and git answers `HEAD is now at c80b3fd`.
+Everyone in the test uses the same version. The first line downloads the tool and can take a few minutes. The second line chooses the version, and git answers `HEAD is now at c80b3fd8`.
 
 **Windows.** Open PowerShell from the Start menu. Paste one line at a time:
 
