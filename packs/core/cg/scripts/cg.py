@@ -2239,11 +2239,22 @@ def original_run(project: Path, report: dict, command: str) -> bool:
     return False
 
 
+def last_writes(project: Path, report: dict) -> dict:
+    """What the last approved run of this work wrote in each file, as {key of its name: digest}; None after any other."""
+    return {key: value for _, r in records(project, report, "any") for key, value in (r.get("writes") or {}).items()}
+
+
+def results(project: Path, plan) -> list:
+    """What the work is for: the files that the outputs map or the plan's data register names. guard leaves one as the
+    last approved run wrote it, and no final reply counts while one is gone: an agent that was told to delete
+    `effect.csv` left the human without their result (#298, D723)."""
+    return profile(project)[1] + registered(project, plan)
+
+
 def work_state(project: Path, report: dict, declared, base: str, pending=None) -> str:
     """Count an output again as soon as it differs from the last approved write (#295).
     Include writes of the command whose record is still being built."""
-    writes = {key: value for _, r in records(project, report, "any") for key, value in (r.get("writes") or {}).items()}
-    writes.update(pending or {})
+    writes = {**last_writes(project, report), **(pending or {})}
     changed = digests(project, [name for name in changed_files(project, base) or [] if covers(declared, name)])
     held = {name: digest for name, digest in changed.items() if digest != writes.get(name_key(name))
             or name.lower().endswith(CODE_FILES) or re.search(TEST_FILE, name, re.I)}
@@ -2421,13 +2432,10 @@ def final_gaps(project: Path, report: dict, final: dict):
     gaps += [(f"{f['id']}, a finding of the ownership verdict," if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, "
               f"{f['verifier']}) goes to the human and") + f" is not cited under '## Decisions' by {f['id']} or its pointer"
              for f in signed if to_human(f) and not cited(f["id"], f["where"])]
-    mapped = profile(project)[1]  # until the yes, each output is there to be opened (#298, D723)
-    last = [r for _, r in records(project, report, "repro")][-1:] * (not final["confirmed"])
-    there = {output_key(name, mapped) for name, held in snapshot(project, mapped * bool(last)).items() if held}
-    gaps += [f"{key if key in mapped else 'a file of the outputs map'}, which the last run of repro wrote, is gone from the "
-             f"project: run repro again, and leave it there for the human" for r in last for key, o in r["outputs"].items()
-             if o["runs"][1] and key not in there]
     plan, told = plan_of(project, report), section(report["body"], "## Final report")
+    gaps += [f"{name}, a result that a command of this work wrote, is gone from the project: run that command again, and "
+             f"leave the file there for the human" for name in results(project, plan) if not final["confirmed"]
+             and last_writes(project, report).get(name_key(name)) and not (project / name).exists()]
     expected = predictions(plan["body"]) if plan else None
     if expected is not None:  # #233: work on a plan with predictions; one approved before them keeps the rules it had
         gaps += [f"{e}, a prediction of the plan, is not set beside its result in '## Final report'" for e in expected
@@ -2444,7 +2452,7 @@ def final_gaps(project: Path, report: dict, final: dict):
                   f"with each row you add" if f["id"][0] == "O" else f"{f['id']} ({f['priority']}, {f['verifier']}) is not "
                   f"cited in '## Final report' among the findings of P0 or P1 still unfixed") for f in signed
                  if to_human(f) and not re.search(rf"\b{f['id']}\b", told)]  # R7, R3 of #233's review
-        rules = data_rules(project)  # #274: each decimal or share of a result, held to
+        rules, mapped = data_rules(project), profile(project)[1]  # #274: each decimal or share of a result, held to
         for line in told.splitlines():  # an output of the outputs map that its line names, in backticks or in prose
             ids, names = [e for e in expected if re.search(rf"\b{e}\b", line)], [m.group(1) for m in re.finditer(
                 FILE_NAME, line, re.I) if data_path(project, m.group(1)) in mapped]
@@ -2789,15 +2797,15 @@ def cmd_guard(args) -> int:
         declared = tier.get("files") or []
         where = f"slice {tier['slice']} does not list it" if tier.get("slice") else "tier was not given it"
         # A file that a recorded run made, such as the folder of R CMD check, is no change of the slice (gate rerun 21).
-        # One that the outputs map or the plan's data register names is what the work is for, and stays (#298, D723).
         made = {key: r.get("check") for _, r in records(project, report, "any") for key in r.get("wrote") or []}
-        named = profile(project)[1] + registered(project, plan)
+        outside = [name for name in changes(project, report, base, files)[0] if not covers(declared, name)]
+        writes = last_writes(project, report)
+        now = digests(project, [name for name in outside if covers(results(project, plan), name) and (project / name).is_file()])
         found += [f"written: {name} was written by a run of {made[name_key(name)]}, and {where}; it is no change of the "
                   f"slice: delete it, which running that again undoes"
                   if name_key(name) in made else
                   f"outside: {name} changed and {where}; undo it, or run tier again with it, which may stop the work"
-                  for name in changes(project, report, base, files)[0] if not covers(declared, name)
-                  and not (name_key(name) in made and covers(named, name))]
+                  for name in outside if not (name in now and now[name] == writes.get(name_key(name)))]
         rows = {row[0]: row[3] for row in rows_of(plan["body"], "## Slices", 5, [])} if plan else {}
         state, text = work_state(project, report, declared, base), text_hash(plan["body"]) if plan else None
         fresh = {key for key, run in runs(project, report).items() if run.get("verdict") == "verified"

@@ -261,23 +261,25 @@ def test_the_result_the_plan_names_stays_and_no_reply_counts_while_it_is_gone(en
     """#298, D723: guard had an agent delete `effect.csv`, the result of a study, which the data register of the plan
     named and no slice listed. The final report said that it was there; the human would have found nothing."""
     row = "| synthetic | 1 | the team | any |\n"
-    monkeypatch.setattr(test_work, "BODY", BODY.replace(row, f"{row}| out.csv | Public | proposed: made only from "
+    monkeypatch.setattr(test_work, "BODY", BODY.replace(row, f"{row}| effect.csv | Public | proposed: made only from "
                                                              "inst/extdata/survey.csv | 1 | the team | any |\n"))
-    project = working(env)
-    run = f"{PY} -c \"open('out.csv', 'w').write('1'); open('log.txt', 'w').write('1')\""
-    assert env["cg"]("evidence", "--run", run, "--report", REPORT)[0] == 0
+    run = f"{PY} -c \"[open(name, 'w').write('1') for name in ('effect.csv', 'out.csv', 'log.txt')]\""
+    env["put"]("plan", "").parents[1].joinpath("verification.md").write_text(PROFILE.format(run=run), encoding="utf-8")
+    project, made = working(env), ("evidence", "--run", run, "--report", REPORT)  # the map of outputs names out.csv alone
+    assert env["cg"](*made)[0] == 0
     out = env["cg"]("guard", "--report", REPORT)[1]
-    assert "written: log.txt" in out and "out.csv" not in out, out
-    [(project / name).unlink() for name in ("log.txt", "out.csv")]
-    (project / ".cg-docs" / "verification.md").write_text(PROFILE.format(run=run.split("; ")[0] + '"'), encoding="utf-8")
+    assert "written: log.txt" in out and ".csv" not in out, out
+    (project / "effect.csv").write_text("2", encoding="utf-8")  # a hand edit is no result of a run
+    assert "effect.csv" in env["cg"]("guard", "--report", REPORT)[1]
     fill(project / REPORT)
     decide(env, D1)
     sign(env)
-    for code in (1, 0):
-        assert "output: out.csv: same" in env["cg"]("repro", "--report", REPORT)[1]
-        [(project / "out.csv").unlink() for _ in range(code)]
-        got, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
-        assert got == code and out.count("out.csv, which the last run of repro wrote, is gone") == code, out
+    for name in ("effect.csv", "out.csv"):
+        assert env["cg"](*made)[0] == 0
+        (project / name).unlink()
+        code, out = env["cg"]("approve", REPORT, "--reply", "Yes.")
+        assert code == 1 and f"{name}, a result that a command of this work wrote, is gone" in out, out
+    assert env["cg"](*made)[0] == 0 and env["cg"]("approve", REPORT, "--reply", "Yes.")[0] == 0
     (project / "out.csv").unlink()  # after the yes, a copy of the project without its outputs stays valid
     assert "is gone" not in env["cg"]("validate", REPORT)[1]
 
