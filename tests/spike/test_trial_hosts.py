@@ -520,6 +520,36 @@ def test_the_study_gives_each_assistant_the_model_it_was_asked_for(tmp_path, mon
     assert seen == {"claude": "s", "kilo": "p/k", "copilot": "c", "posit": "copilot/m"}
 
 
+def test_codex_and_kilo_do_not_start_on_paid_credits(tmp_path, monkeypatch, capsys):
+    """27 December: a whole round of trials ran after the week's ChatGPT allowance was used up (D742)."""
+    monkeypatch.setattr(gate, "installed", lambda record: ({}, None))
+    monkeypatch.setattr(gate, "find_program", lambda host: None)
+    monkeypatch.setattr(study, "run", lambda *_, **__: False)
+    monkeypatch.setattr(gate, "CHATGPT", tmp_path)
+
+    def wrote(day, *percents, again=gate.time.time() + 3600):
+        lines = [{"timestamp": f"2026-12-{day}T10:0{n}", "payload": {"rate_limits": {"primary": {
+            "used_percent": used, "resets_at": again}}}} for n, used in enumerate(percents)]
+        text = "\n".join(map(json.dumps, [*lines, {"timestamp": "2026-12-31", "payload": {"rate_limits": None}}]))
+        (tmp_path / f"rollout-2026-12-{day}.jsonl").write_text(text + '\n{"rate_limits"', encoding="utf-8")
+
+    given = lambda name, *more: ["--only", name, "--lang", "r", "--dest", str(tmp_path / "d"), "--out", str(tmp_path / "o"), *more]
+    started = lambda main, name, *more: main([part for part in given(name, *more) if main is study.main or part not in ("--lang", "r")])
+    for main in (gate.main, study.main):
+        for name in ("codex", "kilo"):
+            wrote(20, 100)
+            wrote(27, 38, 79)  # the newest word counts
+            assert started(main, name) == 1
+            wrote(27, 38, 80)
+            with pytest.raises(SystemExit):
+                started(main, name)
+            assert "paid credits" in capsys.readouterr().err
+            assert started(main, name, "--use-credits") == 1
+            assert started(main, "claude") == 1
+            wrote(27, 100, again=1)  # the week has started again
+            assert started(main, name) == 1
+
+
 def test_a_paid_command_needs_a_real_limit_and_runs_alone(tmp_path, monkeypatch, capsys):
     """26 December: eight trials at once on the maintainer's paid sign-in, with no limit (D662, D663)."""
     monkeypatch.setattr(gate, "installed", lambda record: ({}, None))

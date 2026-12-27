@@ -311,10 +311,35 @@ def invocation(name, skill, request=""):
 SPENT = {}  # the credits of each conversation of this command; None when its cost is not known
 LEAST = 30  # Copilot takes no smaller limit for a conversation
 PLACE = None  # the lock this command holds as the one paid trial of the machine
+CHATGPT = Path.home() / ".codex" / "sessions"  # what Codex writes on this machine, read and never written
+ENOUGH = 80  # percent of the week's allowance: one round of trials can use more than half of it
+
+
+def allowance_used(now=None):
+    """How much of the week's ChatGPT allowance is used, in percent, as Codex last wrote it in its twenty newest records.
+    0 when it wrote nothing, or when the allowance has started again since."""
+    seen = []
+    for file in sorted(CHATGPT.rglob("rollout-*.jsonl"), key=lambda path: path.name)[-20:]:
+        for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
+            if '"rate_limits"' in line:
+                try:
+                    event = json.loads(line)
+                    week = event["payload"]["rate_limits"]["primary"]
+                    seen.append((event["timestamp"], float(week["used_percent"]), week["resets_at"]))
+                except (ValueError, KeyError, TypeError):
+                    continue
+    _, used, again = max(seen, default=("", 0, 0))
+    return used if again > (now or time.time()) else 0
 
 
 def spend_limit(parser, args, agents):
-    """Refuse a paid trial with no limit, or while another one runs on this machine (D663). The lock ends with the program."""
+    """Refuse a paid trial with no limit, or while another one runs on this machine (D663). The lock ends with the program.
+    Refuse Codex and Kilo when little is left of the ChatGPT allowance: after it, each call takes paid credits (D742)."""
+    if not args.use_credits and any(name == "codex" or name.startswith("kilo") for name in agents):
+        used = allowance_used()
+        if used >= ENOUGH:
+            parser.error(f"{used:g}% of the week's ChatGPT allowance is used, and at its end Codex and Kilo go on with paid credits: "
+                         "wait until it starts again, or name --use-credits after the maintainer's yes")
     if not set(agents) & set(PAID):
         return
     if not args.max_credits:
@@ -366,6 +391,8 @@ def count_copilot(agent, base, text=""):
 def host_options(parser):
     parser.add_argument("--max-credits", type=credit_limit, default=0,
                         help="the most this command may spend in Copilot or Posit Assistant")
+    parser.add_argument("--use-credits", action="store_true",
+                        help="let Codex and Kilo use the paid ChatGPT credits, after the maintainer's yes")
     for option in ("claude-model", "copilot-model", "copilot-effort", "posit-model", "kilo-variant"):
         parser.add_argument("--" + option, default="")
 

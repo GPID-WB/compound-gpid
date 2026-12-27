@@ -15,7 +15,8 @@ OPEN = "Posit Assistant"  # until it passes, or leaves the two pages on January 
 
 
 def install_lines(shell):
-    return re.search(rf"```{shell}\n(.*?)\n```", GUIDE, re.S).group(1).splitlines()
+    """The lines of each block for that shell: on Windows also the one for a computer that does not know `py`."""
+    return [line for block in re.findall(rf"```{shell}\n(.*?)\n```", GUIDE, re.S) for line in block.splitlines()]
 
 
 def version():
@@ -73,10 +74,16 @@ def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):
     for skill, path in (("cg", "packs/core/cg/SKILL.md"), ("cr", "packs/research/cr/SKILL.md")):
         installed = (home / ".agents" / "skills" / skill / "SKILL.md").read_bytes()
         assert installed.replace(b"\r\n", b"\n") == git("show", f"{sha}:{path}")
-    # The copy of a plain folder gets git and a name, or the first yes is refused (review of #299).
-    plain = home / "copy of a study"
-    plain.mkdir()
-    lines = re.search(r"\n```\n(cd .*?)\n```", GUIDE, re.S).group(1).replace("<the path of your copy>", str(plain))
-    script = ("\n" if not windows else "; ").join(lines.splitlines()) + "\n"
-    done = subprocess.run([*shell, script], env=env, cwd=home, capture_output=True, text=True)
-    assert done.returncode == 0 and git("config", "user.name", folder=plain).strip() == b"<your name>", done
+    # The copy gets git and a name, or the first yes is refused; and it loses its link to a shared repository, or the
+    # guide's push would send the records there (two reviews of #299). The link of the original stays.
+    lines = re.search(r"\n```\n(cd .*?)\n```", GUIDE, re.S).group(1)
+    for linked in (False, True):
+        study = home / f"copy of a study {linked}"
+        study.mkdir()
+        if linked:
+            git("init", "-q", folder=study)
+            git("remote", "add", "origin", str(copy), folder=study)
+        script = ("\n" if not windows else "; ").join(lines.replace("<the path of your copy>", str(study)).splitlines())
+        done = subprocess.run([*shell, script + "\n"], env=env, cwd=home, capture_output=True, text=True)
+        assert done.returncode == 0 and git("config", "user.name", folder=study).strip() == b"<your name>", done
+        assert not git("remote", folder=study) and ("No such remote" in done.stderr) is not linked, done

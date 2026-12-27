@@ -30,6 +30,12 @@ git -C "$env:USERPROFILE\compound-gpid" checkout --detach c80b3fd89495ed9687661d
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
+If Windows does not know `py`, paste this in place of the third line:
+
+```powershell
+python "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
+```
+
 **Mac.** Open Terminal. Paste one line at a time:
 
 ```bash
@@ -38,7 +44,7 @@ git -C ~/compound-gpid checkout --detach c80b3fd89495ed9687661d0fd380f3aac981c6e
 python3 ~/compound-gpid/install.py --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
-If Windows does not know `py`, type `python` in its place in the third line. Then close your assistant and open it again. If a command still fails, see [the longer Windows page](https://github.com/GPID-WB/compound-gpid/blob/v2/docs/v2/start.md) or write to me.
+Then close your assistant and open it again. If a command still fails, see [the longer Windows page](https://github.com/GPID-WB/compound-gpid/blob/v2/docs/v2/start.md) or write to me.
 
 ## 3. Choose one small question and prepare a copy
 
@@ -54,15 +60,19 @@ Pick a project of yours whose code already runs, and one question you could answ
 
 1. Make a new, empty folder and copy the whole project folder into it.
 2. Close the programs that use the original folder and rename it until you are done, for example to `old-myproject`. Code in the copy can then no longer write over your real results. It stops with an error, or it makes a new folder with the old name. In both cases, change the path in the code so that it points into the copy, and move the new folder out of the way. If colleagues work in the same folder, choose another project.
-3. If the project also saves files outside its own folder, such as in a folder beside it or on a shared drive, change that path so that they are saved inside the copy. The tool does not warn you, because it looks only inside the copy.
-4. Switch on git in the copy. The tool needs git to see what changed. If the copy holds a *file* named `.git`, and not a folder, delete that file first: it belongs to the original. This is rare. The lines below send nothing anywhere and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
+3. If the project also saves files outside its own folder, such as in a folder beside it, on a shared drive or through a shortcut to another folder, change that path so that they are saved inside the copy. The tool does not warn you, because it looks only inside the copy.
+4. Switch on git in the copy, and cut its link to any shared repository. The tool needs git to see what changed. It writes your name and email in its records, and it may send its work to the repository the copy is linked to, where your colleagues would see it. If the copy holds a *file* named `.git`, and not a folder, delete that file first: it belongs to the original. This is rare. The lines below send nothing anywhere, and they do no harm if the project has git already. The original keeps its link. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
 
 ```
 cd "<the path of your copy>"
 git init
 git config user.name "<your name>"
 git config user.email "<your email>"
+git remote remove origin
+git remote
 ```
+
+If git answers `No such remote`, there was no link, and all is well. The last line must print nothing. If it prints a name, type `git remote remove` and that name.
 
 ## 4. Ask it
 

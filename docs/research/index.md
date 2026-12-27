@@ -13,6 +13,12 @@ git clone --branch v2 https://github.com/GPID-WB/compound-gpid "$env:USERPROFILE
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
 ```
 
+If Windows does not know `py`, paste this in place of the second line:
+
+```powershell
+python "$env:USERPROFILE\compound-gpid\install.py" --packs "core,research,lang-stata,lang-r,lang-python"
+```
+
 **Mac.** Open Terminal and paste each line.
 
 ```bash
