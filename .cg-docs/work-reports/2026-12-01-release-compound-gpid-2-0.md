@@ -2168,7 +2168,7 @@ Way: regular. Codex `gpt-6.3-astra` at high built it. A fresh Opus 5.6 at high a
 
 ### 26 December 2026 · The maintainer's decisions on the assistants, the pilot and the open points
 
-Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D711 are the coordinator's. The build of #298, #299 and #300 follows.
+Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 and D662 are the maintainer's; the others to D712 are the coordinator's. The build of #298, #299 and #300 follows.
 
 | ID | Decision | Reason | How to undo it |
 |---|---|---|---|
@@ -2241,6 +2241,7 @@ Coordinated by a Claude Code session (Opus 5.6). D642 to D647, D649, D656, D661 
 | D709 | The last check named four points of the Kilo window script. Fixed: it stays with the first conversation of its window, looks at the chosen model before each message, asks the system whether the port is its own window's, and stops waiting for a window that is gone. They are no P0 or P1: a person starts this script by hand and judges its result from the project's files, and no pass rests on it | The faults need a second program in the same folder or on the same port within seconds | Another review of this script |
 | D710 | ★ In a study the analysis script makes its outputs on its own: it calls no check script and reads nothing under `.cg-docs/`. The research skill says so where it speaks of the run log | Kilo with `gpt-6.3-astra` put the estimate inside its check script, which reads the intent and the work report. The numbers were right, but in a copy without the guide's records, or with new data, `main.R` stopped. A colleague who gets the study would meet the same. The skill said that the analysis script does not write the run log, and not that it runs alone. It is 1 of 12 finished studies | Take the four lines out |
 | D711 | Kilo's own default, `openai/gpt-5.6-terra`, is not tried again. The participant's page asks people in Kilo to pick `gpt-6.3-astra` by name | It failed both parts for the third time, in the way already known: after the second round of checkers it asked for more changes, and never showed the plan for a yes, which the playbook says in plain words. The maintainer's decision D643 asks to name what passed | Try it on a later guide |
+| D712 | Two small points of the last check stay as they are. After an amendment that brings a new check, `status` can ask for the final reply before that check ran; `close` still refuses until it did. And a final reply that an older version recorded after an amendment is asked for once more | The first costs one line read too early, the second one more yes, and only in a project that began before 26 December. Neither closes a plan wrongly. The agreed last round of checks found no P0 and no P1 | Have `status` read every check of the plan, and compare the order of the two records |
 
 **What the stopped trials cost (D663).** On 26 December from 12:32 to 12:48, Copilot and Kilo each ran the rehearsal and one whole `/cr` study with two models, all on the maintainer's GitHub Copilot sign-in.
 
@@ -2324,6 +2325,8 @@ Claude Code with its default, `claude-sonnet-5-6`, passed both parts on the same
 **The last fresh check (Codex `gpt-6.2-sol` at high, on `8f463a56`).** The three gaps are closed. 1 P0 and 1 P2: checks that ran on the plan before an amendment still counted for its completion, and `status` did not say that a new final reply was needed. Both fixed: a check counts on the text of the plan it ran on, as `guard` already read it, and the list of checks names each one to run again. `status` asks for no reply until that work is done. The new code gives the same `validate` result as the old on 59 finished trial projects and this repository.
 
 **The check of those two fixes (Codex `gpt-6.2-sol` at high, on `1ea30da3`).** Both faults are closed for the records that the guide writes now. 1 P0 and 1 P2, both fixed. A reply to the final report that an older version recorded names no plan; it now holds only while the plan was never amended. And `status` asks for the reply once the checks ran again on the amended plan, not before and not never: it looks at the checks and no longer at the last reply. The reviewer's five whole walks run right on the corrected code. Old and new code give the same `validate` and `status` on 102 finished trial projects.
+
+**The confirmation of those fixes, with D710 (Codex `gpt-6.2-sol` at high, on `d6489d40`).** No P0 and no P1 open. The gap with older replies is closed, and D710 agrees with the rest of the guide and the research pack. 1 P2 and 1 P3 stay (D712). The whole suite passes: 1,377 tests, 1 skipped.
 
 **The second round on `8f463a56` (26 December).**
 
