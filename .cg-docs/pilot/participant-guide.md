@@ -52,9 +52,10 @@ Pick a project of yours whose code already runs, and one question you could answ
 
 **Work in a copy, so that nothing you care about can change:**
 
-1. Copy the whole project folder.
-2. Make sure that the copy saves files only inside itself. Look at every place where the project saves a file, in its scripts and in any settings file that names a folder. A full path, such as `C:\Users\...` or `/Users/...`, leads out of the copy. So does a path that goes up with `..`, such as `../results/`. The first run would then write over your real results, and the tool does not warn you, because it looks only inside the copy. Change each such path so that it points into the copy. If you are not sure that you found them all, choose another project.
-3. Switch on git in the copy. In the rare case that the copy holds a *file* named `.git`, not a folder, delete that file first: it still belongs to the original. The tool needs it to see what changed. These lines send nothing anywhere, and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
+1. Make a new, empty folder and copy the whole project folder into it.
+2. Rename the original folder until you are done, for example to `myproject-original`. Code that still points to the old place then stops with an error, and cannot write over your real results. When that happens, change the path so that it points into the copy. If colleagues work in the same folder, choose another project.
+3. If the project also saves files outside its own folder, such as on a shared drive, change that path too. The tool does not warn you, because it looks only inside the copy.
+4. Switch on git in the copy. The tool needs git to see what changed. If the copy holds a *file* named `.git`, and not a folder, delete that file first: it belongs to the original. This is rare. The lines below send nothing anywhere and do no harm if the project has git already. Type them in PowerShell or Terminal, with the path of your copy and your own name and email:
 
 ```
 cd "<the path of your copy>"
@@ -88,4 +89,4 @@ Write to me when something fails, confuses you or wastes your time. Three lines 
 
 **Leave out** data, results, numbers from your data, names of people, and any folder path that shows your login. We publish these notes without your name.
 
-You can stop at any time. An unfinished try also helps us.
+You can stop at any time. An unfinished try also helps us. When you are done, give your original folder its old name back.

@@ -40,13 +40,14 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     assert f"HEAD is now at {sha[:7]}" in GUIDE  # what git answers, so that a person can compare
     invitation = (PILOT / "invitation.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]  # the text that is sent
     assert f"the same version, `{sha[:8]}`" in invitation
+    versions = invitation.split("**For the developer**")
+    assert len(versions) == 2
     table = "\n".join(line for line in GUIDE.splitlines() if line.startswith("|"))
     for name in (*PASSED, OPEN):
-        shown = bool(re.search(rf"^\| (GitHub )?{name} ", table, re.M))
-        times = len(re.findall(rf"\([^()]*\b{name}\b[^()]*\)", invitation))
         assert name in checklist and name in pilot_row, name
-        assert (shown, times) == (True, 2) or name == OPEN and (shown, times) == (False, 0), name  # two versions
-        assert shown or name not in GUIDE, name
+        shown = [bool(re.search(rf"^\| (GitHub )?{name} ", table, re.M))] + [
+            bool(re.search(rf"assistant \([^()]*\b{name}\b[^()]*\)", text)) for text in versions]
+        assert all(shown) or name == OPEN and name not in GUIDE + invitation, (name, shown)
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):

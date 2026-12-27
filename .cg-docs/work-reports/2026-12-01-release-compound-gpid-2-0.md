@@ -2445,6 +2445,12 @@ The guide of `d7bd39b7` and `da58051c` is the same. For the two runs on `01e9a9f
 
 **The narrow check of that repair (a fresh Codex `gpt-6.2-sol` at high, on `a487b042`).** No P0, 1 P1, 1 P2 and 1 P3, all fixed on the page or in its test (D732, D733). The P1: output that leaves the copy by a settings file or by `../`. The P3: a copy of a linked git folder holds a file named `.git` that belongs to the original, so the page's lines changed the original's settings; the page now says to delete that file. Both P1 of the review before are closed as far as they went: a plain folder, and one with git and no name, reached the first yes and one slice with `guard: clean`.
 
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D734 | The page has the person put the copy in a new, empty folder and rename the original until the test is over. It replaces the search for paths of D730 and D732 | Three checks in a row found one more way out of the copy: a full path in a script, a settings file or `../`, and now code that switches folder, or a linked folder. A list of path kinds is never complete. The cause is that the original can still be reached while the copy runs. Six cases were run with the old steps and the new: before, all six wrote over a real result without a word; now all six leave it alone and stop with an error. What stays is a folder outside the project, such as a shared drive, and step 3 names it. The cost: a full path stops the first run until it is changed, which it had to be anyway | Give step 2 of `3cc859c0` back |
+
+**The next narrow check (a fresh Codex `gpt-6.2-sol` at high, on `3cc859c0`).** No P0, 1 P1, 1 P2 and 1 P3. The P1, code that switches back to the original folder, and the P3, a linked folder, are closed by D734. The P2: the pages' test counted the names over both versions of the message together, and did not see one that stayed in the text; it now reads each version, and nothing sent may name an assistant that has left. The version, the times and the wording of D731 match the record.
+
 `v2 checks` is green on `d7bd39b7`, all six jobs (run `52086925866`), and on `da58051c` (run `52097369098`).
 
 | ID | Decision | Reason | How to undo it |
