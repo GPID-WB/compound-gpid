@@ -2552,3 +2552,13 @@ The pilot's pages name the four assistants that passed and install one exact ver
 |---|---|---|---|
 | D746 | #299 is accepted and closed. The invitation is ready: the maintainer sends it to one Windows tester around January 11 | The acceptance rule of D294: the last fresh review leaves no P0 and no P1 open, and `v2 checks` is green. `check_pilot_order.py --ready` prints `ok` | Reopen #299 |
 | D747 | #298 ends on January 29 in place of January 8, and with it the milestone M4 in ClickUp (GitHub's has no date). The pilot keeps its dates | #298 stays open for Posit Assistant alone, whose last runs come after the pilot with those of the final version. January 29 is before the documentation review (#257) | Set January 8 and January 22 again |
+
+### 27 December 2026, late · The name and the documentation come forward
+
+The maintainer asked whether anything was left before the pilot, and said that the documentation and the name should start. The coordinator had said that nothing was open. That was wrong: the README of 2.0 still says "it is not ready for real work yet", also in the pilot's version. Measured the same evening: the public website shows version 1; the 2.0 site has 8 pages, and version 1 has 81 files of text under `docs/`; the 2.0 site has no worked example from start to finish.
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D748 | ★ The maintainer's "Go": the name is chosen by January 22, and about six new pages are written before and during the pilot. This replaces D295 for the choice of the name. The pilot keeps the current name, its version and its dates. The repository and the public website change only at the release, with the maintainer's yes. The plan holds the order | Every new page carries the name, so a late choice means writing them twice. "GPID" is the name of one team, and 2.0 is meant for the whole Bank | Ask for the name just before the release again |
+| D749 | ChatGPT models (Codex, and Kilo with `openai/` models) may be used again. ChatGPT is the main provider, Claude Opus plans, judges and reviews, and Copilot models carry out precise instructions. This replaces the pause of D743; its table of Copilot models by task stays. No paid credits: when the week's allowance ends, that provider stops | The maintainer lifted the pause on 27 December. Codex's own record shows 0% of the week used | The maintainer pauses it again |
+| D750 | The name and the documentation are coordinated in a new session. Copilot models may use at most 1,000 credits (10 US dollars) on them before the coordinator asks | The maintainer asked for a new session, and said "Go" to the limit. This conversation has been compressed several times | None needed |

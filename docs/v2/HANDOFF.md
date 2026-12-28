@@ -1,5 +1,7 @@
 # Handoff: where the 2.0 build stands
 
+**27 December 2026, late · item 104.** The name (#254) and the documentation come forward, in a new session with its own coordinator (D748 to D750): start at item 104. The pilot is ready and keeps its dates.
+
 **27 December 2026 · item 103.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer's decisions of 26 December (D642 to D649) set the work until January 8: Copilot, Posit Assistant and Kilo each pass the rehearsal and one whole `/cr` study, on the guide as fixed, and so do Codex and Claude Code (#298). Four of the five have passed; Posit Assistant is left out of the invitation (D745). The pilot's pages name what passed and install one exact version (#299). Check C138 accepts the proof of #238 and #240 (#300). The pilot keeps its dates, 11 to 22 January, and starts with one Windows tester. #296 waits for the author's answer until January 11. Item 103 has the state.
 
 ## Pending ClickUp updates
@@ -8,7 +10,10 @@
 
 **Compared locally** through `7653224b`, and GitHub activity through 27 December 2026.
 
-- None.
+- #254 `1gar0bknzj2`: the name is chosen by January 22, before the pages are finished; the organization is still asked just before the release (D748). Status `in progress` when the page of names is started.
+- #257 `1gar0bknzj4`: the new pages are written in their own issue; this task checks them at the end (D748).
+- The new issue for the documentation pages, under M7, once it is open.
+- The project task `868hrz0p4`: the new order (the plan's block of 27 December, late).
 
 The next weekly check for outside edits is due in the week that starts on Sunday 3 January.
 
@@ -433,6 +438,16 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
     - **Facts for the runs.** In Kilo with the ChatGPT sign-in alone, name a model: the one it takes by itself is refused (D667). Pull `~/compound-gpid` and run `install.py --update` before a run. Many trials at once on the Copilot sign-in reach its rate limit, and Posit Assistant then stops in the middle of a turn. At most one test window is open at a time, over VS Code and Positron together (D656). The terminal program `pa` stays unused (D652). No test can start a real assistant (`tests/conftest.py`, D666).
     - **#299, accepted on 27 December** (D746). The participant's page installs one exact commit, `tests/hub/test_pilot_pages.py` runs its commands as written on Windows and on a Mac, Posit Assistant is named, and one Windows tester starts. The second half is written (27 December): the page names the four that passed, their models and times, and installs `c80b3fd8` (D738). Posit Assistant left the table (D745); the page asks its users to take another assistant. The last review, by Gemini 4 Neon, left no P0 or P1 open.
     - **Waiting on the maintainer.** Nothing for the invitation but to send it, around January 11. When the author of `dylantmoore/stata-skill` answers, the maintainer gives the answer to the coordinator (#296).
+
+104. **2026-12-27, late · The name and the documentation, for a new coordinator.** Item 103's session stopped here with nothing running. Work folder, side clone, hub and paths are as in item 103.
+
+    - **Goal.** The maintainer can choose a name by January 22, and a person new to 2.0 can finish a first task and a first study from the pages alone.
+    - **Decided.** D748 to D750, and the plan's block of 27 December, late. The maintainer's "Go" covers that whole order. Still theirs: the choice of the name, the organization, the version 1 end date, and anything on `main`, tags, the repository's name or the public website.
+    - **First, two fixes.** (a) `README.md`: the warning describes an early state of the build ("it is not ready for real work yet"). Find why no check or task kept it current, and settle that in #257 too. `docs/index.html` lists the assistants tested from an older state; compare it with the participant page. (b) `.cg-docs/pilot/participant-guide.md`: one line that the public website shows version 1. The version the testers install does not change; `tests/hub/test_pilot_pages.py` and `check_pilot_order.py --ready` must stay green.
+    - **The name.** Start from section 8 of the [2.0 build plan](../../.cg-docs/plans/2026-11-24-compound-gpid-v2.md), D32 and `docs/v2/name-search/`. The coordinator's pick so far is "Compound Commons": free on PyPI and CRAN, two GitHub repositories use it. The names must suit the whole Bank and keep `/cg` and `/cr` meaningful. Check GitHub, PyPI, CRAN and the web for software and trademarks. Bring one page with a recommendation, and ask in a dialog. When the name is chosen, count what changes: about 78 files under the packs, the tools, the pages and the installer hold `compound-gpid`, many of them links or version 1 paths that must stay.
+    - **The pages.** First an issue (label `v2`, milestone M7) with the list and what done means, then its ClickUp subtask. The version 1 site has the reader's needs: examples, choosing a module, troubleshooting. Take the two walkthroughs from real trial runs on made-up data (`~/temp/cg-gate/final-13`, on this Mac alone: keep that folder until the pages are accepted; `spike/gate/make_study.py` makes the project again), not from invented output. Time comes from the table of the eleventh round in the release work report, under D738, and cost from the text below it. Code writes the reference and the acknowledgements: change their sources, not those two files. `docs/navigation.json` lists the pages. `docs/why-compound-gpid.md` is in no menu: keep it or join it to another page.
+    - **At the same time.** The pilot starts around January 11 and has first call on the coordinator. #296 starts on January 11 if the author has not answered. ClickUp: the entries above wait for the next round.
+    - **Helpers.** D749 and D750. One builds, a fresh one from another provider reviews; the counter of Copilot before and after (19,353 credits at the start).
 
 ### Ready for review: task 2.10, sign-off (#233), for Opus 5.5
 
