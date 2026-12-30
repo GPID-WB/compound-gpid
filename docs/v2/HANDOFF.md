@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**27 December 2026, late · item 104.** The name (#254) and the documentation come forward, in a new session with its own coordinator (D748 to D750): start at item 104. The pilot is ready and keeps its dates.
+**30 December 2026 · item 104.** The two fixes and the page of names are done (D751 to D753, `235e9f92`). The six pages are being built in #303. The maintainer chooses the name by January 22. The pilot is ready and keeps its dates.
 
 **27 December 2026 · item 103.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer's decisions of 26 December (D642 to D649) set the work until January 8: Copilot, Posit Assistant and Kilo each pass the rehearsal and one whole `/cr` study, on the guide as fixed, and so do Codex and Claude Code (#298). Four of the five have passed; Posit Assistant is left out of the invitation (D745). The pilot's pages name what passed and install one exact version (#299). Check C138 accepts the proof of #238 and #240 (#300). The pilot keeps its dates, 11 to 22 January, and starts with one Windows tester. #296 waits for the author's answer until January 11. Item 103 has the state.
 
@@ -8,14 +8,13 @@
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `7653224b`, and GitHub activity through 27 December 2026.
+**Compared locally** through `235e9f92`, and GitHub activity through 30 December 2026.
 
-- #254 `1gar0bknzj2`: the name is chosen by January 22, before the pages are finished; the organization is still asked just before the release (D748). Status `in progress` when the page of names is started.
-- #257 `1gar0bknzj4`: the new pages are written in their own issue; this task checks them at the end (D748).
-- The new issue for the documentation pages, under M7, once it is open.
-- The project task `868hrz0p4`: the new order (the plan's block of 27 December, late).
+- Nothing waits, once the maintainer's choice of the name is entered on #254 `1gar0bknzj2`, #303 `1gar0bkq85x` and the project task.
 
 The next weekly check for outside edits is due in the week that starts on Sunday 3 January.
+
+**Round of 30 December 2026, about 18:35 New York time**, for the order of D748 and the new #303. *Outside edits:* one listing by update time (its first 100 tasks); none since the second round of 27 December. *Written, then read back (status and text):* #303 `1gar0bkq85x` created under M7, `in progress`, 2026-12-30 to 2027-01-29, and the issue holds the link back; #254 `1gar0bknzj2` set `in progress`, its due date kept for the organization; the descriptions of #257 `1gar0bknzj4`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. No refusal. Comments on these five posted with keys `[host-op:cgpid-round-dec30-<task id>]`; their text was not read back. The body of #256 was brought up to date.
 
 **Second round of 27 December 2026, about 16:45 New York time**, for the acceptance of #299 (D746). *Outside edits:* none, by the update times of the six tasks. *Written, then read back:* #299 `done`; #298 stays `in progress`, for Posit Assistant alone, and ends on 29 January in place of 8 January (D747); M4 ends on 29 January with it; #243, #302 and the project have new text and the same dates. One comment on each of the six.
 
@@ -443,6 +442,7 @@ The version 1 tree is gone from `v2`: the generated host trees, `.github`, `adap
 
     - **Goal.** The maintainer can choose a name by January 22, and a person new to 2.0 can finish a first task and a first study from the pages alone.
     - **Decided.** D748 to D750, and the plan's block of 27 December, late. The maintainer's "Go" covers that whole order. Still theirs: the choice of the name, the organization, the version 1 end date, and anything on `main`, tags, the repository's name or the public website.
+    - **State, 30 December.** Fixes (a) and (b) are done: the README lists no progress and a test reads it, and the cause is in the work report (D751). The page of names is [names.md](names.md), and the dialog waits for the maintainer. The list of pages is [#303](https://github.com/GPID-WB/compound-gpid/issues/303); a Codex `gpt-6.2-sol` builds them, briefs in `.dispatch/d303-*.md` of the work folder. The two walkthroughs are in R, from the pilot's version. A whole study in Stata also passed, on an earlier version (D573): `~/temp/cg-294-runs/round-4/codex/codex-stata` and its transcript in `round-4-out`; keep both folders until the pages are accepted. No whole study in Python was found, so the Python example is code of our own that a test runs.
     - **First, two fixes.** (a) `README.md`: the warning describes an early state of the build ("it is not ready for real work yet"). Find why no check or task kept it current, and settle that in #257 too. `docs/index.html` lists the assistants tested from an older state; compare it with the participant page. (b) `.cg-docs/pilot/participant-guide.md`: one line that the public website shows version 1. The version the testers install does not change; `tests/hub/test_pilot_pages.py` and `check_pilot_order.py --ready` must stay green.
     - **The name.** Start from section 8 of the [2.0 build plan](../../.cg-docs/plans/2026-11-24-compound-gpid-v2.md), D32 and `docs/v2/name-search/`. The coordinator's pick so far is "Compound Commons": free on PyPI and CRAN, two GitHub repositories use it. The names must suit the whole Bank and keep `/cg` and `/cr` meaningful. Check GitHub, PyPI, CRAN and the web for software and trademarks. Bring one page with a recommendation, and ask in a dialog. When the name is chosen, count what changes: about 78 files under the packs, the tools, the pages and the installer hold `compound-gpid`, many of them links or version 1 paths that must stay.
     - **The pages.** First an issue (label `v2`, milestone M7) with the list and what done means, then its ClickUp subtask. The version 1 site has the reader's needs: examples, choosing a module, troubleshooting. Take the two walkthroughs from real trial runs on made-up data (`~/temp/cg-gate/final-13`, on this Mac alone: keep that folder until the pages are accepted; `spike/gate/make_study.py` makes the project again), not from invented output. Time comes from the table of the eleventh round in the release work report, under D738, and cost from the text below it. Code writes the reference and the acknowledgements: change their sources, not those two files. `docs/navigation.json` lists the pages. `docs/why-compound-gpid.md` is in no menu: keep it or join it to another page.
