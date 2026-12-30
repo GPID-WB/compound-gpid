@@ -49,6 +49,8 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     assert lists == [named] * 3 and named == set(PASSED), (named, lists)
     assert LEFT_OUT not in invitation and f"with {LEFT_OUT},** please use one of the assistants above" in table
     assert all(name in checklist and name in pilot_row for name in (*PASSED, LEFT_OUT))
+    front = re.search(r'class="platform-strip">(.*?)</div>', (HUB / "docs" / "index.html").read_text(encoding="utf-8")).group(1)
+    assert all(name in front for name in PASSED) and LEFT_OUT not in front  # the website's front page says the same
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):

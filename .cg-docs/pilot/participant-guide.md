@@ -2,6 +2,8 @@
 
 Thank you for helping. This page is all you need. You install the tool, ask it one small research question, and tell us what went wrong.
 
+The [public website](https://gpid-wb.github.io/compound-gpid/) still shows version 1, whose commands are different. Do not follow it for this test.
+
 You need an AI coding assistant that your organization allows (GitHub Copilot, Kilo, Claude Code or Codex), [git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/) 3.9 or later. Python runs the tool. Your analysis can be in Stata, R or Python.
 
 ## 1. Choose your assistant and its model

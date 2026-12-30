@@ -72,6 +72,25 @@ def test_public_pages():
     check_site(DOCS)
 
 
+def check_readme(text):
+    """The first page a visitor sees on GitHub. The release plan alone says what is built and what is left: a list of
+    it here still said that sign-off was missing three weeks after the commit that added it (D751)."""
+    playbooks = {p.stem for p in (ROOT / "packs/core/cg/playbooks").glob("*.md")} | {"help"}
+    for word in re.findall(r"(?<![\w.-])[/$]c[gr] +([\w-]+)", text):
+        assert word in playbooks, word
+    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+        assert target.startswith("https:") or (ROOT / target.partition("#")[0]).is_file(), target
+    assert not re.search(r"\bmilestones?\b|\bnot ready\b|\bcomes? later\b|\bnot built\b", text, re.I)
+
+
+def test_readme():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    check_readme(text)
+    for bad in ("[Gone](docs/removed.md)", "Type `/cg ship`.", "Sign-off comes later in milestone 2."):
+        with pytest.raises(AssertionError):
+            check_readme(text + "\n" + bad)
+
+
 @pytest.mark.parametrize("name,bad", [
     ("navigation.json", "/cg-plan"),
     ("assets/discovery.js", 'document.querySelector("[data-other-channel]").hidden = false'),
