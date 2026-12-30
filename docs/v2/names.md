@@ -11,7 +11,7 @@ Checked on 30 December 2026. The maintainer chooses by 22 January ([#254](https:
 | **Compound Commons** | Compound Guide, Compound Research | Yes: shared by many teams | None found |
 | Compound Guide | the name itself, and Compound Research | Yes | One small GitHub project; both main web addresses are taken. "The guide" already means one part of the tool. A search shows Every's guide to Compound Engineering first |
 | Compound Evidence | Compound Guide, Compound Research | Best for researchers, less for developers | The .com address is taken |
-| Compound Practice | Compound Guide, Compound Research | Yes, but it says little | A few empty GitHub projects |
+| Compound Practice | Compound Guide, Compound Research | Yes, but it says little | Some thirty small GitHub projects, several of them people practising code |
 | Compound WB | Compound Guide, Compound Research | Yes, but less for partners outside | The Bank protects its name and logo. We found no rule on "WB" for software, so ask Legal first |
 | Clearground | Clearground, Clearground Research | Yes | A British cleaning company; small GitHub projects; the GitHub account and three web addresses are taken |
 | Countercheck | Countercheck Guide, Countercheck Research | Yes: it says that results are checked | A Berlin company sells AI software under this name; taken on PyPI |
@@ -29,4 +29,4 @@ Set aside from the first list: Plumbline, Keystone and Abacus. They give `/cg` n
 
 ## What a change costs
 
-Before the release: the new pages and the 2.0 site take the name once. The repository's address changes only at the release and only with the maintainer's yes; GitHub then sends old links to the new address.
+Before the release: the new pages and the 2.0 site take the name once. The repository's address changes only at the release and only with the maintainer's yes. GitHub then sends old links to the repository, its issues and its downloads to the new address. **It does not do so for the public website**, whose address holds the repository's name (`gpid-wb.github.io/compound-gpid`): saved links to its pages would stop working. So a rename at the release needs a small page left at the old website address that points to the new one, or the repository keeps its address and only the name people read changes. This is the same for every name on the list but the present one, and the maintainer decides it with the organization, just before the release.
