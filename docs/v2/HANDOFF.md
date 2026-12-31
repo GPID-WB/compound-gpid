@@ -10,13 +10,13 @@
 
 **First check for the coordinator.** Read the [shared rules](../../AGENTS.md#clickup-use-by-codex-and-claude-code). Add an entry here for each change ClickUp must show, when it happens: one entry per affected task, with the intended result, the reason and the evidence. Then make one round per active workday at the handoff.
 
-**Compared locally** through `235e9f92`, and GitHub activity through 30 December 2026.
+**Compared locally** through `425d5aa8`, and GitHub activity through 31 December 2026.
 
-- #254 `1gar0bknzj2`: the name is OwnCraft (D754); it stays `in progress` for the move (D757) and the version 1 end date.
-- #303 `1gar0bkq85x`: the six pages are built and reviewed (D758); it stays open for the corrections after the pilot.
-- The project task `868hrz0p4`: the name, and that the task keeps its present title until the pages change (D755).
+- Nothing waits.
 
 The next weekly check for outside edits is due in the week that starts on Sunday 3 January.
+
+**Round of 31 December 2026, about 13:20 New York time**, for the name (D754), the proposed move (D757) and the reviewed pages (D758). *Outside edits:* none on the three tasks, by their update times; the others were not listed. *Written, then read back (text and status):* #254 `1gar0bknzj2`, #303 `1gar0bkq85x` and the project task `868hrz0p4`; no status or date changed. One comment on each, keys `[host-op:cgpid-round-dec31-<task id>]`, not read back. On GitHub the bodies of #254, #256 and #303 were brought up to date, with a comment on #254 and #303.
 
 **Round of 30 December 2026, about 18:35 New York time**, for the order of D748 and the new #303. *Outside edits:* one listing by update time (its first 100 tasks); none since the second round of 27 December. *Written, then read back (status and text):* #303 `1gar0bkq85x` created under M7, `in progress`, 2026-12-30 to 2027-01-29, and the issue holds the link back; #254 `1gar0bknzj2` set `in progress`, its due date kept for the organization; the descriptions of #257 `1gar0bknzj4`, M7 `1gar0bknzgp` and the project task `868hrz0p4`. No refusal. Comments on these five posted with keys `[host-op:cgpid-round-dec30-<task id>]`; their text was not read back. The body of #256 was brought up to date.
 
