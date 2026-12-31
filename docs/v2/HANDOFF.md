@@ -1,5 +1,7 @@
 # Handoff: where the 2.0 build stands
 
+**31 December 2026 · item 104.** The maintainer chose the name OwnCraft and the `worldbank` organization (D754). The move is proposed and waits for their yes (D757). The six pages of #303 are built (`cfb37df1`, `7796b3ca`), and a fresh review by another provider is running. The pilot keeps its dates, version and present name.
+
 **30 December 2026 · item 104.** The two fixes and the page of names are done (D751 to D753, `235e9f92`). The six pages are being built in #303. The maintainer chooses the name by January 22. The pilot is ready and keeps its dates.
 
 **27 December 2026 · item 103.** Read the [current release order](../../.cg-docs/release/2.0.md) before the older material below. The maintainer's decisions of 26 December (D642 to D649) set the work until January 8: Copilot, Posit Assistant and Kilo each pass the rehearsal and one whole `/cr` study, on the guide as fixed, and so do Codex and Claude Code (#298). Four of the five have passed; Posit Assistant is left out of the invitation (D745). The pilot's pages name what passed and install one exact version (#299). Check C138 accepts the proof of #238 and #240 (#300). The pilot keeps its dates, 11 to 22 January, and starts with one Windows tester. #296 waits for the author's answer until January 11. Item 103 has the state.
@@ -10,7 +12,9 @@
 
 **Compared locally** through `235e9f92`, and GitHub activity through 30 December 2026.
 
-- Nothing waits, once the maintainer's choice of the name is entered on #254 `1gar0bknzj2`, #303 `1gar0bkq85x` and the project task.
+- #254 `1gar0bknzj2`: the name is OwnCraft (D754); it stays `in progress` for the move (D757) and the version 1 end date.
+- #303 `1gar0bkq85x`: the six pages are built and in review.
+- The project task `868hrz0p4`: the name, and that the task keeps its present title until the pages change (D755).
 
 The next weekly check for outside edits is due in the week that starts on Sunday 3 January.
 
