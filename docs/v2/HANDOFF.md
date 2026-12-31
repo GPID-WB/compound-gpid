@@ -1,6 +1,6 @@
 # Handoff: where the 2.0 build stands
 
-**31 December 2026 · item 104.** The maintainer chose the name OwnCraft and the `worldbank` organization (D754). The move is proposed and waits for their yes (D757). The six pages of #303 are built (`cfb37df1`, `7796b3ca`), and a fresh review by another provider is running. The pilot keeps its dates, version and present name.
+**31 December 2026 · item 104.** The maintainer chose the name OwnCraft and the `worldbank` organization (D754). The move is proposed and waits for their yes (D757). The six pages of #303 are built and reviewed by another provider, with no P0 or P1 open (`749c6bd6`, D758). #303 stays open: the pages are corrected after the pilot. The pilot keeps its dates, version and present name.
 
 **30 December 2026 · item 104.** The two fixes and the page of names are done (D751 to D753, `235e9f92`). The six pages are being built in #303. The maintainer chooses the name by January 22. The pilot is ready and keeps its dates.
 
@@ -13,7 +13,7 @@
 **Compared locally** through `235e9f92`, and GitHub activity through 30 December 2026.
 
 - #254 `1gar0bknzj2`: the name is OwnCraft (D754); it stays `in progress` for the move (D757) and the version 1 end date.
-- #303 `1gar0bkq85x`: the six pages are built and in review.
+- #303 `1gar0bkq85x`: the six pages are built and reviewed (D758); it stays open for the corrections after the pilot.
 - The project task `868hrz0p4`: the name, and that the task keeps its present title until the pages change (D755).
 
 The next weekly check for outside edits is due in the week that starts on Sunday 3 January.
