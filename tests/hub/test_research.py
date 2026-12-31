@@ -100,7 +100,7 @@ def test_the_site_leads_to_no_missing_page_and_to_one_description_of_research():
     pages = {page["id"]: page["file"] for group in json.loads((docs / "navigation.json").read_text(encoding="utf-8"))
              ["groups"] for page in group["pages"]}
     assert [name for name in pages.values() if not (docs / name).is_file()] == []
-    assert [name for name in pages.values() if name.startswith("research/")] == ["research/index.md"]
+    assert [name for name in pages.values() if name.startswith("research/")] == ["research/index.md", "research/first-study.md"]
     home = (docs / "index.html").read_text(encoding="utf-8")
     assert set(re.findall(r"#page=([\w-]+)", home)) <= set(pages)
     assert [str(path) for path in docs.rglob("*.md") for link in re.findall(r"\]\(([^)#:]*research/[\w-]+\.md)",
