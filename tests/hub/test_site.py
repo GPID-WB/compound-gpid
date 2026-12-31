@@ -48,7 +48,7 @@ def check_site(docs):
             assert "gpid-wb.github.io/compound-gpid/" not in prose.lower(), name
             assert not re.search(r"files?\b[^.]*\bstays? closed", prose), name  # Told, never enforced.
             assert not re.search(r"data-other-channel.*?hidden\s*=\s*false", prose), name
-            for word in re.findall(r"(?<![\w.-])[/$]c[gr] +([\w-]+)", prose):
+            for word in re.findall(r"(?<![\w.-])[/$]c[gr] +([a-z][\w-]*)", prose):  # A capital starts a request.
                 assert word in commands, (name, word)
         for target in re.findall(r"""(?:\]\(|\b(?:href|src)\s*=\s*["'])([^"')]+)""", text):
             if "${" in target or target.startswith(("https:", "http:", "mailto:")) or target == "#home":
