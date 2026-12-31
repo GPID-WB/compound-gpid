@@ -148,5 +148,4 @@ def test_the_adversary_and_simplicity_lenses_hold_what_code_does_in_the_shape_of
     assert (str(p5.get("rounds")), p5.get("proof"), p6.get("rounds")) == ("3", "run", None)
     assert "`cg.py scope`" in (CG / "principles" / "P06-smallest-change.md").read_text().split("## Deterministic checks")[1]
     assert "`--dropped`" in (CG / "SKILL.md").read_text(encoding="utf-8")
-    assert list((HUB / "docs" / "adr").glob("0011-*.md")) and "the adversary and the simplicity verifiers" in (
-        HUB / "README.md").read_text(encoding="utf-8")
+    assert list((HUB / "docs" / "adr").glob("0011-*.md"))

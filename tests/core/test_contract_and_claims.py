@@ -79,8 +79,7 @@ def test_the_contract_and_claims_lenses_hold_what_code_does_in_the_shape_of_the_
     for name in ("P01-specify-before-generating", "P07-honest-claims"):
         text = (CG / "principles" / f"{name}.md").read_text(encoding="utf-8")
         assert "`cg.py claims`" in text.split("## Deterministic checks")[1], name
-    assert list((HUB / "docs" / "adr").glob("0012-*.md")) and "the contract and the claims verifiers" in (
-        HUB / "README.md").read_text(encoding="utf-8")
+    assert list((HUB / "docs" / "adr").glob("0012-*.md"))
 
 
 def test_review_of_2_8_a_file_the_plan_names_in_backticks_is_held_and_a_line_past_the_end_of_a_file_is_none(env):

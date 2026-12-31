@@ -8,6 +8,8 @@ New here, on Windows? Start with the one-page start: [docs/v2/start.md](docs/v2/
 
 Compound GPID helps analysts (economists, researchers and data scientists, and the people who build their packages, pipelines and dashboards) use a coding agent and still own and understand what gets built.
 
+You type `/cg brainstorm` to agree on what you want, `/cg plan` to approve how, and `/cg work` to have it done and checked. The project keeps the record. For a small change, type `/cg` and what you want.
+
 Version 2 is a hub of packs. Everyone installs the core pack; language, research and other packs are added when needed. Every pack is a set of skill folders in the open Agent Skills format, so the same files work in GitHub Copilot, Claude Code, Codex and Kilo, and no coding agent is the base.
 
 The optional `roadmap` pack lets the human ask to add an idea or show the roadmap. A Python script keeps `roadmap.json` in the project folder.

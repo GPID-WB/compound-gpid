@@ -2574,3 +2574,11 @@ The maintainer asked whether anything was left before the pilot, and said that t
 | D753 | ★ The page of names recommends "Compound Commons" ([names](../../docs/v2/names.md)). The choice is the maintainer's | The only one of eight with no conflict in any place that could be checked. Trademarks were seen through web searches alone | Choose another |
 
 **The review of `235e9f92` (a fresh Codex `gpt-6.2-sol` at high, 30 December).** 1 P1 and 4 P2. P1: the page of names promised that every old link goes on after a rename. GitHub does that for the repository and not for the public website; the page now says so, and #255 has to plan for it. P2: the practice projects on GitHub are not empty, corrected; three tests let false text pass, and they are fixed with the pages of #303, since the builder has the same files open.
+
+### 31 December 2026 · The name is OwnCraft
+
+| ID | Decision | Reason | How to undo it |
+|---|---|---|---|
+| D754 | ★ **The maintainer chose "OwnCraft"**, which was not on the page of names, and wants it in the `worldbank` organization on GitHub. The commands and `.cg-docs` stay. How and when it moves is asked with a recommendation; nothing is created or moved without the maintainer's yes | The maintainer's words of 31 December. Checked the same day: free on PyPI and CRAN; no software company or trademark found through web searches; on GitHub one project of that name with 47 stars, notes on testing security; the account name and the .com, .org and .dev addresses are taken | Choose another name before the release |
+| D755 | The pages and the site take the new name in one change, after the pilot, and not page by page now | The testers install "Compound GPID" and read these pages at the same time. Two names for one tool would confuse them | Change the pages now |
+| D756 | Six older tests no longer ask that the README name each verifier and decision record. The README says again what a person types | **A mistake of this session:** `235e9f92` shortened the README, only the tests of `tests/hub` ran, and `v2 checks` went red. Those older tests are half of the cause of D751: each task added its words to the README because a test asked for them, and none asked to take old words out. From now on the whole suite runs before each push that touches a file which tests read | Put the lines back in the README and the tests |

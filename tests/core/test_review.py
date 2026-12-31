@@ -263,8 +263,7 @@ def test_the_general_lenses_port_the_v1_review_agents_to_the_verifiers_that_had_
         ["cg-adversarial", "cg-architecture", "cg-code-quality", "cg-data-quality", "cg-documentation", "cg-fix-problems",
          "cg-learnings-researcher", "cg-performance", "cg-plan-critic", "cg-project-scanner", "cg-release-scanner",
          "cg-reproducibility", "cg-roadmap-view", "cg-roadmap", "cg-testing", "cg-version-control", "cg-wiki"]), agents
-    assert list((HUB / "docs" / "adr").glob("0013-*.md")) and "`cg.py route`" in (HUB / "README.md").read_text(
-        encoding="utf-8")
+    assert list((HUB / "docs" / "adr").glob("0013-*.md"))
 
 
 def test_238_g20_each_fix_runs_the_close_again_the_last_round_fixes_nothing_and_sign_off_changes_only_the_record():

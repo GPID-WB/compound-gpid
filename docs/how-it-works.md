@@ -4,11 +4,7 @@ Type `/cg` in your coding agent (`$cg` in Codex). The guide reads the project fi
 
 ## Set the data rules
 
-On first use, the guide proposes a setup and waits for your approval. Say which data this agent may read. Until a recorded rule or decision allows access, the guide is told to check only file names, sizes and code. It is told to leave data files closed, even for column names or sample rows. The rule also covers rows in logs and notebooks.
-
-Nothing on the computer enforces this instruction. What the coding agent reads goes to the company that runs its model. Keep data the company may not receive outside the project.
-
-The checks do not certify compliance, security, statistical validity or organizational approval. A person must check the evidence and answer for the result.
+On first use, the guide proposes a setup and waits for your approval. Say which data this agent may read. See [Data and privacy](data-and-privacy.md) for what that rule covers, what the assistant can send to its provider and what to check before sharing.
 
 ## Agree on the work
 

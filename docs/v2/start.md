@@ -8,7 +8,7 @@ The full install text, for Windows and macOS, is [docs/install-block.md](../inst
 
 ## 1. What you need
 
-- A coding agent that your organization allows you to use.
+- A coding agent that your organization allows you to use. [Choose a tested assistant and model](../choose-assistant.md).
 - git, the tool that keeps the history of a folder of code, and Python 3.9 or later. Compound GPID needs nothing else: no Node and no admin rights.
 
 ### macOS
@@ -35,7 +35,7 @@ git --version
 py -3 --version
 ```
 
-Each command prints a version number. Python must be 3.9 or later. If PowerShell says a command "is not recognized", that program is missing: ask your IT help desk to install it. If only `py` is missing and `python --version` prints 3.9 or later, write `python` wherever the commands below write `py -3`.
+Each command prints a version number. Python must be 3.9 or later. If a command is not recognized, see [Troubleshooting](../troubleshooting.md).
 
 ## 3. Get the hub
 
@@ -75,13 +75,13 @@ py -3 "$env:USERPROFILE\compound-gpid\install.py" --profile economist --dry-run
 py -3 "$env:USERPROFILE\compound-gpid\install.py" --profile economist
 ```
 
-On a Mac the skills go into `~/.agents/skills` with a link or copy in `~/.claude/skills`. On Windows they go into `%USERPROFILE%\.agents\skills`, with a link or a copy in `%USERPROFILE%\.claude\skills`. Nothing is written into your projects. The install ends with a check of Python, git and the install. If it ends with "doctor found a problem above", the lines above say what is wrong; see section 8 for help.
+On a Mac the skills go into `~/.agents/skills` with a link or copy in `~/.claude/skills`. On Windows they go into `%USERPROFILE%\.agents\skills`, with a link or a copy in `%USERPROFILE%\.claude\skills`. Nothing is written into your projects. The install ends with a check of Python, git and the install. If it ends with "doctor found a problem above", the lines above say what is wrong; see [Troubleshooting](../troubleshooting.md).
 
 Then close your coding agent and open it again, so that it sees the new skills. In Kilo, choose a model that can call tools; with one that cannot, nothing runs.
 
 ## 5. Your first piece of work
 
-Open your project folder, the one with your do-files or R scripts, in your coding agent. Type `/cg` in its chat and send it.
+Follow [Your first task](../first-task.md) to practice on made-up data, or try a [short example](../examples.md). When ready to use your own files, open your project folder, the one with your do-files or R scripts, in your coding agent. Type `/cg` in its chat and send it.
 
 The first time, the guide proposes a setup. It is told to read file names and leave data files closed. It proposes the following.
 
@@ -90,7 +90,7 @@ The first time, the guide proposes a setup. It is told to read file names and le
 - the data rules: for each data file or folder, its classification (your organization's word for how restricted the data are), and the highest level this coding agent may read;
 - every file it will write.
 
-One reply accepts the proposal and gives the data rules, for example `yes; data/=<level>; this agent may read <level>`. Until you give a data rule, the guide treats each data file as restricted data and is told to leave it closed. See [the limits of this instruction](../how-it-works.md#set-the-data-rules).
+One reply accepts the proposal and gives the data rules, for example `yes; data/=<level>; this agent may read <level>`. See [Data and privacy](../data-and-privacy.md) for the limits of this instruction.
 
 After setup, type one of these in the chat:
 
@@ -147,4 +147,4 @@ Then restart your coding agent. To add or remove a pack, or to remove everything
 
 ## Research work in the 2.0 test version
 
-The `economist` profile already installs the `research` pack. Type `/cr` in place of `/cg`, with the same words after it (`/cr brainstorm`, `/cr plan`, `/cr work`), and the guide adds research methods and checks. See [Start research with /cr](../research/index.md) for an example.
+The `economist` profile already installs the `research` pack. Type `/cr` in place of `/cg`, with the same words after it (`/cr brainstorm`, `/cr plan`, `/cr work`), and the guide adds research methods and checks. Follow [Your first study](../research/first-study.md) from the question to the checked report.

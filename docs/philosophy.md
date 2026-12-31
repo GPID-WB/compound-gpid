@@ -443,8 +443,16 @@ Compound GPID is inspired by
 [Every's Compound Engineering philosophy](https://every.to/guides/compound-engineering)
 and the
 [Compound Engineering plugin](https://github.com/EveryInc/compound-engineering-plugin).
-That inspiration supplies the compounding workflow: deliberate requirements,
-planning, implementation, review, and captured lessons make later work easier.
+That inspiration supplies the compounding workflow. It starts with agreed
+requirements, then plans, builds and reviews the work, and saves lessons for
+later projects.
+
+The upstream description was checked on 24 July 2026 against
+[commit a9f6d530](https://github.com/EveryInc/compound-engineering-plugin/tree/a9f6d530d4446d805a3100387dedd86268d7e695).
+See the [upstream workflow](https://github.com/EveryInc/compound-engineering-plugin/blob/a9f6d530d4446d805a3100387dedd86268d7e695/README.md),
+[skill inventory](https://github.com/EveryInc/compound-engineering-plugin/tree/a9f6d530d4446d805a3100387dedd86268d7e695/skills),
+[work](https://github.com/EveryInc/compound-engineering-plugin/blob/a9f6d530d4446d805a3100387dedd86268d7e695/docs/skills/ce-work.md)
+and [review](https://github.com/EveryInc/compound-engineering-plugin/blob/a9f6d530d4446d805a3100387dedd86268d7e695/docs/skills/ce-code-review.md) pages.
 
 Compound GPID adds a distinct responsibility for institutional analytical work:
 the workflow must narrow the epistemic gap between AI generation and human

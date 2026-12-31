@@ -12,10 +12,22 @@
           "description": "Try a first task on Windows or macOS with Stata or R."
         },
         {
+          "id": "choose-assistant",
+          "title": "Choose an assistant",
+          "file": "choose-assistant.md",
+          "description": "Compare assistants and models tested on a small study."
+        },
+        {
           "id": "install",
           "title": "Install",
           "file": "install-block.md",
           "description": "Install or change packs on Windows or macOS."
+        },
+        {
+          "id": "first-task",
+          "title": "Your first task",
+          "file": "first-task.md",
+          "description": "Add and check a function on a made-up survey."
         },
         {
           "id": "migrate",
@@ -34,6 +46,12 @@
           "title": "How it works",
           "file": "how-it-works.md",
           "description": "See when the guide needs your approval and what it records."
+        },
+        {
+          "id": "data-and-privacy",
+          "title": "Data and privacy",
+          "file": "data-and-privacy.md",
+          "description": "Set rules for what the assistant may read and check what you share."
         }
       ]
     },
@@ -46,6 +64,12 @@
           "title": "Research",
           "file": "research/index.md",
           "description": "Try a research question with /cr."
+        },
+        {
+          "id": "first-study",
+          "title": "Your first study",
+          "file": "research/first-study.md",
+          "description": "Estimate and check the effect of a training offer."
         }
       ]
     },
@@ -65,6 +89,18 @@
       "title": "Reference",
       "description": "Find packs, commands, skills and review lenses.",
       "pages": [
+        {
+          "id": "examples",
+          "title": "Short examples",
+          "file": "examples.md",
+          "description": "Try one small task in Stata, R or Python."
+        },
+        {
+          "id": "troubleshooting",
+          "title": "Troubleshooting",
+          "file": "troubleshooting.md",
+          "description": "Find help with installation and common errors."
+        },
         {
           "id": "reference",
           "title": "Reference",

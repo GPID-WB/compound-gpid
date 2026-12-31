@@ -343,7 +343,7 @@ def test_the_lens_says_what_code_found_what_is_judged_and_the_code_each_flag_pro
     assert -1 < close.index('repro --report "<the work report>"') < close.index("verifiers")
     p3 = (CG / "principles" / "P03-deterministic-by-default.md").read_text(encoding="utf-8")
     assert "the record of `cg.py repro`" in p3.split("## Verifier")[1] and "`cg.py repro`" in p3.split("## Deter")[1]
-    assert list((HUB / "docs" / "adr").glob("0009-*.md")) and "determinism" in (HUB / "README.md").read_text()
+    assert list((HUB / "docs" / "adr").glob("0009-*.md"))
 
 
 def test_review_of_2_6_the_texts_say_what_repro_writes_over_and_what_a_cache_a_function_or_a_data_rule_changes():

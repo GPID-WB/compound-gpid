@@ -30,8 +30,9 @@ def check_site(docs):
     groups = json.loads((docs / "navigation.json").read_text(encoding="utf-8"))["groups"]
     pages = {page["id"]: page["file"] for group in groups for page in group["pages"]}
     assert list(pages.values()) == [
-        "v2/start.md", "install-block.md", "v2/migrate.md", "how-it-works.md",
-        "research/index.md", "philosophy.md", "reference.md", "acknowledgements.md",
+        "v2/start.md", "choose-assistant.md", "install-block.md", "first-task.md", "v2/migrate.md",
+        "how-it-works.md", "data-and-privacy.md", "research/index.md", "research/first-study.md",
+        "philosophy.md", "examples.md", "troubleshooting.md", "reference.md", "acknowledgements.md",
     ]
     commands = {p.stem for p in (ROOT / "packs/core/cg/playbooks").glob("*.md")} - {"quick"}
     commands.add("help")
@@ -79,14 +80,20 @@ def check_readme(text):
     for word in re.findall(r"(?<![\w.-])[/$]c[gr] +([\w-]+)", text):
         assert word in playbooks, word
     for target in re.findall(r"\]\(([^)\s]+)\)", text):
-        assert target.startswith("https:") or (ROOT / target.partition("#")[0]).is_file(), target
-    assert not re.search(r"\bmilestones?\b|\bnot ready\b|\bcomes? later\b|\bnot built\b", text, re.I)
+        file, _, section = target.partition("#")
+        assert target.startswith("https:") or (ROOT / file).is_file(), target
+        assert target.startswith("https:") or not section or section in headings((ROOT / file).read_text(encoding="utf-8")), target
+    assert not re.search(r"(?<![\w.-])[/$]c[gr]-", text)  # a command of version 1
+    note = re.search(r"^> \[!NOTE\]\n((?:>.*\n)+)", text, re.M).group(1)
+    assert "](.cg-docs/release/2.0.md) says what is left" in note
+    assert not re.search(r"\bmilestones?\b|\bnot (?:ready|built|yet)\b|\bcomes? later\b|\bpending\b", text, re.I)
 
 
 def test_readme():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     check_readme(text)
-    for bad in ("[Gone](docs/removed.md)", "Type `/cg ship`.", "Sign-off comes later in milestone 2."):
+    for bad in ("[Gone](docs/removed.md)", "Type `/cg ship`.", "Sign-off comes later in milestone 2.", "Type `/cg-plan`.",
+                "[Gone](docs/v2/start.md#removed)", "Sign-off is still pending."):
         with pytest.raises(AssertionError):
             check_readme(text + "\n" + bad)
 

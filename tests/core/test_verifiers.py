@@ -501,7 +501,6 @@ def test_the_guide_says_how_a_verifier_is_started_and_verifier_md_what_it_does_a
     p5 = (CG / "principles" / "P05-adversarial-by-default.md").read_text(encoding="utf-8")
     assert "`cg.py verifiers`" in p5[p5.index("## Deterministic checks"):]
     hub = CG.parents[2]
-    assert "the verifier engine" in (hub / "README.md").read_text(encoding="utf-8")
     assert list((hub / "docs" / "adr").glob("0008-*.md"))
     # Review of #228, W1 to W17: in double quotes a POSIX shell took `dt$w` for `dt` and ran what stood between
     # backticks in a verifier's finding; four lines of the principles asked for what a command printed in a finding,

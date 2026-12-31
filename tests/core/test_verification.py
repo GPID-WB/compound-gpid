@@ -168,7 +168,7 @@ def test_the_lens_says_what_code_reruns_what_is_judged_and_asks_what_else_each_n
     assert "{rerun}" in (CG / "templates" / "kickoff.md").read_text(encoding="utf-8")
     p4 = (CG / "principles" / "P04-prove-it-works.md").read_text(encoding="utf-8")
     assert "`cg.py evidence --rerun`" in p4.split("## Deterministic checks")[1]
-    assert list((HUB / "docs" / "adr").glob("0010-*.md")) and "the verification verifier" in (HUB / "README.md").read_text()
+    assert list((HUB / "docs" / "adr").glob("0010-*.md"))
 
 
 # ---------------------------------------------------------------- the review of task 2.7

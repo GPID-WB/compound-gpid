@@ -50,7 +50,21 @@ def test_the_pilots_pages_name_one_version_and_the_same_assistants():
     assert LEFT_OUT not in invitation and f"with {LEFT_OUT},** please use one of the assistants above" in table
     assert all(name in checklist and name in pilot_row for name in (*PASSED, LEFT_OUT))
     front = re.search(r'class="platform-strip">(.*?)</div>', (HUB / "docs" / "index.html").read_text(encoding="utf-8")).group(1)
-    assert all(name in front for name in PASSED) and LEFT_OUT not in front  # the website's front page says the same
+    names, windows = re.search(r"<p>(.*?), on macOS\. On Windows, (.*?)\.", front).groups()  # the website's front page
+    assert {name.replace("GitHub ", "") for name in re.split(", | and ", names)} == set(PASSED), names
+    assert windows == "the install and short tests from the command line"
+    assert "still shows version 1, whose commands are different. Do not follow it for this test." in GUIDE
+
+
+def assistant_model_and_time(text):
+    rows = [line.strip("|").split("|") for line in text.splitlines() if line.startswith("|")]
+    return [(assistant.strip(), model.strip(), minutes.strip()) for assistant, model, _, minutes in rows[2:]]
+
+
+def test_assistant_page_matches_the_pilot_table():
+    public = (HUB / "docs" / "choose-assistant.md").read_text(encoding="utf-8")
+    pilot_section = GUIDE[GUIDE.index("## 1. "):GUIDE.index("## 2. ")]
+    assert assistant_model_and_time(public) == assistant_model_and_time(pilot_section)
 
 
 def test_the_pages_commands_as_written_install_that_version(tmp_path_factory):

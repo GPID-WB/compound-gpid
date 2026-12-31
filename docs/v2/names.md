@@ -1,5 +1,7 @@
 # A name for 2.0: eight choices
 
+**Chosen on 31 December 2026: OwnCraft** (D754), a name of the maintainer's own. The rest of this page is what was compared before.
+
 Checked on 30 December 2026. The maintainer chooses by 22 January ([#254](https://github.com/GPID-WB/compound-gpid/issues/254), D748). The commands `/cg` and `/cr` and the folder `.cg-docs` stay, whatever the name.
 
 **Why change it.** "GPID" is the name of one team, and 2.0 is meant for the whole Bank.
