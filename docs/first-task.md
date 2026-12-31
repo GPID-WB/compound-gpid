@@ -54,10 +54,10 @@ In the folder, look for `.cg-docs/config.json` with the data rule and `.cg-docs/
 
 ## Ask for a function
 
-Type `/cg` followed by this request in the same message.
+Send this message. In Codex, type `$cg` in place of `/cg`.
 
 ```text
-Add a function headcount(dt, line = 30) that returns the weighted share of households with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.
+/cg Add a function headcount(dt, line = 30) that returns the weighted share of households with welfare below the line, with a testthat check. For the toy survey I expect 0.153846.
 ```
 
 The guide stopped because the function makes a number someone will read. It showed a short contract, the goal, limits and checks to agree on before work starts.
@@ -68,7 +68,7 @@ The guide stopped because the function makes a number someone will read. It show
 >
 > **Checks** — [...] Fail if the toy result differs from `0.153846` by more than `0.0000005`, if a hand-calculated case with unequal weights and a custom line includes a household exactly on the line or gives the wrong share, or if any existing test fails.
 
-Check that the denominator includes all household weights, that a household exactly on the line is left out of the numerator and that the survey and its reader are outside the change. If the contract is right, reply `Yes.` in the same chat.
+Check that the denominator includes all household weights, that a household exactly on the line is left out of the numerator and that the survey and `read_survey()`, the function that reads it, stay as they are. If the contract is right, reply `Yes.` in the same chat.
 
 ## Read the result
 

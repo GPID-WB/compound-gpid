@@ -27,7 +27,7 @@ On Windows, run this in PowerShell.
 py -3 "$env:USERPROFILE\.agents\skills\cg\scripts\cg.py" doctor
 ```
 
-Read the `FAIL` lines. A missing `gh` is a warning for the optional issues pack.
+Read the `FAIL` lines. A missing `gh`, GitHub's command-line tool, is a warning for the optional issues pack.
 
 ## Git has no user.name
 
@@ -38,4 +38,6 @@ git config --local user.name "<your name>"
 git config --local user.email "<your email>"
 ```
 
-If a problem persists, say what you typed, what the assistant answered and what you expected. Before sharing the message, remove data values, people's names and paths that show a login.
+## Report a problem
+
+If a problem persists, open an issue at <https://github.com/GPID-WB/compound-gpid/issues>. Say what you typed, what the assistant answered and what you expected. The list is public, so first remove data values, people's names and paths that show a login.

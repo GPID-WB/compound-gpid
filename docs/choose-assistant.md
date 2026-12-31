@@ -1,6 +1,6 @@
 # Choose an assistant
 
-Start with an assistant your organization allows for the files you will use. Then choose its model, the program that answers in chat. Pick it by name before the first message. Look below the chat box in an editor, or type `/model` in the terminal assistant.
+Start with an assistant your organization allows for the files you will use. Then choose its model, the program that answers in chat. Pick it by name before the first message. Look below the chat box in an editor, or type `/model` in Claude Code or Codex in a terminal. "At medium" in the table is the reasoning effort, how long the model thinks before it answers. Set it in the same place as the model.
 
 Each pair in this table passed all checks on a small study with a known answer. A weaker model we tried did not finish. The minutes measure the assistant's own work on a made-up survey of 400 adults. Your time to read and reply comes on top.
 

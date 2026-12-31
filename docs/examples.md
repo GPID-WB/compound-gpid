@@ -1,12 +1,12 @@
 # Short examples in Stata, R and Python
 
-Use the survey from [Your first study](research/first-study.md#make-a-practice-study). One row describes one adult. The weight says how many adults that row represents. Start in the practice folder. To try a request with the guide, open that folder in your assistant and type `/cg` followed by the request in the same message. You can also save the code to a file and run it yourself.
+Use the survey from [Your first study](research/first-study.md#make-a-practice-study). One row describes one adult. The weight says how many adults that row represents. Start in the practice folder. To try a request with the guide, open that folder in your assistant and type `/cg` (`$cg` in Codex) followed by the request in the same message. You can also save the code to a file and run it yourself.
 
 ## Stata: estimate the effect of an offer
 
 **Request.** Give me the weighted difference in mean earnings between adults offered training and those not offered it. Report the HC1 standard error.
 
-Save as `offer_effect.do` and run `do offer_effect.do` in Stata. This is shortened from the December 22 Stata trial. The full study also checked group counts, invalid inputs and the reported numbers. The last two lines format the figures for this example.
+Save as `offer_effect.do` and run `do offer_effect.do` in Stata. This is shortened from the December 22 Stata trial. The full study also checked group counts, invalid inputs and the reported numbers. The check that both groups are present and the last two lines were written for this page. The first line asks for Stata 19. If yours is older, put its number there.
 
 ```stata
 version 19
@@ -15,6 +15,8 @@ import delimited using "data/survey.csv", clear asdouble
 isid id
 assert !missing(earnings, offer, weight) & weight > 0
 assert inlist(offer, 0, 1)
+quietly count if offer == 1
+assert r(N) > 0 & r(N) < _N
 
 * [...] The trial also checked the balance of offers within each group.
 quietly regress earnings offer [pw=weight], vce(robust)
@@ -65,7 +67,7 @@ Checked 400 adults: unique IDs and positive weights.
 
 **Request.** Write a script that takes an earnings line as an argument and reports the weighted share of adults with earnings below it.
 
-Save as `share_below.py`. With the `polars` package installed, run `python share_below.py 700`. Use `python3` or `py -3` if that is how you start Python. This code was written and run for this page.
+Save as `share_below.py`. The `economist` set of skills leaves Python out. To use the guide with Python, [add the `lang-python` pack](install-block.md). With the `polars` package installed, run `python share_below.py 700`. Use `python3` or `py -3` if that is how you start Python. This code was written and run for this page.
 
 ```python
 import argparse
